@@ -55,12 +55,23 @@ final readonly class CommandContext
         public ?array $source = null,
         /** @var Closure(int): void|null Versand nach dem Commit gescheitert (Anzahl Adressen); setzt der ProcessRunner je Schritt */
         public ?Closure $mailFailed = null,
+        /**
+         * Ordner der Instanz auf der Platte „local“ (B-142 P4.2, Nr. 92): Dateien aus `report.run` liegen dort, und nur
+         * daraus nehmen `file.attach` (`process_file`) und `mail` (`attach`) Dateien; ohne Instanz null.
+         */
+        public ?string $folder = null,
     ) {}
+
+    /** Ordner der Instanz für Dateien aus Auswertungen (ProcessRunner). */
+    public function withFolder(?string $folder): self
+    {
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $this->mailFailed, $folder);
+    }
 
     /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
     public function withCollector(?Closure $collect): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed, $this->folder);
     }
 
     /**
@@ -70,7 +81,7 @@ final readonly class CommandContext
      */
     public function withMailFailure(?Closure $mailFailed): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed, $this->folder);
     }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */

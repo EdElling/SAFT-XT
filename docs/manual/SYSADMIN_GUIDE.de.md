@@ -428,6 +428,14 @@ sollen. Versandt wird im selben Request bzw. Schritt der Arbeit nach dem Commit,
 Versand, steht der Fehler im Log (`report()`), die gespeicherten Daten bleiben, und SAFT meldet es in der Glocke;
 nichts wird automatisch wiederholt. Keine `.env`-Variable.
 
+**Dateien und Auswertungen in Läufen und Prozessen:** Migration 164 ergänzt `record_files.detached_run`. Dateien, die
+ein Lauf oder Prozess aus einem Dateifeld entfernt, löscht SAFT nicht sofort, sondern hält sie für die Rücknahme, bis
+die Instanz aufgeräumt ist; danach entfernt sie die Aufgabe, die verwaiste Uploads aufräumt. Dateien von Auswertungen
+liegen im Ordner der Instanz auf der Platte `local` (`storage/app/private/processes/<uuid>/reports`) und werden wie die
+Sammeldateien von der Systemaufgabe *Arbeiten aufräumen* entfernt. Anhänge einer E-Mail sind zusammen auf 10 MB begrenzt
+(`config/commands.php`, `mail_attach_max_mb`); der Mailserver muss Nachrichten dieser Grösse annehmen. Keine
+`.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

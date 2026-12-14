@@ -154,7 +154,7 @@ final class WritePhases
 
         // Dateifelder (B-021): neue Dateien zuordnen, ersetzte und entfernte löschen.
         if (($record->definition()->files ?? []) !== [] && ($table = $record->customTable()) !== null) {
-            $this->files->sync($record, $table);
+            $this->files->sync($record, $table, $options);
         }
 
         // Prozesse, die auf diesen Datensatz warten (Nr. 87): markieren, nach dem Commit prüfen. Ohne Abonnement auf

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Commands\Documents\DocumentGenerate;
+use App\Commands\Files\FileAttach;
+use App\Commands\Files\FileDetach;
 use App\Commands\Messages\Mail;
 use App\Commands\Messages\Notify;
 use App\Commands\Processes\ProcessPause;
@@ -16,6 +18,7 @@ use App\Commands\Records\RecordSearch;
 use App\Commands\Records\RecordStatistics;
 use App\Commands\Records\RecordUpdate;
 use App\Commands\Records\RecordUpdateWhere;
+use App\Commands\Reports\ReportRun;
 use App\Commands\Tasks\TaskCreate;
 
 /*
@@ -35,6 +38,9 @@ return [
         RecordRestore::class,
         RecordUpdateWhere::class,
         DocumentGenerate::class,
+        FileAttach::class,
+        FileDetach::class,
+        ReportRun::class,
         Notify::class,
         Mail::class,
         TaskCreate::class,
@@ -46,6 +52,10 @@ return [
     // (record.update_where, record.create_each im Lauf; B-142 P1b.2, PROCESSES.md Frage 25); 0 = ohne Grenze.
     // Grössere Mengen gehören in einen Lauf mit select und foreach (eine Transaktion je Treffer).
     'set_max' => (int) env('PROCESS_SET_MAX', 200),
+
+    // Höchstens so viele MB Anhänge hat eine E-Mail eines Laufs oder Prozesses zusammen (`mail` mit `attach`, Ergebnisse von
+    // Auswertungen; B-142 P4.2, Nr. 92). Darüber scheitert der Schritt, bevor etwas versandt wird. Bewusst ohne .env-Variable.
+    'mail_attach_max_mb' => 10,
 
     // Höchsttiefe einer Kette von Regeln (B-142 P2.2, RULES.md §7.2): Eine Regel nachher schreibt einen Datensatz, der
     // wieder Regeln auslöst. Darüber bricht SAFT ab und rollt die ganze Änderung zurück. Bewusst ohne .env-Variable.

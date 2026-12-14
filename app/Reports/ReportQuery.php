@@ -49,10 +49,17 @@ final class ReportQuery
 
     public function __construct(private readonly DynamicDataNamespace $namespace) {}
 
-    /** @param  int|null  $userId  die Person, die die Auswertung ausführt (Filter „bin ich“) */
-    public function build(ResolvedReport $report, QueryDialect $dialect, ?int $userId = null): Builder
+    /** Zeilenrechte anwenden; aus nur für eine Auswertung mit deklarierter Wirkung (B-142 P4.2, Nr. 49, 92). */
+    private bool $rowAccess = true;
+
+    /**
+     * @param  int|null  $userId  die Person, die die Auswertung ausführt (Filter „bin ich“)
+     * @param  bool  $rowAccess  false: ohne Zeilenrechte (`report.run` eines Laufs für alle, ReportRunner::runDeclared())
+     */
+    public function build(ResolvedReport $report, QueryDialect $dialect, ?int $userId = null, bool $rowAccess = true): Builder
     {
         $this->selected = [];
+        $this->rowAccess = $rowAccess;
         $connection = $this->namespace->connection();
         $sources = new SnapshotSources($report->snapshots);
         $query = $connection->table($this->source($report, $report->base).' as t0');
@@ -152,7 +159,7 @@ final class ReportQuery
             ? $query->whereNull($alias.'.deleted_at')
             : $query->where($alias.'.'.SnapshotService::SNAPSHOT_COLUMN, $snapshot->id);
 
-        if ($sources !== null && ! in_array((int) $table->id, $report->interfaces, true)) {
+        if ($this->rowAccess && $sources !== null && ! in_array((int) $table->id, $report->interfaces, true)) {
             RowFilter::apply($query, $table, $alias, $sources);
         }
     }

@@ -1,5 +1,5 @@
 {
-    "version": "1.20",
+    "version": "1.21",
     "surface": {
         "App\\DynamicData\\Write\\StaleRecordException": [
             "class extends App\\Exceptions\\BusinessRuleException",

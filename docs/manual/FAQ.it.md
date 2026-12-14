@@ -854,6 +854,23 @@ nessuno la guarda prima che parta. Se lo volete, mettete prima un passo per pers
 l’anteprima è il controllo; l’avvertimento appare quando un’elaborazione invia senza anteprima o secondo un calendario
 senza conferma.
 
+### Come invio ogni settimana un rapporto per e-mail?
+
+Con un’elaborazione senza selezione. Nel modulo «Svolgimento», sotto «Selezione», spegnete **«Selezionare record ed
+elaborare ogni risultato»**. Sotto **«Prima»** aggiungete il passaggio **«Eseguire un rapporto»**: il rapporto, il
+formato (Excel o CSV) e sotto «Come variabile» un nome, ad es. `presenza`. Segue **«E-mail a …»**; sotto **«Allegati»**
+scegliete `presenza`. La pianificazione (ad es. ogni lunedì) si imposta come per ogni elaborazione. Un’elaborazione per
+tutti usa solo rapporti condivisi dell’app. Vedi
+[Manuale di amministrazione, capitolo 19](ADMIN_GUIDE.it.md#file-e-rapporti).
+
+### Come faccio riferimento al rapporto nell’e-mail?
+
+Con il nome dato sotto **«Come variabile»** in «Eseguire un rapporto», ad es. `presenza`. Nel testo dell’e-mail lo
+scrivete con `@` tra doppie parentesi graffe: `{{@presenza.count}}` inserisce il numero di righe, `{{@presenza.file}}` il
+nome del file. Sotto «Allegati» scegliete il nome dalla lista. I valori delle singole righe, come nome e tasso di
+presenza per allievo, non sono variabili; si trovano nel file allegato. Per inviare un’e-mail solo se il rapporto trova
+qualcosa, mettetela in una **Condizione** `@presenza.count > 0`.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

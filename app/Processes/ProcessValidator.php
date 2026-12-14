@@ -6,16 +6,19 @@ namespace App\Processes;
 
 use App\Commands\CommandRegistry;
 use App\Commands\CommandRisk;
+use App\Commands\Reports\ReportRun;
 use App\Documents\DocumentGenerator;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
+use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Selection\SelectionAnalyzer;
 use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\ProcessDefinition;
+use App\Models\Report;
 use App\Models\Role;
 use App\Processes\Rules\RuleExpressions;
 use App\Processes\Rules\RuleFormat;
@@ -191,11 +194,9 @@ final class ProcessValidator
         } else {
             $this->blocks($document['steps'], 'steps', $scope, null, true);
 
-            if ($this->selectTable === null) {
-                $this->error('steps', 'select_missing', []);
-            }
-
-            if (! $this->foreachSeen) {
+            // Ein Lauf ohne Menge (B-142 P4.2, Nr. 92) besteht nur aus Befehlen, die einmal laufen, etwa eine
+            // Auswertung per E-Mail; wer eine Menge auswählt, bearbeitet sie auch je Treffer.
+            if ($this->selectTable !== null && ! $this->foreachSeen) {
                 $this->error('steps', 'foreach_missing', []);
             }
 
@@ -1165,6 +1166,18 @@ final class ProcessValidator
             return;
         }
 
+        if ($key === ProcessFormat::REPORT_RUN) {
+            $this->reportRun($block, $at, $scope);
+
+            return;
+        }
+
+        if ($key === ProcessFormat::FILE_ATTACH || $key === ProcessFormat::FILE_DETACH) {
+            $this->file($block, $at, $scope, $hit, $key);
+
+            return;
+        }
+
         $explicit = $block['table'] ?? null;
         $table = $explicit === null && $key !== 'record.create' ? $hit : $this->ownTable($explicit, $at.'.table', true);
 
@@ -1373,6 +1386,150 @@ final class ProcessValidator
         }
     }
 
+    /**
+     * `report.run` (B-142 P4.2, Nr. 92): eine Auswertung der App über ihren Schlüssel; in Definitionen für alle nur eine
+     * geteilte (die Besitzerin einer privaten könnte nach der Freigabe ändern, was der Lauf liest). Mit `as` steht das
+     * Ergebnis als `@name.count` und `@name.file` bereit und lässt sich an `mail` und `file.attach` hängen.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function reportRun(array $block, string $at, ProcessScope $scope): void
+    {
+        foreach (array_diff(array_keys($block), ProcessFormat::REPORT_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        $key = $block['report'] ?? null;
+        $report = is_string($key) && $key !== '' ? Report::query()->keyed($key)->where('app_id', $this->appId)->first() : null;
+
+        if ($report === null) {
+            $this->error($at.'.report', 'unknown_report', ['report' => is_scalar($key) ? (string) $key : '?']);
+        } elseif (! $this->personal && ! $report->is_shared) {
+            $this->error($at.'.report', 'report_not_shared', ['report' => $report->name]);
+        } else {
+            $this->result->derive(ProcessFormat::REPORT_RUN, $report->uuid);
+        }
+
+        if (isset($block['format']) && ! in_array($block['format'], ReportRun::FORMATS, true)) {
+            $this->error($at.'.format', 'report_format', ['formats' => implode(', ', ReportRun::FORMATS)]);
+        }
+
+        if (isset($block['as'])) {
+            if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1) {
+                $this->error($at.'.as', 'name', []);
+            } elseif ($scope->hasVariable($block['as']) || $block['as'] === ProcessFormat::RECORD_VARIABLE) {
+                $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
+            } else {
+                $scope->withReport($block['as']);
+            }
+        }
+    }
+
+    /**
+     * `file.attach` und `file.detach` (B-142 P4.2, Nr. 92): Ziel wie `record.update` (Tabelle der eigenen App, ohne Angabe
+     * der Treffer, Datensatz als einfacher Wert), dazu ein aktives Dateifeld. `file.attach` braucht genau eine Quelle:
+     * `report` (Variable aus `report.run`) oder `from` (Dateifeld eines Datensatzes der App; Wirkung: Lesen der Tabelle).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function file(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, string $key): void
+    {
+        $attach = $key === ProcessFormat::FILE_ATTACH;
+
+        foreach (array_diff(array_keys($block), $attach ? ProcessFormat::FILE_ATTACH_KEYS : ProcessFormat::FILE_DETACH_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        $table = $this->fileTarget($block, $at, $scope, $hit, true);
+
+        if ($table !== null) {
+            $this->result->derive($key, $table->name);
+        }
+
+        if (! $attach) {
+            if (isset($block['name']) && ! is_string($block['name'])) {
+                $this->error($at.'.name', 'text', []);
+            }
+
+            return;
+        }
+
+        if (isset($block['replace']) && ! is_bool($block['replace'])) {
+            $this->error($at.'.replace', 'file_replace', []);
+        }
+
+        if (isset($block['report']) === isset($block['from'])) {
+            $this->error($at, 'file_source', []);
+
+            return;
+        }
+
+        if (isset($block['report'])) {
+            $name = is_string($block['report']) ? ltrim($block['report'], '@') : '';
+
+            if (! is_string($block['report']) || ! str_starts_with($block['report'], '@') || ! $scope->isReport($name)) {
+                $this->error($at.'.report', 'report_variable', ['name' => is_scalar($block['report']) ? (string) $block['report'] : '?']);
+            }
+
+            return;
+        }
+
+        $from = $block['from'];
+
+        if (! is_array($from) || array_diff(array_keys($from), ProcessFormat::FILE_FROM_KEYS) !== [] || ! isset($from['table'], $from['record'])) {
+            $this->error($at.'.from', 'file_from', []);
+
+            return;
+        }
+
+        $source = $this->fileTarget($from, $at.'.from', $scope, $hit, false);
+
+        if ($source !== null) {
+            $this->result->derive(ProcessFormat::READ, $source->name);
+        }
+
+        if (isset($from['name']) && ! is_string($from['name'])) {
+            $this->error($at.'.from.name', 'text', []);
+        }
+    }
+
+    /**
+     * Tabelle, Datensatz und Dateifeld eines Blocks `file.*` bzw. seiner Quelle `from`.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function fileTarget(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, bool $write): ?CustomTable
+    {
+        $explicit = $block['table'] ?? null;
+        $table = $explicit === null ? $hit : $this->ownTable($explicit, $at.'.table', $write);
+
+        if ($table === null) {
+            if ($explicit === null) {
+                $this->error($at.'.table', 'table_required', []);
+            }
+
+            return null;
+        }
+
+        // Ohne `record` im foreach der Treffer; sonst ein einfacher Wert (z. B. @rechnung).
+        if ($hit === null || $table->id !== $hit->id || isset($block['record'])) {
+            try {
+                $this->expressions->simple((string) ($block['record'] ?? ''), $hit, $scope);
+            } catch (FormulaException $e) {
+                $this->error($at.'.record', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        }
+
+        $name = $block['field'] ?? null;
+        $field = is_string($name) ? $this->field($table, $name) : null;
+
+        if ($field === null || $field->type !== FieldType::File) {
+            $this->error($at.'.field', 'not_a_file_field', ['field' => is_scalar($name) ? (string) $name : '?', 'table' => $table->name]);
+        }
+
+        return $table;
+    }
+
     /** `id = param(x)` gibt es nur in Auswahlen, die SAFT selbst prüft (B-229), nicht in record.update_where. */
     private function recordKeyIn(CustomTable $table, string $where): bool
     {
@@ -1502,6 +1659,21 @@ final class ProcessValidator
 
         if (array_key_exists('reply_to', $block)) {
             $this->texts($block, 'reply_to', true, $at, $scope, $hit, false);
+        }
+
+        // Anhänge (B-142 P4.2, Nr. 92): Ergebnisse von Auswertungen davor, als @name.
+        if (array_key_exists('attach', $block)) {
+            $attach = $block['attach'];
+
+            if (! is_array($attach) || ! array_is_list($attach) || $attach === []) {
+                $this->error($at.'.attach', 'mail_attach', []);
+            } else {
+                foreach ($attach as $i => $name) {
+                    if (! is_string($name) || ! str_starts_with($name, '@') || ! $scope->isReport(substr($name, 1))) {
+                        $this->error("{$at}.attach[{$i}]", 'report_variable', ['name' => is_scalar($name) ? (string) $name : '?']);
+                    }
+                }
+            }
         }
     }
 

@@ -17,6 +17,13 @@ return [
     'document' => [
         'generate' => ['label' => 'Generare documento', 'describe' => 'Generare un documento dal modello «:template»'],
     ],
+    'file' => [
+        'attach' => ['label' => 'Allegare un file', 'describe' => 'Allegare un file a «:field» in «:table»'],
+        'detach' => ['label' => 'Staccare un file', 'describe' => 'Staccare un file da «:field» in «:table»'],
+    ],
+    'report' => [
+        'run' => ['label' => 'Eseguire un rapporto', 'describe' => 'Eseguire il rapporto «:report»'],
+    ],
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
     'mail' => ['label' => 'Inviare e-mail', 'describe' => 'Inviare l’e-mail «:subject»'],
     'task_create' => ['label' => 'Creare un compito', 'describe' => 'Creare il compito «:title»'],
@@ -28,11 +35,21 @@ return [
         'all' => 'tutti',
     ],
     'cards' => [
+        'report' => 'Rapporto «:report»',
         'hits' => 'Risultati in «:table»',
         'statistics' => 'Indicatori in «:table»',
         'record' => 'Record in «:table»',
     ],
     'errors' => [
+        'unknown_report' => 'Il rapporto «:report» non esiste in questa app o non è condiviso.',
+        'report_forbidden' => 'Non è autorizzato a eseguire il rapporto «:report».',
+        'not_a_file_field' => '«:field» in «:table» non è un campo file.',
+        'file_source' => '«Allegare un file» richiede esattamente una fonte: un file di un record o il risultato di un rapporto.',
+        'file_not_found' => 'Il file non esiste (più).',
+        'file_kind' => 'Il file «:name» non corrisponde ai tipi di file ammessi di «:field».',
+        'file_too_large' => 'Il file «:name» supera :max MB.',
+        'file_field_full' => '«:field» accetta al massimo :max file; con «sostituire» i nuovi sostituiscono quelli esistenti.',
+        'mail_attachment_too_large' => 'Gli allegati superano complessivamente :max MB.',
         'forbidden_write' => 'Non hai l’autorizzazione a modificare i record di «:table».',
         'not_declared' => '«:command» su «:table» non fa parte dell’effetto dichiarato.',
         'foreign_table' => 'Questa elaborazione non scrive in «:table» (altra app, collegata o inattiva).',

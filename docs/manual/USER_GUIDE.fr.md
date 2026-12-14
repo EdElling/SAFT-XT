@@ -1019,6 +1019,11 @@ tous les documents ou un fichier ZIP. Vous voyez le lien si vous avez lancé le 
 résultats, ou si vous gérez les traitements de l’app. Le fichier est nettoyé au bout d’un certain temps (30 jours par
 défaut) ; les documents dans l’enregistrement restent.
 
+**Rapports d’un traitement :** Si un traitement exécute un rapport, p. ex. un rapport hebdomadaire qu’il envoie par
+e-mail, la page du traitement en propose le fichier : **« Télécharger … (N lignes) »**, avec les mêmes droits et la même
+conservation que les documents. Certains traitements ne comprennent que de telles étapes et ne sélectionnent aucun
+enregistrement ; ils n’ont pas d’aperçu et s’exécutent dès le démarrage.
+
 **Résultats dans la vue des données :** **« Ouvrir les résultats dans la vue des données »** montre exactement les
 enregistrements de cette instance dans le tableau habituel, avec une étiquette « Résultats du traitement … du … »
 au-dessus. Ce sont les résultats trouvés au lancement, même s’ils ne correspondent plus à la sélection – pour la
@@ -1056,7 +1061,8 @@ anciennes valeurs depuis le journal des modifications, les enregistrements suppr
 par table combien d’enregistrements sont concernés. Les enregistrements modifiés entre-temps ou qui ne passent pas les
 contrôles restent et sont signalés ; les messages, les e-mails envoyés et les numéros attribués restent ; la confirmation indique le nombre
 d’e-mails envoyés. Les documents créés restent dans le fichier groupé ; un document
-déposé dans un enregistrement en est retiré. La révocation s’exécute en
+déposé dans un enregistrement en est retiré. Les fichiers que le traitement a joints à des enregistrements
+disparaissent ; ceux qu’il a retirés reviennent. La révocation s’exécute en
 arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
 être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,
 seulement la personne à qui il appartient. Sans journal des modifications, pas de révocation.

@@ -20,6 +20,7 @@ use App\Mail\ProcessMail;
 use App\Models\Role;
 use App\Models\User;
 use App\Processes\ProcessBudget;
+use App\Processes\ProcessFiles;
 use App\Support\AppLocale;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\App;
@@ -34,6 +35,9 @@ use Illuminate\Support\Facades\Mail as Mailer;
  * Wirkung nach aussen: versandt erst nach dem Commit (WriteContext::afterCommit()), im Probelauf gar nicht (`describe`),
  * nicht zurücknehmbar und darum heikel (CommandRisk). Zählt je Adresse gegen die Grenze „E-Mails“ einer Instanz.
  * Scheitert der Versand nach dem Commit, stehen die Datensätze schon: MailFailures meldet es, nichts wird wiederholt.
+ *
+ * Anhänge (`attach`, B-142 P4.2, Nr. 92): Ergebnisse von Auswertungen aus dem Ordner der laufenden Instanz, nur in Läufen
+ * und Prozessen; zusammen höchstens commands.mail_attach_max_mb.
  *
  * Akteur Person: App-Recht *E-Mails: versenden* (mail.send). Akteur deklarierte Wirkung: Eintrag `mail`; das Recht hat
  * die freigebende Person (ProcessApproval).
@@ -80,6 +84,16 @@ final readonly class Mail implements Command
                 'subject' => $text,
                 'text' => $text,
                 'reply_to' => ['type' => 'string', 'description' => 'Antwortadresse'],
+                'attach' => [
+                    'type' => 'array', 'maxItems' => 10, 'description' => 'Anhänge: Ergebnisse von Auswertungen im Ordner der laufenden Instanz',
+                    'items' => [
+                        'type' => 'object', 'required' => ['process_file'], 'additionalProperties' => false,
+                        'properties' => [
+                            'process_file' => ['type' => 'string', 'description' => 'reports/…'],
+                            'name' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Dateiname im Anhang'],
+                        ],
+                    ],
+                ],
             ],
         ];
     }
@@ -130,6 +144,7 @@ final readonly class Mail implements Command
     {
         $recipients = $this->recipients((array) $input['to'], $context);
         $replyTo = $this->replyTo($input['reply_to'] ?? null);
+        $attachments = self::attachments((array) ($input['attach'] ?? []), $context);
 
         if ($context->trial) {
             return new CommandResult(['recipients' => count($recipients), 'sent' => false]);
@@ -141,12 +156,12 @@ final readonly class Mail implements Command
         $text = $input['text'] ?? '';
         $failures = MailFailures::for($context);
 
-        WriteContext::afterCommit(static function () use ($recipients, $subject, $text, $sender, $replyTo, $failures): void {
+        WriteContext::afterCommit(static function () use ($recipients, $subject, $text, $sender, $replyTo, $failures, $attachments): void {
             $failed = 0;
 
             foreach ($recipients as $address => $locale) {
                 try {
-                    Mailer::to($address)->send(new ProcessMail(self::text($subject, $locale), self::text($text, $locale), $sender !== '' ? $sender : null, $replyTo));
+                    Mailer::to($address)->send(new ProcessMail(self::text($subject, $locale), self::text($text, $locale), $sender !== '' ? $sender : null, $replyTo, $attachments));
                 } catch (\Throwable $exception) {
                     report($exception);
                     $failed++;
@@ -207,6 +222,38 @@ final readonly class Mail implements Command
         }
 
         return $found !== [] ? $found : throw new BusinessRuleException(__('commands.errors.mail_no_address'), 'commands.mail_no_address');
+    }
+
+    /**
+     * Anhänge aus dem Ordner der laufenden Instanz (B-142 P4.2, Nr. 92): nur Ergebnisse von Auswertungen; zusammen höchstens
+     * commands.mail_attach_max_mb, sonst scheitert der Schritt, bevor etwas versandt wird.
+     *
+     * @param  array<mixed>  $attach
+     * @return list<array{path: string, name: string, mime: string}> Pfade auf der Platte „local“
+     *
+     * @throws BusinessRuleException mit Code commands.file_not_found bzw. commands.mail_attachment_too_large
+     */
+    private static function attachments(array $attach, CommandContext $context): array
+    {
+        $found = [];
+        $bytes = 0;
+
+        foreach ($attach as $entry) {
+            $entry = (array) $entry;
+            $path = ProcessFiles::inFolder($context->folder, (string) ($entry['process_file'] ?? ''))
+                ?? throw new BusinessRuleException(__('commands.errors.file_not_found'), 'commands.file_not_found');
+            $bytes += (int) ProcessFiles::disk()->size($path);
+            $name = trim((string) ($entry['name'] ?? '')) !== '' ? (string) $entry['name'] : basename($path);
+            $found[] = ['path' => $path, 'name' => $name, 'mime' => str_ends_with($path, '.csv') ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+        }
+
+        $max = (int) config('commands.mail_attach_max_mb', 10);
+
+        if ($max > 0 && $bytes > $max * 1024 * 1024) {
+            throw new BusinessRuleException(__('commands.errors.mail_attachment_too_large', ['max' => $max]), 'commands.mail_attachment_too_large');
+        }
+
+        return $found;
     }
 
     /** @throws BusinessRuleException ungültige Antwortadresse */

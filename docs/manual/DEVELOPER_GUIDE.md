@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.20**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.21**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -637,6 +637,19 @@ Saft::command('mail', ['to' => ['role' => 'Buchhaltung', 'addresses' => ['revisi
     'subject' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done'], 'text' => 'See SAFT.']);
 ```
 
+Files and reports (since API 1.21): `file.attach` attaches the files of a file field of another record of the app
+(`from`, copied, optionally only with `name`; `replace` replaces), `file.detach` removes uploaded files (all or with
+`name`; generated documents stay, output `detached`, `kept`); both with the permissions of `record.update`.
+`report.run` runs a report the person can see and may run, named by its stable key (`uuid`); the output has `columns`
+with data level, `rows`, `count` and `truncated`. A file (`file`) and attachments to `mail` exist only in a run or
+process. Errors: `commands.unknown_report`, `commands.not_a_file_field`, `commands.file_field_full`.
+
+```php
+Saft::command('file.attach', ['table' => 'rechnungen', 'id' => $rechnung, 'field' => 'beleg',
+    'from' => ['table' => 'vertraege', 'id' => $vertrag, 'field' => 'dokument']]);
+$report = Saft::command('report.run', ['report' => $uuid, 'limit' => 100]);
+```
+
 Errors: unknown command `InvalidArgumentException`, missing permission `AuthorizationException`, otherwise
 `BusinessRuleException` with a code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1195,7 +1208,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.20**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.21**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1224,6 +1237,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.21** | 0.18.0 | **Files and reports** (B-142 P4.2, no. 92): `file.attach`, `file.detach` and `report.run` via `Saft::command()` (chapter 9) |
 | **1.20** | 0.18.0 | **Emails** (B-142 P4.1, no. 91): `mail` (to people and addresses, permission *Emails: send*) and `document.generate` with `send` (to the address of the template) via `Saft::command()` (chapter 9) |
 | **1.19** | 0.16.0 | **Commands for runs** (B-051 P6a.1a, no. 47, 65): `process.status` (state, counts, errors as code) and `process.pause` (pause a running instance) via `Saft::command()` (chapter 9) |
 | **1.18** | 0.16.0 | **Commands on sets and documents** (B-142 P1b.2, no. 47, 52, 63): `record.update_where` and `document.generate` via `Saft::command()`; conditions may compare a link with a fixed key (`kunde = 7`) (chapter 9) |
@@ -2071,6 +2085,31 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Permission:** `mail.send` (migration 163, `RolesAndPermissionsSeeder`, `PermissionScopes::APP`, `RolesStep`).
 - **Tests:** `MailCommandTest`, `ProcessDocumentsTest`, `RuleAfterTest`, `RunDocumentFormTest`,
   `RuleWhenThenFormTest`, `ProcessDefinitionResourceTest`.
+
+**Files and reports (B-142 P4.2, no. 92).**
+
+- **Commands:** `App\Commands\Reports\ReportRun` (`report.run`, effect `Read`), `App\Commands\Files\FileAttach` and
+  `FileDetach` (common base `FileCommand`, effect `Write`, undo `ChangeSet`, written as a change of the file field
+  through the `RecordWriter`). Reports always via `Report::query()->keyed($uuid)`: a value that is not a UUID matches
+  none (PostgreSQL would throw otherwise).
+- **Report file:** In a run or process the runner sets `CommandContext::$collect` and `folder` (`withFolder()`);
+  `report.run` writes through `ReportExporter` to `ProcessFiles::reportPath()` in the instance folder, the entry in
+  `files` has the kind `ProcessFiles::REPORT`. `ProcessScope::withReport()` creates `@name` with `count` and `file`;
+  the path stays internal and is restored after the preview (`ProcessRunner::scope()`). `file.attach` with
+  `process_file` and `mail` with `attach` read only from this folder through `ProcessFiles::inFolder()`.
+- **Declared effect:** entry `report.run` with the key under `report` (`DeclaredEffect`), run through
+  `ReportRunner::runDeclared()` without row access (`ReportQuery` with `rowAccess: false`), shared reports only;
+  `ProcessApproval` checks that the approving person may run it.
+- **Data level per column:** keyword `ModelView::COLUMN_LEVELS` (`x-column-levels`) in the output schema;
+  `ReportRun::column()` sets the level.
+- **Parking files:** `RecordFiles::sync()` parks removed files with origin `process`/`assistant` (except undo) in
+  `record_files.detached_run` (migration 164) and reassigns them on undo; `FilePruner` keeps them as long as the
+  instance exists. `RecordFiles::copyTo()` and `storeFrom()` create copies. `LoggedValue::writable()` gives undo the
+  values of JSON fields decoded.
+- **Forms:** blocks `ReportRunPart`, `FileAttachPart`, `FileDetachPart` (with `ReportFields`, `FileFields`),
+  `MailPart` with `attach`; `RunDocumentForm::first()` for “First”, `select.enabled` for the run without a selection,
+  `RunBlockHost` with `first`, `RunFormulaContexts::reports()` for the variables.
+- **Tests:** `ReportFileCommandsTest`, `RunDocumentFormTest`, `RunStepsFormTest`, `PluginApiContractTest`.
 
 ## Appendix A – Step-by-step guides
 

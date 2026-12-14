@@ -12,8 +12,10 @@ use App\Filament\Support\ProcessBlocks\BlockTables;
 use App\Filament\Support\ProcessBlocks\RunHost;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\Report;
 use App\Models\User;
 use App\Processes\Forms\CreatePart;
+use App\Processes\ProcessFormat;
 use Closure;
 use Filament\Schemas\Components\Utilities\Get;
 
@@ -25,6 +27,9 @@ use Filament\Schemas\Components\Utilities\Get;
  */
 final class RunBlockHost implements RunHost
 {
+    /** @param  bool  $first  Schritte „Zuerst“ (B-142 P4.2): vor der Auswahl, ohne Treffer */
+    public function __construct(private readonly bool $first = false) {}
+
     public function text(string $key): string
     {
         return (string) __('processes.ui.run_form.'.$key);
@@ -46,7 +51,13 @@ final class RunBlockHost implements RunHost
 
     public function base(mixed $livewire): ?CustomTable
     {
-        return BlockTables::appTable($this->appId($livewire), $this->run($livewire)['select']['table'] ?? null);
+        $select = (array) ($this->run($livewire)['select'] ?? []);
+
+        if ($this->first || ($select['enabled'] ?? true) === false) {
+            return null;
+        }
+
+        return BlockTables::appTable($this->appId($livewire), $select['table'] ?? null);
     }
 
     public function tables(mixed $livewire): array
@@ -105,8 +116,17 @@ final class RunBlockHost implements RunHost
             $targets[$field] = (string) __('processes.ui.run_form.record_relation', ['field' => $field, 'table' => (string) $table->label]);
         }
 
-        foreach (RunFormulaContexts::variables($this->run($livewire), $this->appId($livewire)) as $name => $table) {
+        foreach ($this->first ? [] : RunFormulaContexts::variables($this->run($livewire), $this->appId($livewire)) as $name => $table) {
             $targets['@'.$name] = (string) __('processes.ui.run_form.record_variable', ['name' => $name, 'table' => (string) $table->label]);
+        }
+
+        // Parameter „Datensatz“ (B-229): auch vor der Auswahl ein bestimmter Datensatz (B-142 P4.2).
+        foreach (RunFormulaContexts::params($this->run($livewire)) as $param) {
+            $table = $param['type'] === ProcessFormat::RECORD_PARAM ? BlockTables::appTable($this->appId($livewire), $param['table']) : null;
+
+            if ($table !== null) {
+                $targets['param('.$param['name'].')'] = (string) __('processes.ui.run_form.record_param', ['label' => $param['label'], 'table' => (string) $table->label]);
+            }
         }
 
         return $targets;
@@ -136,9 +156,37 @@ final class RunBlockHost implements RunHost
         return (string) (($this->relations($livewire)[$record] ?? null)->name ?? '');
     }
 
-    public function recordPlaceholder(): string
+    public function recordPlaceholder(): ?string
     {
-        return $this->text('record_hit');
+        return $this->first ? null : $this->text('record_hit');
+    }
+
+    public function reports(mixed $livewire): array
+    {
+        $appId = $this->appId($livewire);
+        $user = auth()->user();
+
+        if ($appId === null) {
+            return [];
+        }
+
+        // Ein Lauf für alle führt nur geteilte Auswertungen aus (Freigabe); ein persönlicher, was die Person sieht.
+        $query = Report::query()->where('app_id', $appId)->orderBy('name');
+        $query = $this->starterOnly($livewire) && $user instanceof User ? $query->visibleTo($user) : $query->where('is_shared', true);
+
+        return $query->pluck('name', 'uuid')->map(static fn (mixed $name): string => (string) $name)->all();
+    }
+
+    public function reportVariables(mixed $livewire): array
+    {
+        $reports = $this->reports($livewire);
+        $variables = [];
+
+        foreach (RunFormulaContexts::reports($this->run($livewire)) as $name => $report) {
+            $variables[$name] = (string) __('processes.ui.run_form.report_variable', ['name' => $name, 'report' => $reports[$report] ?? $report]);
+        }
+
+        return $variables;
     }
 
     public function starterHelp(): ?string

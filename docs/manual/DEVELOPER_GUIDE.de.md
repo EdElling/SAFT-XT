@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.20**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.21**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -650,6 +650,20 @@ Saft::command('mail', ['to' => ['role' => 'Buchhaltung', 'addresses' => ['revisi
     'subject' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done'], 'text' => 'Siehe SAFT.']);
 ```
 
+Dateien und Auswertungen (seit API 1.21): `file.attach` hängt die Dateien eines Dateifelds eines anderen Datensatzes
+der App an (`from`, kopiert, wahlweise nur mit `name`; `replace` ersetzt), `file.detach` löst hochgeladene Dateien
+(alle oder mit `name`; erzeugte Belege bleiben, Ausgabe `detached`, `kept`); beide mit den Rechten von
+`record.update`. `report.run` führt eine Auswertung aus, die die Person sieht und ausführen darf, genannt über ihren
+stabilen Schlüssel (`uuid`); die Ausgabe hat `columns` mit Datenstufe, `rows`, `count` und `truncated`. Eine Datei
+(`file`) und Anhänge an `mail` gibt es nur in einem Lauf oder Prozess. Fehler: `commands.unknown_report`,
+`commands.not_a_file_field`, `commands.file_field_full`.
+
+```php
+Saft::command('file.attach', ['table' => 'rechnungen', 'id' => $rechnung, 'field' => 'beleg',
+    'from' => ['table' => 'vertraege', 'id' => $vertrag, 'field' => 'dokument']]);
+$bericht = Saft::command('report.run', ['report' => $uuid, 'limit' => 100]);
+```
+
 Fehler: unbekannter Befehl `InvalidArgumentException`, fehlendes Recht `AuthorizationException`, sonst
 `BusinessRuleException` mit Code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1216,7 +1230,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.20**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.21**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1246,6 +1260,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | API | SAFT | Änderungen |
 |---|---|---|
 | **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
+| **1.21** | 0.18.0 | **Dateien und Auswertungen** (B-142 P4.2, Nr. 92): `file.attach`, `file.detach` und `report.run` über `Saft::command()` (Kapitel 9) |
 | **1.20** | 0.18.0 | **E-Mails** (B-142 P4.1, Nr. 91): `mail` (an Personen und Adressen, Recht *E-Mails: versenden*) und `document.generate` mit `send` (an die Adresse der Vorlage) über `Saft::command()` (Kapitel 9) |
 | **1.19** | 0.16.0 | **Befehle für Läufe** (B-051 P6a.1a, Nr. 47, 65): `process.status` (Zustand, Zählungen, Fehler als Code) und `process.pause` (laufende Instanz anhalten) über `Saft::command()` (Kapitel 9) |
 | **1.18** | 0.16.0 | **Befehle über Mengen und Belege** (B-142 P1b.2, Nr. 47, 52, 63): `record.update_where` und `document.generate` über `Saft::command()`; in Bedingungen darf eine Verknüpfung mit einem festen Schlüssel verglichen werden (`kunde = 7`) (Kapitel 9) |
@@ -2106,6 +2121,32 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Recht:** `mail.send` (Migration 163, `RolesAndPermissionsSeeder`, `PermissionScopes::APP`, `RolesStep`).
 - **Tests:** `MailCommandTest`, `ProcessDocumentsTest`, `RuleAfterTest`, `RunDocumentFormTest`,
   `RuleWhenThenFormTest`, `ProcessDefinitionResourceTest`.
+
+**Dateien und Auswertungen (B-142 P4.2, Nr. 92).**
+
+- **Befehle:** `App\Commands\Reports\ReportRun` (`report.run`, Wirkung `Read`), `App\Commands\Files\FileAttach`
+  und `FileDetach` (gemeinsame Basis `FileCommand`, Wirkung `Write`, Rücknahme `ChangeSet`, geschrieben als Änderung
+  des Dateifelds über den `RecordWriter`). Auswertungen immer über `Report::query()->keyed($uuid)`: ein Wert, der keine
+  UUID ist, trifft keine (PostgreSQL wirft sonst einen Fehler).
+- **Datei der Auswertung:** In einem Lauf oder Prozess setzt der Runner `CommandContext::$collect` und `folder`
+  (`withFolder()`); `report.run` schreibt über `ReportExporter` nach `ProcessFiles::reportPath()` im Ordner der Instanz,
+  der Eintrag in `files` hat die Art `ProcessFiles::REPORT`. `ProcessScope::withReport()` legt `@name` mit `count`
+  und `file` an; der Pfad bleibt intern und wird nach der Vorschau wiederhergestellt (`ProcessRunner::scope()`).
+  `file.attach` mit `process_file` und `mail` mit `attach` lesen nur über `ProcessFiles::inFolder()` aus diesem
+  Ordner.
+- **Deklarierte Wirkung:** Eintrag `report.run` mit dem Schlüssel unter `report` (`DeclaredEffect`), ausgeführt über
+  `ReportRunner::runDeclared()` ohne Zeilenrechte (`ReportQuery` mit `rowAccess: false`), nur geteilte Auswertungen;
+  `ProcessApproval` prüft, dass die freigebende Person sie ausführen darf.
+- **Datenstufe je Spalte:** Schlüsselwort `ModelView::COLUMN_LEVELS` (`x-column-levels`) im Ausgabeschema;
+  `ReportRun::column()` bestimmt die Stufe.
+- **Dateien parken:** `RecordFiles::sync()` parkt entfernte Dateien mit Herkunft `process`/`assistant` (ausser
+  Rücknahme) in `record_files.detached_run` (Migration 164) und ordnet sie bei der Rücknahme wieder zu; `FilePruner`
+  lässt sie stehen, solange es die Instanz gibt. `RecordFiles::copyTo()` und `storeFrom()` legen Kopien an.
+  `LoggedValue::writable()` gibt der Rücknahme Werte von JSON-Feldern dekodiert zurück.
+- **Formulare:** Bausteine `ReportRunPart`, `FileAttachPart`, `FileDetachPart` (mit `ReportFields`, `FileFields`),
+  `MailPart` mit `attach`; `RunDocumentForm::first()` für „Zuerst“, `select.enabled` für den Lauf ohne Auswahl,
+  `RunBlockHost` mit `first`, `RunFormulaContexts::reports()` für die Variablen.
+- **Tests:** `ReportFileCommandsTest`, `RunDocumentFormTest`, `RunStepsFormTest`, `PluginApiContractTest`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

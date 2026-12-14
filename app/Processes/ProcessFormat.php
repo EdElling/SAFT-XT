@@ -157,20 +157,47 @@ final class ProcessFormat
     /** E-Mail nach aussen (B-142 P4.1, Nr. 91). */
     public const string MAIL = 'mail';
 
-    /** Angaben eines Blocks `mail`: Empfänger wie `notify` und Adressen (`to.address`), Betreff, Text, Antwortadresse. */
-    public const array MAIL_KEYS = ['id', 'block', 'command', 'to', 'subject', 'text', 'reply_to'];
+    /**
+     * Angaben eines Blocks `mail`: Empfänger wie `notify` und Adressen (`to.address`), Betreff, Text, Antwortadresse,
+     * Anhänge (`attach`: Variablen aus `report.run`, B-142 P4.2).
+     */
+    public const array MAIL_KEYS = ['id', 'block', 'command', 'to', 'subject', 'text', 'reply_to', 'attach'];
+
+    /** Datei an ein Dateifeld hängen bzw. daraus lösen (B-142 P4.2, Nr. 92). */
+    public const string FILE_ATTACH = 'file.attach';
+
+    public const string FILE_DETACH = 'file.detach';
+
+    /** Angaben eines Blocks `file.attach`: Ziel, genau eine Quelle (`report` = Variable, `from` = Dateifeld), ersetzen. */
+    public const array FILE_ATTACH_KEYS = ['id', 'block', 'command', 'table', 'record', 'field', 'report', 'from', 'replace'];
+
+    /** Quelle `from` eines Blocks `file.attach`: Tabelle, Datensatz (einfacher Wert), Dateifeld, Name. */
+    public const array FILE_FROM_KEYS = ['table', 'record', 'field', 'name'];
+
+    public const array FILE_DETACH_KEYS = ['id', 'block', 'command', 'table', 'record', 'field', 'name'];
+
+    /** Gespeicherte Auswertung ausführen (B-142 P4.2, Nr. 92); Eintrag der Wirkung mit dem Schlüssel unter `report`. */
+    public const string REPORT_RUN = 'report.run';
+
+    public const array REPORT_KEYS = ['id', 'block', 'command', 'report', 'format', 'as'];
+
+    /** Ergebnis von `report.run` mit `as`: `@name.count` (Zeilen) und `@name.file` (Dateiname). */
+    public const array REPORT_RESULT = ['count' => 'number', 'file' => 'text'];
 
     /** Empfänger eines Blocks `mail`. */
     public const array MAIL_TO = ['starter', 'role', 'user', 'address'];
 
-    /** Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate; P4.1: mail). */
-    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::MAIL, self::TASK];
+    /**
+     * Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate; P4.1: mail;
+     * P4.2: Dateien und Auswertungen).
+     */
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN];
 
     /**
      * Befehle, die ein Prozess nutzen kann (P3.1): ohne `record.create_each` (nur je Treffer); `document.generate` ohne
      * Sammeldatei.
      */
-    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::MAIL, self::TASK];
+    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN];
 
     /** Sammeldatei eines Blocks document.generate (`collect`): ein PDF mit allen Dokumenten oder ein ZIP. */
     public const array COLLECT = ['pdf', 'zip'];

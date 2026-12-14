@@ -10,6 +10,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\ProcessDefinitions\Schemas\RunBlockHost;
 use App\Filament\Resources\ProcessDefinitions\Schemas\RunFormulaContexts;
 use App\Models\ProcessDefinition;
+use App\Models\Report;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\ProcessPermissions;
 use Livewire\Livewire;
@@ -53,6 +54,31 @@ final class RunStepsFormTest extends ProcessTestCase
         $definition = ProcessDefinition::query()->where('key', 'mahnen')->firstOrFail();
         $this->assertEquals([...$document, 'key' => 'mahnen'], $definition->latestVersion()?->document());
         $this->assertArrayNotHasKey('run', $definition->getAttributes());
+    }
+
+    public function test_a_report_mailed_without_selection_is_built_in_the_form(): void
+    {
+        $table = $this->table()->loadMissing('fields');
+        $report = Report::query()->create(['name' => 'Offene Rechnungen', 'is_shared' => true, 'owner_id' => $this->admin->id,
+            'definition' => ['base' => $table->id, 'fields' => [['key' => 'nummer', 'path' => [], 'field' => $table->fields->firstWhere('name', 'nummer')?->id]]]]);
+
+        $page = Livewire::test(CreateProcessDefinition::class)
+            ->fillForm(['app_id' => $this->table()->app_id, 'key' => 'bericht', 'name' => ['de' => 'Bericht']])
+            ->set('data.run.select.enabled', false)
+            ->set('data.run.first', [
+                'a' => ['type' => 'report', 'id' => '', 'report' => $report->uuid, 'format' => 'xlsx', 'as' => 'bericht'],
+                'b' => ['type' => 'mail', 'id' => '', 'starter' => false, 'address' => 'chef@example.ch', 'subject' => ['de' => 'Bericht'], 'text' => [], 'attach' => ['bericht']],
+            ])
+            ->call('runFormChanged')
+            ->assertSee('Auswertung ausführen')
+            ->assertSee('@bericht (Auswertung „Offene Rechnungen“)');
+
+        $document = $this->jsonDocument($page);
+
+        $this->assertSame(['report.run', 'mail'], array_column($document['steps'], 'command'));
+        $this->assertSame(['@bericht'], $document['steps'][1]['attach']);
+        $this->assertContains(['command' => 'report.run', 'report' => $report->uuid], $document['effect']);
+        $this->assertSame([], ProcessDefinitionForm::check($page->get('data.document'), $this->table()->app_id)['errors']);
     }
 
     public function test_the_json_fills_the_form_and_a_run_beyond_the_form_locks_it(): void

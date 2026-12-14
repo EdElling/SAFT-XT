@@ -6,6 +6,7 @@ namespace App\DynamicData\Files;
 
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\ProcessInstance;
 use App\Models\RecordFile;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
@@ -15,6 +16,7 @@ use Throwable;
 /**
  * Verwaiste Dateien aus Dateifeldern aufräumen (B-021) – für „php artisan files:prune“ und die System-Aufgabe:
  * hochgeladene, aber nie gespeicherte Dateien, Einträge ohne Datensatz oder Feld und Dateien im Speicher ohne Eintrag.
+ * Von Läufen gelöste Dateien bleiben, solange es die Instanz gibt (Rücknahme, Nr. 92).
  * Hochgeladenes und Abgelegtes erst nach einer Wartezeit, damit offene Formulare nichts verlieren. Einträge, deren
  * Datei im Speicher fehlt, werden nur gemeldet.
  */
@@ -30,8 +32,10 @@ final class FilePruner
         $before = now()->subHours(max(1, $hours));
         $stale = collect();
 
-        // 1. Hochgeladen, aber das Formular wurde nie gespeichert.
-        $stale = $stale->merge(RecordFile::query()->whereNull('record_id')->where('created_at', '<', $before)->get());
+        // 1. Hochgeladen, aber das Formular wurde nie gespeichert; von einem Lauf gelöst und seine Instanz besteht nicht
+        //    mehr (B-142 P4.2, Nr. 92: bis dahin bringt die Rücknahme sie zurück).
+        $orphans = RecordFile::query()->whereNull('record_id')->where('created_at', '<', $before)->get();
+        $stale = $stale->merge($orphans->reject(fn (RecordFile $file): bool => $this->parkedForInstance($file)));
 
         // 2. Datensatz oder Feld gibt es nicht mehr (z. B. ausserhalb von SAFT gelöscht).
         foreach (RecordFile::query()->whereNotNull('record_id')->get()->groupBy('custom_table_id') as $tableId => $files) {
@@ -96,6 +100,18 @@ final class FilePruner
         $existing = array_flip($existing);
 
         return $files->reject(static fn (RecordFile $file): bool => isset($existing[(string) $file->record_id]) && in_array($file->field, $names, true))->values();
+    }
+
+    /** Von einem Lauf gelöst, und seine Instanz besteht noch (`process:<uuid>` bzw. `assistant:<uuid>`). */
+    private function parkedForInstance(RecordFile $file): bool
+    {
+        $run = (string) $file->detached_run;
+
+        if ($run === '' || ! str_contains($run, ':')) {
+            return false;
+        }
+
+        return ProcessInstance::query()->where('uuid', substr($run, strpos($run, ':') + 1))->exists();
     }
 
     /** @return list<string> */

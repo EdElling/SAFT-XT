@@ -965,6 +965,11 @@ o un file ZIP. Vedete il link se avete avviato l’elaborazione e potete vedere 
 le elaborazioni dell’app. Il file viene eliminato dopo un certo tempo (predefinito 30 giorni); i documenti nel record
 restano.
 
+**Rapporti di un’elaborazione:** Se un’elaborazione esegue un rapporto, ad es. un rapporto settimanale che invia per
+e-mail, la pagina dell’elaborazione ne offre il file: **«Scaricare … (N righe)»**, con gli stessi diritti e la stessa
+conservazione dei documenti. Alcune elaborazioni consistono solo di tali passaggi e non selezionano record; non hanno
+anteprima e partono subito dopo l’avvio.
+
 **Risultati nella vista dati:** **«Apri i risultati nella vista dati»** mostra esattamente i record di questa istanza
 nella solita tabella, con un’etichetta «Risultati dell’elaborazione … del …» sopra la tabella. Sono i risultati trovati
 all’avvio, anche se non corrispondono più alla selezione – per i solleciti, le fatture appena sollecitate. Come per una
@@ -999,7 +1004,7 @@ sua pagina annulla ciò che ha scritto: i record creati vanno nel cestino, quell
 precedenti dal registro delle modifiche, quelli eliminati tornano. La conferma indica per tabella quanti record sono
 interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi,
 le e-mail inviate e i numeri assegnati restano; la conferma indica il numero di e-mail inviate. I documenti creati restano nel file raccolto; uno depositato in un record ne
-viene tolto. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
+viene tolto. I file che l’elaborazione ha allegato ai record vanno via; quelli che ha rimosso tornano. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
 persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
 elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è
 revoca.

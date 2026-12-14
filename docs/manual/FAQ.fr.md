@@ -880,6 +880,23 @@ lance tout seul, personne ne le regarde avant qu’il parte. Si vous le souhaite
 « Approuver ». Pour un traitement, l’aperçu est le contrôle ; l’avertissement apparaît quand un traitement envoie sans
 aperçu ou selon un calendrier sans confirmation.
 
+### Comment envoyer chaque semaine un rapport par e-mail ?
+
+Avec un traitement sans sélection. Dans le formulaire « Déroulement », sous « Sélection », désactivez **« Sélectionner
+des enregistrements et traiter chaque résultat »**. Sous **« D’abord »**, ajoutez l’étape **« Exécuter un rapport »** :
+le rapport, le format (Excel ou CSV) et sous « Comme variable » un nom, p. ex. `presence`. Suit **« E-mail à … »** ; sous
+**« Pièces jointes »**, choisissez `presence`. La planification (p. ex. chaque lundi) se règle comme pour tout
+traitement. Un traitement pour tous ne prend que des rapports partagés de l’app. Voir
+[Manuel d’administration, chapitre 19](ADMIN_GUIDE.fr.md#fichiers-et-rapports).
+
+### Comment faire référence au rapport dans l’e-mail ?
+
+Par le nom donné sous **« Comme variable »** dans « Exécuter un rapport », p. ex. `presence`. Dans le texte de l’e-mail,
+écrivez-le avec `@` entre doubles accolades : `{{@presence.count}}` insère le nombre de lignes, `{{@presence.file}}` le
+nom du fichier. Sous « Pièces jointes », choisissez le nom dans la liste. Les valeurs des lignes, comme le nom et le
+taux de présence par élève, ne sont pas des variables ; elles figurent dans le fichier joint. Pour n’envoyer un e-mail
+que si le rapport trouve quelque chose, placez-le dans une **Condition** `@presence.count > 0`.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

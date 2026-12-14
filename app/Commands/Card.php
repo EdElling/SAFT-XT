@@ -10,22 +10,26 @@ use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Selection\SelectionFilter;
 use App\Filament\Pages\DynamicDataPage;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Filament\Resources\Reports\ReportResource;
 use App\Models\ProcessInstance;
+use App\Models\Report;
+use App\Models\User;
 use App\Processes\ProcessHitsFilter;
+use App\Reports\ReportRunner;
 
 /**
  * Karte eines Befehlsergebnisses für die Person (ARCHITECTURE Nr. 53): Art, Titel und ein **Verweis**, kein Inhalt.
  * SAFT löst den Verweis beim Anzeigen mit den aktuellen Rechten der Person auf; eine Oberfläche dafür kommt mit A1.
  *
- * Verweise: `selection` (Tabelle und Formel nach Nr. 52), `record` (Tabelle und Schlüssel) und `instance` (UUID einer
- * Instanz eines Laufs, B-142 P1a.2). Eine Auswahl mit Instanz hat deren eingefrorene Trefferliste; der Sprunglink führt
+ * Verweise: `selection` (Tabelle und Formel nach Nr. 52), `record` (Tabelle und Schlüssel), `instance` (UUID einer
+ * Instanz eines Laufs, B-142 P1a.2) und `report` (Schlüssel einer gespeicherten Auswertung, B-142 P4.2). Eine Auswahl mit Instanz hat deren eingefrorene Trefferliste; der Sprunglink führt
  * auf diese Liste (?process=), auch bei ganz übersetzbarer Auswahl, weil die Bedingung nach dem Lauf andere Datensätze
  * träfe. Ohne Instanz öffnet er nur ganz übersetzbare Auswahlen.
  */
 final readonly class Card
 {
     /**
-     * @param  array{selection?: array{table: string, where: string}, record?: array{table: string, id: int|string}, instance?: string}  $reference
+     * @param  array{selection?: array{table: string, where: string}, record?: array{table: string, id: int|string}, instance?: string, report?: string}  $reference
      */
     public function __construct(public CardKind $kind, public string $title, public array $reference) {}
 
@@ -40,7 +44,7 @@ final readonly class Card
     {
         $kind = CardKind::tryFrom((string) ($data['kind'] ?? ''));
 
-        /** @var array{selection?: array{table: string, where: string}, record?: array{table: string, id: int|string}, instance?: string} $reference */
+        /** @var array{selection?: array{table: string, where: string}, record?: array{table: string, id: int|string}, instance?: string, report?: string} $reference */
         $reference = (array) ($data['reference'] ?? []);
 
         return $kind === null ? null : new self($kind, (string) ($data['title'] ?? ''), $reference);
@@ -69,6 +73,15 @@ final readonly class Card
         return new self(CardKind::Preview, $title, ['selection' => ['table' => $table, 'where' => $where], 'instance' => $instance]);
     }
 
+    /**
+     * Ergebnis einer gespeicherten Auswertung (`report.run`, B-142 P4.2, Nr. 92): Verweis auf die Auswertung über ihren
+     * stabilen Schlüssel, mit Instanz, wenn sie in einem Lauf oder Prozess lief.
+     */
+    public static function report(string $title, string $report, ?string $instance = null): self
+    {
+        return new self(CardKind::Report, $title, ['report' => $report, ...($instance !== null ? ['instance' => $instance] : [])]);
+    }
+
     /** Instanz eines Laufs (Zustand, Fortschritt, Protokoll). */
     public static function instance(string $title, string $instance): self
     {
@@ -83,6 +96,11 @@ final readonly class Card
     public function url(): ?string
     {
         $instance = $this->reference['instance'] ?? null;
+
+        if (isset($this->reference['report'])) {
+            return self::reportUrl((string) $this->reference['report']);
+        }
+
         $target = $this->reference['selection'] ?? $this->reference['record'] ?? null;
 
         if ($target === null) {
@@ -114,6 +132,15 @@ final readonly class Card
         } catch (FormulaException) {
             return null;
         }
+    }
+
+    /** Ergebnisseite der Auswertung, wenn die Person sie sieht und ausführen darf. */
+    private static function reportUrl(string $key): ?string
+    {
+        $user = auth()->user();
+        $report = $user instanceof User ? Report::query()->visibleTo($user)->keyed($key)->first() : null;
+
+        return $report !== null && app(ReportRunner::class)->canRun($report, $user) ? ReportResource::getUrl('view', ['record' => $report]) : null;
     }
 
     /** Instanzseite, wenn die Person die Instanz sehen darf. */

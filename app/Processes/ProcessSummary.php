@@ -8,6 +8,7 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\ProcessDefinition;
+use App\Models\Report;
 use App\Support\Translations;
 
 /**
@@ -375,8 +376,23 @@ final class ProcessSummary
         if ($command === ProcessFormat::MAIL) {
             $subject = $block['subject'] ?? '';
 
+            $attach = array_values(array_filter((array) ($block['attach'] ?? []), 'is_string'));
+
             return __('processes.summary.mail', ['to' => $this->recipients((array) ($block['to'] ?? [])), 'subject' => is_array($subject) ? Translations::pick($subject) : (string) $subject])
+                .($attach === [] ? '' : ' '.__('processes.summary.mail_attach', ['files' => implode(', ', $attach)]))
                 .' '.__('processes.summary.sensitive');
+        }
+
+        // Dateien und Auswertungen (B-142 P4.2, Nr. 92).
+        if ($command === ProcessFormat::REPORT_RUN) {
+            $report = is_string($block['report'] ?? null) ? Report::query()->keyed($block['report'])->value('name') : null;
+            $text = __('processes.summary.report_run', ['report' => $report ?? (string) ($block['report'] ?? '?')]);
+
+            return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.report_as', ['as' => $block['as']]) : $text;
+        }
+
+        if ($command === ProcessFormat::FILE_ATTACH || $command === ProcessFormat::FILE_DETACH) {
+            return $this->file($block, $command, $hitTable);
         }
 
         // To-do in „Meine Aufgaben“ (B-142 P3.3).
@@ -401,6 +417,34 @@ final class ProcessSummary
             ProcessFormat::DOCUMENT => $this->document($block),
             default => __('processes.summary.command', ['command' => $command]),
         };
+    }
+
+    /**
+     * „hängt an „Belege“ des Treffers das Ergebnis von @bericht an.“ bzw. „löst alle Dateien aus „Belege“ in „Rechnungen“.“
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function file(array $block, string $command, ?string $hitTable): string
+    {
+        $table = is_string($block['table'] ?? null) ? $block['table'] : null;
+        $key = ($table === null || $table === $hitTable) && ! isset($block['record']) ? 'hit' : 'other';
+        $field = $this->fields([$block['field'] ?? ''], $table ?? $hitTable);
+
+        if ($command === ProcessFormat::FILE_DETACH) {
+            $files = is_string($block['name'] ?? null) ? __('processes.summary.file_named', ['name' => $block['name']]) : __('processes.summary.file_all');
+
+            return __('processes.summary.file_detach.'.$key, ['files' => $files, 'field' => $field, 'table' => $this->table($table)]);
+        }
+
+        $from = is_array($block['from'] ?? null) ? $block['from'] : null;
+        $source = match (true) {
+            $from !== null && is_string($from['name'] ?? null) => __('processes.summary.file_source.from_name', ['name' => $from['name'], 'field' => $this->fields([$from['field'] ?? ''], $from['table'] ?? $hitTable), 'table' => $this->table($from['table'] ?? $hitTable)]),
+            $from !== null => __('processes.summary.file_source.from', ['field' => $this->fields([$from['field'] ?? ''], $from['table'] ?? $hitTable), 'table' => $this->table($from['table'] ?? $hitTable)]),
+            default => __('processes.summary.file_source.report', ['name' => (string) ($block['report'] ?? '?')]),
+        };
+        $text = __('processes.summary.file_attach.'.$key, ['source' => $source, 'field' => $field, 'table' => $this->table($table)]);
+
+        return ($block['replace'] ?? false) === true ? $text.' '.__('processes.summary.file_replace') : $text;
     }
 
     /**

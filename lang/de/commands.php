@@ -17,6 +17,13 @@ return [
     'document' => [
         'generate' => ['label' => 'Dokument erzeugen', 'describe' => 'Dokument aus der Vorlage „:template“ erzeugen'],
     ],
+    'file' => [
+        'attach' => ['label' => 'Datei anhängen', 'describe' => 'Datei an „:field“ in „:table“ anhängen'],
+        'detach' => ['label' => 'Datei lösen', 'describe' => 'Datei aus „:field“ in „:table“ lösen'],
+    ],
+    'report' => [
+        'run' => ['label' => 'Auswertung ausführen', 'describe' => 'Auswertung „:report“ ausführen'],
+    ],
     'notify' => ['label' => 'Mitteilung senden', 'describe' => 'Mitteilung „:title“ senden'],
     'mail' => ['label' => 'E-Mail senden', 'describe' => 'E-Mail „:subject“ senden'],
     'task_create' => ['label' => 'Aufgabe anlegen', 'describe' => 'Aufgabe „:title“ anlegen'],
@@ -28,11 +35,21 @@ return [
         'all' => 'alle',
     ],
     'cards' => [
+        'report' => 'Auswertung „:report“',
         'hits' => 'Treffer in „:table“',
         'statistics' => 'Kennzahlen in „:table“',
         'record' => 'Datensatz in „:table“',
     ],
     'errors' => [
+        'unknown_report' => 'Die Auswertung „:report“ gibt es in dieser App nicht oder sie ist nicht geteilt.',
+        'report_forbidden' => 'Keine Berechtigung, die Auswertung „:report“ auszuführen.',
+        'not_a_file_field' => '„:field“ in „:table“ ist kein Dateifeld.',
+        'file_source' => 'Für „Datei anhängen“ braucht es genau eine Quelle: eine Datei aus einem Datensatz oder das Ergebnis einer Auswertung.',
+        'file_not_found' => 'Die Datei gibt es nicht (mehr).',
+        'file_kind' => 'Die Datei „:name“ passt nicht zu den erlaubten Dateiarten von „:field“.',
+        'file_too_large' => 'Die Datei „:name“ ist grösser als :max MB.',
+        'file_field_full' => '„:field“ nimmt höchstens :max Dateien auf; mit „ersetzen“ ersetzen die neuen die vorhandenen.',
+        'mail_attachment_too_large' => 'Die Anhänge sind zusammen grösser als :max MB.',
         'forbidden_write' => 'Keine Berechtigung, Datensätze in „:table“ zu ändern.',
         'not_declared' => '„:command“ auf „:table“ steht nicht in der deklarierten Wirkung.',
         'foreign_table' => 'In „:table“ schreibt dieser Lauf nicht (andere App, angebunden oder inaktiv).',

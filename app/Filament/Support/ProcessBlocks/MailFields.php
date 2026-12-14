@@ -80,6 +80,14 @@ final class MailFields
                 ->maxLength(500)
                 ->live(onBlur: true)
                 ->afterStateUpdated($host->sync()),
+            // Anhänge (B-142 P4.2): Dateien von Auswertungen aus „Zuerst“, nur in Läufen.
+            ...($host instanceof RunHost ? [Select::make('attach')
+                ->label($host->text('mail_attach'))
+                ->helperText(static fn (mixed $livewire): string => $host->text($host->reportVariables($livewire) === [] ? 'mail_attach_none' : 'mail_attach_help'))
+                ->multiple()
+                ->options(static fn (mixed $livewire): array => $host->reportVariables($livewire))
+                ->live()
+                ->afterStateUpdated($host->sync())] : []),
             Text::make($host->text('placeholders_help'))->color('gray'),
             // Kurze Hilfe zum Versand zum Aufklappen (Abnahme P4.1).
             Section::make($host->text('mail_help_title'))

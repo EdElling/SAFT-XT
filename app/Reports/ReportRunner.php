@@ -34,7 +34,25 @@ final class ReportRunner
      */
     public function run(Report|ReportDefinition $report, ?User $user, ?int $limit = null): ReportResult
     {
-        $resolved = $this->resolve($report, $user);
+        return $this->execute($this->resolve($report, $user), $user, $limit, true);
+    }
+
+    /**
+     * Auswertung mit deklarierter Wirkung (`report.run` in einem Lauf oder Prozess für alle, B-142 P4.2, Nr. 49, 92):
+     * ohne Leserechte und Zeilenrechte einer Person; die Freigabe hat geprüft, dass die freigebende Person sie ausführen
+     * darf (ProcessApproval). Schnittstellen anderer Apps nur, solange die App sie anbietet; $user ist die startende
+     * Person für den Filter „bin ich“ (ohne Person leer).
+     */
+    public function runDeclared(Report $report, ?User $user, ?int $limit = null): ReportResult
+    {
+        $resolved = $this->resolver->resolve($report->definitionObject());
+        $this->assertAvailable($resolved, null, false);
+
+        return $this->execute($resolved, $user, $limit, false);
+    }
+
+    private function execute(ResolvedReport $resolved, ?User $user, ?int $limit, bool $rowAccess): ReportResult
+    {
         $max = (int) config('reports.max_rows', 5000);
         $limit = max(1, min($limit ?? $resolved->definition->limit ?? $max, $resolved->definition->limit ?? $max, $max));
 
@@ -45,7 +63,7 @@ final class ReportRunner
             $records = $dialect->withTimeout(
                 $connection,
                 (int) config('reports.timeout', 30),
-                fn () => $this->query->build($resolved, $dialect, $user?->id)->limit($limit + 1)->get()->all(),
+                fn () => $this->query->build($resolved, $dialect, $user?->id, $rowAccess)->limit($limit + 1)->get()->all(),
             );
         } catch (QueryException $e) {
             if ($dialect->isTimeout($e)) {
@@ -62,6 +80,18 @@ final class ReportRunner
     public function resolve(Report|ReportDefinition $report, ?User $user): ResolvedReport
     {
         $resolved = $this->resolver->resolve($report instanceof Report ? $report->definitionObject() : $report);
+        $this->assertAvailable($resolved, $user, true);
+
+        return $resolved;
+    }
+
+    /**
+     * App in Wiederherstellung, Schnittstellen und (mit $checkRights) Leserechte der Person auf jede Tabelle.
+     *
+     * @throws InvalidReportException
+     */
+    private function assertAvailable(ResolvedReport $resolved, ?User $user, bool $checkRights): void
+    {
         // App wird gerade wiederhergestellt (B-141 W2): für niemanden lesbar, mit eigener Meldung statt „fehlendes Leserecht“.
         $restoring = array_filter($resolved->tables, static fn (CustomTable $table): bool => App::isRestoringId($table->app_id));
 
@@ -82,6 +112,10 @@ final class ReportRunner
             ])], 'report.unavailable');
         }
 
+        if (! $checkRights) {
+            return;
+        }
+
         $denied = array_filter(array_diff_key($resolved->tables, $interfaces), fn (CustomTable $table): bool => ! DataAccess::allows($user, $table, 'view'));
 
         if ($denied !== []) {
@@ -89,8 +123,6 @@ final class ReportRunner
                 'tables' => implode(', ', array_map(fn (CustomTable $t): string => (string) $t->label, $denied)),
             ])], 'report.forbidden');
         }
-
-        return $resolved;
     }
 
     /** Darf die Person die Auswertung ausführen (Definition gültig, alle Tabellen lesbar)? */

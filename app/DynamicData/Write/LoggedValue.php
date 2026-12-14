@@ -32,6 +32,23 @@ final class LoggedValue
         return $model->hasCast($field, ['date', 'immutable_date']) ? $local->format('Y-m-d') : $local->format('Y-m-d H:i:s');
     }
 
+    /**
+     * Wert aus dem Protokoll zum Zurückschreiben über den RecordWriter: wie raw(), ein Feld mit Cast „array“ (Dateifeld)
+     * aber dekodiert, weil fill() es sonst ein zweites Mal kodiert (B-142 P4.2).
+     */
+    public static function writable(DynamicRecord $model, string $field, mixed $value): mixed
+    {
+        $value = self::raw($model, $field, $value);
+
+        if (is_string($value) && $model->hasCast($field, ['array', 'json']) && json_validate($value)) {
+            $decoded = json_decode($value, true);
+
+            return is_array($decoded) ? $decoded : $value;
+        }
+
+        return $value;
+    }
+
     /** Bedeuten zwei Werte dasselbe (Rohwert, gecasteter oder protokollierter Wert, Zeitzone, Nullen nach dem Komma)? */
     public static function same(DynamicRecord $model, string $field, mixed $a, mixed $b): bool
     {

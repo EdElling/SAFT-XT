@@ -124,6 +124,58 @@ final class RecordFiles
     }
 
     /**
+     * Eine Datei in ein anderes Dateifeld kopieren (B-142 P4.2, `file.attach` mit `from`): neuer Pfad im Verzeichnis des
+     * Ziels, noch ohne Datensatz; eine Kopie eines erzeugten Dokuments ist eine gewöhnliche Datei (ohne Vorlage und
+     * Prüfwert, wie beim Kopieren eines Datensatzes).
+     */
+    public function copyTo(RecordFile $file, CustomTable $table, CustomField $field): RecordFile
+    {
+        $extension = pathinfo($file->path, PATHINFO_EXTENSION);
+        $path = self::directory($table, $field).'/'.Str::uuid()->toString().($extension !== '' ? '.'.$extension : '');
+        $this->disk()->writeStream($path, Storage::disk($file->disk)->readStream($file->path), ['visibility' => 'private']);
+
+        return RecordFile::query()->create([
+            ...$file->only(['name', 'mime', 'size', 'width', 'height']),
+            'id' => (string) Str::uuid(),
+            'custom_table_id' => $table->id,
+            'field' => $field->name,
+            'record_id' => null,
+            'disk' => $this->diskName(),
+            'path' => $path,
+            'uploaded_by' => auth()->id(),
+        ]);
+    }
+
+    /**
+     * Eine Datei von einer anderen Platte ablegen (B-142 P4.2, Ergebnis einer Auswertung aus dem Ordner der Instanz),
+     * noch ohne Datensatz.
+     */
+    public function storeFrom(CustomTable $table, CustomField $field, Filesystem $source, string $sourcePath, string $name, string $mime): RecordFile
+    {
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $path = self::directory($table, $field).'/'.Str::uuid()->toString().($extension !== '' ? '.'.$extension : '');
+        $this->disk()->writeStream($path, $source->readStream($sourcePath), ['visibility' => 'private']);
+
+        return RecordFile::query()->create([
+            'id' => (string) Str::uuid(),
+            'custom_table_id' => $table->id,
+            'field' => $field->name,
+            'record_id' => null,
+            'disk' => $this->diskName(),
+            'path' => $path,
+            'name' => self::cleanName($name),
+            'mime' => $mime,
+            'size' => (int) $source->size($sourcePath),
+            'uploaded_by' => auth()->id(),
+        ]);
+    }
+
+    private static function directory(CustomTable $table, CustomField $field): string
+    {
+        return trim((string) config('dynamic_data.files.directory', 'files'), '/').'/'.$table->name.'/'.$field->name;
+    }
+
+    /**
      * Wert im Datensatz → Pfade für das Formular.
      *
      * @return list<string>
@@ -177,17 +229,22 @@ final class RecordFiles
     /**
      * Nach dem Speichern: neue Dateien dem Datensatz zuordnen, ersetzte und entfernte löschen. Nur Dateien dieser
      * Tabelle und dieses Felds; ein Wert kann keine fremde Datei „übernehmen“.
+     *
+     * Lauf oder Prozess (B-142 P4.2, Nr. 92): Entfernte Dateien werden nicht gelöscht, sondern mit der Kennung des Laufs
+     * geparkt (`detached_run`, ohne Datensatz). Die Rücknahme stellt den Feldwert wieder her, und die geparkte Datei wird
+     * hier wieder zugeordnet. Aufgeräumt wird, wenn die Instanz nicht mehr besteht (FilePruner).
      */
-    public function sync(DynamicRecord $record, CustomTable $table): void
+    public function sync(DynamicRecord $record, CustomTable $table, ?WriteOptions $options = null): void
     {
         $recordId = (string) $record->getKey();
+        $park = self::parkingRun($options);
 
         foreach (self::fileFields($table) as $field) {
             $ids = self::ids($record->getAttribute($field->name));
             $query = RecordFile::query()->where('custom_table_id', $table->id)->where('field', $field->name);
 
             if ($ids !== []) {
-                (clone $query)->whereIn('id', $ids)->whereNull('record_id')->update(['record_id' => $recordId]);
+                (clone $query)->whereIn('id', $ids)->whereNull('record_id')->update(['record_id' => $recordId, 'detached_run' => null]);
             }
 
             $stale = (clone $query)->where('record_id', $recordId);
@@ -196,8 +253,30 @@ final class RecordFiles
                 $stale->whereNotIn('id', $ids);
             }
 
+            if ($park !== null) {
+                $stale->update(['record_id' => null, 'detached_run' => $park]);
+
+                continue;
+            }
+
             $this->deleteFiles($stale->get());
         }
+    }
+
+    /**
+     * Kennung, unter der entfernte Dateien geparkt werden: nur bei Läufen, Prozessen und Läufen des Assistenten
+     * (`process:…`, `assistant:…`), nicht bei ihrer Rücknahme (`undo:…`) und nicht in der Oberfläche, im Import oder in
+     * der Sammeländerung.
+     */
+    public static function parkingRun(?WriteOptions $options): ?string
+    {
+        $run = (string) ($options->run ?? '');
+
+        if ($options === null || ! in_array($options->origin, [WriteOptions::PROCESS, WriteOptions::ASSISTANT], true)) {
+            return null;
+        }
+
+        return str_starts_with($run, 'process:') || str_starts_with($run, 'assistant:') ? $run : null;
     }
 
     /**

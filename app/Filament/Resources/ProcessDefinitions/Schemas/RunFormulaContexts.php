@@ -11,6 +11,7 @@ use App\Filament\Support\ProcessBlocks\BlockTables;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Processes\Forms\CreatePart;
+use App\Processes\Forms\ReportRunPart;
 use App\Processes\Forms\SelectPart;
 use App\Processes\ProcessExpressions;
 use App\Processes\ProcessFormat;
@@ -104,7 +105,7 @@ final class RunFormulaContexts
         }
 
         $select = is_array($run['select'] ?? null) ? $run['select'] : [];
-        $hit = BlockTables::appTable($appId, $select['table'] ?? null);
+        $hit = ($select['enabled'] ?? true) === false ? null : BlockTables::appTable($appId, $select['table'] ?? null);
 
         if ($hit !== null) {
             $scope->withHits(SelectPart::variable($select), $hit, null);
@@ -112,6 +113,11 @@ final class RunFormulaContexts
 
         foreach (self::variables($run, $appId) as $name => $table) {
             $scope->withRecord($name, $table, null);
+        }
+
+        // Ergebnisse von Auswertungen (B-142 P4.2): @name.count und @name.file.
+        foreach (array_keys(self::reports($run)) as $name) {
+            $scope->withReport($name);
         }
 
         return $scope;
@@ -148,6 +154,30 @@ final class RunFormulaContexts
         $walk($run['steps'] ?? []);
 
         return $variables;
+    }
+
+    /**
+     * Variablen aus `report.run` (B-142 P4.2): in „Zuerst“, auch in den Zweigen einer Bedingung.
+     *
+     * @param  array<string, mixed>  $run
+     * @return array<string, string> Name => uuid der Auswertung
+     */
+    public static function reports(array $run): array
+    {
+        $reports = [];
+        $walk = static function (mixed $steps) use (&$walk, &$reports): void {
+            foreach (is_array($steps) ? array_filter($steps, 'is_array') : [] as $step) {
+                if (($step['type'] ?? null) === ReportRunPart::TYPE && self::isName($step['as'] ?? null)) {
+                    $reports[(string) $step['as']] = (string) ($step['report'] ?? '');
+                }
+
+                $walk($step['then'] ?? []);
+                $walk($step['else'] ?? []);
+            }
+        };
+        $walk($run['first'] ?? []);
+
+        return $reports;
     }
 
     /**

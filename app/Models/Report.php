@@ -14,6 +14,7 @@ use App\Reports\ReportDefinition;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * Gespeicherte Auswertung. Privat (nur Ersteller) oder geteilt; ausgeführt wird immer mit den
@@ -53,6 +54,22 @@ class Report extends BaseReport
     public function isOwnedBy(?User $user): bool
     {
         return $user !== null && $this->owner_id === $user->id && ! app(RoleSimulation::class)->isActive();
+    }
+
+    /**
+     * Auswertung über ihren stabilen Schlüssel (B-142 P4.2): Ein Wert, der keine UUID ist, trifft keine, statt die
+     * Abfrage auf einer UUID-Spalte (PostgreSQL) scheitern zu lassen.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function keyed(Builder $query, mixed $uuid): void
+    {
+        if (is_string($uuid) && Str::isUuid($uuid)) {
+            $query->where('uuid', $uuid);
+        } else {
+            $query->whereIn($this->getKeyName(), []);
+        }
     }
 
     /**

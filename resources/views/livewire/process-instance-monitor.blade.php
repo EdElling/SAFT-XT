@@ -103,7 +103,7 @@
             @foreach ($files as $file)
                 <div data-process-file>
                     <x-filament::link :href="$file['url']" icon="heroicon-o-arrow-down-tray">
-                        {{ trans_choice('processes.ui.file_download', $file['count'], ['name' => $file['name'], 'count' => $file['count']]) }}
+                        {{ trans_choice($file['report'] ? 'processes.ui.report_download' : 'processes.ui.file_download', $file['count'], ['name' => $file['name'], 'count' => $file['count']]) }}
                     </x-filament::link>
                 </div>
             @endforeach

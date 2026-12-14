@@ -24,6 +24,7 @@ use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
+use App\Models\Report;
 use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
@@ -57,7 +58,8 @@ use Tests\DuskTestCase;
  * übernehmen und ablehnen, Auswahlkarte im Chat; feste Werte als Parameter beim Speichern (B-228). Die Vorschläge
  * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten; Assistent auf der Seite
  * eines Laufs mit Übernehmen und Rückgängig (B-233), das Gespräch aus gespeicherten Nachrichten; Freigabe ungültig hält die
- * wartende Instanz an, „Version 1 neu freigeben“ löst sie (B-225, Nr. 83).
+ * wartende Instanz an, „Version 1 neu freigeben“ löst sie (B-225, Nr. 83); Lauf ohne Auswahl mit Auswertung und E-Mail mit
+ * Anhang, gelöste Datei kommt mit der Rücknahme zurück (B-142 P4.2, Nr. 92).
  */
 class ProcessRunsTest extends DuskTestCase
 {
@@ -1108,6 +1110,84 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertContains('mail', array_column($document['effect'], 'command'));
     }
 
+    /** LAU-37: Lauf ohne Auswahl mit „Zuerst“: Auswertung und E-Mail mit Anhang; die Instanz bietet die Datei an (P4.2). */
+    public function test_a_run_without_selection_mails_a_report_and_offers_its_file(): void
+    {
+        $report = $this->report();
+        $definition = $this->defineDocument('wochenbericht', 'Wochenbericht', [
+            'effect' => [['command' => 'report.run', 'report' => $report->uuid], ['command' => 'mail']],
+            'steps' => [
+                ['id' => 'bericht', 'block' => 'command', 'command' => 'report.run', 'report' => $report->uuid, 'as' => 'bericht'],
+                ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['address' => 'leitung@example.ch'],
+                    'subject' => 'Wochenbericht: {{@bericht.count}} Zeilen', 'attach' => ['@bericht']],
+            ],
+        ]);
+        $this->actingAs($this->admin);
+        $instance = $this->drive(app(ProcessService::class)->start($definition, [], $this->admin));
+        $this->assertSame(ProcessInstance::DONE, $instance->status, (string) $instance->message);
+
+        $this->browse(function (Browser $browser) use ($definition, $instance): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section')
+                ->waitForTextIn('[data-run-form-part="selection"]', 'Keine Auswahl', 15)
+                ->assertSeeIn('[data-run-form-part="first"]', '2 Schritte')
+                ->assertMissing('[data-run-form-part="each"]');
+            $this->expandSection($browser, 'data-run-form-part="first"')
+                ->waitForTextIn('[data-run-form-part="first"]', 'Rechnungen je Status → @bericht', 15)
+                ->assertSeeIn('[data-run-form-part="first"]', 'Wochenbericht: {{@bericht.count}} Zeilen');
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->waitForTextIn('[data-process-file]', 'Rechnungen je Status.xlsx herunterladen (2 Zeilen)', 15);
+        });
+    }
+
+    /** LAU-38: Ein Lauf entfernt eine Datei; die Rücknahme nennt sie und hängt sie wieder an (P4.2). */
+    public function test_a_removed_file_comes_back_with_the_undo(): void
+    {
+        $report = $this->report();
+        $attach = $this->defineDocument('anhaengen', 'Bericht anhängen', [
+            'effect' => [['command' => 'report.run', 'report' => $report->uuid], ['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'file.attach', 'table' => 'rechnungen']],
+            'steps' => [
+                ['id' => 'bericht', 'block' => 'command', 'command' => 'report.run', 'report' => $report->uuid, 'format' => 'csv', 'as' => 'bericht'],
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'treffer', 'where' => "nummer = 'R-1'"],
+                ['id' => 'je', 'block' => 'foreach', 'in' => '@treffer', 'do' => [
+                    ['id' => 'anhaengen', 'block' => 'command', 'command' => 'file.attach', 'field' => 'beleg', 'report' => '@bericht'],
+                ]],
+            ],
+        ]);
+        $detach = $this->defineDocument('entfernen', 'Beleg entfernen', [
+            'effect' => [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'file.detach', 'table' => 'rechnungen']],
+            'steps' => [
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'treffer', 'where' => "nummer = 'R-1'"],
+                ['id' => 'je', 'block' => 'foreach', 'in' => '@treffer', 'do' => [
+                    ['id' => 'entfernen', 'block' => 'command', 'command' => 'file.detach', 'field' => 'beleg'],
+                ]],
+            ],
+        ]);
+        $this->actingAs($this->admin);
+        $this->assertSame(ProcessInstance::DONE, $this->drive(app(ProcessService::class)->start($attach, [], $this->admin))->status);
+        $this->assertCount(1, (array) $this->value('R-1', 'beleg'));
+        $instance = $this->drive(app(ProcessService::class)->start($detach, [], $this->admin));
+        $this->assertSame(ProcessInstance::DONE, $instance->status, (string) $instance->message);
+        $this->assertSame([], array_values(array_filter((array) $this->value('R-1', 'beleg'))));
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20);
+            $this->clickVisibleButton($browser, 'Zurücknehmen')
+                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForTextIn('[data-process-undo-files]', '1 gelöste Datei kommt zurück.', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, '1 Datensatz zurücknehmen')
+                ->waitFor('[data-process-monitor][data-status="undone"]', 30);
+        });
+
+        $this->assertSame(['Rechnungen je Status.csv'], array_column(array_values((array) $this->value('R-1', 'beleg')), 'name'));
+    }
+
     /** LAU-35: Was das Formular nicht darstellen kann, sperrt es; das JSON gilt. */
     public function test_a_run_beyond_the_form_locks_it_with_a_hint(): void
     {
@@ -1162,6 +1242,42 @@ class ProcessRunsTest extends DuskTestCase
         }
 
         return $definition->refresh();
+    }
+
+    /**
+     * Freigegebener Lauf aus einem Dokument ohne Parameter (P4.2).
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function defineDocument(string $key, string $name, array $document): ProcessDefinition
+    {
+        $definition = ProcessDefinition::query()->create(['app_id' => $this->table()->app_id, 'key' => $key, 'kind' => 'run', 'name' => ['de' => $name]]);
+        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1,
+            'definition' => ['format' => 'saft-process/1', 'kind' => 'run', 'key' => $key, 'trigger' => ['on' => 'manual'], ...$document]]);
+        app(ProcessApproval::class)->approve($version, $this->admin);
+
+        return $definition->refresh();
+    }
+
+    /** Geteilte Auswertung „Rechnungen je Status“ (gruppiert, mit Anzahl) und ein Dateifeld „Beleg“ (P4.2). */
+    private function report(): Report
+    {
+        app(DynamicSchemaService::class)->addField($this->table(), ['name' => 'beleg', 'label' => 'Beleg', 'type' => 'file', 'options' => ['kinds' => ['office', 'text'], 'max_files' => 3]]);
+        $table = $this->table()->loadMissing('fields');
+        $id = static fn (string $name): int => (int) $table->fields->firstWhere('name', $name)?->id;
+
+        return Report::query()->create([
+            'name' => 'Rechnungen je Status',
+            'app_id' => $table->app_id,
+            'owner_id' => $this->admin->id,
+            'is_shared' => true,
+            'definition' => [
+                'base' => $table->id,
+                'fields' => [['key' => 'status', 'path' => [], 'field' => $id('status')]],
+                'groups' => ['status'],
+                'measures' => [['key' => 'anzahl', 'agg' => 'count']],
+            ],
+        ]);
     }
 
     /** @return array<string, mixed> */

@@ -6,12 +6,16 @@ namespace App\Filament\Support\ProcessBlocks;
 
 use App\DynamicData\Formula\FormulaContext;
 use App\Filament\Forms\Components\FormulaEditor;
+use App\Models\Report;
 use App\Processes\Forms\CreatePart;
 use App\Processes\Forms\DeletePart;
+use App\Processes\Forms\FileAttachPart;
+use App\Processes\Forms\FileDetachPart;
 use App\Processes\Forms\IfPart;
 use App\Processes\Forms\MailPart;
 use App\Processes\Forms\NotifyPart;
 use App\Processes\Forms\RejectPart;
+use App\Processes\Forms\ReportRunPart;
 use App\Processes\Forms\SetPart;
 use App\Processes\Forms\UpdatePart;
 use Closure;
@@ -78,7 +82,10 @@ final class StepFields
                     ->live(onBlur: true)
                     ->afterStateUpdated($host->sync()),
             ]) : null,
-            ...($has(UpdatePart::TYPE, DeletePart::TYPE) ? TargetFields::make($host, self::is(UpdatePart::TYPE, DeletePart::TYPE)) : []),
+            ...($has(UpdatePart::TYPE, DeletePart::TYPE, FileAttachPart::TYPE, FileDetachPart::TYPE) ? TargetFields::make($host, self::is(UpdatePart::TYPE, DeletePart::TYPE, FileAttachPart::TYPE, FileDetachPart::TYPE)) : []),
+            $has(ReportRunPart::TYPE) && $host instanceof RunHost ? ReportFields::make($host, self::is(ReportRunPart::TYPE)) : null,
+            $has(FileAttachPart::TYPE) && $host instanceof RunHost ? FileFields::attach($host, self::is(FileAttachPart::TYPE)) : null,
+            $has(FileDetachPart::TYPE) && $host instanceof RunHost ? FileFields::detach($host, self::is(FileDetachPart::TYPE)) : null,
             $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
             $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
             $has(MailPart::TYPE) ? MailFields::make($host, self::is(MailPart::TYPE)) : null,
@@ -122,6 +129,8 @@ final class StepFields
         }] ?? []), 'filled');
         $detail = match ($state['type']) {
             CreatePart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').($fields === '' ? '' : ' ('.$fields.')')),
+            ReportRunPart::TYPE => self::reportLabel($state),
+            FileAttachPart::TYPE, FileDetachPart::TYPE => trim((string) ($state['field'] ?? '').(filled($state['name'] ?? null) ? ' ('.$state['name'].')' : '')),
             UpdatePart::TYPE, SetPart::TYPE => $fields,
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
             NotifyPart::TYPE, NotifyPart::TASK_TYPE, MailPart::TYPE, RejectPart::TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
@@ -129,5 +138,18 @@ final class StepFields
         };
 
         return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, 80));
+    }
+
+    /**
+     * Name der Auswertung und Variable, auch eingeklappt lesbar (B-142 P4.2).
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function reportLabel(array $state): string
+    {
+        $report = (string) ($state['report'] ?? '');
+        $name = $report === '' ? '' : (string) (Report::query()->keyed($report)->value('name') ?? $report);
+
+        return trim($name.(filled($state['as'] ?? null) ? ' → @'.$state['as'] : ''));
     }
 }

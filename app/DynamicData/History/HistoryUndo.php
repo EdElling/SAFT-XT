@@ -162,7 +162,7 @@ final class HistoryUndo
 
         foreach ($this->statuses() as $name => [$status]) {
             if (in_array($name, $names, true) && in_array($status, [self::SELECT, self::CHANGED], true)) {
-                $values[$name] = LoggedValue::raw($this->record, $name, $old[$name] ?? null);
+                $values[$name] = LoggedValue::writable($this->record, $name, $old[$name] ?? null);
             }
         }
 

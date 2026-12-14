@@ -57,6 +57,39 @@ final class RunDocumentFormTest extends ProcessTestCase
         $this->assertEquals($document, RunDocumentForm::document($state, $document));
     }
 
+    public function test_first_steps_files_and_attachments_survive_the_way_to_the_form_and_back(): void
+    {
+        $document = $this->dunning();
+        array_unshift($document['steps'], ['id' => 'bericht', 'block' => 'command', 'command' => 'report.run', 'report' => '00000000-0000-4000-8000-000000000001', 'format' => 'csv', 'as' => 'bericht']);
+        $document['steps'][3]['do'][] = ['id' => 'anhaengen', 'block' => 'command', 'command' => 'file.attach', 'field' => 'beleg', 'report' => '@bericht', 'replace' => true];
+        $document['steps'][3]['do'][] = ['id' => 'kopieren', 'block' => 'command', 'command' => 'file.attach', 'field' => 'beleg',
+            'from' => ['table' => 'rechnungen', 'record' => 'param(vorlage)', 'field' => 'beleg', 'name' => 'agb.pdf']];
+        $document['steps'][3]['do'][] = ['id' => 'entfernen', 'block' => 'command', 'command' => 'file.detach', 'field' => 'beleg', 'name' => 'alt.pdf'];
+        $document['steps'][3]['do'][] = ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['address' => 'a@example.ch'], 'subject' => ['de' => 'X'], 'attach' => ['@bericht']];
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame(['report'], array_column($state['first'], 'type'));
+        $this->assertSame(['update', 'if', 'attach', 'attach', 'detach', 'mail'], array_column($state['steps'], 'type'));
+        $this->assertSame(['bericht'], $state['steps']['b5']['attach']);
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+    }
+
+    public function test_a_run_without_selection_consists_of_its_first_steps(): void
+    {
+        $document = $this->dunning(['steps' => [
+            ['id' => 'bericht', 'block' => 'command', 'command' => 'report.run', 'report' => '00000000-0000-4000-8000-000000000001', 'as' => 'bericht'],
+            ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['address' => 'chef@example.ch'], 'subject' => ['de' => 'Bericht'], 'attach' => ['@bericht']],
+        ]]);
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertFalse($state['select']['enabled']);
+        $this->assertSame(['report', 'mail'], array_column($state['first'], 'type'));
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+        $this->assertSame([], RunDocumentForm::document([...$state, 'first' => []], $document)['steps'], 'Ohne Auswahl entfallen Vorschau und Schleife.');
+    }
+
     public function test_schedule_limits_and_effect_pass_through_untouched(): void
     {
         $document = $this->dunning(['schedule' => ['preview' => 'skip'], 'limits' => ['max_records' => 50], 'name' => ['de' => 'Mahnlauf']]);

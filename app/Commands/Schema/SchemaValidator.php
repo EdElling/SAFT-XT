@@ -11,7 +11,7 @@ use App\Commands\ModelView;
  * Prüfer für die Teilmenge von JSON-Schema, die Befehle verwenden (ohne neue Abhängigkeit): `type` (auch als Liste),
  * `properties`, `required`, `additionalProperties` (bool oder Schema), `items`, `enum`, `minimum`, `maximum`,
  * `minLength`, `maxLength`, `minItems`, `maxItems`, `default`, dazu die Beschreibungen `title` und `description` und
- * die Datenstufe `x-data-level` und die Kennzeichen `x-count` und `x-field-value` des Projektors (ModelView). Andere Schlüsselwörter sind ein Fehler im Schema (schemaErrors()), damit sich nie
+ * die Datenstufe `x-data-level` und die Kennzeichen `x-count`, `x-field-value` und `x-column-levels` des Projektors (ModelView). Andere Schlüsselwörter sind ein Fehler im Schema (schemaErrors()), damit sich nie
  * still eine Bedingung verliert.
  */
 final class SchemaValidator
@@ -19,7 +19,7 @@ final class SchemaValidator
     public const array KEYWORDS = [
         'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'minimum', 'maximum',
         'minLength', 'maxLength', 'minItems', 'maxItems', 'default', 'title', 'description', DataLevel::KEYWORD,
-        ModelView::COUNT, ModelView::FIELD_VALUE,
+        ModelView::COUNT, ModelView::FIELD_VALUE, ModelView::COLUMN_LEVELS,
     ];
 
     public const array TYPES = ['object', 'array', 'string', 'integer', 'number', 'boolean', 'null'];

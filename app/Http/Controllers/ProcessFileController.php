@@ -9,7 +9,7 @@ use App\Processes\ProcessFiles;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Sammeldatei einer Instanz herunterladen (PROCESSES.md §8.3, B-142 P1b.2): mit dem Recht `download` der
+ * Sammeldatei oder Ergebnis einer Auswertung einer Instanz herunterladen (PROCESSES.md §8.3, B-142 P1b.2, P4.2): mit dem Recht `download` der
  * ProcessInstancePolicy, bis die Aufräumarbeit sie entfernt (danach 410). Immer als Download mit nosniff.
  */
 class ProcessFileController extends Controller
@@ -22,7 +22,7 @@ class ProcessFileController extends Controller
 
         abort_if($path === null, 410);
 
-        return ProcessFiles::disk()->download($path, basename($path), [
+        return ProcessFiles::disk()->download($path, ProcessFiles::downloadName($instance, $index) ?? basename($path), [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'",
         ]);

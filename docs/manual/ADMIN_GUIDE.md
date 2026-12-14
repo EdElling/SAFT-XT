@@ -2512,17 +2512,21 @@ cannot see.
 
 Above the JSON there is the **"Steps"** form. It puts the same run together from building blocks; every change in the
 form rewrites the JSON, and a change in the JSON refills the form. What is saved is always the JSON. The form and its
-four parts are collapsed; next to each title there is a short note (such as "Invoices · with filter" or "2 steps"), so
+five parts are collapsed; next to each title there is a short note (such as "Invoices · with filter" or "2 steps"), so
 the structure of the run stays visible at a glance.
 
 - **Parameters:** name, type (date, number, text, yes/no, record), label in the start dialog per language, default as
   a formula and required; for "Record" the table and display fields instead.
-- **Selection:** table, **filter** in the formula editor (with the fields of the table and the parameters as
-  `param(name)`) and sort order.
+- **First:** steps that run once before the selection: *Run report*, *Email to …*, *Message to …*, *Task for …*,
+  *Attach file* (to a record from a parameter of type "Record") and *Condition*. Typically a report whose file an
+  email sends along (see [Files and reports](#files-and-reports)).
+- **Selection:** the switch **Select records and process each hit**, plus table, **filter** in the formula editor
+  (with the fields of the table and the parameters as `param(name)`) and sort order. With the switch off, "Preview"
+  and "Per hit" disappear, and the run consists only of the steps under "First".
 - **Preview:** on or off, and the columns.
 - **Per hit:** the steps, each type with its own form: *Change record*, *Create record* (with "As variable" it is
   available to later steps as `@name`), *Delete record*, *Message to …* (person who started the run, role or person
-  from a field), *Task for …* (the same entries and a deadline), *Email to …* (plus addresses, see [Emails and sensitive steps](#emails-and-sensitive-steps)) and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
+  from a field), *Task for …* (the same entries and a deadline), *Email to …* (plus addresses, see [Emails and sensitive steps](#emails-and-sensitive-steps)), *Attach file*, *Remove file* and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
   and delete is the hit, its parent record via a relation, or a record created by an earlier step. Below are "On an
   error" and "Hit as variable". Steps and parameters are collapsed and name the essentials in their heading; a new
   step is open.
@@ -3424,6 +3428,31 @@ and holds these rights personally may approve.
   instance marks the step, and the bell reports it once to the starting person and to monitoring; for a rule to the
   person who saved.
 - **Undo:** Sent emails and documents remain; the confirmation names their number.
+
+### Files and reports
+
+- **Run report:** In runs under "First" and in processes (JSON, command `report.run`). Choose a saved report of the
+  app, the file format (Excel, CSV or none) and under **As variable** a name, e.g. `attendance`. The file is the same as
+  the export of the result page and is kept with the instance; the instance page offers it for download. With the
+  name, later steps have: in texts `{{@attendance.count}}` (number of rows) and `{{@attendance.file}}` (file name), in
+  conditions `@attendance.count > 0`. The values of single rows are not variables; they are in the file.
+- **Which reports:** A run or process for everyone runs only **shared** reports of the app, without the row access of
+  a person, and whoever approves it must be allowed to run the report themselves. If it is deleted or no longer shared
+  later, the step fails. A personal run runs any report the owner can see, with their row access.
+- **As attachment:** In the step *Email to …* choose the reports from "First" under **Attachments**; together at most
+  10 MB, otherwise the step fails before anything is sent. Example "weekly report": schedule every Monday, switch
+  "Select records …" off, under "First" the report as `attendance`, then a *Condition* `@attendance.count > 0` with
+  *Email to …* the role school management, attachment `attendance`.
+- **Attach file:** to a file field of the hit or of another record. The source is either the file of a report from
+  "First" or the files of a file field of another record of the app (such as the contract of the linked customer),
+  optionally only those with a given name; they are copied. Without **Replace existing files** they are added to the
+  existing ones up to the maximum of the field; SAFT checks file kinds and size as for an upload.
+- **Remove file:** all uploaded files of a file field or only those with a given name. Generated documents stay.
+- **Permissions:** Attaching and removing need the same permissions as *Change record*, plus reading for the source;
+  target and source are in the own app. There are no new permissions.
+- **Undo:** Attached files go, removed ones come back; SAFT does not delete them as long as the instance exists. The
+  confirmation names their number.
+- **Not in rules:** Rules do not know these steps; use runs and processes for them.
 
 ## Appendix A – Permissions at a glance
 

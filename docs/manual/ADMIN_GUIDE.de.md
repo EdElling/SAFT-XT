@@ -2602,17 +2602,21 @@ persönlichen Läufen, Vorschlägen des Assistenten und im Nachfilter einer Ausw
 
 Über dem JSON steht das Formular **„Ablauf“**. Es stellt denselben Lauf aus Bausteinen zusammen; jede Änderung im
 Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular neu. Gespeichert wird immer das JSON. Das
-Formular und seine vier Teile sind eingeklappt; neben jedem Titel steht eine Kurzangabe (etwa „Rechnungen · mit
+Formular und seine fünf Teile sind eingeklappt; neben jedem Titel steht eine Kurzangabe (etwa „Rechnungen · mit
 Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick sichtbar.
 
 - **Parameter:** Name, Art (Datum, Zahl, Text, Ja/Nein, Datensatz), Bezeichnung im Startdialog je Sprache, Vorgabe als
   Formel und Pflicht; bei „Datensatz“ stattdessen Tabelle und Anzeigefelder.
-- **Auswahl:** Tabelle, **Filter** im Formeleditor (mit den Feldern der Tabelle und den Parametern als `param(name)`)
-  und Sortierung.
+- **Zuerst:** Schritte, die einmal vor der Auswahl laufen: *Auswertung ausführen*, *E-Mail an …*, *Nachricht an …*,
+  *Aufgabe an …*, *Datei anhängen* (an einen Datensatz aus einem Parameter „Datensatz“) und *Bedingung*. Typisch ist
+  eine Auswertung, deren Datei eine E-Mail mitschickt (siehe [Dateien und Auswertungen](#dateien-und-auswertungen)).
+- **Auswahl:** der Schalter **Datensätze auswählen und je Treffer bearbeiten**, dazu Tabelle, **Filter** im
+  Formeleditor (mit den Feldern der Tabelle und den Parametern als `param(name)`) und Sortierung. Ist der Schalter
+  aus, fallen „Vorschau“ und „Je Treffer“ weg, und der Lauf besteht nur aus den Schritten unter „Zuerst“.
 - **Vorschau:** ein oder aus, dazu die Spalten.
 - **Je Treffer:** die Schritte, je Art mit eigenem Formular: *Datensatz ändern*, *Datensatz anlegen* (mit „Als
   Variable“ steht er späteren Schritten als `@name` bereit), *Datensatz löschen*, *Nachricht an …* (Person, die den Lauf
-  gestartet hat, Rolle oder Person aus einem Feld), *Aufgabe an …* (dieselben Angaben und eine Frist), *E-Mail an …* (dazu Adressen, siehe [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)) und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
+  gestartet hat, Rolle oder Person aus einem Feld), *Aufgabe an …* (dieselben Angaben und eine Frist), *E-Mail an …* (dazu Adressen, siehe [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)), *Datei anhängen*, *Datei entfernen* und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
   enthalten. „Welcher Datensatz“ bei Ändern und Löschen ist der Treffer, sein Haupt-Datensatz über eine Verknüpfung
   oder ein Datensatz, den ein früherer Schritt angelegt hat. Darunter stehen „Bei einem Fehler“ und „Treffer als
   Variable“. Schritte und Parameter sind eingeklappt und nennen in der Überschrift das Wesentliche; ein neuer Schritt
@@ -3560,6 +3564,35 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   versandt. Das Protokoll der Instanz markiert den Schritt, und die Glocke meldet es einmal der startenden Person
   und der Überwachung; bei einer Regel der Person, die gespeichert hat.
 - **Zurücknehmen:** Versandte E-Mails und Dokumente bleiben; die Nachfrage nennt ihre Zahl.
+
+### Dateien und Auswertungen
+
+- **Auswertung ausführen:** In Läufen unter „Zuerst“ und in Prozessen (JSON, Befehl `report.run`). Wählen Sie eine
+  gespeicherte Auswertung der App, das Format der Datei (Excel, CSV oder keine) und unter **Als Variable** einen Namen,
+  z. B. `praesenz`. Die Datei entspricht dem Export der Ergebnisseite und liegt bei der Instanz; die Instanzseite bietet
+  sie zum Herunterladen an. Mit dem Namen stehen späteren Schritten bereit: in Texten `{{@praesenz.count}}` (Zahl der
+  Zeilen) und `{{@praesenz.file}}` (Dateiname), in Bedingungen `@praesenz.count > 0`. Die Werte einzelner Zeilen sind
+  keine Variablen; sie stehen in der Datei.
+- **Welche Auswertungen:** Ein Lauf oder Prozess für alle führt nur **geteilte** Auswertungen der App aus, ohne die
+  Zeilenrechte einer Person, und wer ihn freigibt, muss die Auswertung selbst ausführen dürfen. Wird sie später
+  gelöscht oder nicht mehr geteilt, scheitert der Schritt. Ein persönlicher Lauf führt jede Auswertung aus, die die
+  Eigentümerin sieht, mit ihren Zeilenrechten.
+- **Als Anhang:** Im Schritt *E-Mail an …* wählen Sie unter **Anhänge** die Auswertungen aus „Zuerst“; zusammen
+  höchstens 10 MB, sonst scheitert der Schritt, bevor etwas versandt wird. Beispiel „Wochenbericht“: Zeitplan jeden
+  Montag, Schalter „Datensätze auswählen …“ aus, unter „Zuerst“ die Auswertung als `praesenz`, dann eine *Bedingung*
+  `@praesenz.count > 0` mit *E-Mail an …* die Rolle Schulleitung, Anhang `praesenz`.
+- **Datei anhängen:** an ein Dateifeld des Treffers oder eines anderen Datensatzes. Quelle ist entweder die Datei einer
+  Auswertung aus „Zuerst“ oder die Dateien eines Dateifelds eines anderen Datensatzes der App (etwa der Vertrag aus dem
+  verknüpften Kunden), wahlweise nur die mit einem bestimmten Namen; sie werden kopiert. Ohne **Vorhandene Dateien
+  ersetzen** kommen sie zu den vorhandenen dazu, bis die Höchstzahl des Felds erreicht ist; Dateiarten und Grösse
+  prüft SAFT wie beim Hochladen.
+- **Datei entfernen:** alle hochgeladenen Dateien eines Dateifelds oder nur die mit einem bestimmten Namen. Erzeugte
+  Belege bleiben.
+- **Rechte:** Anhängen und Entfernen brauchen dieselben Rechte wie *Datensatz ändern*, für die Quelle zusätzlich das
+  Lesen; Ziel und Quelle liegen in der eigenen App. Neue Rechte gibt es nicht.
+- **Zurücknehmen:** Angehängte Dateien gehen weg, entfernte kommen zurück; SAFT löscht sie nicht, solange es die
+  Instanz gibt. Die Nachfrage nennt ihre Zahl.
+- **Nicht in Regeln:** Regeln kennen diese Schritte nicht; dafür gibt es Läufe und Prozesse.
 
 ## Anhang A – Rechte im Überblick
 

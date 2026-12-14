@@ -53,6 +53,9 @@ final class ProcessScope
     /** @var array<string, array{types: array<string, string>, values: array<string, mixed>}> Ergebnisse von Aufgaben */
     private array $tasks = [];
 
+    /** @var array<string, array{path: string|null, file: string|null}> Ergebnisse von Auswertungen (B-142 P4.2) */
+    private array $reports = [];
+
     /**
      * Tabellen, aus denen Felder von Parametern gelesen wurden, und die gelesenen Datensätze; geteilt mit den Kopien aus
      * fork(): Was ein Schritt je Treffer liest, zählt für den ganzen Lauf.
@@ -111,6 +114,38 @@ final class ProcessScope
         $this->tasks[$name] = ['types' => $types, 'values' => $values];
 
         return $this;
+    }
+
+    /**
+     * Ergebnis einer Auswertung (`report.run` mit `as`, B-142 P4.2, Nr. 92): `@name.count` und `@name.file` wie das
+     * Ergebnis einer Aufgabe; dazu der Pfad der Datei im Ordner der Instanz (`path`) für Anhänge, nicht in Formeln.
+     *
+     * @param  array{count?: int, file?: string|null, path?: string|null}  $values
+     */
+    public function withReport(string $name, array $values = []): self
+    {
+        $this->withTask($name, ProcessFormat::REPORT_RESULT, ['count' => $values['count'] ?? 0, 'file' => $values['file'] ?? '']);
+        $this->reports[$name] = ['path' => $values['path'] ?? null, 'file' => $values['file'] ?? null];
+
+        return $this;
+    }
+
+    /** Ist @name das Ergebnis einer Auswertung? */
+    public function isReport(string $name): bool
+    {
+        return isset($this->reports[$name]);
+    }
+
+    /**
+     * Datei des Ergebnisses einer Auswertung: Pfad im Ordner der Instanz und Dateiname; null ohne Datei.
+     *
+     * @return array{path: string, file: string}|null
+     */
+    public function reportFile(string $name): ?array
+    {
+        $report = $this->reports[$name] ?? null;
+
+        return is_string($report['path'] ?? null) && $report['path'] !== '' ? ['path' => $report['path'], 'file' => (string) ($report['file'] ?? '')] : null;
     }
 
     /** Kopie für die Schritte eines Treffers: Variablen darin gelten nur für ihn. */

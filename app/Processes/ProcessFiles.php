@@ -80,14 +80,56 @@ final readonly class ProcessFiles
         return ['block' => $block, 'format' => $format, 'name' => $name, 'count' => count($documents)];
     }
 
-    /** Pfad einer Sammeldatei der Instanz relativ zur Platte, wenn es sie gibt. */
+    /**
+     * Pfad einer Datei der Instanz relativ zur Platte, wenn es sie gibt: Sammeldatei im Ordner der Instanz, Ergebnis einer
+     * Auswertung (`kind: report`) unter ihrem Pfad `reports/…`.
+     */
     public static function file(ProcessInstance $instance, int $index): ?string
     {
         $entry = ((array) ($instance->files ?? []))[$index] ?? null;
+
+        if (is_array($entry) && ($entry['kind'] ?? null) === self::REPORT) {
+            return self::inFolder(self::directory($instance), (string) ($entry['path'] ?? ''));
+        }
+
         $name = is_array($entry) ? basename((string) ($entry['name'] ?? '')) : '';
         $path = self::directory($instance).'/'.$name;
 
         return $name !== '' && self::disk()->exists($path) ? $path : null;
+    }
+
+    /** Name beim Herunterladen: beim Ergebnis einer Auswertung ihr Titel mit Endung, sonst null (Dateiname). */
+    public static function downloadName(ProcessInstance $instance, int $index): ?string
+    {
+        $entry = ((array) ($instance->files ?? []))[$index] ?? null;
+
+        return is_array($entry) && ($entry['kind'] ?? null) === self::REPORT && filled($entry['name'] ?? null) ? (string) $entry['name'] : null;
+    }
+
+    /** Art eines Eintrags in `files`: Ergebnis von `report.run` (B-142 P4.2, Nr. 92). */
+    public const string REPORT = 'report';
+
+    /**
+     * Pfad des Ergebnisses einer Auswertung im Ordner der Instanz, je Block und Treffer ('' = ausserhalb von foreach).
+     */
+    public static function reportPath(string $block, string $hit, string $extension): string
+    {
+        return 'reports/'.self::safe($block).($hit === '' ? '' : '_'.self::safe($hit)).'.'.$extension;
+    }
+
+    /**
+     * Datei im Ordner einer Instanz (B-142 P4.2): nur Ergebnisse von Auswertungen (`reports/<name>.xlsx|csv`), kein Weg
+     * hinaus; null, wenn der Name nicht passt oder die Datei fehlt. Für `file.attach` und `mail` mit Anhang.
+     */
+    public static function inFolder(?string $folder, string $relative): ?string
+    {
+        if ($folder === null || $folder === '' || preg_match('#^reports/[A-Za-z0-9_-]+\.(xlsx|csv)$#', $relative) !== 1) {
+            return null;
+        }
+
+        $path = rtrim($folder, '/').'/'.$relative;
+
+        return self::disk()->exists($path) ? $path : null;
     }
 
     private static function part(ProcessInstance $instance, string $block, string $hit): string

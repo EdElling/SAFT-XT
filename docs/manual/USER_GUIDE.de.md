@@ -966,6 +966,11 @@ nach Einrichtung im Datensatz (beim Rechnungslauf unter „Dokumente“ der Rech
 Link sehen Sie, wenn Sie den Lauf gestartet haben und alle seine Treffer sehen dürfen, oder wenn Sie die Läufe der App
 verwalten. Die Datei wird nach einiger Zeit (Vorgabe 30 Tage) aufgeräumt; die Dokumente im Datensatz bleiben.
 
+**Auswertungen eines Laufs:** Führt ein Lauf eine Auswertung aus, z. B. einen Wochenbericht, den er per E-Mail
+verschickt, bietet die Seite des Laufs ihre Datei an: **„… herunterladen (N Zeilen)“**, mit denselben Rechten und
+derselben Aufbewahrung wie die Dokumente. Manche Läufe bestehen nur aus solchen Schritten und wählen keine Datensätze
+aus; sie haben keine Vorschau und laufen nach dem Start sofort.
+
 **Treffer in der Datenansicht:** **„Treffer in der Datenansicht öffnen“** zeigt genau die Datensätze dieser Instanz in
 der gewohnten Tabelle, mit einem Kärtchen „Treffer des Laufs … vom …“ über der Tabelle. Es sind die Treffer, die beim
 Start gefunden wurden, auch wenn sie inzwischen nicht mehr in die Auswahl passen – beim Mahnlauf also auch die eben
@@ -1000,7 +1005,8 @@ aus dem Änderungsprotokoll, gelöschte kommen zurück. Die Bestätigung zeigt j
 sind. Datensätze, die seither jemand geändert hat oder die die Prüfungen nicht bestehen, bleiben und werden gemeldet;
 versandte Mitteilungen, E-Mails und vergebene Nummern bleiben; die Bestätigung nennt die Zahl der versandten
 E-Mails. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
-abgelegtes wird dort entfernt. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
+abgelegtes wird dort entfernt. Dateien, die der Lauf an Datensätze gehängt hat, gehen weg; Dateien, die er entfernt
+hat, kommen zurück. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
 *Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
 wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.
 Ohne Änderungsprotokoll gibt es keine Rücknahme.

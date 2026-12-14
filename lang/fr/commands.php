@@ -17,6 +17,13 @@ return [
     'document' => [
         'generate' => ['label' => 'Générer un document', 'describe' => 'Générer un document à partir du modèle « :template »'],
     ],
+    'file' => [
+        'attach' => ['label' => 'Joindre un fichier', 'describe' => 'Joindre un fichier à « :field » dans « :table »'],
+        'detach' => ['label' => 'Retirer un fichier', 'describe' => 'Retirer un fichier de « :field » dans « :table »'],
+    ],
+    'report' => [
+        'run' => ['label' => 'Exécuter un rapport', 'describe' => 'Exécuter le rapport « :report »'],
+    ],
     'notify' => ['label' => 'Envoyer une notification', 'describe' => 'Envoyer la notification « :title »'],
     'mail' => ['label' => 'Envoyer un e-mail', 'describe' => 'Envoyer l’e-mail « :subject »'],
     'task_create' => ['label' => 'Créer une tâche', 'describe' => 'Créer la tâche « :title »'],
@@ -28,11 +35,21 @@ return [
         'all' => 'tous',
     ],
     'cards' => [
+        'report' => 'Rapport « :report »',
         'hits' => 'Résultats dans « :table »',
         'statistics' => 'Chiffres clés dans « :table »',
         'record' => 'Enregistrement dans « :table »',
     ],
     'errors' => [
+        'unknown_report' => 'Le rapport « :report » n’existe pas dans cette application ou n’est pas partagé.',
+        'report_forbidden' => 'Vous n’avez pas le droit d’exécuter le rapport « :report ».',
+        'not_a_file_field' => '« :field » dans « :table » n’est pas un champ de fichier.',
+        'file_source' => '« Joindre un fichier » demande exactement une source : un fichier d’un enregistrement ou le résultat d’un rapport.',
+        'file_not_found' => 'Le fichier n’existe pas (plus).',
+        'file_kind' => 'Le fichier « :name » ne correspond pas aux types de fichiers autorisés de « :field ».',
+        'file_too_large' => 'Le fichier « :name » dépasse :max Mo.',
+        'file_field_full' => '« :field » accepte au plus :max fichiers ; avec « remplacer », les nouveaux remplacent les existants.',
+        'mail_attachment_too_large' => 'Les pièces jointes dépassent :max Mo au total.',
         'forbidden_write' => 'Vous n’avez pas le droit de modifier les enregistrements de « :table ».',
         'not_declared' => '« :command » sur « :table » ne fait pas partie de l’effet déclaré.',
         'foreign_table' => 'Ce traitement n’écrit pas dans « :table » (autre app, table connectée ou inactive).',

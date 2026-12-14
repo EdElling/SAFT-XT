@@ -2629,18 +2629,22 @@ possono contenere dati che lei non vede.
 
 Sopra il JSON si trova il modulo **«Svolgimento»**. Compone la stessa elaborazione a partire da blocchi; ogni modifica
 nel modulo riscrive il JSON, e una modifica nel JSON riempie di nuovo il modulo. Viene sempre salvato il JSON. Il
-modulo e le sue quattro parti sono compressi; accanto a ogni titolo c’è un’indicazione breve (ad es. «Fatture · con
+modulo e le sue cinque parti sono compressi; accanto a ogni titolo c’è un’indicazione breve (ad es. «Fatture · con
 filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibile a colpo d’occhio.
 
 - **Parametri:** nome, tipo (data, numero, testo, sì/no, record), etichetta nella finestra di avvio per lingua, valore
   predefinito come formula e obbligatorio; per «Record» invece la tabella e i campi visualizzati.
-- **Selezione:** tabella, **filtro** nell’editor di formule (con i campi della tabella e i parametri come
-  `param(nome)`) e ordinamento.
+- **Prima:** passaggi eseguiti una volta prima della selezione: *Eseguire un rapporto*, *E-mail a …*, *Messaggio a …*,
+  *Compito per …*, *Allegare un file* (a un record da un parametro «Record») e *Condizione*. Caso tipico: un rapporto
+  il cui file viene inviato da un’e-mail (vedi [File e rapporti](#file-e-rapporti)).
+- **Selezione:** l’interruttore **Selezionare record ed elaborare ogni risultato**, poi tabella, **filtro**
+  nell’editor di formule (con i campi della tabella e i parametri come `param(nome)`) e ordinamento. Con l’interruttore
+  spento, «Anteprima» e «Per risultato» scompaiono e l’elaborazione consiste solo dei passaggi sotto «Prima».
 - **Anteprima:** attiva o no, e le colonne.
 - **Per risultato:** i passaggi, ciascuno con il proprio modulo: *Modifica record*, *Crea record* (con «Come
   variabile» è disponibile per i passaggi successivi come `@nome`), *Elimina record*, *Messaggio a …* (persona che ha
-  avviato l’elaborazione, ruolo o persona da un campo), *Compito per …* (le stesse indicazioni e una scadenza), *E-mail a …* (in più indirizzi, vedi [E-mail e passi delicati](#e-mail-e-passi-delicati)) e
-  *Condizione* con «Allora» e «Altrimenti», che contengono a
+  avviato l’elaborazione, ruolo o persona da un campo), *Compito per …* (le stesse indicazioni e una scadenza), *E-mail a …* (in più indirizzi, vedi [E-mail e passi delicati](#e-mail-e-passi-delicati)), *Allegare un file*,
+  *Rimuovere un file* e *Condizione* con «Allora» e «Altrimenti», che contengono a
   loro volta tali passaggi. «Quale record» per modifica ed eliminazione è il risultato, il suo record principale
   tramite una relazione o un record creato da un passaggio precedente. Sotto si trovano «In caso di errore» e
   «Risultato come variabile». Passaggi e parametri sono compressi e indicano l’essenziale nel titolo; un nuovo
@@ -3591,6 +3595,34 @@ diritti.
   protocollo dell’istanza segna il passo e la campanella lo segnala una volta alla persona che ha avviato e al
   monitoraggio; per una regola alla persona che ha salvato.
 - **Revocare:** e-mail e documenti inviati restano; la conferma ne indica il numero.
+
+### File e rapporti
+
+- **Eseguire un rapporto:** nelle elaborazioni sotto «Prima» e nei processi (JSON, comando `report.run`). Scegliete un
+  rapporto salvato dell’app, il formato del file (Excel, CSV o nessuno) e sotto **Come variabile** un nome, ad es.
+  `presenza`. Il file corrisponde all’esportazione della pagina dei risultati e resta presso l’istanza; la pagina
+  dell’istanza lo offre da scaricare. Con il nome i passaggi successivi dispongono: nei testi di
+  `{{@presenza.count}}` (numero di righe) e `{{@presenza.file}}` (nome del file), nelle condizioni di
+  `@presenza.count > 0`. I valori delle singole righe non sono variabili; si trovano nel file.
+- **Quali rapporti:** un’elaborazione o un processo per tutti esegue solo rapporti **condivisi** dell’app, senza i
+  diritti per riga di una persona, e chi lo approva deve poter eseguire il rapporto. Se in seguito viene eliminato o non
+  è più condiviso, il passaggio fallisce. Un’elaborazione personale esegue ogni rapporto che la proprietaria vede, con
+  i suoi diritti per riga.
+- **Come allegato:** nel passaggio *E-mail a …* scegliete sotto **Allegati** i rapporti di «Prima»; in tutto al massimo
+  10 MB, altrimenti il passaggio fallisce prima di inviare. Esempio «rapporto settimanale»: pianificazione ogni lunedì,
+  interruttore «Selezionare record …» spento, sotto «Prima» il rapporto come `presenza`, poi una *Condizione*
+  `@presenza.count > 0` con *E-mail a …* il ruolo direzione, allegato `presenza`.
+- **Allegare un file:** a un campo file del risultato o di un altro record. L’origine è il file di un rapporto di
+  «Prima» oppure i file di un campo file di un altro record dell’app (ad es. il contratto del cliente collegato),
+  a scelta solo quelli con un certo nome; vengono copiati. Senza **Sostituire i file esistenti** si aggiungono a quelli
+  presenti fino al massimo del campo; SAFT verifica tipi e dimensione come per un caricamento.
+- **Rimuovere un file:** tutti i file caricati di un campo file o solo quelli con un certo nome. I documenti generati
+  restano.
+- **Diritti:** allegare e rimuovere richiedono gli stessi diritti di *Modifica record*, più la lettura dell’origine;
+  destinazione e origine sono nell’app stessa. Nessun nuovo diritto.
+- **Annullare:** i file allegati vanno via, quelli rimossi tornano; SAFT non li elimina finché esiste l’istanza. La
+  conferma ne indica il numero.
+- **Non nelle regole:** le regole non conoscono questi passaggi; usate elaborazioni e processi.
 
 ## Allegato A – Panoramica dei diritti
 

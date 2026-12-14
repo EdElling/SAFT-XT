@@ -328,9 +328,9 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
     }
 
     /**
-     * Sammeldateien der Instanz (B-142 P1b.2), solange es sie gibt.
+     * Sammeldateien der Instanz (B-142 P1b.2) und Ergebnisse von Auswertungen (P4.2), solange es sie gibt.
      *
-     * @return list<array{name: string, count: int, url: string}>
+     * @return list<array{name: string, count: int, report: bool, url: string}>
      */
     private function files(ProcessInstance $instance): array
     {
@@ -338,7 +338,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
 
         foreach (array_values((array) ($instance->files ?? [])) as $index => $entry) {
             if (is_array($entry) && ProcessFiles::file($instance, $index) !== null) {
-                $files[] = ['name' => (string) $entry['name'], 'count' => (int) ($entry['count'] ?? 0), 'url' => route('processes.file', ['uuid' => $instance->uuid, 'index' => $index])];
+                $files[] = ['name' => (string) $entry['name'], 'count' => (int) ($entry['count'] ?? 0), 'report' => ($entry['kind'] ?? null) === ProcessFiles::REPORT, 'url' => route('processes.file', ['uuid' => $instance->uuid, 'index' => $index])];
             }
         }
 

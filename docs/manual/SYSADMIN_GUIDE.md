@@ -422,6 +422,13 @@ the same request or step of the work after the commit, without a queue worker. I
 log (`report()`), the saved data stays, and SAFT reports it in the bell; nothing is retried automatically. No `.env`
 variable.
 
+**Files and reports in runs and processes:** Migration 164 adds `record_files.detached_run`. Files a run or process
+removes from a file field are not deleted right away but kept for undo until the instance is cleaned up; after that the
+task that cleans up orphaned uploads removes them. Report files are in the instance folder on the `local` disk
+(`storage/app/private/processes/<uuid>/reports`) and are removed like collected files by the system task *Clean up jobs*. Email
+attachments are limited to 10 MB together (`config/commands.php`, `mail_attach_max_mb`); the mail server must accept
+messages of that size. No `.env` variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

@@ -17,4 +17,10 @@ interface RunHost extends BlockHost
 
     /** Vorgabe eines Parameters (Formel ohne Felder). */
     public function defaultContext(mixed $livewire, string $name, string $type): ?FormulaContext;
+
+    /** @return array<string, string> Auswertungen, die `report.run` ausführen kann: uuid => Name (B-142 P4.2) */
+    public function reports(mixed $livewire): array;
+
+    /** @return array<string, string> Variablen aus `report.run`: Name => Bezeichnung (B-142 P4.2) */
+    public function reportVariables(mixed $livewire): array;
 }

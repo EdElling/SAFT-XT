@@ -26,8 +26,9 @@ use Filament\Schemas\Components\Utilities\Get;
 
 /**
  * Formular „Ablauf“ eines Laufs (B-261, PROCESSES.md §12, ARCHITECTURE Nr. 84) als zweiter Weg neben dem JSON, für alle
- * und für persönliche Läufe: Parameter → Auswahl → Vorschau → je Treffer ändern, anlegen, löschen, benachrichtigen,
- * optional unter einer Bedingung. Zusammengesetzt aus den Bausteinen je Blockart (ProcessBlocks), die auch die Regeln
+ * und für persönliche Läufe: Parameter → Zuerst → Auswahl → Vorschau → je Treffer ändern, anlegen, löschen,
+ * benachrichtigen, E-Mail, Dateien, optional unter einer Bedingung. „Zuerst“ (B-142 P4.2) läuft einmal vor der Auswahl
+ * (Auswertung, E-Mail, Nachricht, Aufgabe, Datei); ohne Auswahl entfallen Vorschau und „Je Treffer“. Zusammengesetzt aus den Bausteinen je Blockart (ProcessBlocks), die auch die Regeln
  * nutzen und die der Blockeditor (P5) weiterverwendet. Jede Änderung schreibt das JSON neu (SyncsRunDocument);
  * gespeichert wird nur das JSON.
  */
@@ -36,6 +37,8 @@ final class RunStepsForm
     public static function section(): Section
     {
         $host = new RunBlockHost;
+        $first = new RunBlockHost(first: true);
+        $selected = static fn (Get $get): bool => (bool) ($get('select.enabled') ?? true);
 
         return Section::make(__('processes.ui.run_form.title'))
             ->description(__('processes.ui.run_form.description'))
@@ -58,6 +61,11 @@ final class RunStepsForm
                             Text::make(__('processes.ui.run_form.params_help'))->color('gray'),
                             ParamFields::make($host),
                         ]),
+                        // „Zuerst“ (B-142 P4.2, Nr. 92): einmal vor der Auswahl, etwa eine Auswertung für eine E-Mail.
+                        self::part('first', 'heroicon-o-play', static fn (Get $get): string => trans_choice('processes.ui.run_form.summary.steps', count(array_filter((array) $get('first'), 'is_array'))), [
+                            Text::make(__('processes.ui.run_form.first_help'))->color('gray'),
+                            StepFields::repeater('first', $first, RunDocumentForm::first()->types(), RunDocumentForm::firstCommands()->types()),
+                        ]),
                         self::part('selection', 'heroicon-o-funnel', static fn (Get $get, mixed $livewire): string => self::selectionSummary($host, (array) $get('select'), $livewire), [
                             SelectFields::make($host),
                         ]),
@@ -65,7 +73,7 @@ final class RunStepsForm
                             ? trans_choice('processes.ui.run_form.summary.preview_on', count((array) $get('preview.show')))
                             : __('processes.ui.run_form.summary.preview_off'), [
                                 PreviewFields::make($host),
-                            ]),
+                            ])->visible($selected),
                         self::part('each', 'heroicon-o-arrow-path', static fn (Get $get): string => trans_choice('processes.ui.run_form.summary.steps', count(array_filter((array) $get('steps'), 'is_array'))), [
                             StepFields::repeater('steps', $host, RunDocumentForm::each()->types(), RunDocumentForm::commands()->types()),
                             Group::make()->statePath('each')->schema([
@@ -85,7 +93,7 @@ final class RunStepsForm
                                         ->afterStateUpdated($host->sync()),
                                 ]),
                             ]),
-                        ]),
+                        ])->visible($selected),
                     ]),
             ]);
     }
@@ -112,6 +120,10 @@ final class RunStepsForm
     /** @param  array<mixed>  $select */
     private static function selectionSummary(RunBlockHost $host, array $select, mixed $livewire): string
     {
+        if (($select['enabled'] ?? true) === false) {
+            return (string) __('processes.ui.run_form.summary.select_off');
+        }
+
         $table = $host->base($livewire);
 
         if ($table === null) {

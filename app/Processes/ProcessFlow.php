@@ -387,7 +387,12 @@ final class ProcessFlow
                             $output = $runner->runBlock($block, $instance, $scope, $context, $recordTable, $hit, $this->pass);
 
                             // Ein angelegter Datensatz (`as`) bleibt über Wartepunkte als Variable erhalten.
-                            if (isset($block['as'], $output['id'])) {
+                            if (($block['command'] ?? null) === ProcessFormat::REPORT_RUN) {
+                                // Ergebnis einer Auswertung (B-142 P4.2): Anzahl, Datei und Pfad im Ordner der Instanz.
+                                if (is_string($block['as'] ?? null)) {
+                                    $variables[$block['as']] = ['kind' => 'report', 'count' => (int) ($output['count'] ?? 0), 'file' => (string) ($output['file'] ?? ''), 'path' => $output['_path'] ?? null];
+                                }
+                            } elseif (isset($block['as'], $output['id'])) {
                                 $variables[(string) $block['as']] = ['kind' => 'record', 'table' => (string) $block['table'], 'id' => $output['id']];
                             }
 

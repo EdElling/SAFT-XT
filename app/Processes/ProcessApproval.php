@@ -14,8 +14,10 @@ use App\DynamicData\DataAccess;
 use App\Exceptions\BusinessRuleException;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
+use App\Models\Report;
 use App\Models\RuleRun;
 use App\Models\User;
+use App\Reports\ReportRunner;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +39,8 @@ final class ProcessApproval
         'record.update' => 'update',
         'record.delete' => 'delete',
         'record.restore' => 'delete',
+        ProcessFormat::FILE_ATTACH => 'update',
+        ProcessFormat::FILE_DETACH => 'update',
     ];
 
     public function __construct(
@@ -181,6 +185,18 @@ final class ProcessApproval
         foreach ($effect->toArray() as $entry) {
             if ($entry['command'] === ProcessFormat::DOCUMENT) {
                 $missing = [...$missing, ...$this->missingForDocuments($user, (string) $entry['table'], $appId)];
+
+                continue;
+            }
+
+            // Auswertungen (B-142 P4.2, Nr. 92): eine geteilte Auswertung der App, die die Person ausführen darf; sie läuft
+            // dann ohne Zeilenrechte.
+            if ($entry['command'] === ProcessFormat::REPORT_RUN) {
+                $report = Report::query()->keyed($entry['table'])->where('app_id', $appId)->first();
+
+                if ($report === null || ! $report->is_shared || ! app(ReportRunner::class)->canRun($report, $user)) {
+                    $missing[] = $entry['command'].': '.($report->name ?? (string) $entry['table']);
+                }
 
                 continue;
             }

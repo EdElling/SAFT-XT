@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Models\Base;
 
 use App\Models\CustomTable;
+use App\Models\DocumentTemplate;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -31,9 +32,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $uploaded_by
  * @property int|null $document_template_id
  * @property string|null $sha256
+ * @property string|null $detached_run
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property CustomTable $custom_table
+ * @property DocumentTemplate|null $document_template
  * @property User|null $user
  */
 class RecordFile extends Model
@@ -68,11 +71,17 @@ class RecordFile extends Model
         'uploaded_by',
         'document_template_id',
         'sha256',
+        'detached_run',
     ];
 
     public function custom_table(): BelongsTo
     {
         return $this->belongsTo(CustomTable::class);
+    }
+
+    public function document_template(): BelongsTo
+    {
+        return $this->belongsTo(DocumentTemplate::class);
     }
 
     public function user(): BelongsTo

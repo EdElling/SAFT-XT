@@ -130,7 +130,10 @@ final class Saft
      * Vorlage der aktuellen App, auf Wunsch im Dateifeld abgelegt). Seit API 1.19: `process.status` (Zustand, Zählungen und
      * Fehlercodes einer Instanz, Eingabe `instance` = UUID) und `process.pause` (laufende Instanz anhalten). Seit API 1.20:
      * `mail` (E-Mail an Personen, eine Rolle oder Adressen, nach dem Commit; App-Recht *E-Mails: versenden*) und
-     * `document.generate` mit `send` (Dokument an die Adresse der Vorlage; *Dokumente: versenden*).
+     * `document.generate` mit `send` (Dokument an die Adresse der Vorlage; *Dokumente: versenden*). Seit API 1.21:
+     * `report.run` (Auswertung der aktuellen App ausführen, Ergebnis mit Datenstufe je Spalte, Karte „Auswertung“),
+     * `file.attach` (Dateien aus dem Dateifeld eines anderen Datensatzes anhängen) und `file.detach` (hochgeladene Dateien
+     * aus einem Dateifeld entfernen; die Rücknahme eines Laufs hängt sie wieder an).
      *
      * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
      * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls

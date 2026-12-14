@@ -157,7 +157,7 @@ final class UndoLog
             $before = $logged['old'][$field] ?? null;
             $written = $written && LoggedValue::same($record, $field, $current[$field] ?? null, $logged['new'][$field] ?? null);
             $reverted = $reverted && LoggedValue::same($record, $field, $current[$field] ?? null, $before);
-            $old[$field] = LoggedValue::raw($record, $field, $before);
+            $old[$field] = LoggedValue::writable($record, $field, $before);
         }
 
         return [$written, $reverted, $old];

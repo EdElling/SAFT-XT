@@ -663,8 +663,21 @@ final class ProcessRunner
             ProcessFormat::MAIL => $this->mailInput($block, $scope, $hitTable, $hit),
             ProcessFormat::TASK => $this->taskInput($block, $scope, $context, $hitTable, $hit),
             ProcessFormat::DOCUMENT => $this->documentInput($block, $scope, $hitTable, $hit),
+            ProcessFormat::REPORT_RUN => array_filter(['report' => (string) ($block['report'] ?? ''), 'format' => $block['format'] ?? null], static fn (mixed $v): bool => $v !== null),
+            ProcessFormat::FILE_ATTACH, ProcessFormat::FILE_DETACH => $this->fileInput($block, $scope, $hitTable, $hit),
             default => $this->recordInput($block, $scope, $context, $hitTable, $hit),
         };
+
+        // Dateien aus Auswertungen (B-142 P4.2, Nr. 92) liegen im Ordner der Instanz; nur daraus nehmen file.attach und mail.
+        $context = $context->withFolder(ProcessFiles::directory($instance));
+        $reportPath = null;
+
+        if ($command === ProcessFormat::REPORT_RUN && ($input['format'] ?? 'xlsx') !== 'none') {
+            $reportPath = ProcessFiles::reportPath((string) $block['id'], $key, (string) ($input['format'] ?? 'xlsx'));
+            $context = $context->withCollector(function (string $name, string $content) use ($instance, $reportPath): void {
+                ProcessFiles::disk()->put(ProcessFiles::directory($instance).'/'.$reportPath, $content);
+            });
+        }
 
         // „starter“ ist die Person, die die Instanz gestartet hat (B-142 P3.3): Nach einem Wartepunkt handelt niemand
         // bzw. die Person, die eine Aufgabe erledigt hat (Nr. 88) – die Mitteilung geht trotzdem an die startende.
@@ -689,6 +702,10 @@ final class ProcessRunner
 
         $result = $this->executor->run($command, $input, $context);
 
+        if ($command === ProcessFormat::REPORT_RUN) {
+            return $this->reportDone($block, $instance, $scope, $key, $result->output, $reportPath, $started);
+        }
+
         if (isset($block['as'], $result->output['id'])) {
             $scope->withRecord((string) $block['as'], $this->table((string) $input['table']), $result->output['id']);
         }
@@ -696,6 +713,101 @@ final class ProcessRunner
         $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $result->output, $started);
 
         return $result->output;
+    }
+
+    /**
+     * Ergebnis von `report.run` (B-142 P4.2, Nr. 92): Protokoll ohne Zeilen (Zählungen und Dateiname), Datei als Eintrag
+     * der Instanz (herunterladbar wie eine Sammeldatei), mit `as` die Variable `@name` (Anzahl, Datei, Pfad). Ausserhalb
+     * eines foreach bleibt sie über Wartepunkte und Arbeitsschritte erhalten (`variables` der Instanz bzw. ProcessFlow).
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed> Ausgabe für den Aufrufer, mit `_path` der Datei
+     */
+    private function reportDone(array $block, ProcessInstance $instance, ProcessScope $scope, string $key, array $output, ?string $path, float $started): array
+    {
+        $file = is_string($output['file'] ?? null) ? $output['file'] : null;
+        $path = $file !== null ? $path : null;
+        $values = ['count' => (int) $output['count'], 'file' => $file ?? '', 'path' => $path];
+
+        if ($file !== null && $path !== null && ! $this->trial) {
+            $files = array_values(array_filter((array) ($instance->files ?? []), static fn (mixed $entry): bool => ! (is_array($entry) && ($entry['path'] ?? null) === $path)));
+            $files[] = ['kind' => ProcessFiles::REPORT, 'block' => (string) $block['id'], 'path' => $path, 'name' => $file, 'count' => (int) $output['count']];
+            $instance->update(['files' => $files]);
+        }
+
+        if (is_string($block['as'] ?? null)) {
+            $scope->withReport($block['as'], $values);
+
+            if ($key === '' && ! $instance->isProcess()) {
+                $instance->update(['variables' => [...(array) ($instance->variables ?? []), $block['as'] => ['kind' => 'report', ...$values]]]);
+            }
+        }
+
+        $this->journal($instance, (string) $block['id'], $key, ProcessFormat::REPORT_RUN, ProcessStep::DONE, [
+            'report' => $output['report'], 'count' => $output['count'], 'truncated' => $output['truncated'], 'file' => $file,
+        ], $started);
+
+        return [...$output, '_path' => $path];
+    }
+
+    /**
+     * Eingabe von `file.attach` und `file.detach` (B-142 P4.2): Ziel wie bei `record.update` (ohne Angabe der Treffer),
+     * Feld, Quelle (`report` = Datei einer Auswertung im Ordner der Instanz, `from` = Dateifeld eines Datensatzes).
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function fileInput(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $input = [...$this->fileTarget($block, $scope, $hitTable, $hit), 'field' => (string) ($block['field'] ?? '')];
+
+        if (($block['command'] ?? null) === ProcessFormat::FILE_DETACH) {
+            return isset($block['name']) ? [...$input, 'name' => (string) $block['name']] : $input;
+        }
+
+        if (isset($block['report'])) {
+            $file = $scope->reportFile(ltrim((string) $block['report'], '@'))
+                ?? throw new BusinessRuleException(__('commands.errors.file_not_found'), 'commands.file_not_found');
+            $input['process_file'] = $file['path'];
+            $input['name'] = $file['file'];
+        }
+
+        if (is_array($block['from'] ?? null)) {
+            $from = $block['from'];
+            $input['from'] = [...$this->fileTarget($from, $scope, $hitTable, $hit), 'field' => (string) ($from['field'] ?? ''), ...(isset($from['name']) ? ['name' => (string) $from['name']] : [])];
+        }
+
+        return [...$input, 'replace' => (bool) ($block['replace'] ?? false)];
+    }
+
+    /**
+     * Tabelle und Schlüssel eines Dateiblocks bzw. seiner Quelle: ohne Angabe der Treffer.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array{table: string, id: int|string}
+     *
+     * @throws FormulaException
+     */
+    private function fileTarget(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $table = isset($block['table']) ? $this->table((string) $block['table']) : $hitTable;
+
+        if ($table === null) {
+            throw new BusinessRuleException(__('processes.validation.table_required'), 'processes.table_required');
+        }
+
+        $id = isset($block['record'])
+            ? $this->expressions->simple((string) $block['record'], $hitTable, $scope, $hit)
+            : ($hit !== null && $hitTable?->id === $table->id ? $hit->getKey() : null);
+
+        if ($id === null || $id === '') {
+            throw new BusinessRuleException(__('commands.errors.record_not_found', ['table' => $table->label]), 'commands.record_not_found');
+        }
+
+        return ['table' => $table->name, 'id' => is_int($id) ? $id : (string) $id];
     }
 
     /**
@@ -871,6 +983,15 @@ final class ProcessRunner
             $input['reply_to'] = $replyTo;
         }
 
+        // Anhänge (B-142 P4.2): Dateien der Auswertungen davor; eine ohne Datei (format none) fällt weg.
+        foreach ((array) ($block['attach'] ?? []) as $name) {
+            $file = $scope->reportFile(ltrim((string) $name, '@'));
+
+            if ($file !== null) {
+                $input['attach'][] = ['process_file' => $file['path'], 'name' => $file['file']];
+            }
+        }
+
         return $input;
     }
 
@@ -972,6 +1093,13 @@ final class ProcessRunner
             // Ergebnis einer Aufgabe für Menschen (`human` mit `as`, B-142 P3.3): Werte ohne Tabelle.
             if (is_array($variable) && ($variable['kind'] ?? null) === 'task') {
                 $scope->withTask((string) $name, (array) ($variable['types'] ?? []), (array) ($variable['values'] ?? []));
+
+                continue;
+            }
+
+            // Ergebnis einer Auswertung (`report.run` mit `as`, B-142 P4.2): Anzahl, Datei und Pfad, ohne Tabelle.
+            if (is_array($variable) && ($variable['kind'] ?? null) === 'report') {
+                $scope->withReport((string) $name, ['count' => (int) ($variable['count'] ?? 0), 'file' => (string) ($variable['file'] ?? ''), 'path' => isset($variable['path']) ? (string) $variable['path'] : null]);
 
                 continue;
             }

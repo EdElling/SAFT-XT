@@ -17,6 +17,13 @@ return [
     'document' => [
         'generate' => ['label' => 'Generate document', 'describe' => 'Generate a document from the template “:template”'],
     ],
+    'file' => [
+        'attach' => ['label' => 'Attach file', 'describe' => 'Attach a file to “:field” in “:table”'],
+        'detach' => ['label' => 'Detach file', 'describe' => 'Detach a file from “:field” in “:table”'],
+    ],
+    'report' => [
+        'run' => ['label' => 'Run report', 'describe' => 'Run the report “:report”'],
+    ],
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
     'mail' => ['label' => 'Send email', 'describe' => 'Send email “:subject”'],
     'task_create' => ['label' => 'Create task', 'describe' => 'Create task “:title”'],
@@ -28,11 +35,21 @@ return [
         'all' => 'all',
     ],
     'cards' => [
+        'report' => 'Report “:report”',
         'hits' => 'Matches in “:table”',
         'statistics' => 'Figures in “:table”',
         'record' => 'Record in “:table”',
     ],
     'errors' => [
+        'unknown_report' => 'The report “:report” does not exist in this app or is not shared.',
+        'report_forbidden' => 'You are not allowed to run the report “:report”.',
+        'not_a_file_field' => '“:field” in “:table” is not a file field.',
+        'file_source' => '“Attach file” needs exactly one source: a file from a record or the result of a report.',
+        'file_not_found' => 'The file does not exist (any more).',
+        'file_kind' => 'The file “:name” does not match the allowed file types of “:field”.',
+        'file_too_large' => 'The file “:name” is larger than :max MB.',
+        'file_field_full' => '“:field” holds at most :max files; with “replace” the new files replace the existing ones.',
+        'mail_attachment_too_large' => 'The attachments are larger than :max MB in total.',
         'forbidden_write' => 'You are not allowed to change records in “:table”.',
         'not_declared' => '“:command” on “:table” is not part of the declared effect.',
         'foreign_table' => 'This run does not write to “:table” (other app, connected or inactive).',

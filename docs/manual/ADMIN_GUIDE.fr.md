@@ -2712,20 +2712,25 @@ traitement et peuvent contenir des données qu’elle ne voit pas.
 
 Au-dessus du JSON se trouve le formulaire **« Déroulement »**. Il compose le même traitement à partir de blocs ; chaque
 modification dans le formulaire réécrit le JSON, et une modification du JSON remplit à nouveau le formulaire. C’est
-toujours le JSON qui est enregistré. Le formulaire et ses quatre parties sont repliés ; à côté de chaque titre figure
+toujours le JSON qui est enregistré. Le formulaire et ses cinq parties sont repliés ; à côté de chaque titre figure
 une indication brève (p. ex. « Factures · avec filtre » ou « 2 étapes »), de sorte que la structure du traitement reste
 visible d’un coup d’œil.
 
 - **Paramètres :** nom, type (date, nombre, texte, oui/non, enregistrement), libellé dans le dialogue de démarrage par
   langue, valeur par défaut sous forme de formule et obligatoire ; pour « Enregistrement », la table et les champs
   affichés à la place.
-- **Sélection :** table, **filtre** dans l’éditeur de formules (avec les champs de la table et les paramètres sous la
-  forme `param(nom)`) et tri.
+- **D’abord :** étapes exécutées une fois avant la sélection : *Exécuter un rapport*, *E-mail à …*, *Message à …*,
+  *Tâche pour …*, *Joindre un fichier* (à un enregistrement d’un paramètre « Enregistrement ») et *Condition*. Cas
+  typique : un rapport dont un e-mail envoie le fichier (voir [Fichiers et rapports](#fichiers-et-rapports)).
+- **Sélection :** l’interrupteur **Sélectionner des enregistrements et traiter chaque résultat**, puis table,
+  **filtre** dans l’éditeur de formules (avec les champs de la table et les paramètres sous la forme `param(nom)`) et
+  tri. Interrupteur désactivé, « Aperçu » et « Par résultat » disparaissent, et le traitement ne comprend que les étapes
+  sous « D’abord ».
 - **Aperçu :** activé ou non, et les colonnes.
 - **Par résultat :** les étapes, chacune avec son propre formulaire : *Modifier l’enregistrement*, *Créer un
   enregistrement* (avec « Comme variable », il est disponible pour les étapes suivantes sous `@nom`), *Supprimer
   l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle ou personne d’un champ), *Tâche pour …* (les mêmes
-  indications et une échéance), *E-mail à …* (en plus des adresses, voir [E-mails et étapes sensibles](#e-mails-et-étapes-sensibles)) et *Condition*
+  indications et une échéance), *E-mail à …* (en plus des adresses, voir [E-mails et étapes sensibles](#e-mails-et-étapes-sensibles)), *Joindre un fichier*, *Retirer un fichier* et *Condition*
   avec « Alors » et « Sinon », qui contiennent à leur tour de telles étapes. « Quel enregistrement » pour modifier et
   supprimer est le résultat, son enregistrement principal via une relation ou un enregistrement créé par une étape
   précédente. En dessous figurent « En cas d’erreur » et « Résultat comme variable ». Les étapes et les paramètres sont
@@ -3724,6 +3729,35 @@ droits peut approuver.
   renvoyé. Le journal de l’instance marque l’étape, et la cloche le signale une fois à la personne qui a lancé et à
   la surveillance ; pour une règle, à la personne qui a enregistré.
 - **Révoquer :** les e-mails et documents envoyés restent ; la confirmation indique leur nombre.
+
+### Fichiers et rapports
+
+- **Exécuter un rapport :** dans les traitements sous « D’abord » et dans les processus (JSON, commande `report.run`).
+  Choisissez un rapport enregistré de l’app, le format du fichier (Excel, CSV ou aucun) et sous **Comme variable** un
+  nom, p. ex. `presence`. Le fichier correspond à l’export de la page de résultat et reste auprès de l’instance ; la
+  page de l’instance le propose au téléchargement. Avec ce nom, les étapes suivantes disposent : dans les textes de
+  `{{@presence.count}}` (nombre de lignes) et `{{@presence.file}}` (nom du fichier), dans les conditions de
+  `@presence.count > 0`. Les valeurs des lignes ne sont pas des variables ; elles figurent dans le fichier.
+- **Quels rapports :** un traitement ou un processus pour tous n’exécute que des rapports **partagés** de l’app, sans
+  les droits par ligne d’une personne, et la personne qui l’approuve doit pouvoir exécuter le rapport elle-même. S’il
+  est supprimé ou n’est plus partagé, l’étape échoue. Un traitement personnel exécute tout rapport que sa
+  propriétaire voit, avec ses droits par ligne.
+- **En pièce jointe :** dans l’étape *E-mail à …*, choisissez sous **Pièces jointes** les rapports de « D’abord » ;
+  10 Mo au plus en tout, sinon l’étape échoue avant tout envoi. Exemple « rapport hebdomadaire » : planification
+  chaque lundi, interrupteur « Sélectionner des enregistrements … » désactivé, sous « D’abord » le rapport comme
+  `presence`, puis une *Condition* `@presence.count > 0` avec *E-mail à …* le rôle direction, pièce jointe `presence`.
+- **Joindre un fichier :** à un champ fichier du résultat ou d’un autre enregistrement. La source est soit le fichier
+  d’un rapport de « D’abord », soit les fichiers d’un champ fichier d’un autre enregistrement de l’app (p. ex. le
+  contrat du client lié), au choix seulement ceux d’un nom donné ; ils sont copiés. Sans **Remplacer les fichiers
+  existants**, ils s’ajoutent aux fichiers présents jusqu’au maximum du champ ; SAFT vérifie types et taille comme
+  lors d’un téléversement.
+- **Retirer un fichier :** tous les fichiers téléversés d’un champ fichier ou seulement ceux d’un nom donné. Les
+  documents générés restent.
+- **Droits :** joindre et retirer demandent les mêmes droits que *Modifier l’enregistrement*, et la lecture pour la
+  source ; cible et source sont dans l’app. Pas de nouveaux droits.
+- **Annuler :** les fichiers joints disparaissent, les fichiers retirés reviennent ; SAFT ne les supprime pas tant
+  que l’instance existe. La confirmation en indique le nombre.
+- **Pas dans les règles :** les règles ne connaissent pas ces étapes ; utilisez des traitements ou des processus.
 
 ## Annexe A – Aperçu des droits
 

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2773,3 +2773,74 @@ no. n".
     via `Saft::command()`). No new read site, no new model, no new `.env` variable. Deviations from the plan: no
     validator warning without a mail server (the failure is reported at run time), no row in `rule_runs` for rules.
     Open: files and reports (P4.2), starting works (P4.3, question 25), structure commands (P4.4).
+
+92. **Files and reports in runs and processes, run without a selection** (14 December 2026, B-142 P4.2,
+    EdElling/SAFT-XT-planung#269, PROCESSES.md §5.2, §6.3, §7.6, §8.2, §15, question 45; addendum to no. 50, 52, 53,
+    84 and 91). Decided and implemented on 14 December 2026:
+    1. **`report.run`** (`App\Commands\Reports\ReportRun`, effect `read`, no trial run and no undo): a saved report
+       of the app by its stable key (`uuid`, scope `Report::keyed()`; a value that is not a UUID matches none),
+       optionally `format` (`xlsx` by default, `csv`, `none`) and `limit`. Output: columns with their data level, rows
+       with names instead of keys, count, `truncated` and, in a run or process, a file like the export of the result
+       page (`ReportExporter`) in the instance folder (`processes/<uuid>/reports/<block>.<format>`,
+       `ProcessFiles::REPORT`; downloaded and attached under the report title). With `as: name` the result becomes the variable `@name` with `@name.count` and
+       `@name.file` (`ProcessScope::withReport()`); the path stays internal and survives waiting for the preview to
+       be confirmed. The instance page offers the file for download, with the rights of collected files (no. 63).
+       Card “report” (`Card::report()`).
+    2. **Rights of `report.run`:** A person runs a report they can see and may run, with their row access. With a
+       declared effect (entry `report.run` with the key under `report`) only **shared** reports of the app, without
+       row access (`ReportRunner::runDeclared()`, `ReportQuery` with `rowAccess: false`, as in no. 49); the approving
+       person must be allowed to run it (`ProcessApproval`). If the report is gone at start or no longer shared, the
+       step fails (`commands.unknown_report`); the validator rejects a report that is not shared
+       (`report_not_shared`).
+    3. **Data level per column** (addendum to no. 53, 62): new keyword `x-column-levels` in the output schema; the
+       projector (`ModelView`) keeps or drops cells by the level of their column. Counts and measures (sum, average,
+       minimum, maximum) level 1, measures over personal data as field values, group values of a choice field or a
+       date bucket level 2, everything else level 3. The result is personal if any table involved is (`reads`). The
+       log stores only the count and the file name.
+    4. **`file.attach`** (`App\Commands\Files\FileAttach`, effect `write`, trial run `real`, undo `change_set`): to
+       the file field of a record, from exactly one source: `report: "@name"` (file of a report from the folder of the
+       running instance) or `from: {table, record, field, name?}` (files of another record of the app, copied; a copy
+       of a generated document is an ordinary file). Up to `max_files`; with `replace: true` the new files replace the
+       existing ones, otherwise a full field is an error (`commands.file_field_full`). File kinds and size follow the
+       field options.
+    5. **`file.detach`** (`FileDetach`, the same): all uploaded files of a field or those named `name`. Generated
+       documents (B-124) stay and are counted as `kept`.
+    6. **Rights of `file.*`** as `record.update`: permission on the table and row access, or an entry of the declared
+       effect per table; for `from` also reading the source. Target and source only in the own app (WORKFLOWS.md §9
+       guardrail 11). Written as a change of the file field through the `RecordWriter`.
+    7. **Parking detached files** (addendum to no. 50): When a change with origin `process` or `assistant` that is
+       not an undo removes a file from a file field, `RecordFiles::sync()` does not delete it but keeps it with the
+       run key in `record_files.detached_run` (migration 164); this also covers `record.update` emptying a file field.
+       Undo restores the field value and reassigns the parked file; confirmation and result name it (“come back”,
+       `ProcessUndo::files()`). `FilePruner` keeps parked files as long as the instance exists. The UI, import and
+       bulk edit delete as before.
+    8. **`mail` with attachments** (addendum to no. 91): `attach: ["@name", …]`, only report files from the folder of
+       the running instance, read after the commit. Together at most `commands.mail_attach_max_mb` (10, deliberately
+       without an `.env` variable); above that the step fails before sending
+       (`commands.mail_attachment_too_large`).
+    9. **Where:** in runs and processes, personal ones included (there `mail` still goes only to the owner). Not in
+       rules: there is no instance for the file there; the rule validator does not know the commands.
+    10. **Run without a selection, steps “First”** (addendum to no. 52, 84): blocks before the first `select` run once
+        before the selection (report, email, message, task, attach a file to a record from a parameter, condition). A
+        run may have no `select` at all; it then consists of these blocks only, such as “every Monday a report by
+        email to the management”. A run with a selection still needs a `foreach` (`foreach_missing`);
+        `select_missing` is gone.
+    11. **UI** (addendum to no. 84): in the form “Flow” the part “First” (`RunDocumentForm::first()`, `RunBlockHost`
+        with `first`), the switch “Select records and process each hit” in “Selection” (hides “Preview” and “For each
+        hit”), the blocks “Run report” (`ReportRunPart`, `ReportFields`), “Attach file” (`FileAttachPart`), “Remove
+        file” (`FileDetachPart`, `FileFields`) and “Attachments” in the block “Email to …”. Report variables are
+        available in formulas and placeholders (`{{@name.count}}`, `RunFormulaContexts::reports()`). Processes use the
+        JSON until P5.
+    *Why:* A report is the one description of a list (MASKS.md §11 guardrail 9); as a command it needs no second
+    export and no sending of its own, the attachment goes through `mail` and `afterCommit()`. Only the declared effect
+    reads without row access, and only shared reports the approving person may run themselves. Parking files instead
+    of deleting them keeps undo complete without changing the other write paths.
+    *Consequence:* `ReportRun`, `FileCommand`, `FileAttach`, `FileDetach`, `RecordFiles::copyTo()`/`storeFrom()`,
+    `Report::keyed()`, `ProcessFiles::REPORT`, `ProcessFormat::REPORT_RUN`/`FILE_ATTACH`/`FILE_DETACH`,
+    `LoggedValue::writable()` (undo wrote values of JSON fields back double-encoded, also from the history of a
+    record; fixed); migration 164. Plugin API 1.21 (`report.run`, `file.attach`, `file.detach` via
+    `Saft::command()`). No new read site, no new model, no new permission, no new `.env` variable. Deviations from
+    the plan: there is no “commands” limit, so `report.run` counts against none; attachments to `mail` only from the
+    running instance, not via `Saft::command()` outside one; “First” and the run without a selection were added. Open: parameters or an extra filter for `report.run`
+    (question 45), values of a report in the text of an email, usages of the report in the table designer (P5), the
+    assistant tool (P6a.2).

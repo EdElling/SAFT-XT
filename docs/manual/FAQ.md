@@ -825,6 +825,22 @@ No, it is a warning. An email goes outside and cannot be undone. In a process th
 looks at it before it goes out. If you want that, put a step for people "Approve" before it. For a run, the preview
 is the check; the warning appears when a run sends without a preview or on a schedule without confirmation.
 
+### How do I send a report by email every week?
+
+With a run without a selection. In the form “Steps”, switch off **“Select records and process each hit”** under
+“Selection”. Under **“First”** add the step **“Run report”**: the report, the format (Excel or CSV) and under “As
+variable” a name, e.g. `attendance`. Below it follows **“Email to …”**; under **“Attachments”** choose `attendance`. You
+set the schedule (e.g. every Monday) as for any run. A run for everyone only takes shared reports of the app. See
+[Administrator guide, chapter 19](ADMIN_GUIDE.md#files-and-reports).
+
+### How do I refer to the report in the email?
+
+By the name you give under **“As variable”** in “Run report”, e.g. `attendance`. In the text of the email you write it
+with `@` in double curly braces: `{{@attendance.count}}` inserts the number of rows, `{{@attendance.file}}` the file
+name. Under “Attachments” you pick the name from the list. The values of single rows, such as name and attendance rate
+per pupil, are not variables; they are in the attached file. To send an email only when the report finds something,
+put it in a **Condition** `@attendance.count > 0`.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

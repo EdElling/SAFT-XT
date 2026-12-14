@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2877,3 +2877,76 @@ durch Nr. n“ markiert.
     `Saft::command()`). Keine neue Lesestelle, kein neues Modell, keine neue `.env`-Variable. Abweichungen vom Plan:
     keine Warnung des Prüfers ohne Mailserver (der Fehlschlag wird zur Laufzeit gemeldet), bei Regeln keine Zeile in
     `rule_runs`. Offen: Dateien und Auswertungen (P4.2), Arbeiten starten (P4.3, Frage 25), Strukturbefehle (P4.4).
+
+92. **Dateien und Auswertungen in Läufen und Prozessen, Lauf ohne Auswahl** (14.12.2026, B-142 P4.2,
+    EdElling/SAFT-XT-planung#269, PROCESSES.md §5.2, §6.3, §7.6, §8.2, §15, Frage 45; Nachtrag zu Nr. 50, 52, 53, 84
+    und 91). Entschieden und umgesetzt am 14.12.2026:
+    1. **`report.run`** (`App\Commands\Reports\ReportRun`, Wirkung `read`, ohne Probelauf und Rücknahme): eine
+       gespeicherte Auswertung der App über ihren stabilen Schlüssel (`uuid`, Scope `Report::keyed()`, ein Wert, der
+       keine UUID ist, trifft keine), wahlweise `format` (`xlsx` als Vorgabe, `csv`, `none`) und `limit`. Ausgabe:
+       Spalten mit Datenstufe, Zeilen mit Namen statt Schlüsseln, Anzahl, `truncated` und in einem Lauf oder Prozess
+       eine Datei wie der Export der Ergebnisseite (`ReportExporter`) im Ordner der Instanz
+       (`processes/<uuid>/reports/<Block>.<format>`, `ProcessFiles::REPORT`; heruntergeladen und angehängt unter dem
+       Titel der Auswertung). Mit `as: name` wird das Ergebnis die
+       Variable `@name` mit `@name.count` und `@name.file` (`ProcessScope::withReport()`); der Pfad bleibt intern und
+       übersteht das Warten auf die Bestätigung der Vorschau. Die Instanzseite bietet die Datei zum Herunterladen an,
+       mit den Rechten der Sammeldateien (Nr. 63). Karte „Auswertung“ (`Card::report()`).
+    2. **Rechte von `report.run`:** Eine Person führt eine Auswertung aus, die sie sieht und ausführen darf, mit ihren
+       Zeilenrechten. Mit deklarierter Wirkung (Eintrag `report.run` mit dem Schlüssel unter `report`) nur
+       **geteilte** Auswertungen der App, ohne Zeilenrechte (`ReportRunner::runDeclared()`, `ReportQuery` mit
+       `rowAccess: false`, wie Nr. 49); die freigebende Person muss sie ausführen dürfen (`ProcessApproval`). Ist die
+       Auswertung beim Start weg oder nicht mehr geteilt, scheitert der Schritt (`commands.unknown_report`); der Prüfer
+       lehnt eine nicht geteilte ab (`report_not_shared`).
+    3. **Datenstufe je Spalte** (Nachtrag zu Nr. 53, 62): neues Schlüsselwort `x-column-levels` im Ausgabeschema;
+       der Projektor (`ModelView`) lässt Zellen nach der Stufe ihrer Spalte stehen oder wegfallen. Anzahl und
+       Kennzahlen (Summe, Durchschnitt, Kleinst-, Grösstwert) Stufe 1, Kennzahlen bei Personendaten als Feldwert,
+       Gruppenwert eines Auswahlfelds oder einer Datumsstufe Stufe 2, alles andere Stufe 3. Personenbezogen ist das
+       Ergebnis, wenn eine beteiligte Tabelle es ist (`reads`). Das Protokoll speichert nur Anzahl und Dateinamen.
+    4. **`file.attach`** (`App\Commands\Files\FileAttach`, Wirkung `write`, Probelauf `real`, Rücknahme
+       `change_set`): an das Dateifeld eines Datensatzes, aus genau einer Quelle: `report: "@name"` (Datei einer
+       Auswertung aus dem Ordner der laufenden Instanz) oder `from: {table, record, field, name?}` (Dateien eines
+       anderen Datensatzes der App, kopiert; die Kopie eines Belegs ist eine gewöhnliche Datei). Bis `max_files`; mit
+       `replace: true` ersetzen die neuen Dateien die vorhandenen, sonst ist ein volles Feld ein Fehler
+       (`commands.file_field_full`). Dateiarten und Grösse nach den Optionen des Felds.
+    5. **`file.detach`** (`FileDetach`, gleich): alle hochgeladenen Dateien eines Felds oder die mit `name`. Erzeugte
+       Belege (B-124) bleiben und werden als `kept` gezählt.
+    6. **Rechte von `file.*`** wie `record.update`: Recht auf die Tabelle und Zeilenrechte bzw. Eintrag der
+       deklarierten Wirkung je Tabelle; für `from` dazu das Lesen der Quelle. Ziel und Quelle nur in der eigenen App
+       (WORKFLOWS.md §9 Leitplanke 11). Geschrieben wird als Änderung des Dateifelds über den `RecordWriter`.
+    7. **Gelöste Dateien parken** (Nachtrag zu Nr. 50): Entfernt eine Änderung mit Herkunft `process` oder
+       `assistant`, die keine Rücknahme ist, eine Datei aus einem Dateifeld, löscht `RecordFiles::sync()` sie nicht,
+       sondern hält sie mit der Kennung in `record_files.detached_run` (Migration 164); das gilt auch für
+       `record.update`, das ein Dateifeld leert. Die Rücknahme stellt den Feldwert wieder her und ordnet die geparkte
+       Datei wieder zu; Nachfrage und Ergebnis nennen sie („kommen zurück“, `ProcessUndo::files()`). `FilePruner`
+       lässt geparkte Dateien stehen, solange es die Instanz gibt. Oberfläche, Import und Sammeländerung löschen wie
+       bisher.
+    8. **`mail` mit Anhängen** (Nachtrag zu Nr. 91): `attach: ["@name", …]`, nur Dateien von Auswertungen aus dem
+       Ordner der laufenden Instanz, gelesen nach dem Commit. Zusammen höchstens `commands.mail_attach_max_mb` (10,
+       bewusst ohne `.env`-Variable); darüber scheitert der Schritt vor dem Versand
+       (`commands.mail_attachment_too_large`).
+    9. **Wo:** in Läufen und Prozessen, auch persönlichen (dort `mail` weiter nur an die Eigentümerin). Nicht in
+       Regeln: Es gibt dort keine Instanz für die Datei; der Prüfer der Regeln kennt die Befehle nicht.
+    10. **Lauf ohne Auswahl, Schritte „Zuerst“** (Nachtrag zu Nr. 52, 84): Blöcke vor dem ersten `select` laufen
+        einmal vor der Auswahl (Auswertung, E-Mail, Mitteilung, Aufgabe, Datei anhängen an einen Datensatz aus einem
+        Parameter, Bedingung). Ein Lauf darf ganz ohne `select` sein; dann besteht er nur aus diesen Blöcken, etwa
+        „jeden Montag eine Auswertung per E-Mail an die Leitung“. Hat ein Lauf eine Auswahl, braucht er weiter ein
+        `foreach` (`foreach_missing`); `select_missing` entfällt.
+    11. **Oberfläche** (Nachtrag zu Nr. 84): im Formular „Ablauf“ der Teil „Zuerst“ (`RunDocumentForm::first()`,
+        `RunBlockHost` mit `first`), der Schalter „Datensätze auswählen und je Treffer bearbeiten“ in „Auswahl“
+        (blendet „Vorschau“ und „Je Treffer“ aus), die Bausteine „Auswertung ausführen“ (`ReportRunPart`,
+        `ReportFields`), „Datei anhängen“ (`FileAttachPart`), „Datei entfernen“ (`FileDetachPart`, `FileFields`) und
+        „Anhänge“ im Baustein „E-Mail an …“. Variablen von Auswertungen stehen in Formeln und Platzhaltern
+        (`{{@name.count}}`) bereit (`RunFormulaContexts::reports()`). Prozesse nutzen das JSON bis P5.
+    *Warum:* Eine Auswertung ist die eine Beschreibung einer Liste (MASKS.md §11 Leitplanke 9); als Befehl braucht sie
+    keinen zweiten Export und keinen eigenen Versand, der Anhang geht über `mail` und `afterCommit()`. Ohne Zeilenrechte
+    liest nur die deklarierte Wirkung, und nur geteilte Auswertungen, die die freigebende Person selbst ausführen darf.
+    Dateien zu parken statt zu löschen, hält die Rücknahme vollständig, ohne die übrigen Schreibwege zu ändern.
+    *Folge:* `ReportRun`, `FileCommand`, `FileAttach`, `FileDetach`, `RecordFiles::copyTo()`/`storeFrom()`,
+    `Report::keyed()`, `ProcessFiles::REPORT`, `ProcessFormat::REPORT_RUN`/`FILE_ATTACH`/`FILE_DETACH`,
+    `LoggedValue::writable()` (die Rücknahme schrieb Werte von JSON-Feldern doppelt kodiert zurück, auch aus dem
+    Verlauf eines Datensatzes; behoben); Migration 164. Plugin-API 1.21 (`report.run`, `file.attach`, `file.detach`
+    über `Saft::command()`). Keine neue Lesestelle, kein neues Modell, kein neues Recht, keine neue `.env`-Variable.
+    Abweichungen vom Plan: Die Grenze „Befehle“ gibt es nicht, `report.run` zählt darum gegen keine; Anhänge an
+    `mail` nur aus der laufenden Instanz, nicht über `Saft::command()` ausserhalb „Zuerst“ und der Lauf ohne Auswahl sind dazugekommen. Offen: Parameter
+    oder ein Zusatzfilter für `report.run` (Frage 45), Werte einer Auswertung im Text einer E-Mail, Nutzungen der
+    Auswertung im Table-Designer (P5), das Werkzeug des Assistenten (P6a.2).

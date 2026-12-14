@@ -15,6 +15,7 @@ use App\DynamicData\CustomTableLookup;
  *   (`reads`), so gekennzeichnet ist; eine unbekannte Tabelle zählt ebenfalls (lieber gerundet als ein Einzelwert).
  * - Dann wird eine Anzahl (`x-count`) von 1 bis unter der Schwelle zu „fewer than n“; 0 und Anzahlen ab der Schwelle
  *   bleiben genau, Schwelle 0 schaltet das aus. Feldwerte (`x-field-value`, z. B. Min/Max) gelten als Stufe 3.
+ * - Zeilen einer Auswertung (`x-column-levels`, B-142 P4.2): je Zelle die Stufe ihrer Spalte.
  */
 final class ModelView
 {
@@ -23,6 +24,13 @@ final class ModelView
 
     /** Schlüsselwort im Ausgabeschema: Wert eines Felds der Tabelle. */
     public const string FIELD_VALUE = 'x-field-value';
+
+    /**
+     * Schlüsselwort im Ausgabeschema (B-142 P4.2, Nr. 92): Die Eigenschaft enthält Zeilen, deren Zellen der Projektor nach
+     * der Stufe ihrer Spalte filtert; der Wert nennt die Geschwister-Eigenschaft mit den Spalten (Liste aus `key`,
+     * `level`, `count`, `field_value`). Unbekannte Spalten fallen weg.
+     */
+    public const string COLUMN_LEVELS = 'x-column-levels';
 
     public function __construct(private readonly CustomTableLookup $lookup) {}
 
@@ -81,7 +89,7 @@ final class ModelView
 
     /**
      * @param  array<string, mixed>  $schema
-     * @param  array{max: int, round: bool, threshold: int, personal: bool}  $context
+     * @param  array{max: int, round: bool, threshold: int, personal: bool, columns?: array<string, array{level: int, count: bool, field_value: bool}>}  $context
      */
     private function value(array $schema, mixed $value, array $context): mixed
     {
@@ -99,6 +107,10 @@ final class ModelView
                 : [];
         }
 
+        if (isset($context['columns'])) {
+            return $this->cells($value, $context);
+        }
+
         $result = [];
 
         foreach ($value as $key => $child) {
@@ -108,8 +120,65 @@ final class ModelView
                 : (is_array($schema['additionalProperties'] ?? null) ? $schema['additionalProperties'] : null);
 
             if ($childSchema !== null && $this->visible($childSchema, $context)) {
-                $result[$key] = $this->value($childSchema, $child, $context);
+                $result[$key] = $this->value($childSchema, $child, is_string($childSchema[self::COLUMN_LEVELS] ?? null)
+                    ? [...$context, 'columns' => self::columns($value[$childSchema[self::COLUMN_LEVELS]] ?? [])]
+                    : $context);
             }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Spalten nach Schlüssel: Stufe, Anzahl, Feldwert.
+     *
+     * @return array<string, array{level: int, count: bool, field_value: bool}>
+     */
+    private static function columns(mixed $columns): array
+    {
+        $result = [];
+
+        foreach (is_array($columns) ? $columns : [] as $column) {
+            if (is_array($column) && isset($column['key'])) {
+                $result[(string) $column['key']] = [
+                    'level' => (int) ($column['level'] ?? DataLevel::Records->value),
+                    'count' => (bool) ($column['count'] ?? false),
+                    'field_value' => (bool) ($column['field_value'] ?? false),
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Eine Zeile: Zellen bis zur Höchststufe; ein Feldwert bei Personendaten gilt als Stufe 3, eine Anzahl wird wie
+     * sonst gerundet.
+     *
+     * @param  array<array-key, mixed>  $row
+     * @param  array{max: int, round: bool, threshold: int, personal: bool, columns?: array<string, array{level: int, count: bool, field_value: bool}>}  $context
+     * @return array<string, mixed>
+     */
+    private function cells(array $row, array $context): array
+    {
+        $result = [];
+
+        foreach ($row as $key => $cell) {
+            $column = $context['columns'][(string) $key] ?? null;
+
+            if ($column === null) {
+                continue;
+            }
+
+            $level = $column['field_value'] && $context['personal'] ? DataLevel::Records->value : $column['level'];
+
+            if ($level > $context['max']) {
+                continue;
+            }
+
+            $result[(string) $key] = $column['count'] && is_int($cell) && $context['round'] && $cell > 0 && $cell < $context['threshold']
+                ? 'fewer than '.$context['threshold']
+                : $cell;
         }
 
         return $result;

@@ -857,6 +857,23 @@ wartet oder von selbst startet, schaut sonst niemand darauf, bevor sie hinausgeh
 einen Schritt für Menschen „Freigeben“. Bei einem Lauf ist die Vorschau die Kontrolle; die Warnung erscheint, wenn
 ein Lauf ohne Vorschau oder nach Zeitplan ohne Bestätigung versendet.
 
+### Wie verschicke ich jede Woche eine Auswertung per E-Mail?
+
+Mit einem Lauf ohne Auswahl. Schalten Sie im Formular „Ablauf“ unter „Auswahl“ **„Datensätze auswählen und je Treffer
+bearbeiten“** aus. Fügen Sie unter **„Zuerst“** den Schritt **„Auswertung ausführen“** hinzu: die Auswertung, das
+Format (Excel oder CSV) und unter „Als Variable“ einen Namen, z. B. `praesenz`. Darunter folgt **„E-Mail an …“**, unter
+**„Anhänge“** wählen Sie `praesenz`. Den Zeitplan (z. B. jeden Montag) stellen Sie wie bei jedem Lauf ein. Ein Lauf für
+alle nimmt nur geteilte Auswertungen der App. Siehe
+[Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#dateien-und-auswertungen).
+
+### Wie greife ich in der E-Mail auf die Auswertung zu?
+
+Über den Namen, den Sie bei „Auswertung ausführen“ unter **„Als Variable“** vergeben, z. B. `praesenz`. Im Text der
+E-Mail schreiben Sie ihn mit `@` in doppelten geschweiften Klammern: `{{@praesenz.count}}` setzt die Zahl der Zeilen
+ein, `{{@praesenz.file}}` den Dateinamen. Unter „Anhänge“ wählen Sie den Namen aus der Liste. Die Werte einzelner
+Zeilen, etwa Name und Präsenzquote je Schüler, sind keine Variablen; sie stehen in der angehängten Datei. Soll nur dann
+eine E-Mail gehen, wenn die Auswertung etwas findet, setzen Sie sie in eine **Bedingung** `@praesenz.count > 0`.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
