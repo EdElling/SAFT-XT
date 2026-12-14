@@ -19,13 +19,17 @@ use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
+use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Models\Role;
+use App\Navigation\SystemMenus;
 use App\Processes\Rules\RuleExpressions;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleScope;
 use App\Processes\Rules\RuleValidator;
+use App\Reports\InvalidReportException;
+use App\Reports\ReportStore;
 use App\Work\DescribesParameters;
 use App\Work\WorkRegistry;
 use Carbon\CarbonImmutable;
@@ -110,6 +114,9 @@ final class ProcessValidator
      */
     private bool $mayWait = false;
 
+    /** Variablen aus `report.create` mit `as` (B-142 P4.4): `menu.create` darf mit `report: "@name"` auf sie zeigen. */
+    private array $createdReports = [];
+
     /**
      * @param  array<string, mixed>  $document
      * @param  bool  $personal  persönlicher Lauf (Nr. 51): ohne deklarierte Wirkung, Mitteilungen nur an die
@@ -135,6 +142,7 @@ final class ProcessValidator
         $this->deletesHits = false;
         $this->previewSeen = false;
         $this->foreachSeen = false;
+        $this->createdReports = [];
 
         foreach (array_diff(array_keys($document), self::ROOT_KEYS) as $unknown) {
             $this->error((string) $unknown, 'unknown_key', ['key' => $unknown]);
@@ -1198,6 +1206,12 @@ final class ProcessValidator
             return;
         }
 
+        if (in_array($key, ProcessFormat::STRUCTURE_COMMANDS, true)) {
+            $this->structure($block, $at, $scope, $hit, $key);
+
+            return;
+        }
+
         $explicit = $block['table'] ?? null;
         $table = $explicit === null && $key !== 'record.create' ? $hit : $this->ownTable($explicit, $at.'.table', true);
 
@@ -1441,6 +1455,228 @@ final class ProcessValidator
                 $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
             } else {
                 $scope->withReport($block['as']);
+            }
+        }
+    }
+
+    /**
+     * Strukturbefehle (B-142 P4.4, Nr. 94): Auswertungen und Menüeinträge der App. Für alle (deklarierte Wirkung) nur
+     * geteilte Auswertungen; persönlich bzw. als Vorschlag des Assistenten (Modus Daten, Nr. 51) nur `report.*` ohne
+     * Teilen und keine Menüs. Vorhandene Objekte nennt die Definition mit festem Schlüssel; nur `menu.create` darf mit
+     * `report: "@name"` auf eine Auswertung zeigen, die ein `report.create` davor anlegt.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function structure(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, string $key): void
+    {
+        $keys = match ($key) {
+            ProcessFormat::REPORT_CREATE => ProcessFormat::REPORT_CREATE_KEYS,
+            ProcessFormat::REPORT_UPDATE => ProcessFormat::REPORT_UPDATE_KEYS,
+            ProcessFormat::REPORT_DELETE => ProcessFormat::REPORT_DELETE_KEYS,
+            ProcessFormat::MENU_CREATE => ProcessFormat::MENU_CREATE_KEYS,
+            default => ProcessFormat::MENU_UPDATE_KEYS,
+        };
+
+        foreach (array_diff(array_keys($block), $keys) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        if ($this->personal && ! in_array($key, ProcessFormat::PERSONAL_STRUCTURE, true)) {
+            $this->error($at.'.command', 'structure_personal', ['command' => $key]);
+
+            return;
+        }
+
+        if (isset($block['shared'])) {
+            if (! is_bool($block['shared'])) {
+                $this->error($at.'.shared', 'structure_bool', ['key' => 'shared']);
+            } elseif ($this->personal && $block['shared']) {
+                $this->error($at.'.shared', 'structure_personal_share', []);
+            } elseif (! $this->personal && ! $block['shared']) {
+                $this->error($at.'.shared', 'structure_must_share', []);
+            }
+        }
+
+        if (in_array($key, [ProcessFormat::REPORT_CREATE, ProcessFormat::REPORT_UPDATE], true)) {
+            $this->texts($block, 'name', $key === ProcessFormat::REPORT_CREATE, $at, $scope, $hit, false);
+
+            if (isset($block['description']) && ! is_string($block['description'])) {
+                $this->error($at.'.description', 'text', []);
+            }
+        }
+
+        match ($key) {
+            ProcessFormat::REPORT_CREATE => $this->reportCreate($block, $at, $scope),
+            ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE => $this->reportExisting($block, $at, $key),
+            ProcessFormat::MENU_CREATE => $this->menuCreate($block, $at, $scope, $hit),
+            default => $this->menuUpdate($block, $at, $scope, $hit),
+        };
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function reportCreate(array $block, string $at, ProcessScope $scope): void
+    {
+        if (isset($block['from']) === isset($block['definition'])) {
+            $this->error($at, 'report_source', []);
+
+            return;
+        }
+
+        $definition = null;
+
+        if (isset($block['from'])) {
+            $source = is_string($block['from']) ? Report::query()->keyed($block['from'])->where('app_id', $this->appId)->first() : null;
+
+            if ($source === null) {
+                $this->error($at.'.from', 'unknown_report', ['report' => is_scalar($block['from']) ? (string) $block['from'] : '?']);
+            } else {
+                $definition = (array) $source->definition;
+            }
+        } elseif (! is_array($block['definition']) || array_is_list($block['definition'])) {
+            $this->error($at.'.definition', 'report_definition', ['message' => '']);
+        } else {
+            $definition = $block['definition'];
+        }
+
+        if ($definition !== null) {
+            $base = CustomTable::query()->find((int) ($definition['base'] ?? 0));
+
+            if ($base === null || $base->app_id !== $this->appId) {
+                $this->error($at.(isset($block['from']) ? '.from' : '.definition'), 'report_other_app', []);
+            } else {
+                try {
+                    app(ReportStore::class)->check($definition, null, true);
+                    $this->result->derive(ProcessFormat::REPORT_CREATE, $base->name);
+                } catch (InvalidReportException $e) {
+                    $this->error($at.'.definition', 'report_definition', ['message' => implode(' ', $e->errors)]);
+                }
+            }
+        }
+
+        $this->structureVariable($block, $at, $scope, ProcessFormat::REPORT_CREATED_RESULT, true);
+    }
+
+    /** `report.update` und `report.delete`: Auswertung der App mit festem Schlüssel. */
+    private function reportExisting(array $block, string $at, string $key): void
+    {
+        $uuid = $block['report'] ?? null;
+        $report = is_string($uuid) && $uuid !== '' && ! str_starts_with($uuid, '@') ? Report::query()->keyed($uuid)->where('app_id', $this->appId)->first() : null;
+
+        if ($report === null) {
+            $this->error($at.'.report', is_string($uuid) && str_starts_with($uuid, '@') ? 'structure_fixed_key' : 'unknown_report', ['report' => is_scalar($uuid) ? (string) $uuid : '?', 'key' => is_scalar($uuid) ? (string) $uuid : '?']);
+
+            return;
+        }
+
+        if (! $this->personal && $key === ProcessFormat::REPORT_UPDATE && ! $report->is_shared && ! isset($block['shared'])) {
+            $this->error($at.'.report', 'report_not_shared', ['report' => $report->name]);
+        }
+
+        if ($key === ProcessFormat::REPORT_UPDATE && isset($block['definition'])) {
+            $base = is_array($block['definition']) ? CustomTable::query()->find((int) ($block['definition']['base'] ?? 0)) : null;
+
+            if ($base === null || $base->app_id !== $this->appId) {
+                $this->error($at.'.definition', 'report_other_app', []);
+            } else {
+                try {
+                    app(ReportStore::class)->check((array) $block['definition'], null, true);
+                } catch (InvalidReportException $e) {
+                    $this->error($at.'.definition', 'report_definition', ['message' => implode(' ', $e->errors)]);
+                }
+            }
+        }
+
+        $this->result->derive($key, $report->uuid);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function menuCreate(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $this->texts($block, 'label', true, $at, $scope, $hit);
+        $this->menuPlacement($block, $at, true);
+
+        if (isset($block['report'], $block['table'])) {
+            $this->error($at, 'menu_target', []);
+        } elseif (isset($block['report'])) {
+            $target = $block['report'];
+
+            if (is_string($target) && str_starts_with($target, '@')) {
+                if (! in_array(substr($target, 1), $this->createdReports, true)) {
+                    $this->error($at.'.report', 'menu_report_variable', ['name' => $target]);
+                }
+            } elseif (! is_string($target) || Report::query()->keyed($target)->where('app_id', $this->appId)->doesntExist()) {
+                $this->error($at.'.report', 'unknown_report', ['report' => is_scalar($target) ? (string) $target : '?']);
+            }
+        } elseif (isset($block['table'])) {
+            $this->ownTable($block['table'], $at.'.table', false);
+        }
+
+        $this->result->derive(ProcessFormat::MENU_CREATE, null);
+        $this->structureVariable($block, $at, $scope, ProcessFormat::MENU_CREATED_RESULT, false);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function menuUpdate(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $uuid = $block['menu'] ?? null;
+        $menu = is_string($uuid) && $uuid !== '' ? Menu::query()->keyed($uuid)->where('app_id', $this->appId)->first() : null;
+
+        if ($menu === null) {
+            $this->error($at.'.menu', is_string($uuid) && str_starts_with($uuid, '@') ? 'structure_fixed_key' : 'unknown_menu', ['menu' => is_scalar($uuid) ? (string) $uuid : '?', 'key' => is_scalar($uuid) ? (string) $uuid : '?']);
+        } else {
+            $this->result->derive(ProcessFormat::MENU_UPDATE, $menu->uuid);
+        }
+
+        if (isset($block['label'])) {
+            $this->texts($block, 'label', true, $at, $scope, $hit);
+        }
+
+        $this->menuPlacement($block, $at, false);
+    }
+
+    /** Gruppe, Symbol und Position eines Menüeintrags. */
+    private function menuPlacement(array $block, string $at, bool $create): void
+    {
+        if (isset($block['parent'])) {
+            $parent = is_string($block['parent']) ? Menu::query()->keyed($block['parent'])->where('app_id', $this->appId)->whereNull('route')->whereNull('url')->first() : null;
+
+            if ($parent === null) {
+                $this->error($at.'.parent', 'menu_parent', ['menu' => is_scalar($block['parent']) ? (string) $block['parent'] : '?']);
+            }
+        } elseif ($create && Menu::query()->where('app_id', $this->appId)->where('system_key', SystemMenus::REPORTS)->doesntExist()) {
+            $this->error($at.'.parent', 'menu_no_reports_group', []);
+        }
+
+        if (isset($block['icon']) && ! is_string($block['icon'])) {
+            $this->error($at.'.icon', 'text', []);
+        }
+
+        if (isset($block['position']) && (! is_int($block['position']) || $block['position'] < 1)) {
+            $this->error($at.'.position', 'menu_position', []);
+        }
+    }
+
+    /**
+     * `as` eines Strukturbefehls: Ergebnis wie das einer Aufgabe (`@name.report`, `@name.title` bzw. `@name.menu`).
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, string>  $types
+     */
+    private function structureVariable(array $block, string $at, ProcessScope $scope, array $types, bool $report): void
+    {
+        if (! isset($block['as'])) {
+            return;
+        }
+
+        if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1) {
+            $this->error($at.'.as', 'name', []);
+        } elseif ($scope->hasVariable($block['as']) || $block['as'] === ProcessFormat::RECORD_VARIABLE) {
+            $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
+        } else {
+            $scope->withTask($block['as'], $types);
+
+            if ($report) {
+                $this->createdReports[] = $block['as'];
             }
         }
     }

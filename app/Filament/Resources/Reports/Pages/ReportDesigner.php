@@ -35,7 +35,7 @@ use App\Reports\ReportDefinition;
 use App\Reports\ReportDescriber;
 use App\Reports\ReportExpression;
 use App\Reports\ReportPresenter;
-use App\Reports\ReportRunner;
+use App\Reports\ReportStore;
 use App\Support\Translations;
 use App\Tasks\SnapshotSchedules;
 use Closure;
@@ -1147,9 +1147,13 @@ class ReportDesigner extends Page
     {
         $meta = $this->form->getState();
         [$definition] = DesignerState::fromArray($this->state)->toDefinition();
+        $data = ['name' => $meta['name'], 'description' => $meta['description'] ?? null, 'is_shared' => (bool) ($meta['is_shared'] ?? false), 'definition' => $definition->toArray()];
+        $store = app(ReportStore::class);
 
         try {
-            app(ReportRunner::class)->resolve($definition, $this->user());
+            $report = $this->recordId === null
+                ? $store->create($data, $this->user(), $this->user())
+                : $store->update(Report::query()->findOrFail($this->recordId), $data, $this->user());
         } catch (InvalidReportException $e) {
             Notification::make()
                 ->title(__('reports.ui.invalid'))
@@ -1161,10 +1165,6 @@ class ReportDesigner extends Page
             return;
         }
 
-        $data = ['name' => $meta['name'], 'description' => $meta['description'] ?? null, 'is_shared' => (bool) ($meta['is_shared'] ?? false), 'definition' => $definition->toArray()];
-        $report = $this->recordId === null
-            ? Report::create([...$data, 'owner_id' => $this->user()?->id])
-            : tap(Report::query()->findOrFail($this->recordId))->update($data);
         $this->attachAssistantSession($report->id);
 
         Notification::make()->title(__('filament-panels::resources/pages/edit-record.notifications.saved.title'))->success()->send();

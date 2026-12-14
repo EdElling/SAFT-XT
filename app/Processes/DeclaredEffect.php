@@ -11,6 +11,9 @@ namespace App\Processes;
  */
 final readonly class DeclaredEffect
 {
+    /** Befehle, deren Ziel keine Tabelle ist (Prozess, Auswertung, Art einer Arbeit, Menüeintrag). */
+    private const array NOT_TABLES = [ProcessFormat::START, ProcessFormat::REPORT_RUN, ProcessFormat::WORK_START, ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE, ProcessFormat::MENU_CREATE, ProcessFormat::MENU_UPDATE];
+
     /** @param  list<array{command: string, table: string|null}>  $entries */
     private function __construct(public array $entries) {}
 
@@ -25,10 +28,12 @@ final readonly class DeclaredEffect
             }
 
             // `process.start` (B-142 P3.2) nennt statt einer Tabelle den Schlüssel des Prozesses (`process`), `report.run`
-            // (P4.2) den Schlüssel der Auswertung (`report`), `work.start` (P4.3) die Kennung der Art (`work`).
+            // (P4.2) den Schlüssel der Auswertung (`report`), `work.start` (P4.3) die Kennung der Art (`work`);
+            // `report.update`/`report.delete` den Schlüssel der Auswertung, `menu.update` den des Eintrags (P4.4).
             $target = match ($entry['command']) {
                 ProcessFormat::START => $entry['process'] ?? $entry['table'] ?? null,
-                ProcessFormat::REPORT_RUN => $entry['report'] ?? $entry['table'] ?? null,
+                ProcessFormat::REPORT_RUN, ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE => $entry['report'] ?? $entry['table'] ?? null,
+                ProcessFormat::MENU_UPDATE => $entry['menu'] ?? $entry['table'] ?? null,
                 ProcessFormat::WORK_START => $entry['work'] ?? $entry['table'] ?? null,
                 default => $entry['table'] ?? null,
             };
@@ -72,7 +77,7 @@ final readonly class DeclaredEffect
     public function tables(): array
     {
         return array_values(array_unique(array_filter(array_map(
-            static fn (array $entry): ?string => in_array($entry['command'], [ProcessFormat::START, ProcessFormat::REPORT_RUN, ProcessFormat::WORK_START], true) ? null : $entry['table'],
+            static fn (array $entry): ?string => in_array($entry['command'], self::NOT_TABLES, true) ? null : $entry['table'],
             $this->entries,
         ))));
     }
@@ -124,7 +129,8 @@ final readonly class DeclaredEffect
 
     /**
      * Schreibweise im Dokument: `process.start` nennt den Prozess unter `process` (B-142 P3.2), `report.run` die
-     * Auswertung unter `report` (P4.2), `work.start` die Art unter `work` (P4.3), alles andere wie toArray().
+     * Auswertung unter `report` (P4.2, ebenso `report.update`/`report.delete`, P4.4), `menu.update` den Eintrag unter
+     * `menu`, `work.start` die Art unter `work` (P4.3), alles andere wie toArray().
      * fromArray() liest beides.
      *
      * @return list<array<string, string|null>>
@@ -134,7 +140,8 @@ final readonly class DeclaredEffect
         return array_map(
             static fn (array $entry): array => match ($entry['command']) {
                 ProcessFormat::START => ['command' => $entry['command'], 'process' => $entry['table']],
-                ProcessFormat::REPORT_RUN => ['command' => $entry['command'], 'report' => $entry['table']],
+                ProcessFormat::REPORT_RUN, ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE => ['command' => $entry['command'], 'report' => $entry['table']],
+                ProcessFormat::MENU_UPDATE => ['command' => $entry['command'], 'menu' => $entry['table']],
                 ProcessFormat::WORK_START => ['command' => $entry['command'], 'work' => $entry['table']],
                 default => $entry,
             },

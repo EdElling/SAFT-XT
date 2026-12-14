@@ -34,6 +34,9 @@ use Illuminate\Support\Collection;
  * Schreibens. Angeboten wird er nur an der obersten Instanz, wenn der ganze Baum beendet ist. Aufgaben, To-dos und über
  * `process.start` gestartete Prozesse bleiben und werden gemeldet.
  *
+ * Strukturbefehle (B-142 P4.4, Nr. 94): Angelegte Auswertungen und Menüeinträge werden gelöscht, solange unverändert;
+ * Geändertes und Gelöschtes bleibt und wird genannt (StructureUndo).
+ *
  * Akteur wie beim Lauf (Entscheid 1 zu P1b.1): ein Lauf für alle mit der deklarierten Wirkung (ohne Zeilenrechte, nur
  * die Datensätze, die dieser Lauf geschrieben hat), ein persönlicher Lauf als seine Eigentümerin mit ihren Rechten.
  */
@@ -217,12 +220,14 @@ final readonly class ProcessUndo implements UndoSource
     public function complete(string $run, array $result, array $reverted): void
     {
         $user = auth()->user();
+        // Angelegte Auswertungen und Menüeinträge (B-142 P4.4, Frage 13): löschen, solange unverändert.
+        $structure = StructureUndo::undo($this->instances());
 
         $this->instance->forceFill([
             'status' => ProcessInstance::UNDONE,
             'undone_at' => now(),
             'undone_by' => $user instanceof User ? $user->id : null,
-            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses()],
+            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses(), 'structure' => $structure],
         ])->save();
 
         // Glieder einer Folge gehen mit dem ersten Lauf zurück.
@@ -244,8 +249,15 @@ final readonly class ProcessUndo implements UndoSource
 
         $mails = $this->mails();
         $files = $this->files();
+        $structure = (array) (((array) ($this->instance->refresh()->undo_result ?? []))['structure'] ?? []);
+        $removed = (int) ($structure['removed'] ?? 0);
+        $changed = (int) ($structure['changed'] ?? 0);
+        $remain = (int) ($structure['remain'] ?? 0);
 
-        return ($files === 0 ? '' : ' '.trans_choice('processes.undo.files_back', $files, ['count' => $files]))
+        return ($removed === 0 ? '' : ' '.trans_choice('processes.undo.structure_removed', $removed, ['count' => $removed]))
+            .($changed === 0 ? '' : ' '.trans_choice('processes.undo.structure_changed', $changed, ['count' => $changed]))
+            .($remain === 0 ? '' : ' '.trans_choice('processes.undo.structure_remain', $remain, ['count' => $remain]))
+            .($files === 0 ? '' : ' '.trans_choice('processes.undo.files_back', $files, ['count' => $files]))
             .($notifications === 0 ? '' : ' '.trans_choice('processes.undo.notifications_remain', $notifications, ['count' => $notifications]))
             .($mails === 0 ? '' : ' '.trans_choice('processes.undo.mails_remain', $mails, ['count' => $mails]))
             .($documents === 0 ? '' : ' '.trans_choice('processes.undo.documents_remain', $documents, ['count' => $documents]))
@@ -327,7 +339,7 @@ final readonly class ProcessUndo implements UndoSource
      * Vorschau für die Bestätigung: die ersten SCAN Datensätze einordnen, ohne zu schreiben; Zählungen je Einordnung
      * und je Tabelle.
      *
-     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, mails: int, documents: int, files: int, tasks: int, started: int, works: int, subprocesses: int}
+     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, mails: int, documents: int, files: int, tasks: int, started: int, works: int, subprocesses: int, structure: array{remove: int, changed: int, remain: int}}
      */
     public function preview(): array
     {
@@ -363,7 +375,7 @@ final readonly class ProcessUndo implements UndoSource
             }
         }
 
-        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses()];
+        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses(), 'structure' => StructureUndo::preview($this->instances())];
     }
 
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */

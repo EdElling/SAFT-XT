@@ -9,6 +9,7 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Export\ExportFormat;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
+use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Support\Translations;
@@ -403,6 +404,11 @@ final class ProcessSummary
             return $this->work($block, $command, $hitTable);
         }
 
+        // Strukturbefehle (B-142 P4.4, Nr. 94): Ändern und Löschen sind heikel.
+        if (in_array($command, ProcessFormat::STRUCTURE_COMMANDS, true)) {
+            return $this->structure($block, $command);
+        }
+
         // To-do in „Meine Aufgaben“ (B-142 P3.3).
         if ($command === ProcessFormat::TASK) {
             $title = $block['title'] ?? '';
@@ -485,6 +491,41 @@ final class ProcessSummary
 
         if ($command === ProcessFormat::WORK_START && app(CommandRisk::class)->sensitive($command, $block)) {
             $text .= ' '.__('processes.summary.sensitive');
+        }
+
+        return $text;
+    }
+
+    /**
+     * „legt die Auswertung „Präsenz {{param(semester)}}“ an (Kopie von „Präsenz“); Ergebnis als @neu.“ bzw. „ändert den
+     * Menüeintrag „Berichte“. (Ändert die Struktur der App, lässt sich nicht zurücknehmen.)“
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function structure(array $block, string $command): string
+    {
+        $report = static fn (mixed $key): string => (is_string($key) && ! str_starts_with($key, '@') ? Report::query()->keyed($key)->value('name') : null) ?? (is_scalar($key) ? (string) $key : '?');
+        $label = static function (mixed $label): string {
+            return is_array($label) ? Translations::pick($label) : (string) $label;
+        };
+        $menu = static fn (mixed $key): string => (string) ((is_string($key) ? Menu::query()->keyed($key)->first()?->getTranslation('label', app()->getLocale()) : null) ?? (is_scalar($key) ? $key : '?'));
+
+        $text = match ($command) {
+            ProcessFormat::REPORT_CREATE => __(isset($block['from']) ? 'processes.summary.report_create_from' : 'processes.summary.report_create', ['report' => (string) ($block['name'] ?? '?'), 'from' => $report($block['from'] ?? null)]),
+            ProcessFormat::REPORT_UPDATE => __('processes.summary.report_update', ['report' => $report($block['report'] ?? null)]),
+            ProcessFormat::REPORT_DELETE => __('processes.summary.report_delete', ['report' => $report($block['report'] ?? null)]),
+            ProcessFormat::MENU_CREATE => __(isset($block['report']) ? 'processes.summary.menu_create_report' : (isset($block['table']) ? 'processes.summary.menu_create_table' : 'processes.summary.menu_create'), [
+                'menu' => $label($block['label'] ?? '?'), 'report' => $report($block['report'] ?? null), 'table' => $this->table($block['table'] ?? null),
+            ]),
+            default => __('processes.summary.menu_update', ['menu' => $menu($block['menu'] ?? null)]),
+        };
+
+        if (is_string($block['as'] ?? null)) {
+            $text .= ' '.__('processes.summary.report_as', ['as' => $block['as']]);
+        }
+
+        if (app(CommandRisk::class)->sensitive($command, $block)) {
+            $text .= ' '.__('processes.summary.structure_sensitive');
         }
 
         return $text;

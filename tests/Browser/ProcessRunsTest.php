@@ -19,10 +19,12 @@ use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
+use App\Filament\Resources\Reports\ReportResource;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
@@ -32,6 +34,7 @@ use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Navigation\SystemMenus;
 use App\Processes\ApprovalWatch;
 use App\Processes\PersonalProcesses;
 use App\Processes\ProcessApproval;
@@ -1274,6 +1277,50 @@ class ProcessRunsTest extends DuskTestCase
 
         $this->assertSame(0, $imported()->count());
         $this->assertSame(2, $imported()->onlyTrashed()->count());
+    }
+
+    /**
+     * LAU-41: Ein Lauf legt eine Kopie einer Auswertung an und hängt sie ins Menü; das Formular zeigt beide Schritte, die
+     * Rücknahme löscht das Angelegte mit „Angelegtes löschen“ (P4.4).
+     */
+    public function test_a_run_creates_a_report_with_a_menu_entry_and_the_undo_deletes_both(): void
+    {
+        $report = $this->report();
+        Menu::query()->create(['app_id' => $this->table()->app_id, 'label' => 'Auswertungen', 'system_key' => SystemMenus::REPORTS, 'sort_order' => 10]);
+        $definition = $this->defineDocument('kopie', 'Auswertung kopieren', [
+            'effect' => [['command' => 'report.create', 'table' => 'rechnungen'], ['command' => 'menu.create']],
+            'steps' => [
+                ['id' => 'kopie', 'block' => 'command', 'command' => 'report.create', 'from' => $report->uuid, 'name' => 'Rechnungen Kopie', 'as' => 'neu'],
+                ['id' => 'eintrag', 'block' => 'command', 'command' => 'menu.create', 'label' => ['de' => '{{@neu.title}}'], 'report' => '@neu'],
+            ],
+        ]);
+        $this->actingAs($this->admin);
+        $instance = $this->drive(app(ProcessService::class)->start($definition, [], $this->admin));
+        $this->assertSame(ProcessInstance::DONE, $instance->status, (string) $instance->message);
+        $copy = Report::query()->where('name', 'Rechnungen Kopie')->sole();
+        $this->assertSame(1, Menu::query()->where('route', ReportResource::VIEW_ROUTE)->count());
+
+        $this->browse(function (Browser $browser) use ($definition, $instance): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section');
+            $this->expandSection($browser, 'data-run-form-part="first"')
+                ->waitForTextIn('[data-run-form-part="first"]', 'Auswertung anlegen: Rechnungen Kopie → @neu', 15)
+                ->assertSeeIn('[data-run-form-part="first"]', 'Menüeintrag anlegen: {{@neu.title}}')
+                ->assertSeeIn('[data-process-summary]', 'legt die Auswertung „Rechnungen Kopie“ als Kopie von „Rechnungen je Status“ an.');
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20);
+            $this->clickVisibleButton($browser, 'Zurücknehmen')
+                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForTextIn('[data-process-undo-structure-remove]', '2 angelegte Auswertungen und Menüeinträge werden gelöscht.', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Angelegtes löschen')
+                ->waitFor('[data-process-monitor][data-status="undone"]', 30);
+        });
+
+        $this->assertNull($copy->fresh());
+        $this->assertSame(0, Menu::query()->where('route', ReportResource::VIEW_ROUTE)->count());
     }
 
     /** LAU-35: Was das Formular nicht darstellen kann, sperrt es; das JSON gilt. */

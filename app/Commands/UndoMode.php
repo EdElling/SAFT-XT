@@ -13,6 +13,12 @@ enum UndoMode: string
     /** Angelegtes geht in den Papierkorb. */
     case Trash = 'trash';
 
+    /**
+     * Angelegtes Verwaltungsobjekt (Auswertung, Menüeintrag) wird gelöscht, solange es unverändert ist (B-142 P4.4,
+     * PROCESSES.md Frage 13, ARCHITECTURE Nr. 94).
+     */
+    case Remove = 'remove';
+
     /** Nicht zurücknehmbar (oder nichts zurückzunehmen). */
     case None = 'none';
 }

@@ -890,6 +890,16 @@ Lauf mit diesem Datensatz als Parameter, oder nennen Sie ihn im Schritt **„Dat
 der Tabelle laufen; zurückgenommen kommen die importierten Datensätze in den Papierkorb. Ein Verzeichnis oder SFTP
 als Quelle gibt es noch nicht.
 
+### Wie legt ein Lauf eine Auswertung an und hängt sie ins Menü?
+
+Im Formular „Ablauf“ unter **„Zuerst“**: **„Auswertung anlegen“** mit der Vorlage unter „Als Kopie von“, einem Namen
+wie `Umsatz {{param(quartal)}}` und unter „Als Variable“ z. B. `neu`. Darunter **„Menüeintrag anlegen“** mit der
+Bezeichnung `{{@neu.title}}` und dem Ziel `@neu`; ohne Gruppe kommt der Eintrag unter „Auswertungen“. Ein Lauf für alle
+braucht dafür die Freigabe; die Auswertung ist geteilt und gehört der Person, die freigibt. Zurückgenommen werden beide
+wieder gelöscht, solange sie unverändert sind. Eine Auswertung, auf die noch ein Menüeintrag oder ein anderer aktiver
+Lauf zeigt, löscht ein Lauf nicht. Siehe
+[Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#auswertungen-und-menüeinträge).
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

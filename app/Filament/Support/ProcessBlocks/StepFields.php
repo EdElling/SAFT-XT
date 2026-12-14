@@ -6,6 +6,7 @@ namespace App\Filament\Support\ProcessBlocks;
 
 use App\DynamicData\Formula\FormulaContext;
 use App\Filament\Forms\Components\FormulaEditor;
+use App\Models\Menu;
 use App\Models\Report;
 use App\Processes\Forms\CreatePart;
 use App\Processes\Forms\DeletePart;
@@ -15,9 +16,14 @@ use App\Processes\Forms\FileDetachPart;
 use App\Processes\Forms\IfPart;
 use App\Processes\Forms\ImportStartPart;
 use App\Processes\Forms\MailPart;
+use App\Processes\Forms\MenuCreatePart;
+use App\Processes\Forms\MenuUpdatePart;
 use App\Processes\Forms\NotifyPart;
 use App\Processes\Forms\RejectPart;
+use App\Processes\Forms\ReportCreatePart;
+use App\Processes\Forms\ReportDeletePart;
 use App\Processes\Forms\ReportRunPart;
+use App\Processes\Forms\ReportUpdatePart;
 use App\Processes\Forms\SetPart;
 use App\Processes\Forms\UpdatePart;
 use App\Processes\Forms\WorkStartPart;
@@ -41,6 +47,9 @@ use Illuminate\Support\Str;
  */
 final class StepFields
 {
+    /** Arten, die ein persönlicher Lauf nicht kennt (B-142 P4.4, Nr. 51). */
+    private const array NOT_PERSONAL = [MenuCreatePart::TYPE, MenuUpdatePart::TYPE];
+
     /**
      * @param  list<string>  $types  Arten dieser Liste (BlockPart::type())
      * @param  list<string>  $nested  Arten in den Zweigen einer Bedingung
@@ -74,7 +83,10 @@ final class StepFields
             Hidden::make('id'),
             Select::make('type')
                 ->label($host->text('type'))
-                ->options(collect($types)->mapWithKeys(static fn (string $type): array => [$type => $host->text('types.'.$type)])->all())
+                // Ein persönlicher Lauf kennt keine Menüs (Nr. 51); ein schon gewählter Wert bleibt sichtbar.
+                ->options(static fn (?string $state, mixed $livewire): array => collect($types)
+                    ->reject(static fn (string $type): bool => $type !== $state && in_array($type, self::NOT_PERSONAL, true) && $host->starterOnly($livewire))
+                    ->mapWithKeys(static fn (string $type): array => [$type => $host->text('types.'.$type)])->all())
                 ->required()
                 ->live()
                 ->afterStateUpdated($host->sync()),
@@ -93,6 +105,11 @@ final class StepFields
             $has(ExportStartPart::TYPE) && $host instanceof RunHost ? WorkFields::export($host, self::is(ExportStartPart::TYPE)) : null,
             $has(ImportStartPart::TYPE) && $host instanceof RunHost ? WorkFields::import($host, self::is(ImportStartPart::TYPE)) : null,
             $has(WorkStartPart::TYPE) && $host instanceof RunHost ? WorkFields::work($host, self::is(WorkStartPart::TYPE)) : null,
+            $has(ReportCreatePart::TYPE) && $host instanceof RunHost ? StructureFields::reportCreate($host, self::is(ReportCreatePart::TYPE)) : null,
+            $has(ReportUpdatePart::TYPE) && $host instanceof RunHost ? StructureFields::reportUpdate($host, self::is(ReportUpdatePart::TYPE)) : null,
+            $has(ReportDeletePart::TYPE) && $host instanceof RunHost ? StructureFields::reportDelete($host, self::is(ReportDeletePart::TYPE)) : null,
+            $has(MenuCreatePart::TYPE) && $host instanceof RunHost ? StructureFields::menuCreate($host, self::is(MenuCreatePart::TYPE)) : null,
+            $has(MenuUpdatePart::TYPE) && $host instanceof RunHost ? StructureFields::menuUpdate($host, self::is(MenuUpdatePart::TYPE)) : null,
             $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
             $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
             $has(MailPart::TYPE) ? MailFields::make($host, self::is(MailPart::TYPE)) : null,
@@ -139,6 +156,10 @@ final class StepFields
             ReportRunPart::TYPE => self::reportLabel($state),
             ExportStartPart::TYPE, ImportStartPart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').(filled($state['as'] ?? null) ? ' → @'.$state['as'] : '')),
             WorkStartPart::TYPE => self::workLabel($state),
+            ReportCreatePart::TYPE => trim((string) ($state['name'] ?? '').(filled($state['as'] ?? null) ? ' → @'.$state['as'] : '')),
+            ReportUpdatePart::TYPE, ReportDeletePart::TYPE => self::reportLabel(['report' => $state['report'] ?? null]),
+            MenuCreatePart::TYPE => self::menuLabel($state['label'] ?? null),
+            MenuUpdatePart::TYPE => self::menuLabel($state['label'] ?? null, (string) ($state['menu'] ?? '')),
             FileAttachPart::TYPE, FileDetachPart::TYPE => trim((string) ($state['field'] ?? '').(filled($state['name'] ?? null) ? ' ('.$state['name'].')' : '')),
             UpdatePart::TYPE, SetPart::TYPE => $fields,
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
@@ -161,6 +182,19 @@ final class StepFields
         $name = $key !== '' && $registry->has($key) ? $registry->labelOf($registry->get($key)) : $key;
 
         return trim($name.(filled($state['as'] ?? null) ? ' → @'.$state['as'] : ''));
+    }
+
+    /** Bezeichnung des Menüeintrags in der aktuellen Sprache; sonst die des bestehenden Eintrags (B-142 P4.4). */
+    private static function menuLabel(mixed $label, string $menu = ''): string
+    {
+        $texts = array_filter(is_array($label) ? $label : [], 'filled');
+        $text = (string) ($texts[app()->getLocale()] ?? reset($texts) ?: '');
+
+        if ($text === '' && $menu !== '') {
+            $text = (string) (Menu::query()->keyed($menu)->first()->label ?? $menu);
+        }
+
+        return $text;
     }
 
     /**

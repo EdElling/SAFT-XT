@@ -18,7 +18,8 @@ use App\Processes\ProcessValidator;
  * Befehle ändern, anlegen, löschen, benachrichtigen, E-Mail und Dateien, dazu `if` mit Befehlen in „dann“ und „sonst“.
  * „Zuerst“ (B-142 P4.2, Nr. 92) läuft einmal vor der Auswahl: Auswertung, E-Mail, Mitteilung, Aufgabe, Datei anhängen
  * und `if`, seit B-142 P4.3 (Nr. 93) auch Export, Import und Arbeit starten (nicht in `if`, dort kann der Lauf nicht
- * warten); die Auswahl samt Schleife lässt sich abschalten, dann besteht der Lauf nur aus „Zuerst“. `key`, `name`,
+ * warten), seit B-142 P4.4 (Nr. 94) auch Auswertung anlegen, ändern, löschen und Menüeintrag anlegen, ändern (nicht in
+ * `if`); die Auswahl samt Schleife lässt sich abschalten, dann besteht der Lauf nur aus „Zuerst“. `key`, `name`,
  * `description`, `trigger`, `schedule`, `limits` und `effect` reicht es unverändert durch. Gesperrt ist es bei
  * unbekannten Schlüsseln, einer anderen Form, weiteren Befehlen (record.create_each, record.update_where,
  * document.generate, record.restore), einer Bedingung in einer Bedingung und einer Vorschau bzw. Schleife über eine
@@ -55,7 +56,7 @@ final class RunDocumentForm
     /** Bausteine „Zuerst“ (B-142 P4.2, Nr. 92): einmal vor der Auswahl, etwa eine Auswertung, die je Treffer oder per E-Mail weitergeht. */
     public static function first(): BlockParts
     {
-        return new BlockParts(new ReportRunPart, new ExportStartPart, new ImportStartPart, new WorkStartPart, new MailPart, new NotifyPart, NotifyPart::task(), new FileAttachPart(targetOptional: false), new IfPart(self::firstCommands()));
+        return new BlockParts(new ReportRunPart, new ExportStartPart, new ImportStartPart, new WorkStartPart, new MailPart, new NotifyPart, NotifyPart::task(), new FileAttachPart(targetOptional: false), new ReportCreatePart, new ReportUpdatePart, new ReportDeletePart, new MenuCreatePart, new MenuUpdatePart, new IfPart(self::firstCommands()));
     }
 
     /**

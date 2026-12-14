@@ -136,7 +136,12 @@ final class Saft
      * aus einem Dateifeld entfernen; die Rücknahme eines Laufs hängt sie wieder an). Seit API 1.22: `export.start` (Export
      * einer Tabelle als Arbeit, Datei in „Meine Arbeiten“), `import.start` (Import aus dem Dateifeld eines Datensatzes als
      * Arbeit, Prüfregeln laufen) und `work.start` (Arbeit einer Art, die `DescribesParameters` umsetzt, mit Parametern
-     * nach ihrem Schema); die Ausgabe nennt die Arbeit (`work`) und ihren Zustand (`status`).
+     * nach ihrem Schema); die Ausgabe nennt die Arbeit (`work`) und ihren Zustand (`status`). Seit API 1.23:
+     * `report.create` (Auswertung der aktuellen App als Kopie `from` oder mit ganzem Aufbau `definition`, geteilt nach
+     * `shared`; App-Recht *Auswertungen: anlegen*), `report.update` und `report.delete` (nach den Rechten an der
+     * Auswertung; Löschen lehnt ab, solange ein Menüeintrag oder ein aktiver Lauf bzw. Prozess sie braucht, Code
+     * `commands.report_in_use`), `menu.create` und `menu.update` (Menüeinträge der App, App-Recht *Menüs: anlegen* bzw.
+     * *bearbeiten*); Wirkung `structure`, Rücknahme `remove` (UndoMode::Remove) beim Anlegen, sonst keine.
      *
      * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
      * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls

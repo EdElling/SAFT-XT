@@ -51,6 +51,20 @@ final class ReportRunner
         return $this->execute($resolved, $user, $limit, false);
     }
 
+    /**
+     * Aufbau gültig ohne Leserechte einer Person (B-142 P4.4, Nr. 94): für Strukturbefehle mit deklarierter Wirkung, deren
+     * Rechte die Freigabe geprüft hat.
+     *
+     * @throws InvalidReportException
+     */
+    public function resolveDeclared(Report|ReportDefinition $report): ResolvedReport
+    {
+        $resolved = $this->resolver->resolve($report instanceof Report ? $report->definitionObject() : $report);
+        $this->assertAvailable($resolved, null, false);
+
+        return $resolved;
+    }
+
     private function execute(ResolvedReport $resolved, ?User $user, ?int $limit, bool $rowAccess): ReportResult
     {
         $max = (int) config('reports.max_rows', 5000);

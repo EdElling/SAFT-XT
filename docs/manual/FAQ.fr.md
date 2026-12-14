@@ -913,6 +913,16 @@ traitement avec cet enregistrement comme paramètre, ou indiquez-le de manière 
 données »**. Les règles de contrôle de la table s’appliquent ; en cas de révocation, les enregistrements importés vont
 dans la corbeille. Un répertoire ou SFTP comme source n’existe pas encore.
 
+### Comment un traitement crée-t-il un rapport et l’accroche-t-il au menu ?
+
+Dans le formulaire « Déroulement » sous **« D’abord »** : **« Créer un rapport »** avec le modèle sous « Comme copie
+de », un nom comme `Chiffre d’affaires {{param(trimestre)}}` et sous « Comme variable » p. ex. `nouveau`. En dessous
+**« Créer une entrée de menu »** avec le libellé `{{@nouveau.title}}` et la cible `@nouveau` ; sans groupe, l’entrée va
+sous « Rapports ». Un traitement pour tous a besoin pour cela de l’approbation ; le rapport est partagé et appartient à
+la personne qui approuve. À la révocation, les deux sont supprimés tant qu’ils sont inchangés. Un traitement ne
+supprime pas un rapport vers lequel pointe encore une entrée de menu ou un autre traitement actif. Voir
+[Guide de l’administrateur, chapitre 19](ADMIN_GUIDE.fr.md#rapports-et-entrées-de-menu).
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

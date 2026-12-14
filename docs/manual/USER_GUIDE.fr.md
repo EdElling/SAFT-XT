@@ -1069,7 +1069,9 @@ contrôles restent et sont signalés ; les messages, les e-mails envoyés et les
 d’e-mails envoyés. Les documents créés restent dans le fichier groupé ; un document
 déposé dans un enregistrement en est retiré. Les fichiers que le traitement a joints à des enregistrements
 disparaissent ; ceux qu’il a retirés reviennent. Les enregistrements importés vont dans la corbeille ; les exports et
-les autres travaux restent tels quels. La révocation s’exécute en
+les autres travaux restent tels quels. Les rapports et entrées de menu créés par le traitement sont supprimés tant
+qu’ils n’ont pas été modifiés depuis ; les rapports ou entrées de menu qu’il a modifiés ou supprimés restent ainsi, et
+la confirmation les mentionne. La révocation s’exécute en
 arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
 être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,
 seulement la personne à qui il appartient. Sans journal des modifications, pas de révocation.
@@ -1093,6 +1095,10 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
   traitement personnel a besoin d’une **limite** `limits.max_records` (au plus tant d’enregistrements modifiés) et
   n’envoie des messages qu’à la personne qui l’a lancé (`"to": { "starter": true }`). Une version valide s’applique
   aussitôt ; une version invalide est enregistrée, mais la précédente reste en vigueur.
+- **Rapports propres :** sous « D’abord », un traitement personnel crée avec **« Créer un rapport »** une copie d’un
+  rapport comme votre propre rapport non partagé, par exemple chaque mois « Mes factures {{param(mois)}} ».
+  **« Modifier un rapport »** et **« Supprimer un rapport »** ne touchent que vos propres rapports non partagés. Le
+  partage et les entrées de menu n’existent que dans les traitements pour tous.
 - **Liste :** Vos traitements portent « Personnel · <votre nom> » ; le filtre « Traitements personnels » montre
   seulement eux ou seulement les traitements pour tous. Les autres ne voient pas vos traitements, sauf qui gère les
   traitements de l’app (pour l’assistance et pour les arrêter).

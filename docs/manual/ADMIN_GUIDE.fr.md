@@ -2723,7 +2723,9 @@ visible d’un coup d’œil.
   *Tâche pour …*, *Joindre un fichier* (à un enregistrement d’un paramètre « Enregistrement ») et *Condition*. Cas
   typique : un rapport dont un e-mail envoie le fichier (voir [Fichiers et rapports](#fichiers-et-rapports)). En
   outre *Exporter des données*, *Importer des données* et *Lancer un travail* (voir
-  [Exports, imports et travaux](#exports-imports-et-travaux)).
+  [Exports, imports et travaux](#exports-imports-et-travaux)), ainsi que *Créer un rapport*, *Modifier un rapport*,
+  *Supprimer un rapport*, *Créer une entrée de menu* et *Modifier une entrée de menu* (voir
+  [Rapports et entrées de menu](#rapports-et-entrées-de-menu)).
 - **Sélection :** l’interrupteur **Sélectionner des enregistrements et traiter chaque résultat**, puis table,
   **filtre** dans l’éditeur de formules (avec les champs de la table et les paramètres sous la forme `param(nom)`) et
   tri. Interrupteur désactivé, « Aperçu » et « Par résultat » disparaissent, et le traitement ne comprend que les étapes
@@ -3796,6 +3798,35 @@ droits peut approuver.
   lancer le travail avec les paramètres fixes. Il n’y a pas de nouveaux droits.
 - **Révoquer :** les enregistrements importés vont dans la corbeille. Les exports et les autres travaux restent ; la
   confirmation les mentionne.
+
+### Rapports et entrées de menu
+
+- **Où :** dans les traitements directement sous « D’abord » et dans les processus (JSON, commandes `report.create`,
+  `report.update`, `report.delete`, `menu.create`, `menu.update`). Les règles ne connaissent pas ces étapes. Les
+  modèles de documents et les tâches planifiées suivront plus tard.
+- **Créer un rapport :** comme copie d’un rapport de l’app avec un nouveau nom (espaces réservés permis, p. ex.
+  `Chiffre d’affaires {{param(trimestre)}}`) et une description. Une structure entièrement différente passe par le
+  JSON (`definition`) ou l’assistant. Un traitement pour tous crée un rapport **partagé** ; il appartient à la
+  personne qui approuve le traitement. Un traitement personnel crée un rapport **propre, non partagé**.
+- **Modifier un rapport :** nom et description ; les indications vides restent telles quelles. Un traitement
+  personnel ne modifie que des rapports propres et non partagés.
+- **Supprimer un rapport :** le traitement refuse tant qu’une entrée de menu pointe vers le rapport ou qu’un autre
+  traitement ou processus actif l’exécute ou l’accroche à un menu. Ses cartes du tableau de bord disparaissent
+  avec lui.
+- **Créer une entrée de menu :** libellé par langue (espaces réservés permis), cible (un rapport, aussi un rapport
+  qui vient d’être créé comme `@nouveau`, une table ou aucune pour un groupe), groupe (vide : le groupe « Rapports »
+  de l’app), icône et position (1 = en premier, vide : à la fin). Trois niveaux au plus. Seulement dans les
+  traitements et processus pour tous.
+- **Modifier une entrée de menu :** libellé, groupe, icône et position ; les indications vides restent telles
+  quelles.
+- **Comme variable :** avec un nom, p. ex. `nouveau`, `{{@nouveau.title}}` (nom) et `@nouveau.report` (clé), ou
+  `{{@nouveau.menu}}` pour une entrée de menu, sont disponibles.
+- **Droits :** qui lance ou approuve a besoin des mêmes droits qu’à la main : *Rapports : créer* et la lecture de la
+  table, le droit sur le rapport pour le modifier et le supprimer, *Menus : créer* ou *Menus : modifier*. Il n’y a pas
+  de nouveaux droits.
+- **Révoquer :** les rapports et entrées de menu créés sont supprimés tant qu’ils n’ont pas été modifiés depuis. Les
+  modifications et suppressions ne peuvent pas être annulées ; la vérification en avertit et le résumé le dit. La
+  confirmation mentionne ce qui reste.
 
 ## Annexe A – Aperçu des droits
 

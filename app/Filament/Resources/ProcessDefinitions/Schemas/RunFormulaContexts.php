@@ -13,6 +13,7 @@ use App\Models\CustomTable;
 use App\Processes\Forms\CreatePart;
 use App\Processes\Forms\ExportStartPart;
 use App\Processes\Forms\ImportStartPart;
+use App\Processes\Forms\ReportCreatePart;
 use App\Processes\Forms\ReportRunPart;
 use App\Processes\Forms\SelectPart;
 use App\Processes\Forms\WorkStartPart;
@@ -184,6 +185,26 @@ final class RunFormulaContexts
             }
         };
         $walk($run['first'] ?? []);
+
+        return $reports;
+    }
+
+    /**
+     * Variablen aus „Auswertung anlegen“ (`report.create`, B-142 P4.4) in „Zuerst“: Ziel eines späteren „Menüeintrag
+     * anlegen“.
+     *
+     * @param  array<string, mixed>  $run
+     * @return array<string, string> Name => Name der neuen Auswertung
+     */
+    public static function createdReports(array $run): array
+    {
+        $reports = [];
+
+        foreach (is_array($run['first'] ?? null) ? array_filter($run['first'], 'is_array') : [] as $step) {
+            if (($step['type'] ?? null) === ReportCreatePart::TYPE && self::isName($step['as'] ?? null)) {
+                $reports[(string) $step['as']] = (string) ($step['name'] ?? '');
+            }
+        }
 
         return $reports;
     }

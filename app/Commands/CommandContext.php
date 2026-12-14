@@ -60,18 +60,23 @@ final readonly class CommandContext
          * daraus nehmen `file.attach` (`process_file`) und `mail` (`attach`) Dateien; ohne Instanz null.
          */
         public ?string $folder = null,
+        /**
+         * Person, die die Definition freigegeben hat (deklarierte Wirkung): Eigentümerin einer Auswertung, die ein
+         * Strukturbefehl anlegt (B-142 P4.4, Nr. 94); sonst null.
+         */
+        public ?int $approver = null,
     ) {}
 
     /** Ordner der Instanz für Dateien aus Auswertungen (ProcessRunner). */
     public function withFolder(?string $folder): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $this->mailFailed, $folder);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $this->mailFailed, $folder, $this->approver);
     }
 
     /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
     public function withCollector(?Closure $collect): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed, $this->folder);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed, $this->folder, $this->approver);
     }
 
     /**
@@ -81,7 +86,7 @@ final readonly class CommandContext
      */
     public function withMailFailure(?Closure $mailFailed): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed, $this->folder);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed, $this->folder, $this->approver);
     }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */
@@ -97,9 +102,9 @@ final readonly class CommandContext
      * Akteur „deklarierte Wirkung“ (Nr. 49). Nur für den ProcessRunner (Architekturtest); $user ist die Person, die
      * gestartet hat (für Protokoll und „an mich“), nicht der Massstab der Rechte.
      */
-    public static function forDeclaredEffect(?User $user, int $appId, DeclaredEffect $effect, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false): self
+    public static function forDeclaredEffect(?User $user, int $appId, DeclaredEffect $effect, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false, ?int $approver = null): self
     {
-        return new self($user, $appId, self::ORIGIN_PROCESS, $moment, $effect, $run, $trial, $budget);
+        return new self($user, $appId, self::ORIGIN_PROCESS, $moment, $effect, $run, $trial, $budget, approver: $approver);
     }
 
     /**
@@ -132,6 +137,15 @@ final readonly class CommandContext
     public static function forAssistant(?User $user, int $appId, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false): self
     {
         return new self($user, $appId, self::ORIGIN_ASSISTANT, $moment, null, $run, $trial, $budget, rolledBack: $trial);
+    }
+
+    /**
+     * Handelt eine Person für sich allein (persönlicher Lauf als Eigentümerin oder Lauf aus dem Assistenten, Nr. 51)? Dann
+     * nur persönliche Objekte, keine Strukturänderungen für alle (B-142 P4.4).
+     */
+    public function personal(): bool
+    {
+        return $this->effect === null && in_array($this->origin, [self::ORIGIN_PROCESS, self::ORIGIN_ASSISTANT], true);
     }
 
     /** Handelt die deklarierte Wirkung statt der Person? */

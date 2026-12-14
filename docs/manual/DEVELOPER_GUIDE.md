@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.22**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.23**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -663,6 +663,21 @@ Saft::command('export.start', ['table' => 'bestellungen', 'where' => "status = '
 Saft::command('work.start', ['type' => 'lager_tafel_inventory_count', 'params' => ['location' => 'A']]);
 ```
 
+Reports and menu entries (since API 1.23): `report.create` creates a report of the current app, as a copy (`from`,
+key of a report) or with a complete structure (`definition` as in the editor), plus `name`, `description` and
+`shared`; permission *Reports: create* and reading the base table. `report.update` changes `name`, `description`,
+`shared` or `definition`, `report.delete` deletes, both according to the rights on the report; `report.delete`
+refuses with `commands.report_in_use` as long as a menu entry or an active run or process needs the report.
+`menu.create` creates a menu entry of the app (`label` as text or per language, `report` or `table` as target, without
+a target a group, `parent`, `icon`, `position`), `menu.update` changes it (`menu`, key); permissions *Menus: create* or
+*edit*. The output returns the key (`report` or `menu`). The commands have the effect `structure`; changes and
+deletions cannot be undone.
+
+```php
+$copy = Saft::command('report.create', ['from' => $reportKey, 'name' => 'Open orders warehouse A', 'shared' => true]);
+Saft::command('menu.create', ['label' => ['de' => 'Lager A', 'en' => 'Warehouse A'], 'report' => $copy['report']]);
+```
+
 Errors: unknown command `InvalidArgumentException`, missing permission `AuthorizationException`, otherwise
 `BusinessRuleException` with a code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1221,7 +1236,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.22**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.23**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1250,6 +1265,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.23** | 0.18.0 | **Reports and menu entries** (B-142 P4.4, no. 94): `report.create`, `report.update`, `report.delete`, `menu.create` and `menu.update` via `Saft::command()` (chapter 9); new undo mode `UndoMode::Remove` |
 | **1.22** | 0.18.0 | **Starting jobs** (B-142 P4.3, no. 93): `App\Work\DescribesParameters` (`parameterSchema()` with `x-effect`, `authorizeStart()`) makes a kind of job startable from runs and processes; `export.start`, `import.start` and `work.start` via `Saft::command()` (chapter 9, appendix A.8) |
 | **1.21** | 0.18.0 | **Files and reports** (B-142 P4.2, no. 92): `file.attach`, `file.detach` and `report.run` via `Saft::command()` (chapter 9) |
 | **1.20** | 0.18.0 | **Emails** (B-142 P4.1, no. 91): `mail` (to people and addresses, permission *Emails: send*) and `document.generate` with `send` (to the address of the template) via `Saft::command()` (chapter 9) |
@@ -2152,6 +2168,29 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `RunDocumentForm::first()`; `RunFormulaContexts::works()`.
 - **Tests:** `WorkCommandsTest` (with `tests/Fixtures/Work/StartableWork.php`), `RunDocumentFormTest`,
   `RunStepsFormTest`, `RowAccessSitesTest`, `PluginApiContractTest`.
+
+**Structure commands (B-142 P4.4, no. 94).**
+
+- **Commands:** `App\Commands\Reports\ReportCreate`, `ReportUpdate`, `ReportDelete` (base `ReportStructureCommand`) and
+  `App\Commands\Menus\MenuCreate`, `MenuUpdate` (base `MenuStructureCommand`), effect `structure`, trial run
+  `describe`. `CommandContext::personal()` (without effect, origin `process` or `assistant`) allows only own, unshared
+  reports and no menus; with a declared effect `report.create` creates shared reports, owned by
+  `CommandContext::$approver` (from the version's `approved_by`).
+- **Write paths:** `App\Reports\ReportStore` is the one path for reports (editor, “Duplicate”, commands); it resolves
+  the definition before saving (`ReportRunner::resolve()` or `resolveDeclared()`). Menus via `MenuForm::normalize()`,
+  placement via `App\Navigation\MenuSort` (also `MenusStep`). `ReportUsages::of()` finds menu entries and active
+  definitions that name a report. Keys always via `Report::keyed()` or `Menu::keyed()` (an invalid UUID otherwise
+  raises an error in PostgreSQL).
+- **Undo:** `UndoMode::Remove`; `StructureUndo::journalOutput()` puts `created` and `fingerprint` into the journal,
+  `ProcessUndo` calls `StructureUndo::preview()` and `undo()`. An undo without records completes at once in
+  `UndoWork::advance()`.
+- **Validator, approval, summary:** `ProcessValidator::structure()` (not in personal definitions except `report.*`,
+  `shared` according to the kind of definition, `@name` only from an earlier `report.create`), `DeclaredEffect` with
+  `report` or `menu`, `ProcessApproval::mayChangeStructure()`, `ProcessSummary::structure()`; sensitive via
+  `CommandRisk` (change and delete without undo).
+- **Forms:** `ReportCreatePart`, `ReportUpdatePart`, `ReportDeletePart`, `MenuCreatePart`, `MenuUpdatePart` with
+  `StructureFields`, only in `RunDocumentForm::first()`; `RunFormulaContexts::createdReports()`.
+- **Tests:** `StructureCommandsTest`, `RunDocumentFormTest`, `RunStepsFormTest`, `PluginApiContractTest`.
 
 ## Appendix A – Step-by-step guides
 

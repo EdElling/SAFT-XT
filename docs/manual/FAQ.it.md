@@ -887,6 +887,16 @@ come parametro, oppure indicatelo in modo fisso nel passaggio **«Importare dati
 tabella valgono; con la revoca i record importati finiscono nel cestino. Una cartella o SFTP come fonte non esiste
 ancora.
 
+### Come crea un’elaborazione un report e lo aggancia al menu?
+
+Nel modulo «Svolgimento» sotto **«Prima»**: **«Creare un report»** con il modello sotto «Come copia di», un nome come
+`Fatturato {{param(trimestre)}}` e sotto «Come variabile» p. es. `nuovo`. Sotto **«Creare una voce di menu»** con la
+denominazione `{{@nuovo.title}}` e la destinazione `@nuovo`; senza gruppo la voce va sotto «Report». Un’elaborazione
+per tutti ha bisogno per questo dell’approvazione; il report è condiviso e appartiene alla persona che approva. Con la
+revoca entrambi vengono eliminati finché sono invariati. Un’elaborazione non elimina un report a cui puntano ancora
+una voce di menu o un’altra elaborazione attiva. Vedi
+[Manuale dell’amministratore, capitolo 19](ADMIN_GUIDE.it.md#report-e-voci-di-menu).
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

@@ -2520,7 +2520,8 @@ the structure of the run stays visible at a glance.
 - **First:** steps that run once before the selection: *Run report*, *Email to …*, *Message to …*, *Task for …*,
   *Attach file* (to a record from a parameter of type "Record") and *Condition*. Typically a report whose file an
   email sends along (see [Files and reports](#files-and-reports)). Also *Export data*, *Import data* and *Start job*
-  (see [Exports, imports and jobs](#exports-imports-and-jobs)).
+  (see [Exports, imports and jobs](#exports-imports-and-jobs)), as well as *Create report*, *Change report*, *Delete
+  report*, *Create menu entry* and *Change menu entry* (see [Reports and menu entries](#reports-and-menu-entries)).
 - **Selection:** the switch **Select records and process each hit**, plus table, **filter** in the formula editor
   (with the fields of the table and the parameters as `param(name)`) and sort order. With the switch off, "Preview"
   and "Per hit" disappear, and the run consists only of the steps under "First".
@@ -3483,6 +3484,30 @@ and holds these rights personally may approve.
   access; whoever approves it needs these rights themselves or must be allowed to start the job with the fixed
   parameters. There are no new rights.
 - **Undo:** Imported records go to the recycle bin. Exports and other jobs remain; the confirmation names them.
+
+### Reports and menu entries
+
+- **Where:** In runs directly under “First” and in processes (JSON, commands `report.create`, `report.update`,
+  `report.delete`, `menu.create`, `menu.update`). Rules do not know these steps. Document templates and scheduled
+  tasks follow later.
+- **Create report:** as a copy of a report of the app with a new name (placeholders allowed, e.g.
+  `Revenue {{param(quarter)}}`) and description. An entirely different structure goes through the JSON
+  (`definition`) or the assistant. A run for everyone creates a **shared** report; it belongs to the person who
+  approves the run. A personal run creates an **own, unshared** report.
+- **Change report:** name and description; empty entries stay as they are. A personal run only changes own, unshared
+  reports.
+- **Delete report:** The run refuses as long as a menu entry points to the report or another active run or process
+  runs it or puts it into a menu. Its dashboard cards go with it.
+- **Create menu entry:** label per language (placeholders allowed), target (a report, also one just created such as
+  `@new`, a table, or none for a group), group (empty: the app's “Reports” group), icon and position (1 = first,
+  empty: at the end). At most three levels. Only in runs and processes for everyone.
+- **Change menu entry:** label, group, icon and position; empty entries stay as they are.
+- **As variable:** With a name, e.g. `new`, `{{@new.title}}` (name) and `@new.report` (key), or `{{@new.menu}}` for a
+  menu entry, are available.
+- **Rights:** Whoever starts or approves needs the same rights as by hand: *Reports: create* and reading the table,
+  the right on the report to change and delete it, *Menus: create* or *Menus: edit*. There are no new rights.
+- **Undo:** Created reports and menu entries are deleted as long as they have not been changed since. Changes and
+  deletions cannot be undone; the check warns about this and the summary says so. The confirmation names what remains.
 
 ## Appendix A – Permissions at a glance
 

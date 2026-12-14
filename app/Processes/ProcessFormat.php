@@ -211,20 +211,64 @@ final class ProcessFormat
     /** Ergebnis einer abgewarteten Arbeit als Variable (`@name.done`, `.status`, `.count`, `.file`). */
     public const array WORK_RESULT = ['done' => 'boolean', 'status' => 'text', 'count' => 'number', 'file' => 'text'];
 
+    /**
+     * Strukturbefehle (B-142 P4.4, Nr. 94, PROCESSES.md §5.2, Frage 13): Auswertungen und Menüeinträge der App anlegen,
+     * ändern bzw. löschen. Für alle nur über die Freigabe; persönlich nur eigene, nicht geteilte Auswertungen (Nr. 51).
+     * Anlegen nimmt die Rücknahme zurück, solange das Objekt unverändert ist; Ändern und Löschen sind heikel.
+     */
+    public const string REPORT_CREATE = 'report.create';
+
+    public const string REPORT_UPDATE = 'report.update';
+
+    public const string REPORT_DELETE = 'report.delete';
+
+    public const string MENU_CREATE = 'menu.create';
+
+    public const string MENU_UPDATE = 'menu.update';
+
+    /** Alle Strukturbefehle. */
+    public const array STRUCTURE_COMMANDS = [self::REPORT_CREATE, self::REPORT_UPDATE, self::REPORT_DELETE, self::MENU_CREATE, self::MENU_UPDATE];
+
+    /** Strukturbefehle, die ein persönlicher Lauf auf eigene, nicht geteilte Auswertungen anwenden darf (Nr. 51). */
+    public const array PERSONAL_STRUCTURE = [self::REPORT_CREATE, self::REPORT_UPDATE, self::REPORT_DELETE];
+
+    /** `from` = Schlüssel einer Auswertung der App (Kopie ihres Aufbaus) oder `definition` = ganzer Aufbau; `name` mit Platzhaltern. */
+    public const array REPORT_CREATE_KEYS = ['id', 'block', 'command', 'name', 'description', 'shared', 'from', 'definition', 'as'];
+
+    /** `report` = fester Schlüssel einer Auswertung der App. */
+    public const array REPORT_UPDATE_KEYS = ['id', 'block', 'command', 'report', 'name', 'description', 'shared', 'definition'];
+
+    public const array REPORT_DELETE_KEYS = ['id', 'block', 'command', 'report'];
+
+    /**
+     * `label` Text oder je Sprache (mit Platzhaltern), `parent` Schlüssel einer Gruppe der App (ohne Angabe die Gruppe
+     * „Auswertungen“ der App), Ziel `report` (Schlüssel oder `@name` aus `report.create`) oder `table` oder keines (Gruppe).
+     */
+    public const array MENU_CREATE_KEYS = ['id', 'block', 'command', 'label', 'parent', 'report', 'table', 'icon', 'position', 'as'];
+
+    /** `menu` = fester Schlüssel eines Eintrags der App; Ziel und Recht bleiben (wie Nr. 71, Punkt 6). */
+    public const array MENU_UPDATE_KEYS = ['id', 'block', 'command', 'menu', 'label', 'parent', 'icon', 'position'];
+
+    /** Ergebnis von `report.create` mit `as` (`@name.report` = Schlüssel, `@name.title`). */
+    public const array REPORT_CREATED_RESULT = ['report' => 'text', 'title' => 'text'];
+
+    /** Ergebnis von `menu.create` mit `as` (`@name.menu` = Schlüssel). */
+    public const array MENU_CREATED_RESULT = ['menu' => 'text'];
+
     /** Empfänger eines Blocks `mail`. */
     public const array MAIL_TO = ['starter', 'role', 'user', 'address'];
 
     /**
      * Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate; P4.1: mail;
-     * P4.2: Dateien und Auswertungen; P4.3: Arbeiten starten).
+     * P4.2: Dateien und Auswertungen; P4.3: Arbeiten starten; P4.4: Strukturbefehle).
      */
-    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN, self::EXPORT_START, self::IMPORT_START, self::WORK_START];
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN, self::EXPORT_START, self::IMPORT_START, self::WORK_START, ...self::STRUCTURE_COMMANDS];
 
     /**
      * Befehle, die ein Prozess nutzen kann (P3.1): ohne `record.create_each` (nur je Treffer); `document.generate` ohne
      * Sammeldatei.
      */
-    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN, self::EXPORT_START, self::IMPORT_START, self::WORK_START];
+    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN, self::EXPORT_START, self::IMPORT_START, self::WORK_START, ...self::STRUCTURE_COMMANDS];
 
     /** Sammeldatei eines Blocks document.generate (`collect`): ein PDF mit allen Dokumenten oder ein ZIP. */
     public const array COLLECT = ['pdf', 'zip'];

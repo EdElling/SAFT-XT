@@ -955,7 +955,9 @@ confirmation shows per table how many records are affected. Records that someone
 checks, stay and are reported; sent notifications, emails and assigned numbers stay; the confirmation names the number of sent emails.
 Created documents stay in the collection file; one filed in a record is
 removed there. Files the run attached to records go; files it removed come back. Imported records go to the recycle
-bin; exports and other jobs remain as they are. The undo runs in the background; afterwards
+bin; exports and other jobs remain as they are. Reports and menu entries the run created are deleted as long as they
+have not been changed since; reports or menu entries it changed or deleted stay that way, and the confirmation names
+them. The undo runs in the background; afterwards
 the run shows *Undone*, with time and person. If records stayed, it can be repeated. Whoever started the run or manages
 the app's runs may undo it; a personal run only the person who owns it. Without a change log there is no undo.
 
@@ -978,6 +980,9 @@ approval.
   `limits.max_records` (at most so many changed records) and sends notifications only to the person who started it
   (`"to": { "starter": true }`). A valid version applies at once; an invalid one is saved, but the previous one stays in
   force.
+- **Own reports:** Under “First”, a personal run creates with **“Create report”** a copy of a report as your own,
+  unshared report, for example “My invoices {{param(month)}}” every month. **“Change report”** and **“Delete report”**
+  only affect your own, unshared reports. Sharing and menu entries exist only in runs for everyone.
 - **List:** Your runs carry “Personal · <your name>”; the filter “Personal runs” shows only them or only the runs for
   everyone. Others do not see your runs, except whoever manages the app's runs (for support and to stop them).
 - **Start, preview, undo** as in 4.12. Only you start, change, confirm and undo your run.

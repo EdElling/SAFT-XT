@@ -140,6 +140,11 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
             throw new BusinessRuleException(__('work.bulk.undo.not_allowed'), 'bulk.undo_not_allowed');
         }
 
+        // Nichts an Datensätzen zurückzunehmen (etwa nur Strukturbefehle, B-142 P4.4): gleich abschliessen.
+        if ((int) ($step->state['count'] ?? 0) === 0) {
+            return $this->finish($source, $step->state, [], 0, [], [], 0);
+        }
+
         return ($step->state['phase'] ?? self::CHECK) === self::WRITE ? $this->write($step, $source) : $this->check($step, $source);
     }
 
@@ -338,6 +343,20 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
             return StepOutcome::continue($state, count($chunk));
         }
 
+        return $this->finish($source, $state, $counts, $failed, $errors, $reverted, count($chunk));
+    }
+
+    /**
+     * Ende der Rücknahme: Ergebnis festhalten (UndoSource::complete()) und melden. Auch ohne Datensätze, wenn eine Instanz
+     * nur Strukturbefehle hatte (B-142 P4.4): Dann bleibt nur, was die Quelle selbst zurücknimmt.
+     *
+     * @param  array<string, mixed>  $state
+     * @param  array<string, int>  $counts
+     * @param  list<string>  $errors
+     * @param  array<string, list<int|string>>  $reverted
+     */
+    private function finish(UndoSource $source, array $state, array $counts, int $failed, array $errors, array $reverted, int $chunk): StepOutcome
+    {
         $done = (int) ($counts[UndoSource::REVERT] ?? 0);
         $result = [
             'reverted' => $done,
@@ -363,7 +382,7 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
         return StepOutcome::finished(
             $message.($errors === [] ? '' : "\n".implode("\n", $errors).($failed + $result['changed'] > count($errors) ? "\n…" : '')),
             [...$result, 'run' => $state['run'], ...($source instanceof BulkUndo ? ['undo_of' => $source->head->id] : [])],
-            count($chunk),
+            $chunk,
         );
     }
 

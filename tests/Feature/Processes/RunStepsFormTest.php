@@ -9,8 +9,10 @@ use App\Filament\Resources\ProcessDefinitions\Pages\EditProcessDefinition;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\ProcessDefinitions\Schemas\RunBlockHost;
 use App\Filament\Resources\ProcessDefinitions\Schemas\RunFormulaContexts;
+use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
+use App\Navigation\SystemMenus;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\ProcessPermissions;
 use Livewire\Livewire;
@@ -109,6 +111,36 @@ final class RunStepsFormTest extends ProcessTestCase
         $this->assertArrayNotHasKey('wait', $document['steps'][1]);
         $this->assertContains(['command' => 'export.start', 'table' => 'rechnungen'], $document['effect']);
         $this->assertSame([], ProcessDefinitionForm::check($page->get('data.document'), $this->table()->app_id)['errors']);
+    }
+
+    public function test_a_report_copy_with_its_menu_entry_is_built_in_the_form(): void
+    {
+        $table = $this->table()->loadMissing('fields');
+        $report = Report::query()->create(['name' => 'Offene Rechnungen', 'is_shared' => true, 'owner_id' => $this->admin->id, 'app_id' => $table->app_id,
+            'definition' => ['base' => $table->id, 'fields' => [['key' => 'nummer', 'path' => [], 'field' => $table->fields->firstWhere('name', 'nummer')?->id]]]]);
+        Menu::query()->create(['app_id' => $table->app_id, 'label' => 'Auswertungen', 'system_key' => SystemMenus::REPORTS, 'sort_order' => 10]);
+
+        $page = Livewire::test(CreateProcessDefinition::class)
+            ->fillForm(['app_id' => $table->app_id, 'key' => 'kopie', 'name' => ['de' => 'Kopie']])
+            ->set('data.run.select.enabled', false)
+            ->set('data.run.first', [
+                'a' => ['type' => 'report_create', 'id' => '', 'from' => $report->uuid, 'name' => 'Rechnungen Kopie', 'description' => '', 'as' => 'neu'],
+                'b' => ['type' => 'menu_create', 'id' => '', 'label' => ['de' => '{{@neu.title}}'], 'target' => 'report', 'report' => '@neu', 'table' => null,
+                    'parent' => null, 'icon' => '', 'position' => '1', 'as' => ''],
+            ])
+            ->call('runFormChanged')
+            ->assertSee('Auswertung anlegen')
+            ->assertSee('Menüeintrag anlegen')
+            ->assertSee('@neu – neue Auswertung „Rechnungen Kopie“');
+
+        $document = $this->jsonDocument($page);
+
+        $this->assertSame([
+            ['id' => 'report_create', 'block' => 'command', 'command' => 'report.create', 'from' => $report->uuid, 'name' => 'Rechnungen Kopie', 'as' => 'neu'],
+            ['id' => 'menu_create', 'block' => 'command', 'command' => 'menu.create', 'label' => ['de' => '{{@neu.title}}'], 'report' => '@neu', 'position' => 1],
+        ], $document['steps']);
+        $this->assertEqualsCanonicalizing([['command' => 'report.create', 'table' => 'rechnungen'], ['command' => 'menu.create', 'table' => null]], $document['effect']);
+        $this->assertSame([], ProcessDefinitionForm::check($page->get('data.document'), $table->app_id)['errors']);
     }
 
     public function test_the_json_fills_the_form_and_a_run_beyond_the_form_locks_it(): void

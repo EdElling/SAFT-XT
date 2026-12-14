@@ -1013,7 +1013,8 @@ versandte Mitteilungen, E-Mails und vergebene Nummern bleiben; die Bestätigung 
 E-Mails. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
 abgelegtes wird dort entfernt. Dateien, die der Lauf an Datensätze gehängt hat, gehen weg; Dateien, die er entfernt
 hat, kommen zurück. Importierte Datensätze kommen in den Papierkorb; Exporte und andere Arbeiten bleiben, wie sie
-sind. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
+sind. Auswertungen und Menüeinträge, die der Lauf angelegt hat, werden gelöscht, solange sie seither unverändert
+sind; was er an Auswertungen oder Menüeinträgen geändert oder gelöscht hat, bleibt so, und die Bestätigung nennt es. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
 *Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
 wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.
 Ohne Änderungsprotokoll gibt es keine Rücknahme.
@@ -1037,6 +1038,10 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
   braucht eine **Grenze** `limits.max_records` (höchstens so viele geänderte Datensätze) und sendet Mitteilungen nur an
   die startende Person (`"to": { "starter": true }`). Eine gültige Fassung gilt sofort; eine ungültige wird gespeichert,
   es gilt aber weiter die vorige.
+- **Eigene Auswertungen:** Unter „Zuerst“ legt ein persönlicher Lauf mit **„Auswertung anlegen“** eine Kopie einer
+  Auswertung als Ihre eigene, nicht geteilte Auswertung an, etwa jeden Monat „Meine Rechnungen {{param(monat)}}“.
+  **„Auswertung ändern“** und **„Auswertung löschen“** treffen nur Ihre eigenen, nicht geteilten Auswertungen.
+  Teilen und Menüeinträge gibt es nur in Läufen für alle.
 - **Liste:** Ihre Läufe tragen „Persönlich · <Ihr Name>“; der Filter „Persönliche Läufe“ zeigt nur sie oder nur die
   Läufe für alle. Andere sehen Ihre Läufe nicht, ausser wer die Läufe der App verwaltet (für Unterstützung und um sie
   anzuhalten).

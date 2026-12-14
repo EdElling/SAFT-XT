@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Menu extends BaseMenu implements DerivesAppId
 {
@@ -212,6 +213,22 @@ class Menu extends BaseMenu implements DerivesAppId
     /**
      * @param  Builder<self>  $query
      */
+    /**
+     * Eintrag über seinen stabilen Schlüssel (B-142 P4.4, wie Report::keyed()): Ein Wert, der keine UUID ist, trifft
+     * keinen, statt die Abfrage auf einer UUID-Spalte (PostgreSQL) scheitern zu lassen.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function keyed(Builder $query, mixed $uuid): void
+    {
+        if (is_string($uuid) && Str::isUuid($uuid)) {
+            $query->where('uuid', $uuid);
+        } else {
+            $query->whereIn($this->getKeyName(), []);
+        }
+    }
+
     #[Scope]
     protected function active(Builder $query): void
     {

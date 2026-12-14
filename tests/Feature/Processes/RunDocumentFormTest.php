@@ -103,6 +103,31 @@ final class RunDocumentFormTest extends ProcessTestCase
         $this->assertSame('param(tabelle)', WorkStartPart::formula('param(tabelle)', 'text'));
     }
 
+    public function test_structure_commands_survive_the_way_to_the_form_and_back(): void
+    {
+        $report = '00000000-0000-4000-8000-000000000001';
+        $menu = '00000000-0000-4000-8000-000000000002';
+        $document = $this->dunning(['steps' => [
+            ['id' => 'kopie', 'block' => 'command', 'command' => 'report.create', 'from' => $report, 'name' => 'Rechnungen {{param(stichtag)}}', 'description' => 'Stand', 'as' => 'neu'],
+            ['id' => 'eintrag', 'block' => 'command', 'command' => 'menu.create', 'label' => ['de' => '{{@neu.title}}', 'en' => 'Invoices'], 'report' => '@neu', 'parent' => $menu, 'icon' => 'heroicon-o-chart-bar', 'position' => 1, 'as' => 'eintrag'],
+            ['id' => 'gruppe', 'block' => 'command', 'command' => 'menu.create', 'label' => ['de' => 'Archiv']],
+            ['id' => 'daten', 'block' => 'command', 'command' => 'menu.create', 'label' => ['de' => 'Rechnungen'], 'table' => 'rechnungen'],
+            ['id' => 'umbenennen', 'block' => 'command', 'command' => 'report.update', 'report' => $report, 'name' => 'Alt'],
+            ['id' => 'verschieben', 'block' => 'command', 'command' => 'menu.update', 'menu' => $menu, 'position' => 2],
+            ['id' => 'weg', 'block' => 'command', 'command' => 'report.delete', 'report' => $report],
+        ]]);
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame(['report_create', 'menu_create', 'menu_create', 'menu_create', 'report_update', 'menu_update', 'report_delete'], array_column($state['first'], 'type'));
+        $this->assertSame(['report', 'group', 'table'], array_column(array_slice(array_values($state['first']), 1, 3), 'target'));
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+
+        // Ein ganzer Aufbau und `shared` bleiben beim JSON (F2).
+        $this->assertNull(RunDocumentForm::state($this->dunning(['steps' => [['id' => 'x', 'block' => 'command', 'command' => 'report.create', 'name' => 'X', 'definition' => ['base' => 1]]]])));
+        $this->assertNull(RunDocumentForm::state($this->dunning(['steps' => [['id' => 'x', 'block' => 'command', 'command' => 'report.update', 'report' => $report, 'shared' => true]]])));
+    }
+
     public function test_a_run_without_selection_consists_of_its_first_steps(): void
     {
         $document = $this->dunning(['steps' => [

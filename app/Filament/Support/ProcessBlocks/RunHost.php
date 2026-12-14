@@ -28,6 +28,9 @@ interface RunHost extends BlockHost
      */
     public function reportVariables(mixed $livewire): array;
 
+    /** @return array<string, string> Auswertungen, die „Zuerst“ anlegt (`report.create` mit Variable, B-142 P4.4): `@name` => Bezeichnung */
+    public function createdReports(mixed $livewire): array;
+
     /** Bedingung im Kontext „Auswahl“ auf einer anderen Tabelle als der Auswahl (`export.start`, B-142 P4.3). */
     public function tableSelectionContext(mixed $livewire, ?CustomTable $table): ?FormulaContext;
 }

@@ -54,6 +54,15 @@
         @if (($preview['works'] ?? 0) > 0)
             <li data-process-undo-works>{{ trans_choice('processes.undo.works_remain', $preview['works'], ['count' => $preview['works']]) }}</li>
         @endif
+        @if (($preview['structure']['remove'] ?? 0) > 0)
+            <li data-process-undo-structure-remove>{{ trans_choice('processes.undo.structure_remove', $preview['structure']['remove'], ['count' => $preview['structure']['remove']]) }}</li>
+        @endif
+        @if (($preview['structure']['changed'] ?? 0) > 0)
+            <li data-process-undo-structure-changed>{{ trans_choice('processes.undo.structure_changed', $preview['structure']['changed'], ['count' => $preview['structure']['changed']]) }}</li>
+        @endif
+        @if (($preview['structure']['remain'] ?? 0) > 0)
+            <li data-process-undo-structure-remain>{{ trans_choice('processes.undo.structure_remain', $preview['structure']['remain'], ['count' => $preview['structure']['remain']]) }}</li>
+        @endif
         <li>{{ __('processes.undo.numbers') }}</li>
         @if ($again)
             <li>{{ __(($process ?? false) ? 'processes.undo.again_process' : 'processes.undo.again') }}</li>

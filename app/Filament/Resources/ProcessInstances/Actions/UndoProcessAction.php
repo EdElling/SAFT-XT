@@ -49,12 +49,15 @@ final class UndoProcessAction
                 $data = $preview();
                 $count = $data['partial'] ? $data['total'] : $data['counts']['revert'];
 
-                return trans_choice('processes.undo.submit', $count, ['count' => $count]);
+                // Ohne Datensätze, aber mit angelegten Auswertungen oder Menüeinträgen (B-142 P4.4).
+                return $count === 0 && self::structure($data) > 0
+                    ? __('processes.undo.submit_structure')
+                    : trans_choice('processes.undo.submit', $count, ['count' => $count]);
             })
             ->modalSubmitAction(static function (Action $action) use ($preview): Action {
                 $data = $preview();
 
-                return $action->disabled(! $data['partial'] && $data['counts']['revert'] === 0);
+                return $action->disabled(! $data['partial'] && $data['counts']['revert'] === 0 && self::structure($data) === 0);
             })
             ->action(static function (mixed $livewire) use ($instance): void {
                 $user = self::user();
@@ -82,6 +85,16 @@ final class UndoProcessAction
 
                 $livewire->redirect(ProcessInstanceResource::getUrl('view', ['record' => $instance]));
             });
+    }
+
+    /**
+     * Angelegte Auswertungen und Menüeinträge, die die Rücknahme löscht.
+     *
+     * @param  array<string, mixed>  $preview
+     */
+    private static function structure(array $preview): int
+    {
+        return (int) (((array) ($preview['structure'] ?? []))['remove'] ?? 0);
     }
 
     private static function user(): ?User

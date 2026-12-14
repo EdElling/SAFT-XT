@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2909,3 +2909,55 @@ no. n".
     log instead of a list of its own; the parts sit only directly under "First"; the count of `work.start` is not a
     count of records (without `x-count`, no. 61). Open: work in the assistant's tool (P6a.2), schedule of a work
     without a run, named storage locations (B-282).
+94. **Structure commands for reports and menu entries** (14 December 2026, B-142 P4.4, EdElling/SAFT-XT-planung#272,
+    PROCESSES.md §5.2, §6, §15, question 13; addendum to no. 49, 50, 51, 71, 84, 91 and 92). Decided and implemented on
+    14 December 2026:
+    1. **Five commands, effect `structure`:** `report.create` (`App\Commands\Reports\ReportCreate`: as a copy of a
+       report of the app `from` or with a complete `definition`, name, description, `shared`), `report.update` (name,
+       description, `shared`, definition), `report.delete`, `menu.create` (`App\Commands\Menus\MenuCreate`: label as
+       text or per language, target report, table or none for a group, group, icon, position; without a group the
+       app's “Reports” group) and `menu.update` (label, group, icon, position). Trial run `describe`; data level 0.
+       Templates and scheduled tasks are deferred (decision F1 a, B-283, EdElling/SAFT-XT-planung#273; keys then
+       `schedule.*`, because `task.create` is taken).
+    2. **One write path per object** (no second path): `App\Reports\ReportStore` (`check()`, `create()`, `update()`,
+       `delete()`, `duplicate()`) is used by the editor, “Duplicate” and the commands; the definition is resolved
+       before saving, with a person including their read rights, with a declared effect only for validity
+       (`ReportRunner::resolveDeclared()`). Menu entries are written through `MenuForm::normalize()` like the form;
+       placement (`App\Navigation\MenuSort`: gap between neighbours, otherwise renumber the siblings, at most three
+       levels, no cycles) is shared with the “Menus” step of “Design app”. “Design app” keeps creating its reports as
+       part of a change plan (no. 71).
+    3. **Who may do what** (addendum to no. 49 and 51): As a person by policy or app permission (*Reports: create*,
+       rights on the report, *Menus: create* or *edit*). A personal run and the assistant in data mode
+       (`CommandContext::personal()`) know only `report.*`, never create shared reports and only change or delete
+       their own unshared ones (`commands.personal_structure`); never menus. With a declared effect only entries of the
+       effect (`report.create` with the base table, `report.update`/`report.delete` with the report, `menu.create`
+       without a target, `menu.update` with the entry), only objects of the own app; reports created this way are
+       always shared and belong to the approving person (`CommandContext::$approver`). Approval requires that person's
+       rights (`ProcessApproval::missingRights()`). Not in rules.
+    4. **Deleting while in use** (decision F3 a): `report.delete` refuses with `commands.report_in_use` as long as a
+       menu entry points to the report or another active run or process of the app names it with `report.run` or
+       `menu.create` (`App\Reports\ReportUsages`); dashboard cards go with it (cascade).
+    5. **Undo** (question 13, decision F4 a, addendum to no. 50): new mode `UndoMode::Remove`. The step journal keeps a
+       fingerprint of the content fields of what was created (`App\Processes\StructureUndo`, without sort order, which
+       moves when others are placed). Undo deletes what is unchanged, in reverse order (the menu entry before its
+       report); changed objects and a menu entry with children remain and are named, as is what the instance changed
+       or deleted. Change and delete have `undo: none` and are sensitive (`CommandRisk`, no. 91): warning from the
+       check, sentence in the summary. No recycle bin for administrative objects. In passing: an undo without records
+       completes at once (`UndoWork::advance()`).
+    6. **Variables:** `report.create` with `as` yields `@name.report` (key) and `@name.title`, `menu.create`
+       `@name.menu`; `menu.create` can point to a report just created with `report: '@name'`. Placeholders in name,
+       description and label; keys of existing objects are fixed (`structure_fixed_key`).
+    7. **User interface** (decision F2 a, addendum to no. 84): building blocks under “First”: “Create report” (as a
+       copy), “Change report” (name, description), “Delete report”, “Create menu entry” and “Change menu entry”
+       (`ReportCreatePart` … `MenuUpdatePart`, `StructureFields`). A complete definition and `shared` stay with the
+       JSON or the assistant and lock the form. A personal run offers no menu blocks.
+    *Why:* The command catalogue is meant to control the whole business application (PROCESSES.md §1, goal 1); the
+    assistant (P6a.2), plugins and later MCP and REST (P7) need reports and menus through the same checked path with
+    rights, trial run and undo. A shared write path keeps editor and command from drifting apart. The fingerprint makes
+    “unchanged” verifiable without versioning administrative objects.
+    *Consequence:* `ReportStore`, `ReportUsages`, `MenuSort`, `StructureUndo`, `ReportStructureCommand`,
+    `MenuStructureCommand`, `UndoMode::Remove`, `CommandContext::personal()`/`$approver`, `Menu::keyed()`,
+    `ProcessFormat::STRUCTURE_COMMANDS`/`PERSONAL_STRUCTURE`. Plugin API 1.23 (the five commands via
+    `Saft::command()`). No migration, no new permission, no new read site, no new `.env` variable. Deviations from the
+    plan: only reports and menus (F1 a); no mandatory hold point, the check warns as for `mail` (no. 91). Open:
+    templates and scheduled tasks (B-283), the assistant's tool (P6a.2), usages in the table designer (P5).

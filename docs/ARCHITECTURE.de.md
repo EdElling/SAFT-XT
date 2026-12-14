@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -3019,3 +3019,56 @@ durch Nr. n“ markiert.
     Bausteine stehen nur direkt unter „Zuerst“; die Anzahl von `work.start` ist keine Anzahl von Datensätzen (ohne
     `x-count`, Nr. 61). Offen: Arbeiten im Werkzeug des Assistenten (P6a.2), Zeitplan einer Arbeit ohne Lauf,
     benannte Ablageorte (B-282).
+94. **Strukturbefehle für Auswertungen und Menüeinträge** (14.12.2026, B-142 P4.4, EdElling/SAFT-XT-planung#272,
+    PROCESSES.md §5.2, §6, §15, Frage 13; Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92). Entschieden und umgesetzt am
+    14.12.2026:
+    1. **Fünf Befehle, Wirkung `structure`:** `report.create` (`App\Commands\Reports\ReportCreate`: als Kopie einer
+       Auswertung der App `from` oder mit ganzem Aufbau `definition`, Name, Beschreibung, `shared`), `report.update`
+       (Name, Beschreibung, `shared`, Aufbau), `report.delete`, `menu.create` (`App\Commands\Menus\MenuCreate`:
+       Bezeichnung als Text oder je Sprache, Ziel Auswertung, Tabelle oder keins für eine Gruppe, Gruppe, Symbol,
+       Position; ohne Gruppe die Gruppe „Auswertungen“ der App) und `menu.update` (Bezeichnung, Gruppe, Symbol,
+       Position). Probelauf `describe`; Datenstufe 0. Vorlagen und geplante Aufgaben sind zurückgestellt (Entscheid
+       F1 a, B-283, EdElling/SAFT-XT-planung#273; Schlüssel dann `schedule.*`, weil `task.create` belegt ist).
+    2. **Ein Schreibweg je Objekt** (kein zweiter Weg): `App\Reports\ReportStore` (`check()`, `create()`, `update()`,
+       `delete()`, `duplicate()`) nutzen Editor, „Duplizieren“ und die Befehle; der Aufbau wird vor dem Speichern
+       aufgelöst, mit einer Person samt ihren Leserechten, mit deklarierter Wirkung nur auf Gültigkeit
+       (`ReportRunner::resolveDeclared()`). Menüeinträge schreiben über `MenuForm::normalize()` wie das Formular; die
+       Einordnung (`App\Navigation\MenuSort`: Lücke zwischen Nachbarn, sonst Geschwister neu nummerieren, höchstens drei
+       Ebenen, keine Zyklen) teilt der Befehl mit dem Schritt „Menüs“ von „App gestalten“. „App gestalten“ legt seine
+       Auswertungen weiter als Teil eines Änderungsplans an (Nr. 71).
+    3. **Wer darf was** (Nachtrag zu Nr. 49 und 51): Als Person nach Policy bzw. App-Recht (*Auswertungen: anlegen*,
+       Rechte an der Auswertung, *Menüs: anlegen* bzw. *bearbeiten*). Ein persönlicher Lauf und der Assistent im Modus
+       Daten (`CommandContext::personal()`) kennen nur `report.*`, legen nie geteilte Auswertungen an und ändern bzw.
+       löschen nur eigene, nicht geteilte (`commands.personal_structure`); Menüs nie. Mit deklarierter Wirkung nur
+       Einträge der Wirkung (`report.create` mit der Grundtabelle, `report.update`/`report.delete` mit der Auswertung,
+       `menu.create` ohne Ziel, `menu.update` mit dem Eintrag), nur Objekte der eigenen App; angelegte Auswertungen
+       sind dann immer geteilt und gehören der freigebenden Person (`CommandContext::$approver`). Die Freigabe verlangt
+       deren Rechte (`ProcessApproval::missingRights()`). Nicht in Regeln.
+    4. **Löschen bei Gebrauch** (Entscheid F3 a): `report.delete` lehnt mit `commands.report_in_use` ab, solange ein
+       Menüeintrag auf die Auswertung zeigt oder ein anderer aktiver Lauf bzw. Prozess der App sie mit `report.run`
+       oder `menu.create` nennt (`App\Reports\ReportUsages`); Karten auf dem Dashboard gehen mit (Cascade).
+    5. **Rücknahme** (Frage 13, Entscheid F4 a, Nachtrag zu Nr. 50): neuer Modus `UndoMode::Remove`. Das
+       Schrittprotokoll hält zum Angelegten einen Fingerabdruck der Inhaltsfelder (`App\Processes\StructureUndo`,
+       ohne Sortierung, die das Einsortieren anderer verschiebt). Die Rücknahme löscht, was unverändert ist, rückwärts
+       (der Menüeintrag vor seiner Auswertung); Geändertes und ein Menüeintrag mit Kindern bleiben und werden genannt,
+       ebenso was die Instanz geändert oder gelöscht hat. Ändern und Löschen haben `undo: none` und sind heikel
+       (`CommandRisk`, Nr. 91): Warnung der Prüfung, Satz in der Zusammenfassung. Kein Papierkorb für
+       Verwaltungsobjekte. Nebenbei: Eine Rücknahme ohne Datensätze schliesst sofort ab (`UndoWork::advance()`).
+    6. **Variablen:** `report.create` mit `as` gibt `@name.report` (Schlüssel) und `@name.title`, `menu.create`
+       `@name.menu`; `menu.create` kann mit `report: '@name'` auf eine eben angelegte Auswertung zeigen. Platzhalter in
+       Name, Beschreibung und Bezeichnung; Schlüssel vorhandener Objekte sind fest (`structure_fixed_key`).
+    7. **Oberfläche** (Entscheid F2 a, Nachtrag zu Nr. 84): Bausteine unter „Zuerst“: „Auswertung anlegen“ (als
+       Kopie), „Auswertung ändern“ (Name, Beschreibung), „Auswertung löschen“, „Menüeintrag anlegen“ und „Menüeintrag
+       ändern“ (`ReportCreatePart` … `MenuUpdatePart`, `StructureFields`). Ein ganzer Aufbau und `shared` bleiben beim
+       JSON bzw. dem Assistenten und sperren das Formular. Ein persönlicher Lauf bietet keine Menü-Bausteine an.
+    *Warum:* Der Befehlskatalog soll die ganze Fachanwendung steuern (PROCESSES.md §1, Ziel 1); Assistent (P6a.2),
+    Plugins und später MCP und REST (P7) brauchen Auswertungen und Menüs über denselben geprüften Weg mit Rechten,
+    Probelauf und Rücknahme. Ein gemeinsamer Schreibweg verhindert, dass Editor und Befehl auseinanderlaufen. Der
+    Fingerabdruck macht „unverändert“ prüfbar, ohne Verwaltungsobjekte zu versionieren.
+    *Folge:* `ReportStore`, `ReportUsages`, `MenuSort`, `StructureUndo`, `ReportStructureCommand`,
+    `MenuStructureCommand`, `UndoMode::Remove`, `CommandContext::personal()`/`$approver`, `Menu::keyed()`,
+    `ProcessFormat::STRUCTURE_COMMANDS`/`PERSONAL_STRUCTURE`. Plugin-API 1.23 (die fünf Befehle über
+    `Saft::command()`). Keine Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable.
+    Abweichungen vom Plan: nur Auswertungen und Menüs (F1 a); ohne Haltepunkt als Pflicht, die Prüfung warnt wie bei
+    `mail` (Nr. 91). Offen: Vorlagen und geplante Aufgaben (B-283), das Werkzeug des Assistenten (P6a.2), Nutzungen
+    im Table-Designer (P5).

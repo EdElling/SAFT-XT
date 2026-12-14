@@ -12,6 +12,7 @@ use App\Documents\Templates\TemplateFields;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataAccess;
 use App\Exceptions\BusinessRuleException;
+use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
 use App\Models\Report;
@@ -237,6 +238,16 @@ final class ProcessApproval
                 continue;
             }
 
+            // Strukturbefehle (B-142 P4.4, Nr. 94): die Rechte wie von Hand in der App; eine Auswertung anlegen zusätzlich mit
+            // Leserecht auf ihre Grundtabelle, ändern und löschen eine Auswertung bzw. einen Eintrag der App.
+            if (in_array($entry['command'], ProcessFormat::STRUCTURE_COMMANDS, true)) {
+                if (! $this->mayChangeStructure($user, $entry['command'], $entry['table'], $appId)) {
+                    $missing[] = $entry['command'].($entry['table'] === null ? '' : ': '.$this->structureName($entry['command'], $entry['table']));
+                }
+
+                continue;
+            }
+
             // E-Mails (B-142 P4.1, Nr. 91): *E-Mails: versenden* bzw. für Dokumente *Dokumente: versenden* der App.
             if (in_array($entry['command'], [ProcessFormat::MAIL, ProcessFormat::DOCUMENT_SEND], true)) {
                 $table = $entry['table'] === null ? null : $this->lookup->byName($entry['table']);
@@ -263,6 +274,28 @@ final class ProcessApproval
         }
 
         return array_values(array_unique($missing));
+    }
+
+    private function mayChangeStructure(User $user, string $command, ?string $target, int $appId): bool
+    {
+        return match ($command) {
+            ProcessFormat::REPORT_CREATE => ($table = $target === null ? null : $this->lookup->byName($target)) !== null
+                && $table->app_id === $appId && AppPermissions::can($user, 'reports.create', $appId) && DataAccess::allows($user, $table, 'view'),
+            ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE => Report::query()->keyed($target)->where('app_id', $appId)->exists()
+                && AppPermissions::can($user, $command === ProcessFormat::REPORT_UPDATE ? 'reports.update' : 'reports.delete', $appId),
+            ProcessFormat::MENU_CREATE => AppPermissions::can($user, 'menus.create', $appId),
+            default => Menu::query()->keyed((string) $target)->where('app_id', $appId)->exists() && AppPermissions::can($user, 'menus.update', $appId),
+        };
+    }
+
+    /** Name einer Auswertung bzw. eines Menüeintrags für die Meldung, sonst der Schlüssel. */
+    private function structureName(string $command, string $target): string
+    {
+        return match ($command) {
+            ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE => Report::query()->keyed($target)->value('name') ?? $target,
+            ProcessFormat::MENU_UPDATE => (string) (Menu::query()->keyed($target)->first()?->getTranslation('label', app()->getLocale()) ?? $target),
+            default => $target,
+        };
     }
 
     /** @param  array<string, mixed>  $document */

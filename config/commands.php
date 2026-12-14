@@ -7,6 +7,8 @@ use App\Commands\Data\ImportStart;
 use App\Commands\Documents\DocumentGenerate;
 use App\Commands\Files\FileAttach;
 use App\Commands\Files\FileDetach;
+use App\Commands\Menus\MenuCreate;
+use App\Commands\Menus\MenuUpdate;
 use App\Commands\Messages\Mail;
 use App\Commands\Messages\Notify;
 use App\Commands\Processes\ProcessPause;
@@ -20,7 +22,10 @@ use App\Commands\Records\RecordSearch;
 use App\Commands\Records\RecordStatistics;
 use App\Commands\Records\RecordUpdate;
 use App\Commands\Records\RecordUpdateWhere;
+use App\Commands\Reports\ReportCreate;
+use App\Commands\Reports\ReportDelete;
 use App\Commands\Reports\ReportRun;
+use App\Commands\Reports\ReportUpdate;
 use App\Commands\Tasks\TaskCreate;
 use App\Commands\Work\WorkStart;
 
@@ -44,6 +49,11 @@ return [
         FileAttach::class,
         FileDetach::class,
         ReportRun::class,
+        ReportCreate::class,
+        ReportUpdate::class,
+        ReportDelete::class,
+        MenuCreate::class,
+        MenuUpdate::class,
         ExportStart::class,
         ImportStart::class,
         WorkStart::class,

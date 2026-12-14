@@ -2611,7 +2611,8 @@ Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick
   *Aufgabe an …*, *Datei anhängen* (an einen Datensatz aus einem Parameter „Datensatz“) und *Bedingung*. Typisch ist
   eine Auswertung, deren Datei eine E-Mail mitschickt (siehe [Dateien und Auswertungen](#dateien-und-auswertungen)).
   Dazu *Daten exportieren*, *Daten importieren* und *Arbeit starten* (siehe
-  [Exporte, Importe und Arbeiten](#exporte-importe-und-arbeiten)).
+  [Exporte, Importe und Arbeiten](#exporte-importe-und-arbeiten)) sowie *Auswertung anlegen*, *ändern*, *löschen*,
+  *Menüeintrag anlegen* und *ändern* (siehe [Auswertungen und Menüeinträge](#auswertungen-und-menüeinträge)).
 - **Auswahl:** der Schalter **Datensätze auswählen und je Treffer bearbeiten**, dazu Tabelle, **Filter** im
   Formeleditor (mit den Feldern der Tabelle und den Parametern als `param(name)`) und Sortierung. Ist der Schalter
   aus, fallen „Vorschau“ und „Je Treffer“ weg, und der Lauf besteht nur aus den Schritten unter „Zuerst“.
@@ -3630,6 +3631,32 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   Parametern starten dürfen. Neue Rechte gibt es nicht.
 - **Zurücknehmen:** Importierte Datensätze kommen in den Papierkorb. Exporte und andere Arbeiten bleiben; die
   Nachfrage nennt sie.
+
+### Auswertungen und Menüeinträge
+
+- **Wo:** In Läufen direkt unter „Zuerst“ und in Prozessen (JSON, Befehle `report.create`, `report.update`,
+  `report.delete`, `menu.create`, `menu.update`). Regeln kennen diese Schritte nicht. Dokumentvorlagen und geplante
+  Aufgaben folgen später.
+- **Auswertung anlegen:** als Kopie einer Auswertung der App mit neuem Namen (Platzhalter erlaubt, z. B.
+  `Umsatz {{param(quartal)}}`) und Beschreibung. Ein ganz anderer Aufbau geht über das JSON (`definition`) oder den
+  Assistenten. Ein Lauf für alle legt eine **geteilte** Auswertung an; sie gehört der Person, die den Lauf freigibt.
+  Ein persönlicher Lauf legt eine **eigene, nicht geteilte** Auswertung an.
+- **Auswertung ändern:** Name und Beschreibung; leere Angaben bleiben. Ein persönlicher Lauf ändert nur eigene, nicht
+  geteilte Auswertungen.
+- **Auswertung löschen:** Der Lauf lehnt ab, solange ein Menüeintrag auf die Auswertung zeigt oder ein anderer aktiver
+  Lauf bzw. Prozess sie ausführt oder in ein Menü hängt. Ihre Karten auf dem Dashboard gehen mit.
+- **Menüeintrag anlegen:** Bezeichnung je Sprache (Platzhalter erlaubt), Ziel (eine Auswertung, auch eine eben
+  angelegte wie `@neu`, eine Tabelle oder keins für eine Gruppe), Gruppe (leer: die Gruppe „Auswertungen“ der App),
+  Symbol und Position (1 = zuerst, leer: ans Ende). Höchstens drei Ebenen. Nur in Läufen und Prozessen für alle.
+- **Menüeintrag ändern:** Bezeichnung, Gruppe, Symbol und Position; leere Angaben bleiben.
+- **Als Variable:** Mit einem Namen, z. B. `neu`, stehen `{{@neu.title}}` (Name) und `@neu.report` (Schlüssel) bzw.
+  bei einem Menüeintrag `{{@neu.menu}}` bereit.
+- **Rechte:** Wer startet bzw. freigibt, braucht dieselben Rechte wie von Hand: *Auswertungen: anlegen* und das Lesen
+  der Tabelle, das Recht an der Auswertung zum Ändern und Löschen, *Menüs: anlegen* bzw. *Menüs: bearbeiten*. Neue
+  Rechte gibt es nicht.
+- **Zurücknehmen:** Angelegte Auswertungen und Menüeinträge werden gelöscht, solange sie seither unverändert sind.
+  Ändern und Löschen lassen sich nicht zurücknehmen; die Prüfung warnt davor, und die Zusammenfassung sagt es. Was
+  bleibt, nennt die Nachfrage.
 
 ## Anhang A – Rechte im Überblick
 

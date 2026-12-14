@@ -15,6 +15,7 @@ use App\Reports\InvalidReportException;
 use App\Reports\ReportDefinition;
 use App\Reports\ReportDescriber;
 use App\Reports\ReportRunner;
+use App\Reports\ReportStore;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -131,13 +132,8 @@ final class ReportsTable
                     ->tooltip(__('reports.ui.duplicate'))
                     ->visible(fn (): bool => auth()->user()?->can('create', Report::class) ?? false)
                     ->action(function (Report $record): void {
-                        $copy = Report::create([
-                            'name' => __('reports.ui.copy_of', ['name' => $record->name]),
-                            'description' => $record->description,
-                            'definition' => $record->definition,
-                            'owner_id' => auth()->id(),
-                            'is_shared' => false,
-                        ]);
+                        $user = auth()->user();
+                        $copy = app(ReportStore::class)->duplicate($record, __('reports.ui.copy_of', ['name' => $record->name]), $user instanceof User ? $user : null);
                         Notification::make()->title(__('reports.ui.duplicated'))->success()->send();
                         redirect(ReportResource::getUrl('edit', ['record' => $copy]));
                     }),

@@ -110,7 +110,7 @@ final class ProcessRunner
         $context = match (true) {
             $instance->isAdHoc() => CommandContext::forAssistant($user, (int) $instance->app_id, $instance->run(), $moment, $budget, $this->trial),
             $instance->isPersonal() => CommandContext::forPersonal($user, (int) $instance->app_id, $instance->run(), $moment, $budget),
-            default => CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version?->approvedEffect() ?? DeclaredEffect::fromArray([]), $instance->run(), $moment, $budget),
+            default => CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version?->approvedEffect() ?? DeclaredEffect::fromArray([]), $instance->run(), $moment, $budget, approver: $version?->approved_by),
         };
         $scope = $this->scope($instance, $document);
 
@@ -710,6 +710,7 @@ final class ProcessRunner
             ], static fn (mixed $v): bool => $v !== null),
             ProcessFormat::IMPORT_START => ['table' => (string) ($block['table'] ?? ''), 'from' => $this->importSource($block, $scope, $hitTable, $hit)],
             ProcessFormat::WORK_START => ['type' => (string) ($block['type'] ?? ''), 'params' => $this->workParams($block, $scope, $context, $hitTable, $hit)],
+            ProcessFormat::REPORT_CREATE, ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE, ProcessFormat::MENU_CREATE, ProcessFormat::MENU_UPDATE => $this->structureInput($block, $scope, $hitTable, $hit),
             default => $this->recordInput($block, $scope, $context, $hitTable, $hit),
         };
 
@@ -755,6 +756,10 @@ final class ProcessRunner
             return $this->workStarted($block, $instance, $scope, $key, $result->output, $started);
         }
 
+        if (in_array($command, ProcessFormat::STRUCTURE_COMMANDS, true)) {
+            return $this->structureDone($block, $instance, $scope, $key, $result->output, $started);
+        }
+
         if (isset($block['as'], $result->output['id'])) {
             $scope->withRecord((string) $block['as'], $this->table((string) $input['table']), $result->output['id']);
         }
@@ -798,6 +803,74 @@ final class ProcessRunner
         ], $started);
 
         return [...$output, '_path' => $path];
+    }
+
+    /**
+     * Strukturbefehl ausgeführt (B-142 P4.4, Nr. 94): Protokollzeile mit Fingerabdruck des Angelegten für die Rücknahme
+     * (StructureUndo), mit `as` die Variable `@name` (`report`, `title` bzw. `menu`) wie das Ergebnis einer Aufgabe; unter
+     * „Zuerst“ eines Laufs bleibt sie in `variables` der Instanz, in Prozessen über `_variable` (ProcessFlow).
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    private function structureDone(array $block, ProcessInstance $instance, ProcessScope $scope, string $key, array $output, float $started): array
+    {
+        $command = (string) $block['command'];
+        $variable = null;
+
+        if (is_string($block['as'] ?? null) && in_array($command, [ProcessFormat::REPORT_CREATE, ProcessFormat::MENU_CREATE], true)) {
+            $types = $command === ProcessFormat::REPORT_CREATE ? ProcessFormat::REPORT_CREATED_RESULT : ProcessFormat::MENU_CREATED_RESULT;
+            $values = $command === ProcessFormat::REPORT_CREATE
+                ? ['report' => (string) ($output['report'] ?? ''), 'title' => (string) ($output['title'] ?? '')]
+                : ['menu' => (string) ($output['menu'] ?? '')];
+            $scope->withTask($block['as'], $types, $values);
+            $variable = ['kind' => 'task', 'types' => $types, 'values' => $values];
+
+            if ($key === '' && ! $instance->isProcess()) {
+                $instance->update(['variables' => [...(array) ($instance->variables ?? []), $block['as'] => $variable]]);
+            }
+        }
+
+        $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, StructureUndo::journalOutput($command, $output), $started);
+
+        return [...$output, '_variable' => $variable];
+    }
+
+    /**
+     * Eingabe eines Strukturbefehls: Texte mit Platzhaltern (Name, Beschreibung, Bezeichnung je Sprache), die Auswertung
+     * eines Menüeintrags auch als `@name` aus `report.create` davor.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function structureInput(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $interpolate = fn (mixed $text): string => trim($this->expressions->interpolate((string) $text, $hitTable, $scope, $hit));
+        $input = array_diff_key($block, array_flip(['id', 'block', 'command', 'as']));
+
+        foreach (['name', 'description'] as $text) {
+            if (isset($input[$text])) {
+                $input[$text] = $interpolate($input[$text]);
+            }
+        }
+
+        if (isset($input['label'])) {
+            $input['label'] = is_array($input['label']) ? array_map($interpolate, $input['label']) : $interpolate($input['label']);
+        }
+
+        if (is_string($input['report'] ?? null) && str_starts_with($input['report'], '@') && ($block['command'] ?? null) === ProcessFormat::MENU_CREATE) {
+            $input['report'] = $interpolate('{{'.$input['report'].'.report}}');
+
+            // Im Probelauf legt report.create nichts an: Der Eintrag beschreibt sich dann ohne Ziel.
+            if ($input['report'] === '' && $this->trial) {
+                unset($input['report']);
+            }
+        }
+
+        return $input;
     }
 
     /**

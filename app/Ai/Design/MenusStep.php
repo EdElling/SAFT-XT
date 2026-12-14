@@ -9,6 +9,7 @@ use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
 use App\Models\App;
 use App\Models\User;
+use App\Navigation\MenuSort;
 use App\Navigation\MenuTree;
 use App\Support\IconCatalog;
 use Illuminate\Support\Str;
@@ -377,13 +378,7 @@ final class MenusStep implements DesignStep
         $before = $index > 0 ? (int) $nodes[$siblings[$index - 1]]['sort_order'] : null;
         $after = $index < count($siblings) ? (int) $nodes[$siblings[$index]]['sort_order'] : null;
 
-        $sort = match (true) {
-            $before === null && $after === null => 10,
-            $after === null => $before + 10,
-            $before === null => $after - 10,
-            $after - $before > 1 => intdiv($before + $after, 2),
-            default => null,
-        };
+        $sort = MenuSort::between($before, $after);
 
         if ($sort !== null) {
             $nodes[$key]['sort_order'] = $sort;

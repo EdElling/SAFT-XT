@@ -2637,7 +2637,9 @@ filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibil
 - **Prima:** passaggi eseguiti una volta prima della selezione: *Eseguire un rapporto*, *E-mail a …*, *Messaggio a …*,
   *Compito per …*, *Allegare un file* (a un record da un parametro «Record») e *Condizione*. Caso tipico: un rapporto
   il cui file viene inviato da un’e-mail (vedi [File e rapporti](#file-e-rapporti)). Inoltre *Esportare dati*,
-  *Importare dati* e *Avviare un lavoro* (vedi [Esportazioni, importazioni e lavori](#esportazioni-importazioni-e-lavori)).
+  *Importare dati* e *Avviare un lavoro* (vedi [Esportazioni, importazioni e lavori](#esportazioni-importazioni-e-lavori)),
+  nonché *Creare un report*, *Modificare un report*, *Eliminare un report*, *Creare una voce di menu* e *Modificare
+  una voce di menu* (vedi [Report e voci di menu](#report-e-voci-di-menu)).
 - **Selezione:** l’interruttore **Selezionare record ed elaborare ogni risultato**, poi tabella, **filtro**
   nell’editor di formule (con i campi della tabella e i parametri come `param(nome)`) e ordinamento. Con l’interruttore
   spento, «Anteprima» e «Per risultato» scompaiono e l’elaborazione consiste solo dei passaggi sotto «Prima».
@@ -3658,6 +3660,33 @@ diritti.
   avviare il lavoro con i parametri fissi. Non ci sono nuovi diritti.
 - **Revocare:** i record importati finiscono nel cestino. Le esportazioni e gli altri lavori restano; la conferma li
   nomina.
+
+### Report e voci di menu
+
+- **Dove:** nelle elaborazioni direttamente sotto «Prima» e nei processi (JSON, comandi `report.create`,
+  `report.update`, `report.delete`, `menu.create`, `menu.update`). Le regole non conoscono questi passi. I modelli di
+  documento e i compiti pianificati seguiranno più tardi.
+- **Creare un report:** come copia di un report dell’app con un nuovo nome (segnaposto ammessi, p. es.
+  `Fatturato {{param(trimestre)}}`) e una descrizione. Una struttura del tutto diversa passa dal JSON (`definition`) o
+  dall’assistente. Un’elaborazione per tutti crea un report **condiviso**; appartiene alla persona che approva
+  l’elaborazione. Un’elaborazione personale crea un report **proprio, non condiviso**.
+- **Modificare un report:** nome e descrizione; le indicazioni vuote restano come sono. Un’elaborazione personale
+  modifica solo report propri e non condivisi.
+- **Eliminare un report:** l’elaborazione rifiuta finché una voce di menu punta al report o un’altra elaborazione o un
+  altro processo attivo lo esegue o lo aggancia a un menu. Le sue schede nella dashboard vengono eliminate con esso.
+- **Creare una voce di menu:** denominazione per lingua (segnaposto ammessi), destinazione (un report, anche uno
+  appena creato come `@nuovo`, una tabella o nessuna per un gruppo), gruppo (vuoto: il gruppo «Report» dell’app),
+  icona e posizione (1 = per prima, vuota: alla fine). Al massimo tre livelli. Solo nelle elaborazioni e nei processi
+  per tutti.
+- **Modificare una voce di menu:** denominazione, gruppo, icona e posizione; le indicazioni vuote restano come sono.
+- **Come variabile:** con un nome, p. es. `nuovo`, sono disponibili `{{@nuovo.title}}` (nome) e `@nuovo.report`
+  (chiave), oppure `{{@nuovo.menu}}` per una voce di menu.
+- **Diritti:** chi avvia o approva ha bisogno degli stessi diritti che a mano: *Report: creare* e la lettura della
+  tabella, il diritto sul report per modificarlo ed eliminarlo, *Menu: creare* o *Menu: modificare*. Non ci sono nuovi
+  diritti.
+- **Revocare:** i report e le voci di menu creati vengono eliminati finché da allora non sono stati modificati. Le
+  modifiche e le eliminazioni non si possono annullare; la verifica lo segnala e il riepilogo lo dice. La conferma
+  nomina ciò che resta.
 
 ## Allegato A – Panoramica dei diritti
 

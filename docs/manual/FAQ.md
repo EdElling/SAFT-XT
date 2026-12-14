@@ -855,6 +855,15 @@ one record per purpose (“Supplier list”). Upload the file there and start th
 name it fixed in the step **“Import data”**. The table's validation rules run; on undo the imported records go to the
 recycle bin. A directory or SFTP as a source does not exist yet.
 
+### How does a run create a report and put it into the menu?
+
+In the “Steps” form under **“First”**: **“Create report”** with the template under “As a copy of”, a name such as
+`Revenue {{param(quarter)}}` and under “As variable” e.g. `new`. Below it **“Create menu entry”** with the label
+`{{@new.title}}` and the target `@new`; without a group the entry goes under “Reports”. A run for everyone needs
+approval for this; the report is shared and belongs to the approving person. On undo, both are deleted again as long as
+they are unchanged. A run does not delete a report that a menu entry or another active run still points to. See
+[Administrator guide, chapter 19](ADMIN_GUIDE.md#reports-and-menu-entries).
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

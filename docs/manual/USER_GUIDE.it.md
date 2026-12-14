@@ -1011,7 +1011,8 @@ precedenti dal registro delle modifiche, quelli eliminati tornano. La conferma i
 interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi,
 le e-mail inviate e i numeri assegnati restano; la conferma indica il numero di e-mail inviate. I documenti creati restano nel file raccolto; uno depositato in un record ne
 viene tolto. I file che l’elaborazione ha allegato ai record vanno via; quelli che ha rimosso tornano. I record importati finiscono nel cestino; le esportazioni e gli altri lavori restano come
-sono. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
+sono. I report e le voci di menu creati dall’elaborazione vengono eliminati finché da allora non sono stati
+modificati; i report o le voci di menu che ha modificato o eliminato restano così, e la conferma li nomina. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
 persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
 elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è
 revoca.
@@ -1035,6 +1036,10 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
   personale richiede un **limite** `limits.max_records` (al massimo tanti record modificati) e invia messaggi solo alla
   persona che l’ha avviata (`"to": { "starter": true }`). Una versione valida vale subito; una non valida viene salvata,
   ma resta in vigore la precedente.
+- **Report propri:** sotto «Prima», un’elaborazione personale crea con **«Creare un report»** una copia di un report
+  come vostro report proprio, non condiviso, per esempio ogni mese «Le mie fatture {{param(mese)}}». **«Modificare
+  un report»** e **«Eliminare un report»** toccano solo i vostri report propri e non condivisi. La condivisione e le
+  voci di menu esistono solo nelle elaborazioni per tutti.
 - **Elenco:** Le vostre elaborazioni portano «Personale · <vostro nome>»; il filtro «Elaborazioni personali» mostra solo
   queste o solo le elaborazioni per tutti. Gli altri non vedono le vostre elaborazioni, tranne chi gestisce le
   elaborazioni dell’app (per l’assistenza e per fermarle).

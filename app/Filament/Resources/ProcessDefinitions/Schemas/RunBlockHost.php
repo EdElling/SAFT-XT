@@ -196,6 +196,17 @@ final class RunBlockHost implements RunHost
         return $variables;
     }
 
+    public function createdReports(mixed $livewire): array
+    {
+        $reports = [];
+
+        foreach (RunFormulaContexts::createdReports($this->run($livewire)) as $name => $title) {
+            $reports['@'.$name] = (string) __('processes.ui.run_form.report_created_variable', ['name' => $name, 'report' => $title]);
+        }
+
+        return $reports;
+    }
+
     public function tableSelectionContext(mixed $livewire, ?CustomTable $table): ?FormulaContext
     {
         return $table === null ? null : RunFormulaContexts::selection($table, $this->run($livewire), $this->starterOnly($livewire));
