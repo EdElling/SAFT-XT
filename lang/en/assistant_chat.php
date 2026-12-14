@@ -17,6 +17,7 @@ return [
     'tools' => [
         'schema' => 'Read the data model',
         'pages' => 'Read the menu',
+        'app_objects' => 'Read the objects of the app',
         'validate' => 'Checked a condition',
         'record_count' => 'Records counted',
         'record_statistics' => 'Figures determined',

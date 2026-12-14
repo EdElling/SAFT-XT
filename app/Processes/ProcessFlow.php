@@ -487,6 +487,21 @@ final class ProcessFlow
         $limit = $code === 'processes.limit_reached';
         $block = is_array($current) ? (string) ($current['id'] ?? '') : '';
 
+        // Fehlt der Person einer flüchtigen Instanz nach einem Wartepunkt ein Recht für den Schritt (B-051 P6a.2b, F5),
+        // hält SAFT fest wie bei fehlendem Recht auf den Assistenten, statt scheitern zu lassen; „Fortführen“ wiederholt
+        // das Stück, sobald das Recht wieder gilt. Vor dem ersten Wartepunkt hat die Person eben freigegeben: Fehler.
+        if ($code === 'authorization' && $instance->isAdHoc() && $instance->approved_at !== null && AdHocActor::waited($instance)) {
+            // Keine Protokollzeile: Beim Fortführen läuft derselbe Versuch des Schritts noch einmal.
+            $instance->update(['status' => ProcessInstance::RUNNING]);
+            AdHocActor::hold($instance, AdHocActor::STEP_RIGHTS);
+
+            if ($block !== '') {
+                $instance->refresh()->update(['message' => trim($instance->message.' '.__('processes.messages.adhoc_step', ['step' => $block]))]);
+            }
+
+            return StepOutcome::finished((string) $instance->refresh()->message);
+        }
+
         if ($block !== '') {
             $this->journal($instance, $block, is_array($current) ? ($current['command'] ?? null) : null, ProcessStep::FAILED, null, null, $code, $field);
         }

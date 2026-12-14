@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -3136,3 +3136,58 @@ durch Nr. n“ markiert.
     unverändert. Abweichungen vom Plan: P6a.2 ist in zwei Etappen geteilt; die Befehle aus P4 in Vorschlägen (E-Mail,
     Auswertungen, Dateien, Arbeiten) folgen mit P6a.2b. Offen: persönliche Prozesse, Fragen 35 und 37 unverändert
     (Nr. 65).
+96. **Prozesse aus Worten: Befehle aus P4 im Vorschlag, E-Mails mit Grenze, Rechte je Schritt** (14.12.2026, B-051
+    P6a.2b, EdElling/SAFT-XT-planung#275, PROCESSES.md §11, §15, Frage 16; AI_AGENTS.md §13.3; Nachtrag zu Nr. 91, 92,
+    93, 94 und 95). Entschieden und umgesetzt am 14.12.2026:
+    1. **Befehle aus P4 im Vorschlag:** Der Assistent im Modus Daten schlägt Läufe und Prozesse mit `mail`,
+       `document.generate` mit `send`, `report.run`, `file.attach`, `file.detach`, `export.start`, `import.start`,
+       `work.start` (auch mit Warten) und eigenen, nicht geteilten Auswertungen (`report.create`, `report.update`,
+       `report.delete`) vor; `menu.*` bleibt abgelehnt (Nr. 94). Die Ablehnung `processes.proposal_mail` entfällt.
+    2. **Empfänger** (Entscheid F1): Eine E-Mail eines Vorschlags geht an die Person (`to: {starter: true}`), an
+       Personen aus einem Feld (`user` als Feldpfad, auch `param(x).feld` oder `@name.feld`) oder an Adressen aus einem
+       Feld (`address` nur aus Platzhaltern `{{…}}`). Abgelehnt sind Rollen (`proposal_mail_role`), geschriebene
+       Adressen und Personen (`proposal_mail_field`) und `reply_to` (`proposal_mail_reply_to`); Anhänge gehen nur an
+       die Person (`proposal_mail_attach`). So schreibt das Modell keine Adresse, die es aus Daten der Stufe 2 erraten
+       hätte.
+    3. **Grenze `max_mails` mit Vorgabe 0** (Frage 16, Entscheid F2): Versendet ein Vorschlag (`ProcessFormat::sends()`),
+       trägt er `max_mails: 0`. Die Freigabe verlangt mindestens 1 (`processes.mails_zero`, Feldfehler im Feld
+       „Höchstens so viele E-Mails versenden“); die Person setzt die Zahl bewusst. Die Grenze zählt Empfänger, wie in
+       Läufen für alle (Nr. 91). Erreicht, hält die Instanz an (`ProcessInstance::stoppedByLimit()`).
+    4. **Rechte bei der Freigabe** (Entscheid F3): Die Freigabe prüft die Rechte der Person für Versand, Belegversand,
+       Export, Import und Arbeit wie bei einer deklarierten Wirkung (`ProcessApproval::missingRights()`, nur diese
+       Einträge, `processes.errors.proposal_rights`), dazu `authorizeStart()` der Arbeit.
+    5. **Arbeiten nur lesend** (Entscheid F4): `work.start` im Vorschlag nur für Arten mit `x-effect: read`
+       (`proposal_work_effect`); `import.start` bleibt erlaubt, weil er mit Rücknahme in den Papierkorb schreibt
+       (Nr. 93) und `max_records` gilt.
+    6. **Recht je Schritt nach einem Wartepunkt** (Nachtrag zu Nr. 95): Fehlt der Person nach einem Wartepunkt ein Recht
+       für einen Schritt (etwa *E-Mails: versenden*), scheitert die Instanz nicht, sondern hält über `approval_hold`
+       mit dem Grund `actor_step_rights` an (`AdHocActor::STEP_RIGHTS`, `AdHocActor::waited()`); das Stück wird
+       zurückgerollt, die Meldung nennt den Schritt (`processes.messages.adhoc_step`), ohne Protokollzeile, damit der
+       nächste Versuch nach „Fortführen“ dieselbe Zeile schreibt. Vor dem ersten Wartepunkt deckt die Freigabe die
+       Rechte.
+    7. **Probelauf ohne Wirkung nach aussen** (Entscheid F5): Der Probelauf versendet nichts, startet keine Arbeit und
+       behält keine Datei: Dateien der Instanz löscht er danach, Dateien aus `file.attach` merkt sich `TrialFiles` und
+       löscht sie nach dem Zurückrollen. Er zählt die E-Mails (Empfänger, je Beleg 1) und nennt die Dateien, die
+       entstünden (`trial.mails`, `trial.files` mit Art, Name und Zeilen). Das Modell sieht die Zahl der E-Mails auf
+       Stufe 1 ohne Schwelle (eine Anzahl von Empfängern, kein Personenbezug) und die Dateien mit Zeilenzahl nach
+       der Schwelle.
+    8. **Werkzeug `app_objects`** (Entscheid F6): Stufe 0, Modus Daten: Auswertungen, die die Person ausführen darf
+       (Schlüssel, Name, Tabelle, eigene), aktive Dokumentvorlagen (mit „kann versenden“), startbare Arbeiten mit
+       Wirkung und Parametern, Tabellen mit Export oder Import. Beschriftung „Objekte der App gelesen“.
+    9. **Nutzungen** (Nachtrag zu Nr. 94): Eine offene, freigegebene flüchtige Instanz hält die Auswertungen, die sie
+       nennt (`ReportUsages::of()` mit `exceptRun`); `report.delete` derselben Instanz ist davon ausgenommen.
+    10. **Oberfläche** (Entscheid F7, Nachtrag zu Nr. 65): Die Instanzseite eines Vorschlags zeigt im Probelauf die
+        Zahl der E-Mails („Versandt wurde nichts.“) und die Dateien („der Probelauf behält sie nicht“); heikle Schritte
+        haben einen eigenen Satz mit Betreff und Empfängern bzw. Vorlage oder Auswertung (`risky_mail`,
+        `risky_document_send`, `risky_report_update`, `risky_report_delete`); die Freigabe hat das Feld „Höchstens so
+        viele E-Mails versenden“ mit Vorgabe 0 und Hilfe.
+    *Warum:* „Schick mir die Auswertung“ und „mahne in 14 Tagen“ sind die häufigsten Wünsche, die über das Ändern von
+    Datensätzen hinausgehen. Ein Versand lässt sich nicht zurücknehmen; darum bestimmt die Person die Zahl, die
+    Empfänger stammen aus Feldern statt aus dem Modell, und der Probelauf zeigt, was entstünde, ohne dass etwas
+    hinausgeht.
+    *Folge:* `AppObjectsTool`, `TrialFiles`, `ProcessFormat::sends()`/`sendingDocuments()`,
+    `ProcessService::assertProposalRights()`, `AdHocActor::STEP_RIGHTS`/`waited()`, `ProcessBudget::exhausted()` nur
+    bei einer Grenze über 0. Keine Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable,
+    Plugin-API unverändert. Abweichungen vom Plan: Der Grund heisst `actor_step_rights` statt `actor_rights`, weil
+    das Recht des Schritts und nicht das Recht des Assistenten fehlt; der Schritt steht in der Meldung statt im
+    Protokoll. P6a.2 ist abgeschlossen.

@@ -22,12 +22,17 @@ final readonly class ProcessTrial
 
     public function __construct(private RecordWriter $writer) {}
 
-    /** @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>} */
+    /** @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>, mails: int, files: list<array{block: string, kind: string, name: string, count: int}>} */
     public function run(ProcessInstance $instance): array
     {
         $runner = app(ProcessRunner::class);
-        /** @var array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>} $result */
-        $result = $this->writer->trial(static fn (): array => $runner->trial($instance, self::SAMPLE));
+        try {
+            /** @var array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>, mails: int, files: list<array{block: string, kind: string, name: string, count: int}>} $result */
+            $result = $this->writer->trial(static fn (): array => $runner->trial($instance, self::SAMPLE));
+        } finally {
+            TrialFiles::forget();
+        }
+
         $instance->refresh();
 
         return $result;
@@ -40,13 +45,27 @@ final readonly class ProcessTrial
      *
      * @param  array<string, mixed>  $document
      * @param  array<string, int|string>  $params  gebundene Parameter „Datensatz“ (P6a.1b)
-     * @return array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>}}
+     * @return array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>, mails: int, files: list<array{block: string, kind: string, name: string, count: int}>}}
      */
     public function draft(User $user, int $appId, array $document, array $params = []): array
     {
         $runner = app(ProcessRunner::class);
 
-        /** @var array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>}} */
+        try {
+            return $this->trialDraft($runner, $user, $appId, $document, $params);
+        } finally {
+            TrialFiles::forget();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  array<string, int|string>  $params
+     * @return array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>, mails: int, files: list<array{block: string, kind: string, name: string, count: int}>}}
+     */
+    private function trialDraft(ProcessRunner $runner, User $user, int $appId, array $document, array $params): array
+    {
+        /** @var array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>, mails: int, files: list<array{block: string, kind: string, name: string, count: int}>}} */
         return $this->writer->trial(static function () use ($runner, $user, $appId, $document, $params): array {
             $process = ($document['kind'] ?? null) === ProcessFormat::PROCESS;
             $instance = ProcessInstance::query()->create([

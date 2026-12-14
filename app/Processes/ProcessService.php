@@ -130,7 +130,11 @@ final class ProcessService
         $hits = count($instance->hitVersions());
         $perHit = $trial['tried'] === 0 ? 1.0 : $trial['records'] / $trial['tried'];
         $instance->update([
-            'limits' => ['max_records' => $process ? self::processRecords($document, $trial) : max(1, $hits, (int) ceil($perHit * $hits))],
+            // Mitteilungen nach aussen (PROCESSES.md §11, B-051 P6a.2b): Vorgabe 0, die Person erhöht sie bewusst.
+            'limits' => [
+                'max_records' => $process ? self::processRecords($document, $trial) : max(1, $hits, (int) ceil($perHit * $hits)),
+                ...(ProcessFormat::sends((array) ($document['steps'] ?? [])) ? ['max_mails' => 0] : []),
+            ],
             'proposal' => ['validation' => $validation->toArray(), 'trial' => $trial, 'risky' => $this->risky($document)],
         ]);
 
@@ -181,7 +185,7 @@ final class ProcessService
      * Grenzen, abgewählten Treffern (die Freigabe ist die Vorschau, Frage 36) und der Bestätigung jedes heiklen Schritts.
      * Danach läuft die Instanz als diese Person (Nr. 56, 65).
      *
-     * @param  array{max_records?: int}  $limits
+     * @param  array{max_records?: int, max_mails?: int}  $limits
      * @param  list<int|string>  $deselected
      * @param  list<string>  $confirmed  Kennungen der bestätigten heiklen Schritte
      * @param  CarbonImmutable|null  $runUntil  „Laufzeit bis“ eines Prozesses (B-051 P6a.2a): höchstens 30 Tage, Vorgabe
@@ -215,6 +219,21 @@ final class ProcessService
             throw new FieldRuleException(__('processes.errors.limit_invalid'), 'processes.limit_invalid', 'max_records');
         }
 
+        // Versand (B-051 P6a.2b, F4): Ohne bewusst gesetzte Höchstzahl ginge nichts hinaus; die Freigabe verlangt sie.
+        $limitsAfter = ['max_records' => $max];
+
+        if (ProcessFormat::sends((array) ($instance->document()['steps'] ?? []))) {
+            $mails = $limits['max_mails'] ?? (((array) $instance->limits)['max_mails'] ?? 0);
+
+            if (! is_int($mails) || $mails < 1) {
+                throw new FieldRuleException(__('processes.errors.mails_zero'), 'processes.mails_zero', 'max_mails');
+            }
+
+            $limitsAfter['max_mails'] = $mails;
+        }
+
+        $this->assertProposalRights($instance, $user);
+
         if ($instance->parent_id !== null && ProcessInstance::query()->whereKey($instance->head()->chainIds())->whereIn('status', ProcessInstance::OPEN)->exists()) {
             throw new BusinessRuleException(__('processes.errors.chain_open'), 'processes.chain_open');
         }
@@ -238,7 +257,7 @@ final class ProcessService
 
         $this->continueIf($instance, ProcessInstance::PROPOSED, [
             'deselected' => $this->visible($instance, $chosen),
-            'limits' => [...(array) $instance->limits, 'max_records' => $max],
+            'limits' => [...(array) $instance->limits, ...$limitsAfter],
             'status' => ProcessInstance::RUNNING,
             'approved_at' => now(),
             'expires_at' => null,
@@ -247,6 +266,27 @@ final class ProcessService
 
         return $this->drive($instance, $user);
     }
+
+    /**
+     * Rechte für Versand und Arbeiten eines Vorschlags (B-051 P6a.2b, F5): Die Person braucht *E-Mails: versenden*,
+     * *Dokumente: versenden* und die Rechte zum Export, Import oder Start einer Arbeit wie von Hand. Datensätze prüft der
+     * Befehl beim Schreiben selbst.
+     *
+     * @throws AuthorizationException
+     */
+    private function assertProposalRights(ProcessInstance $instance, User $user): void
+    {
+        $validation = $this->validator->validate($instance->document(), (int) $instance->app_id, proposal: true);
+        $entries = array_values(array_filter($validation->derivedEffect()->toArray(), static fn (array $entry): bool => in_array($entry['command'], self::PROPOSAL_RIGHTS, true)));
+        $missing = $this->approval->missingRights($user, DeclaredEffect::fromArray($entries), (int) $instance->app_id, $instance->document());
+
+        if ($missing !== []) {
+            throw new AuthorizationException(__('processes.errors.proposal_rights', ['rights' => implode(', ', $missing)]));
+        }
+    }
+
+    /** Befehle, deren Rechte die Freigabe eines Vorschlags prüft (B-051 P6a.2b). */
+    private const array PROPOSAL_RIGHTS = [ProcessFormat::MAIL, ProcessFormat::DOCUMENT_SEND, ProcessFormat::EXPORT_START, ProcessFormat::IMPORT_START, ProcessFormat::WORK_START];
 
     /**
      * „Laufzeit verlängern“ einer flüchtigen Instanz der Art `process` (B-051 P6a.2a, PROCESSES.md §11): nur die Person

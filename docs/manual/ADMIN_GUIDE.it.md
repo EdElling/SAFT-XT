@@ -3699,8 +3699,8 @@ un’istanza singola senza definizione nell’elenco; compare in **Automazione �
 
 - **Che cosa è permesso:** attendere (tempo, data, record con termine), passi per persone e compiti solo alla persona
   stessa, comandi sui record, notifiche alla persona, condizioni, ripetizioni e l’avvio di un processo per tutti che la
-  persona può avviare. Nessun calendario, nessun avvio al salvataggio, nessun effetto dichiarato; e-mail, report, file
-  e lavori seguiranno in una versione successiva.
+  persona può avviare. Nessun calendario, nessun avvio al salvataggio, nessun effetto dichiarato; inoltre e-mail,
+  report, file e lavori (vedi sotto).
 - **Punti di arresto obbligatori:** un passo delicato (eliminare, modificare per condizione, tutto ciò che esce e non si
   può annullare) dopo un punto di attesa richiede prima un passo per persone «Approva» alla persona; altrimenti SAFT
   respinge la proposta. Creare compiti e inviare notifiche non sono delicati.
@@ -3716,6 +3716,15 @@ un’istanza singola senza definizione nell’elenco; compare in **Automazione �
 - **Utilizzi:** un campo o una tabella di cui ha bisogno un processo dell’assistente aperto e approvato non si può
   eliminare finché è in esecuzione; interrompetelo prima.
 - **Non salvabile:** «Salva per me» non esiste per i processi dell’assistente.
+- **E-mail, report, file e lavori** (elaborazioni e processi dell’assistente): sono ammessi `mail` alla persona, a
+  persone di un campo o a indirizzi da segnaposto (nessun ruolo, nessun indirizzo scritto, nessun `reply_to`, allegati
+  solo alla persona), documenti con invio, `report.run`, `file.attach`, `file.detach`, esportazione, importazione e
+  lavori che si limitano a leggere (`x-effect: read`), report propri non condivisi senza voci di menu. Se una proposta
+  invia, porta il limite **«Inviare al massimo questo numero di e-mail»** a **0**; l’approvazione richiede almeno 1 e i
+  diritti della persona per invio, esportazione, importazione o lavoro come a mano. La prova non invia nulla, non avvia
+  lavori e non conserva file. Se dopo un punto di attesa alla persona manca il diritto di un passo (ad es. *E-mail:
+  inviare*), SAFT trattiene l’istanza (motivo nel protocollo: diritto per un passo) invece di lasciarla fallire.
+  Un’istanza aperta trattiene i report che cita: non si possono eliminare finché è in corso.
 
 ## Allegato A – Panoramica dei diritti
 

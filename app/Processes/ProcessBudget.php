@@ -62,11 +62,14 @@ final class ProcessBudget
         return $limit === null ? null : max(0, $limit - ($this->used[$kind] ?? 0));
     }
 
-    /** Ist eine Grenze ausgeschöpft? Dann hielte ein Fortsetzen sofort wieder an. */
+    /**
+     * Ist eine Grenze ausgeschöpft? Dann hielte ein Fortsetzen sofort wieder an. Eine Grenze 0 (E-Mails in Vorschlägen
+     * ohne Versand, B-051 P6a.2b) ist kein Grund zum Anhalten, solange nichts versucht wurde.
+     */
     public function exhausted(): bool
     {
         foreach ($this->limits as $kind => $limit) {
-            if ($limit !== null && ($this->used[$kind] ?? 0) >= $limit) {
+            if ($limit !== null && $limit > 0 && ($this->used[$kind] ?? 0) >= $limit) {
                 return true;
             }
         }

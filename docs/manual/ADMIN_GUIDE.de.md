@@ -3669,7 +3669,7 @@ Assistenten“** und in der **Überwachung** mit der Art *Vom Assistenten*.
 - **Was erlaubt ist:** Warten (Zeit, Datum, Datensatz mit Frist), Schritte für Menschen und Aufgaben nur an die Person
   selbst, Befehle auf Datensätze, Mitteilungen an die Person, Bedingungen, Wiederholen und das Starten eines Prozesses
   für alle, den die Person starten darf. Kein Zeitplan, keine Auslösung beim Speichern, keine deklarierte Wirkung;
-  E-Mails, Auswertungen, Dateien und Arbeiten folgen in einer späteren Version.
+  dazu E-Mails, Auswertungen, Dateien und Arbeiten (siehe unten).
 - **Haltepunkte Pflicht:** Ein heikler Schritt (Löschen, Ändern per Bedingung, alles, was nach aussen geht und sich
   nicht zurücknehmen lässt) nach einem Wartepunkt braucht davor einen Schritt für Menschen „Freigeben“ an die Person;
   sonst lehnt SAFT den Vorschlag ab. Aufgaben anlegen und Mitteilungen gelten nicht als heikel.
@@ -3685,6 +3685,16 @@ Assistenten“** und in der **Überwachung** mit der Art *Vom Assistenten*.
 - **Nutzungen:** Ein Feld oder eine Tabelle, die ein offener, freigegebener Prozess des Assistenten braucht, lässt sich
   nicht löschen, solange er läuft; brechen Sie ihn zuerst ab.
 - **Nicht speicherbar:** „Für mich speichern“ gibt es für Prozesse des Assistenten nicht.
+- **E-Mails, Auswertungen, Dateien und Arbeiten** (Läufe und Prozesse des Assistenten): erlaubt sind `mail` an die
+  Person, an Personen aus einem Feld oder an Adressen aus Platzhaltern (keine Rollen, keine geschriebenen Adressen,
+  kein `reply_to`, Anhänge nur an die Person), Belege mit Versand, `report.run`, `file.attach`, `file.detach`, Export,
+  Import und Arbeiten, die nur lesen (`x-effect: read`), eigene, nicht geteilte Auswertungen ohne Menüeinträge.
+  Versendet ein Vorschlag, trägt er die Grenze **„Höchstens so viele E-Mails versenden“** mit **0**; die Freigabe
+  verlangt mindestens 1 und die Rechte der Person für Versand, Export, Import bzw. Arbeit wie von Hand. Der Probelauf
+  versendet nichts, startet keine Arbeit und behält keine Datei. Fehlt der Person nach einem Wartepunkt das Recht eines
+  Schritts (etwa *E-Mails: versenden*), hält SAFT die Instanz fest (Grund im Protokoll: Recht für einen Schritt) statt
+  sie scheitern zu lassen. Eine offene Instanz hält die Auswertungen, die sie nennt: Sie lassen sich nicht löschen,
+  solange sie läuft.
 
 ## Anhang A – Rechte im Überblick
 

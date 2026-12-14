@@ -8,6 +8,7 @@ use App\Commands\CommandRegistry;
 use App\Commands\CommandRisk;
 use App\Commands\Reports\ReportRun;
 use App\Commands\Schema\SchemaValidator;
+use App\Commands\Work\WorkStart;
 use App\Documents\DocumentGenerator;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Export\ExportFormat;
@@ -99,6 +100,12 @@ final class ProcessValidator
         private readonly RuleExpressions $ruleExpressions,
         private readonly CommandRisk $risk,
     ) {}
+
+    /**
+     * Feldpfad in einem Platzhalter oder einer Formel ohne Rechnung: Feld, Verknüpfung.Feld, param(x).feld, @name.feld
+     * (B-051 P6a.2b). Ein Literal wie 'a@b.ch' passt nicht.
+     */
+    private const string FIELD_PATH = '/^\s*(param\([a-z][a-z0-9_]*\)|@?[a-z][a-z0-9_]*)(\.[a-z][a-z0-9_]*)*\s*$/i';
 
     private bool $personal = false;
 
@@ -1403,14 +1410,13 @@ final class ProcessValidator
         }
 
         // Versand (B-142 P4.1, Nr. 91): an die Adresse der Vorlage; nicht in persönlichen Definitionen (Obergrenze nach
-        // aussen 0, Nr. 51) und nicht in Vorschlägen des Assistenten (P6a.2).
+        // aussen 0, Nr. 51). Ein Vorschlag des Assistenten darf versenden (B-051 P6a.2b): Die Adresse pflegt die
+        // Verwaltung in der Vorlage, die Person setzt bei der Freigabe die Höchstzahl E-Mails.
         $send = $block['send'] ?? false;
 
         if (! is_bool($send)) {
             $this->error($at.'.send', 'document_send', []);
-        } elseif ($send && $this->proposal) {
-            $this->error($at.'.send', 'proposal_mail', []);
-        } elseif ($send && $this->personal) {
+        } elseif ($send && $this->personal && ! $this->proposal) {
             $this->error($at.'.send', 'personal_send', []);
         } elseif ($send && blank($template->email_to)) {
             $this->error($at.'.send', 'document_no_mail', ['template' => $template->name]);
@@ -1883,6 +1889,13 @@ final class ProcessValidator
         }
 
         $this->result->derive(ProcessFormat::WORK_START, (string) $key);
+
+        // Im Vorschlag nur Arten, die nur lesen (B-051 P6a.2b, F3): Die Rücknahme nimmt Arbeiten nicht zurück, und was
+        // eine Art ohne Angabe tut, sieht SAFT nicht.
+        if ($this->proposal && WorkStart::effectOf($type) !== 'read') {
+            $this->error($at.'.type', 'proposal_work_effect', ['type' => (string) $key]);
+        }
+
         $params = $block['params'] ?? [];
 
         if (! is_array($params) || ($params !== [] && array_is_list($params))) {
@@ -2065,18 +2078,16 @@ final class ProcessValidator
             $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
         }
 
-        if ($this->proposal) {
-            $this->error($at.'.command', 'proposal_mail', []);
-
-            return;
-        }
-
         $this->result->derive(ProcessFormat::MAIL, null);
         $to = $block['to'] ?? null;
 
+        if ($this->proposal) {
+            $this->proposalMail($block, $at);
+        }
+
         if (! is_array($to) || $to === [] || array_diff(array_keys($to), ProcessFormat::MAIL_TO) !== []) {
             $this->error($at.'.to', 'mail_to', []);
-        } elseif ($this->personal && $to !== ['starter' => true]) {
+        } elseif ($this->personal && ! $this->proposal && $to !== ['starter' => true]) {
             $this->error($at.'.to', 'personal_mail', []);
         } else {
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
@@ -2116,6 +2127,43 @@ final class ProcessValidator
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * `mail` in einem Vorschlag des Assistenten (B-051 P6a.2b, F1): an die Person selbst, an Personen aus einem Feld und an
+     * Adressen nur aus Feldern. Eine Adresse oder Person, die das Modell selbst schreibt, könnte aus fremdem Text stammen
+     * (Frage 33); eine Adresse aus einem Feld stammt aus den Daten der App. Keine Rolle, keine Antwortadresse. Anhänge
+     * (Auswertungen mit Daten vieler Datensätze) nur an die Person selbst.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function proposalMail(array $block, string $at): void
+    {
+        $to = is_array($block['to'] ?? null) ? $block['to'] : [];
+
+        if (array_key_exists('role', $to)) {
+            $this->error($at.'.to.role', 'proposal_mail_role', []);
+        }
+
+        if (array_key_exists('user', $to) && (! is_string($to['user']) || preg_match(self::FIELD_PATH, $to['user']) !== 1)) {
+            $this->error($at.'.to.user', 'proposal_mail_field', []);
+        }
+
+        if (array_key_exists('address', $to)) {
+            $rest = is_string($to['address']) ? (string) preg_replace_callback('/\{\{(.*?)\}\}/', static fn (array $m): string => preg_match(self::FIELD_PATH, $m[1]) === 1 ? '' : 'x', $to['address']) : 'x';
+
+            if (! is_string($to['address']) || ! str_contains($to['address'], '{{') || trim($rest, " ,;\t\n") !== '') {
+                $this->error($at.'.to.address', 'proposal_mail_field', []);
+            }
+        }
+
+        if (array_key_exists('reply_to', $block)) {
+            $this->error($at.'.reply_to', 'proposal_mail_reply_to', []);
+        }
+
+        if (array_key_exists('attach', $block) && $to !== ['starter' => true]) {
+            $this->error($at.'.attach', 'proposal_mail_attach', []);
         }
     }
 

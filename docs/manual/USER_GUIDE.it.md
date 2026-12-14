@@ -1353,6 +1353,27 @@ approvazione.
   tramite la scheda nella chat (**«Apri processo»**). Chiedete lo stato all’assistente nella stessa conversazione
   («Che cosa attende il mio processo?»).
 
+**E-mail, report, file e lavori:** Le elaborazioni e i processi dell’assistente possono agire anche oltre i record,
+ad es. «Mandami il report delle fatture aperte come file» oppure «Se fra 14 giorni la fattura è ancora aperta,
+chiedimelo e poi manda un sollecito alla persona di contatto».
+
+- **Che cosa ne fa parte:** e-mail a voi, a persone di un campo o all’indirizzo di un campo (ad es. l’indirizzo e-mail
+  della persona di contatto); documenti con invio; un report come file, in allegato a voi o a un record; allegare file
+  ai record o toglierli; esportazioni, importazioni e lavori che si limitano a leggere; creare, modificare o eliminare i
+  vostri report (non condivisi, senza voce di menu). L’assistente non digita mai da sé un indirizzo, non invia nulla a
+  ruoli, e gli allegati vanno solo a voi.
+- **Visualizzare:** La prova non invia nulla, non avvia lavori e non conserva file. Mostra a quanti indirizzi
+  andrebbero e-mail («Non è stato inviato nulla.») e quali file si creerebbero, con il numero di righe. Ogni invio è un
+  **passo delicato** con oggetto e destinatari; lo confermate con la casella.
+- **Approvare:** Se la proposta invia qualcosa, la sezione «Approvazione» mostra **«Inviare al massimo questo numero
+  di e-mail»** con **0**. Senza la vostra indicazione non esce nulla: impostate il numero ad almeno 1, altrimenti SAFT
+  non accetta l’approvazione. Raggiunto il numero, l’elaborazione o il processo si ferma. Per approvare vi servono i
+  diritti per l’invio (*E-mail: inviare*, *Documenti: inviare*), l’esportazione, l’importazione o il lavoro.
+- **Più tardi manca un diritto:** Se dopo un’attesa vi manca il diritto per un passo, ad es. *E-mail: inviare*, SAFT
+  trattiene il processo (**«Sospeso: durata o diritto»**); la pagina indica il passo. Appena avete di nuovo il
+  diritto, **«Prosegui»** riprende esattamente lì.
+- **Annullare:** Le e-mail inviate, le esportazioni create e i lavori avviati restano; la domanda li indica.
+
 Un processo dell’assistente non si può «salvare per me»; è possibile solo per le elaborazioni
 ([4.15](#415-salvare-elaborazioni-e-richiederle-per-tutti)). Le proposte di un modello di IA possono contenere errori:
 verificate il riepilogo e la prova prima di approvare.

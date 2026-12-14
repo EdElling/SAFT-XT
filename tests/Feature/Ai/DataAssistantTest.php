@@ -158,7 +158,7 @@ class DataAssistantTest extends DynamicDataTestCase
 
         $session = $this->ask($user, 'Welche Buchungen haben keinen Beleg?');
 
-        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'choose_record', 'draft_select', 'draft_process', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
+        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'choose_record', 'app_objects', 'draft_select', 'draft_process', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
         $this->assertTrue($this->fake->calls[0]['system'][0]['cache'] ?? false, 'Anweisungen werden zwischengespeichert.');
         // Abnahme v0.16.0, Befund B11: Das Modell weiss, dass ein Lauf zurückgenommen werden kann, auch das Löschen.
         $this->assertStringContainsString('Never call deleting irreversible.', implode("\n", array_column($this->fake->calls[0]['system'], 'text')));

@@ -157,6 +157,19 @@
                 @elseif ($proposal['trial']['stopped'] ?? false)
                     <p style="color: var(--warning-600);" data-proposal-trial-stopped>{{ __('processes.ui.proposal.trial_stopped') }}</p>
                 @endif
+                @if ($proposal['sends'])
+                    <p data-proposal-trial-mails>{{ trans_choice('processes.ui.proposal.trial_mails', $proposal['mails'], ['count' => $proposal['mails']]) }}</p>
+                @endif
+                @if ($proposal['files'] !== [])
+                    <div data-proposal-trial-files>
+                        <p>{{ __('processes.ui.proposal.trial_files') }}</p>
+                        <ul style="list-style: disc; padding-left: 1.25rem;">
+                            @foreach ($proposal['files'] as $file)
+                                <li data-proposal-trial-file="{{ $file['block'] }}">{{ $file['text'] }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 @foreach ($proposal['errors'] as $error)
                     <p style="color: var(--danger-600);" data-proposal-trial-error="{{ $error['code'] }}">{{ trans_choice('processes.ui.proposal.trial_error', $error['count'], ['message' => $error['text'], 'count' => $error['count']]) }}</p>
                 @endforeach
@@ -266,6 +279,19 @@
                     @enderror
                     <p style="color: var(--gray-500); margin-top: .25rem;">{{ __('processes.ui.proposal.max_records_help') }}</p>
                 </div>
+
+                @if ($proposal['sends'])
+                    <div style="max-width: 16rem;">
+                        <label for="proposal-max-mails" style="display: block; font-weight: 500; margin-bottom: .25rem;">{{ __('processes.ui.proposal.max_mails') }}</label>
+                        <x-filament::input.wrapper :valid="! $errors->has('maxMails')">
+                            <x-filament::input type="number" min="0" id="proposal-max-mails" wire:model="maxMails" data-proposal-max-mails />
+                        </x-filament::input.wrapper>
+                        @error('maxMails')
+                            <p style="color: var(--danger-600); margin-top: .25rem;" data-proposal-max-mails-error>{{ $message }}</p>
+                        @enderror
+                        <p style="color: var(--gray-500); margin-top: .25rem;">{{ trans_choice('processes.ui.proposal.max_mails_help', $proposal['mails'], ['count' => $proposal['mails']]) }}</p>
+                    </div>
+                @endif
 
                 @if ($proposal['risky'] !== [])
                     <div style="display: flex; flex-direction: column; gap: .5rem;" data-proposal-risky>

@@ -17,6 +17,7 @@ return [
     'tools' => [
         'schema' => 'Modello dei dati letto',
         'pages' => 'Menu letto',
+        'app_objects' => 'Oggetti dell’app letti',
         'validate' => 'Condizione verificata',
         'record_count' => 'Record contati',
         'record_statistics' => 'Indicatori determinati',

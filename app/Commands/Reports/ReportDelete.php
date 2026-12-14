@@ -72,7 +72,7 @@ final readonly class ReportDelete extends ReportStructureCommand
     public function run(array $input, CommandContext $context): CommandResult
     {
         $report = $this->report((string) $input['report'], $context);
-        $uses = ReportUsages::of($report, $this->ownDefinition($context));
+        $uses = ReportUsages::of($report, $this->ownDefinition($context), $context->run);
 
         if ($uses !== []) {
             throw new BusinessRuleException(__('commands.errors.report_in_use', ['report' => $report->name, 'uses' => implode(', ', $uses)]), 'commands.report_in_use');

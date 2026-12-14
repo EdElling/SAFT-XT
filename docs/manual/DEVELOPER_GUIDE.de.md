@@ -2256,6 +2256,29 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Migration 166:** `process_instances.run_until`.
 - **Tests:** `AssistantProcessProposalTest`, `DataAssistantRunTest`, `AssistantProposalTest`, `DataAssistantTest`.
 
+**Befehle aus P4 im Vorschlag (B-051 P6a.2b, Nr. 96).**
+
+- **Prüfer:** `ProcessValidator::proposalMail()` (Codes `proposal_mail_role`, `proposal_mail_field`,
+  `proposal_mail_reply_to`, `proposal_mail_attach`; Feldpfade über `FIELD_PATH`), `work.start` nur mit
+  `WorkStart::effectOf() === 'read'` (`proposal_work_effect`); `menu.*` bleibt abgelehnt.
+- **Grenze:** `ProcessFormat::sends()`/`sendingDocuments()`; `ProcessService::propose()` setzt `max_mails: 0`,
+  `approve()` verlangt mindestens 1 (`FieldRuleException` `processes.mails_zero` am Feld `max_mails`) und prüft mit
+  `assertProposalRights()` die Einträge `mail`, `document.send`, `export.start`, `import.start`, `work.start` über
+  `ProcessApproval::missingRights()`. `ProcessBudget::exhausted()` greift nur bei einer Grenze über 0.
+- **Probelauf:** `ProcessRunner::trial()` liefert `mails` (Empfänger erledigter `mail`-Schritte, 1 je versendetem
+  Beleg) und `files` (`block`, `kind` `ProcessFiles::REPORT|EXPORT`, `name`, `count`) und löscht danach den Ordner der
+  Instanz; `App\Processes\TrialFiles` merkt sich Dateien aus `file.attach` im Probelauf, `ProcessTrial` löscht sie im
+  `finally`.
+- **Halt je Schritt:** `ProcessFlow::failed()` hält eine freigegebene flüchtige Instanz nach einem Wartepunkt
+  (`AdHocActor::waited()`) bei einem Fehler der Klasse `authorization` über `AdHocActor::hold(…, STEP_RIGHTS)` fest,
+  ohne Protokollzeile (sonst kollidiert der nächste Versuch mit dem eindeutigen Schlüssel von `process_steps`).
+- **Werkzeug:** `App\Ai\Tools\AppObjectsTool` (`app_objects`, Stufe 0); `draft_check` mit `trial.mails` (Stufe 1 ohne
+  Schwelle) und `trial.files`; `propose_process` meldet `max_mails`. Prompt in `DataProfile`.
+- **Nutzungen:** `ReportUsages::of(…, exceptRun:)` zählt offene, freigegebene flüchtige Instanzen mit.
+- **Oberfläche:** `ProcessInstanceMonitor` mit `maxMails`, `riskyText()` je Befehl, Abschnitt Probelauf mit
+  `data-proposal-trial-mails` und `data-proposal-trial-files`, Freigabe mit `data-proposal-max-mails`.
+- **Tests:** `AssistantProposalCommandsTest`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

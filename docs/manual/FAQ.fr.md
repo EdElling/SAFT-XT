@@ -945,6 +945,14 @@ une nouvelle fin (au plus 30 jours à partir d’aujourd’hui) et il continue. 
 l’administration. Annuler est toujours possible. Voir
 [guide utilisateur 4.22](USER_GUIDE.fr.md#422-processus-avec-lassistant).
 
+### L’assistant peut-il m’envoyer un rapport ou un rappel par e-mail ?
+
+Oui. Demandez dans **Assistant · Données**, p. ex. « Envoie-moi le rapport des factures ouvertes sous forme de fichier ».
+Dans l’essai, la proposition indique à combien d’adresses des e-mails partiraient et quels fichiers seraient créés ;
+rien n’est envoyé. À l’approbation, **« Envoyer au plus ce nombre d’e-mails »** est à **0** : fixez le nombre à au
+moins 1, sinon rien ne sort. Les e-mails ne vont qu’à vous ou à des adresses tirées de champs des enregistrements, les
+pièces jointes qu’à vous. Voir [guide utilisateur 4.22](USER_GUIDE.fr.md#422-processus-avec-lassistant).
+
 ### Pourquoi un processus de l’assistant me redemande-t-il avant de supprimer ?
 
 Des jours peuvent séparer l’approbation de la suppression. Un processus de l’assistant doit donc vous redemander avant

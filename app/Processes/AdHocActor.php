@@ -37,6 +37,9 @@ final readonly class AdHocActor
 
     public const string RIGHTS = 'actor_rights';
 
+    /** Für einen Schritt nach einem Wartepunkt fehlte der Person ein Recht, etwa E-Mails versenden (B-051 P6a.2b). */
+    public const string STEP_RIGHTS = 'actor_step_rights';
+
     public const array REASONS = [self::RUN_UNTIL, self::INACTIVE, self::RIGHTS];
 
     /** Code der Protokollzeile (Pseudo-Block ApprovalHold::BLOCK). */
@@ -67,6 +70,20 @@ final readonly class AdHocActor
         }
 
         return null;
+    }
+
+    /**
+     * Hat die Instanz schon an einem Wartepunkt gewartet (B-051 P6a.2b)? Das Stück begann geweckt, oder das Protokoll
+     * hat einen geweckten Wartepunkt.
+     */
+    public static function waited(ProcessInstance $instance): bool
+    {
+        if (is_string(((array) ($instance->position ?? []))['woken'] ?? null)) {
+            return true;
+        }
+
+        return ProcessStep::query()->where('process_instance_id', $instance->id)->where('status', ProcessStep::DONE)->whereNotNull('output')
+            ->get(['output'])->contains(static fn (ProcessStep $step): bool => isset(((array) $step->output)['woken']));
     }
 
     /** Ende der Laufzeit, wenn die Person keines wählt: 30 Tage ab jetzt. */

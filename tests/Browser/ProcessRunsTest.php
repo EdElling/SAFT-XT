@@ -13,6 +13,7 @@ use App\Ai\Agent\ProcessFormProfile;
 use App\Ai\Proposals\RunProposal;
 use App\Ai\Tools\ChooseRecordTool;
 use App\Commands\Card;
+use App\Commands\Messages\Mail;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Files\RecordFiles;
@@ -37,6 +38,7 @@ use App\Models\WorkItem;
 use App\Navigation\SystemMenus;
 use App\Processes\AdHocActor;
 use App\Processes\ApprovalWatch;
+use App\Processes\HumanTasks;
 use App\Processes\PersonalProcesses;
 use App\Processes\ProcessApproval;
 use App\Processes\ProcessPermissions;
@@ -713,6 +715,117 @@ class ProcessRunsTest extends DuskTestCase
                 ->assertDontSee('Mahnen')
                 ->assertSeeIn('[data-run-tab="processes"]', 'Prozesse');
         });
+    }
+
+    /**
+     * LAU-46: Ein Vorschlag mit Auswertung und E-Mail an die Person: Probelauf mit E-Mail-Zahl und Datei, heikler Schritt
+     * mit Betreff, „Höchstens so viele E-Mails versenden“ mit 0 verhindert die Freigabe (B-051 P6a.2b, Nr. 96).
+     */
+    public function test_a_proposal_that_mails_a_report_needs_a_mail_limit_above_zero(): void
+    {
+        $report = $this->report();
+        $user = $this->assistantUser();
+        $user->roles()->firstOrFail()->givePermissionTo(Mail::PERMISSION);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->actingAs($user);
+        $instance = app(ProcessService::class)->propose($user, (int) $this->table()->app_id, [
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'name' => ['de' => 'Bericht schicken'],
+            'steps' => [
+                ['id' => 'bericht', 'block' => 'command', 'command' => 'report.run', 'report' => $report->uuid, 'as' => 'bericht'],
+                ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['starter' => true], 'subject' => 'Wochenbericht', 'attach' => ['@bericht']],
+            ],
+        ]);
+        $this->assertSame(0, ((array) $instance->limits)['max_mails'] ?? null);
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-approve]', 20)
+                ->assertSeeIn('[data-proposal-trial-mails]', 'Probelauf: 1 E-Mail an 1 Adresse. Versandt wurde nichts.')
+                ->assertSeeIn('[data-proposal-trial-files]', 'der Probelauf behält sie nicht')
+                ->assertSeeIn('[data-proposal-trial-file="bericht"]', '„Rechnungen je Status.xlsx“ mit 2 Zeilen')
+                ->assertSeeIn('[data-proposal-risky]', 'Schritt „mailen“ versendet die E-Mail „Wochenbericht“ an Sie.')
+                ->assertInputValue('[data-proposal-max-mails]', '0')
+                ->check('[data-proposal-risky-step="mailen"]')
+                ->click('[data-proposal-approve]')
+                ->waitFor('[data-proposal-max-mails-error]', 10)
+                ->assertSeeIn('[data-proposal-max-mails-error]', 'mindestens 1');
+            $this->assertSame(ProcessInstance::PROPOSED, $instance->refresh()->status);
+
+            $browser->clear('[data-proposal-max-mails]')
+                ->type('[data-proposal-max-mails]', '1')
+                ->pause(600)
+                ->click('[data-proposal-approve]')
+                ->waitForText('Freigegeben. Der Prozess arbeitet.', 15)
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::DONE);
+        });
+
+        $this->assertSame(1, ((array) $instance->refresh()->limits)['max_mails'] ?? null);
+    }
+
+    /**
+     * LAU-47: Fehlt nach dem Wartepunkt das Recht „E-Mails: versenden“, hält SAFT den Prozess fest und nennt den Schritt;
+     * mit dem Recht führt die Person ihn fort (Nr. 96).
+     */
+    public function test_a_process_without_the_right_to_send_is_held_and_names_the_step(): void
+    {
+        $user = $this->assistantUser();
+        $role = $user->roles()->firstOrFail();
+        $role->givePermissionTo(Mail::PERMISSION);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->actingAs($user);
+        $instance = app(ProcessService::class)->propose($user, (int) $this->table()->app_id, [
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'name' => ['de' => 'Später erinnern'],
+            'params' => [['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]],
+            'steps' => [
+                ['id' => 'warten', 'block' => 'wait', 'for' => ['days' => 2]],
+                ['id' => 'frage', 'block' => 'human', 'kind' => 'approve', 'to' => ['starter' => true], 'title' => 'Erinnern?', 'as' => 'ok'],
+                ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['starter' => true], 'subject' => 'Erinnerung {{param(rechnung).nummer}}'],
+            ],
+        ], null, null, ['rechnung' => $this->invoices['R-1']]);
+        $instance = $this->drive(app(ProcessService::class)->approve($instance, $user, ['max_mails' => 1], confirmed: ['mailen']));
+        $this->assertSame(ProcessInstance::WAITING, $instance->status, (string) $instance->message);
+
+        $role->revokePermissionTo(Mail::PERMISSION);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->travel(3)->days();
+        app(ProcessService::class)->wakeDue();
+        $user = $user->fresh() ?? $user;
+        $this->actingAs($user);
+        app(HumanTasks::class)->complete($instance->refresh()->waitingTask(), $user, ['approved' => true]);
+        $instance->refresh();
+        if ($instance->isOpen() && $instance->work_item_id !== null && WorkItem::query()->whereKey($instance->work_item_id)->value('status') !== WorkItem::DONE) {
+            $instance = $this->drive($instance);
+        }
+        $this->travelBack();
+        $this->assertSame([ProcessInstance::PAUSED, AdHocActor::STEP_RIGHTS], [$instance->status, $instance->approval_hold], (string) $instance->message);
+
+        $this->browse(function (Browser $browser) use ($instance, $role): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-held-adhoc]', 20)
+                ->assertSeeIn('[data-process-status]', 'Angehalten: Laufzeit oder Recht')
+                ->assertSeeIn('[data-process-held-adhoc]', 'fehlt ein Recht für einen Schritt, etwa „E-Mails: versenden“')
+                ->assertSeeIn('[data-process-message]', 'Schritt „mailen“.');
+
+            $role->givePermissionTo(Mail::PERMISSION);
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+            $browser->refresh()
+                ->waitFor('[data-process-extend]', 20)
+                ->assertSeeIn('[data-process-extend]', 'Fortführen')
+                ->click('[data-process-extend]')
+                ->waitForText('Prozess fortführen', 10);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Absenden'));
+            $browser->waitForText('Der Prozess läuft weiter.', 15)
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::DONE);
+        });
+
+        $this->assertNull($instance->refresh()->approval_hold);
     }
 
     /** LAU-21 */

@@ -96,6 +96,8 @@ final class ProposeProcessTool extends DraftTool
             'status' => $instance->status,
             'kind' => $process ? ProcessFormat::PROCESS : ProcessFormat::RUN,
             ...($process ? ['max_days' => AdHocActor::MAX_DAYS] : []),
+            // Versand (B-051 P6a.2b): Höchstzahl E-Mails 0, die Person setzt sie bei der Freigabe.
+            ...(ProcessFormat::sends((array) ($definition['steps'] ?? [])) ? ['max_mails' => 0] : []),
             ...$view,
             'risky_steps' => array_column((array) ($proposal['risky'] ?? []), 'id'),
             'approve_within_hours' => ProcessExpiry::PROPOSAL_HOURS,

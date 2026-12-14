@@ -1425,6 +1425,28 @@ un traitement, rien n’est modifié avant votre approbation.
   « Processus »), ainsi que par la carte dans le chat (**« Ouvrir le processus »**). Demandez l’état à l’assistant dans
   la même conversation (« Qu’attend mon processus ? »).
 
+**E-mails, rapports, fichiers et travaux :** Les traitements et processus de l’assistant peuvent aussi agir au-delà
+des enregistrements, p. ex. « Envoie-moi le rapport des factures ouvertes sous forme de fichier » ou « Si la facture
+est encore ouverte dans 14 jours, demande-moi puis envoie un rappel à la personne de contact ».
+
+- **Ce qui en fait partie :** des e-mails à vous, à des personnes d’un champ ou à l’adresse d’un champ (p. ex. l’adresse
+  e-mail de la personne de contact) ; des documents avec envoi ; un rapport sous forme de fichier, en pièce jointe à
+  vous ou à un enregistrement ; joindre des fichiers à des enregistrements ou les retirer ; des exports, imports et
+  travaux qui ne font que lire ; créer, modifier ou supprimer vos propres rapports (non partagés, sans entrée de menu).
+  L’assistant ne saisit jamais lui-même une adresse, n’envoie rien à des rôles, et les pièces jointes ne vont qu’à
+  vous.
+- **Consulter :** L’essai n’envoie rien, ne lance aucun travail et ne garde aucun fichier. Il indique à combien
+  d’adresses des e-mails partiraient (« Rien n’a été envoyé. ») et quels fichiers seraient créés, avec leur nombre de
+  lignes. Chaque envoi est une **étape sensible** avec objet et destinataires ; vous la confirmez par la case à cocher.
+- **Approuver :** Si la proposition envoie quelque chose, la section « Approbation » affiche **« Envoyer au plus ce
+  nombre d’e-mails »** avec **0**. Sans votre indication rien ne sort : fixez le nombre à au moins 1, sinon SAFT
+  n’accepte pas l’approbation. Une fois le nombre atteint, le traitement ou le processus s’arrête. Pour approuver, il
+  vous faut les droits pour l’envoi (*E-mails : envoyer*, *Documents : envoyer*), l’export, l’import ou le travail.
+- **Un droit manque plus tard :** S’il vous manque après une attente le droit pour une étape, p. ex. *E-mails :
+  envoyer*, SAFT retient le processus (**« Suspendu : durée ou droit »**) ; la page indique l’étape. Dès que vous avez
+  de nouveau le droit, **« Poursuivre »** reprend exactement là.
+- **Défaire :** Les e-mails envoyés, les exports créés et les travaux lancés restent ; la question les indique.
+
 Vous ne pouvez pas « enregistrer pour moi » un processus de l’assistant ; ce n’est possible que pour les traitements
 ([4.15](#415-enregistrer-des-traitements-et-les-demander-pour-tous)). Les propositions d’un modèle d’IA peuvent contenir
 des erreurs : vérifiez le résumé et l’essai avant d’approuver.

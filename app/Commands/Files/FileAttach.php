@@ -18,6 +18,7 @@ use App\Models\CustomTable;
 use App\Models\RecordFile;
 use App\Processes\ProcessFiles;
 use App\Processes\ProcessFormat;
+use App\Processes\TrialFiles;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
@@ -143,7 +144,16 @@ final class FileAttach extends FileCommand
             throw new BusinessRuleException(__('commands.errors.file_field_full', ['field' => $field->label, 'max' => $maxFiles]), 'commands.file_field_full');
         }
 
-        $added = array_map(fn (array $source): array => ($source['store'])($table, $field)->toReference(), $sources);
+        $added = array_map(static function (array $source) use ($table, $field, $context): array {
+            $file = ($source['store'])($table, $field);
+
+            // Im Probelauf rollt die Zeile zurück, die Datei auf der Platte nicht (B-051 P6a.2b).
+            if ($context->trial) {
+                TrialFiles::remember((string) $file->disk, (string) $file->path);
+            }
+
+            return $file->toReference();
+        }, $sources);
         $record->setAttribute($field->name, [...$kept, ...$added]);
         self::charge($context);
         $this->writer->save($record, $context->writeOptions());

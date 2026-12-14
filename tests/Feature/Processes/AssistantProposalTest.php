@@ -46,7 +46,7 @@ class AssistantProposalTest extends ProcessTestCase
 
         $trial = (array) ((array) $instance->proposal)['trial'];
         ksort($trial);
-        $this->assertSame(['errors' => [], 'failed' => 0, 'ok' => 3, 'records' => 3, 'stopped' => false, 'tried' => 3, 'waiting' => false], $trial);
+        $this->assertSame(['errors' => [], 'failed' => 0, 'files' => [], 'mails' => 0, 'ok' => 3, 'records' => 3, 'stopped' => false, 'tried' => 3, 'waiting' => false], $trial);
 
         // Der Probelauf ist zurückgerollt: nichts geschrieben, im Protokoll nur die Auswahl.
         $this->assertSame([0, 2, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe')]);

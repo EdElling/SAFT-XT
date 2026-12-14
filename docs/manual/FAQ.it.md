@@ -917,6 +917,14 @@ SAFT l’ha trattenuto perché la **durata** è scaduta, il vostro account è di
 massimo 30 giorni da oggi) e il processo continua. Se manca un diritto, chiedete prima all’amministrazione.
 Interrompere è sempre possibile. Vedere [manuale utente 4.22](USER_GUIDE.it.md#422-processi-con-lassistente).
 
+### L’assistente può mandarmi un report o un sollecito per e-mail?
+
+Sì. Chiedete in **Assistente · Dati**, ad es. «Mandami il report delle fatture aperte come file». Nella prova la
+proposta mostra a quanti indirizzi andrebbero e-mail e quali file si creerebbero; non viene inviato nulla.
+All’approvazione **«Inviare al massimo questo numero di e-mail»** è a **0**: impostate il numero ad almeno 1,
+altrimenti non esce nulla. Le e-mail vanno solo a voi o a indirizzi da campi dei record, gli allegati solo a voi.
+Vedere [manuale utente 4.22](USER_GUIDE.it.md#422-processi-con-lassistente).
+
 ### Perché un processo dell’assistente mi chiede di nuovo prima di eliminare?
 
 Fra l’approvazione e l’eliminazione possono passare giorni. Un processo dell’assistente deve quindi chiedervi di nuovo

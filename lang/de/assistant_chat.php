@@ -17,6 +17,7 @@ return [
     'tools' => [
         'schema' => 'Datenmodell gelesen',
         'pages' => 'Menü gelesen',
+        'app_objects' => 'Objekte der App gelesen',
         'validate' => 'Bedingung geprüft',
         'record_count' => 'Datensätze gezählt',
         'record_statistics' => 'Kennzahlen ermittelt',

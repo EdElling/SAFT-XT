@@ -884,6 +884,14 @@ work with data* in the app; the page names the reason. With **“Continue”** y
 today) and it carries on. If a permission is missing, ask the administration first. Cancelling is always possible. See
 [User guide 4.22](USER_GUIDE.md#422-processes-with-the-assistant).
 
+### Can the assistant send me a report or a reminder by email?
+
+Yes. Ask in **Assistant · Data**, e.g. “Send me the report of the open invoices as a file”. In the trial run the proposal
+shows to how many addresses emails would go and which files would be made; nothing is sent. At the approval **“Send at
+most this many emails”** is set to **0**: set the number to at least 1, otherwise nothing goes out. Emails go only to
+you or to addresses from fields of the records, attachments only to you. See
+[User guide 4.22](USER_GUIDE.md#422-processes-with-the-assistant).
+
 ### Why does a process of the assistant ask me again before deleting?
 
 Days can pass between the approval and the deletion. A process of the assistant must therefore ask you again before

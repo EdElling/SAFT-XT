@@ -45,7 +45,8 @@ final class DraftCheckTool extends DraftTool
         return 'Check the whole draft and, when it is valid, make a trial run of its steps on the first hits; nothing is '
             .'kept and nobody is notified. A process is tried up to its first wait point ("waiting": true); what comes '
             .'after is only checked. Returns the draft, the check result, the number of hits and the trial result: '
-            .'how many hits went through, how many failed, and the errors as code, field and count.';
+            .'how many hits went through, how many failed, the errors as code, field and count, how many emails would go '
+            .'out ("mails"; none is sent) and which files would be made ("files"; none is kept).';
     }
 
     public function inputSchema(): array
@@ -108,6 +109,12 @@ final class DraftCheckTool extends DraftTool
                 'tried' => $count, 'ok' => $count, 'failed' => $count, 'records' => $count,
                 'stopped' => ['type' => 'boolean', ...$level0],
                 'waiting' => ['type' => 'boolean', ...$level0],
+                // Was hinausginge und welche Dateien entstünden (B-051 P6a.2b): gezählt, nicht versandt, nicht behalten.
+                // Adressen, keine Datensätze: ohne Schwelle für Personendaten.
+                'mails' => ['type' => 'integer', DataLevel::KEYWORD => 1],
+                'files' => ['type' => 'array', ...$level0, 'items' => ['type' => 'object', ...$level0, 'properties' => [
+                    'block' => ['type' => 'string', ...$level0], 'kind' => ['type' => 'string', ...$level0], 'name' => ['type' => 'string', ...$level0], 'count' => $count,
+                ]]],
                 'errors' => ['type' => 'array', ...$level0, 'items' => ['type' => 'object', ...$level0, 'properties' => [
                     'code' => ['type' => 'string', ...$level0], 'field' => ['type' => ['string', 'null'], ...$level0], 'count' => $count,
                 ]]],

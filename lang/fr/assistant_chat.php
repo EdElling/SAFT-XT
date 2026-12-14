@@ -17,6 +17,7 @@ return [
     'tools' => [
         'schema' => 'Modèle de données lu',
         'pages' => 'Menu lu',
+        'app_objects' => 'Objets de l’application lus',
         'validate' => 'Condition vérifiée',
         'record_count' => 'Enregistrements comptés',
         'record_statistics' => 'Indicateurs déterminés',

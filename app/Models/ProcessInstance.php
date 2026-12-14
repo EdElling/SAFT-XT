@@ -456,7 +456,7 @@ class ProcessInstance extends BaseProcessInstance
     /** Angehalten, weil eine Grenze ausgeschöpft ist: Fortsetzen hielte sofort wieder an (abbrechen, neu starten). */
     public function stoppedByLimit(): bool
     {
-        $usage = array_intersect_key($this->counter(), array_flip([ProcessBudget::RECORDS, ProcessBudget::NOTIFICATIONS]));
+        $usage = array_intersect_key($this->counter(), array_flip([ProcessBudget::RECORDS, ProcessBudget::NOTIFICATIONS, ProcessBudget::MAILS]));
 
         return $this->status === self::PAUSED && ProcessBudget::fromLimits((array) ($this->limits ?? []), $usage)->exhausted();
     }

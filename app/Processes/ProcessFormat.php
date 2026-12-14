@@ -353,6 +353,29 @@ final class ProcessFormat
         return $found;
     }
 
+    /**
+     * Kennungen der Blöcke `document.generate` mit `send` (B-051 P6a.2b).
+     *
+     * @param  array<mixed>  $steps
+     * @return list<string>
+     */
+    public static function sendingDocuments(array $steps): array
+    {
+        return array_values(array_map(static fn (array $block): string => (string) ($block['id'] ?? ''),
+            array_filter(self::blocksOf($steps, self::DOCUMENT), static fn (array $block): bool => ($block['send'] ?? false) === true)));
+    }
+
+    /**
+     * Versendet die Definition E-Mails (`mail` oder `document.generate` mit `send`)? Dann braucht ein Vorschlag die
+     * Grenze `max_mails` (B-051 P6a.2b).
+     *
+     * @param  array<mixed>  $steps
+     */
+    public static function sends(array $steps): bool
+    {
+        return self::blocksOf($steps, self::MAIL) !== [] || self::sendingDocuments($steps) !== [];
+    }
+
     /** Listen von Blöcken innerhalb eines Blocks (Zweige, Schritte je Treffer, Wiederholung, Frist). */
     public const array NESTED = ['then', 'else', 'do', 'steps', 'on_max', 'on_timeout'];
 

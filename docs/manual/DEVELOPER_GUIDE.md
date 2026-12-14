@@ -2217,6 +2217,29 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Migration 166:** `process_instances.run_until`.
 - **Tests:** `AssistantProcessProposalTest`, `DataAssistantRunTest`, `AssistantProposalTest`, `DataAssistantTest`.
 
+**P4 commands in proposals (B-051 P6a.2b, no. 96).**
+
+- **Validator:** `ProcessValidator::proposalMail()` (codes `proposal_mail_role`, `proposal_mail_field`,
+  `proposal_mail_reply_to`, `proposal_mail_attach`; field paths via `FIELD_PATH`), `work.start` only with
+  `WorkStart::effectOf() === 'read'` (`proposal_work_effect`); `menu.*` stays rejected.
+- **Limit:** `ProcessFormat::sends()`/`sendingDocuments()`; `ProcessService::propose()` sets `max_mails: 0`,
+  `approve()` requires at least 1 (`FieldRuleException` `processes.mails_zero` on the field `max_mails`) and checks via
+  `assertProposalRights()` the entries `mail`, `document.send`, `export.start`, `import.start`, `work.start` through
+  `ProcessApproval::missingRights()`. `ProcessBudget::exhausted()` applies only for a limit above 0.
+- **Trial:** `ProcessRunner::trial()` returns `mails` (recipients of finished `mail` steps, 1 per sent document) and
+  `files` (`block`, `kind` `ProcessFiles::REPORT|EXPORT`, `name`, `count`) and deletes the instance's folder
+  afterwards; `App\Processes\TrialFiles` remembers files from `file.attach` in the trial, `ProcessTrial` deletes them in
+  `finally`.
+- **Hold per step:** `ProcessFlow::failed()` holds an approved ad-hoc instance after a wait point
+  (`AdHocActor::waited()`) on an error of class `authorization` via `AdHocActor::hold(…, STEP_RIGHTS)`, without a
+  journal row (otherwise the next attempt collides with the unique key of `process_steps`).
+- **Tool:** `App\Ai\Tools\AppObjectsTool` (`app_objects`, level 0); `draft_check` with `trial.mails` (level 1 without
+  threshold) and `trial.files`; `propose_process` reports `max_mails`. Prompt in `DataProfile`.
+- **Usages:** `ReportUsages::of(…, exceptRun:)` also counts open, approved ad-hoc instances.
+- **User interface:** `ProcessInstanceMonitor` with `maxMails`, `riskyText()` per command, trial section with
+  `data-proposal-trial-mails` and `data-proposal-trial-files`, approval with `data-proposal-max-mails`.
+- **Tests:** `AssistantProposalCommandsTest`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

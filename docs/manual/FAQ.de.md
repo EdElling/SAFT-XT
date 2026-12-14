@@ -920,6 +920,14 @@ SAFT hat ihn festgehalten, weil die **Laufzeit** um ist, Ihr Konto deaktiviert i
 (höchstens 30 Tage ab heute), und er macht weiter. Fehlt ein Recht, fragen Sie zuerst die Administration. Abbrechen
 geht immer. Siehe [Anwenderhandbuch 4.22](USER_GUIDE.de.md#422-prozesse-mit-dem-assistenten).
 
+### Kann mir der Assistent eine Auswertung oder eine Mahnung per E-Mail schicken?
+
+Ja. Bitten Sie im **Assistent · Daten** z. B. „Schick mir die Auswertung der offenen Rechnungen als Datei“. Der Vorschlag
+zeigt im Probelauf, an wie viele Adressen E-Mails gingen und welche Dateien entstünden; versandt wird dabei nichts. Bei
+der Freigabe steht **„Höchstens so viele E-Mails versenden“** auf **0**: Setzen Sie die Zahl auf mindestens 1, sonst
+geht nichts hinaus. E-Mails gehen nur an Sie oder an Adressen aus Feldern der Datensätze, Anhänge nur an Sie. Siehe
+[Anwenderhandbuch 4.22](USER_GUIDE.de.md#422-prozesse-mit-dem-assistenten).
+
 ### Warum fragt mich ein Prozess des Assistenten vor dem Löschen noch einmal?
 
 Zwischen Freigabe und Löschen können Tage liegen. Darum muss ein Prozess des Assistenten vor jedem heiklen Schritt

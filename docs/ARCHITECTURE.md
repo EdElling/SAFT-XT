@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 14 December 2026 (B-051 P6a.2b P4 commands in proposals, e-mails with limit 0, rights per step: no. 96, addendum to no. 91 to 95), 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -3022,3 +3022,55 @@ no. n".
     `heldCommand()`, migration 166. No new permission, no new read site, no new `.env` variable, plugin API unchanged.
     Deviations from the plan: P6a.2 is split into two stages; the P4 commands in proposals (e-mail, reports, files,
     work) follow with P6a.2b. Open: personal processes; questions 35 and 37 unchanged (no. 65).
+96. **Processes from words: P4 commands in proposals, e-mails with a limit, rights per step** (14 December 2026,
+    B-051 P6a.2b, EdElling/SAFT-XT-planung#275, PROCESSES.md §11, §15, question 16; AI_AGENTS.md §13.3; addendum to
+    no. 91, 92, 93, 94 and 95). Decided and implemented on 14 December 2026:
+    1. **P4 commands in proposals:** The assistant in Data mode proposes runs and processes with `mail`,
+       `document.generate` with `send`, `report.run`, `file.attach`, `file.detach`, `export.start`, `import.start`,
+       `work.start` (also with waiting) and own, unshared reports (`report.create`, `report.update`,
+       `report.delete`); `menu.*` stays rejected (no. 94). The rejection `processes.proposal_mail` is gone.
+    2. **Recipients** (decision F1): An e-mail of a proposal goes to the person (`to: {starter: true}`), to persons from
+       a field (`user` as a field path, also `param(x).field` or `@name.field`) or to addresses from a field (`address`
+       only from placeholders `{{…}}`). Rejected are roles (`proposal_mail_role`), written addresses and persons
+       (`proposal_mail_field`) and `reply_to` (`proposal_mail_reply_to`); attachments go only to the person
+       (`proposal_mail_attach`). So the model writes no address it would have guessed from level-2 data.
+    3. **Limit `max_mails` with default 0** (question 16, decision F2): If a proposal sends (`ProcessFormat::sends()`),
+       it carries `max_mails: 0`. The approval requires at least 1 (`processes.mails_zero`, field error on "Send at
+       most this many emails"); the person sets the number deliberately. The limit counts recipients, as in runs for
+       all (no. 91). Once reached, the instance stops (`ProcessInstance::stoppedByLimit()`).
+    4. **Rights at the approval** (decision F3): The approval checks the person's rights for sending, sending
+       documents, export, import and work like a declared effect (`ProcessApproval::missingRights()`, only these
+       entries, `processes.errors.proposal_rights`), plus `authorizeStart()` of the job.
+    5. **Jobs only reading** (decision F4): `work.start` in a proposal only for kinds with `x-effect: read`
+       (`proposal_work_effect`); `import.start` stays allowed because it writes with undo into the recycle bin
+       (no. 93) and `max_records` applies.
+    6. **Right per step after a wait point** (addendum to no. 95): If the person lacks a right for a step after a wait
+       point (such as *Emails: send*), the instance does not fail but stops via `approval_hold` with the reason
+       `actor_step_rights` (`AdHocActor::STEP_RIGHTS`, `AdHocActor::waited()`); the piece is rolled back, the message
+       names the step (`processes.messages.adhoc_step`), without a journal row, so that the next attempt after
+       "Continue" writes the same row. Before the first wait point the approval covers the rights.
+    7. **Trial without effect outside** (decision F5): The trial sends nothing, starts no job and keeps no file: it
+       deletes the instance's files afterwards, files from `file.attach` are remembered by `TrialFiles` and deleted
+       after the rollback. It counts the e-mails (recipients, 1 per document) and names the files that would be made
+       (`trial.mails`, `trial.files` with kind, name and rows). The model sees the number of e-mails at level 1
+       without threshold (a count of recipients, no personal reference) and the files with their row count after the
+       threshold.
+    8. **Tool `app_objects`** (decision F6): Level 0, Data mode: reports the person may run (key, name, table, own),
+       active document templates (with "can send"), startable jobs with effect and parameters, tables with export or
+       import. Label "Read the objects of the app".
+    9. **Usages** (addendum to no. 94): An open, approved ad-hoc instance keeps the reports it names
+       (`ReportUsages::of()` with `exceptRun`); `report.delete` of the same instance is exempt.
+    10. **User interface** (decision F7, addendum to no. 65): The instance page of a proposal shows in the trial the
+        number of e-mails ("Nothing was sent.") and the files ("the trial run does not keep them"); sensitive steps
+        have their own sentence with subject and recipients or template or report (`risky_mail`,
+        `risky_document_send`, `risky_report_update`, `risky_report_delete`); the approval has the field "Send at most
+        this many emails" with default 0 and help.
+    *Why:* "Send me the report" and "remind in 14 days" are the most frequent wishes beyond changing records. Sending
+    cannot be undone; therefore the person sets the number, the recipients come from fields instead of the model, and
+    the trial shows what would be made without anything going out.
+    *Consequence:* `AppObjectsTool`, `TrialFiles`, `ProcessFormat::sends()`/`sendingDocuments()`,
+    `ProcessService::assertProposalRights()`, `AdHocActor::STEP_RIGHTS`/`waited()`, `ProcessBudget::exhausted()` only
+    for a limit above 0. No migration, no new permission, no new read site, no new `.env` variable, plugin API
+    unchanged. Deviations from the plan: the reason is `actor_step_rights` instead of `actor_rights`, because the
+    step's right is missing, not the assistant's; the step is named in the message instead of the journal. P6a.2 is
+    complete.

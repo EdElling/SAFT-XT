@@ -242,7 +242,7 @@ final class ProcessRunner
      * $sample Treffer bis zum Ende, Mitteilungen und Dokumente nur beschrieben. Liefert Zählungen und Fehler als Code und
      * Feld (Nr. 53, ohne Werte) sowie die geschriebenen Datensätze.
      *
-     * @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>}
+     * @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>, mails: int, files: list<array{block: string, kind: string, name: string, count: int}>}
      */
     public function trial(ProcessInstance $instance, int $sample): array
     {
@@ -261,16 +261,39 @@ final class ProcessRunner
         $errors = [];
         $records = 0;
 
+        $mails = 0;
+        $files = [];
+        $sending = ProcessFormat::sendingDocuments((array) ($instance->document()['steps'] ?? []));
+
         foreach ($steps as $row) {
+            $output = (array) ($row->output ?? []);
+
             if ($row->status === ProcessStep::FAILED) {
                 $id = $row->error_code."\0".$row->error_field;
                 $errors[$id] ??= ['code' => (string) $row->error_code, 'field' => $row->error_field, 'count' => 0];
                 $errors[$id]['count']++;
             } elseif ($row->status === ProcessStep::DONE && in_array($row->command, ProcessUndo::RECORD_COMMANDS, true)) {
-                $records += count(ProcessUndo::records((array) ($row->output ?? [])));
+                $records += count(ProcessUndo::records($output));
+            }
+
+            if ($row->status !== ProcessStep::DONE) {
+                continue;
+            }
+
+            // Was hinausginge und welche Dateien entstünden (B-051 P6a.2b): gezählt, nicht versandt und nicht behalten.
+            if ($row->command === ProcessFormat::MAIL) {
+                $mails += (int) ($output['recipients'] ?? 0);
+            } elseif ($row->command === ProcessFormat::DOCUMENT && in_array((string) $row->block, $sending, true)) {
+                $mails++;
+            } elseif ($row->command === ProcessFormat::REPORT_RUN && is_string($output['file'] ?? null)) {
+                $files[] = ['block' => (string) $row->block, 'kind' => ProcessFiles::REPORT, 'name' => $output['file'], 'count' => (int) ($output['count'] ?? 0)];
+            } elseif ($row->command === ProcessFormat::EXPORT_START) {
+                $files[] = ['block' => (string) $row->block, 'kind' => ProcessFiles::EXPORT, 'name' => (string) ($output['table'] ?? ''), 'count' => (int) ($output['count'] ?? 0)];
             }
         }
 
+        // Der Probelauf behält keine Datei (B-051 P6a.2b): Auswertungen legt er wie echt im Ordner der Instanz ab.
+        ProcessFiles::disk()->deleteDirectory(ProcessFiles::directory($instance));
         $counters = $instance->counter();
 
         return [
@@ -282,6 +305,8 @@ final class ProcessRunner
             // Ein Prozess (B-051 P6a.2a) hält im Probelauf am ersten Wartepunkt: Weiter prüft der Probelauf nicht.
             'waiting' => $instance->status === ProcessInstance::WAITING,
             'errors' => array_values($errors),
+            'mails' => $mails,
+            'files' => $files,
         ];
     }
 

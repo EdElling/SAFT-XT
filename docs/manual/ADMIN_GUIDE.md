@@ -3519,8 +3519,8 @@ in **Monitoring** with the kind *From the assistant*.
 
 - **What is allowed:** waiting (time, date, record with deadline), steps for people and tasks only to the person
   herself, record commands, notifications to the person, conditions, repeating and starting a process for everyone that
-  the person may start. No schedule, no trigger on saving, no declared effect; e-mails, reports, files and jobs follow
-  in a later version.
+  the person may start. No schedule, no trigger on saving, no declared effect;
+  plus e-mails, reports, files and jobs (see below).
 - **Hold points mandatory:** a sensitive step (deleting, changing by condition, anything that goes outside and cannot be
   undone) after a wait point needs a step for people “Approve” to the person before it; otherwise SAFT rejects the
   proposal. Creating tasks and notifications do not count as sensitive.
@@ -3536,6 +3536,15 @@ in **Monitoring** with the kind *From the assistant*.
 - **Usages:** a field or table needed by an open, approved process of the assistant cannot be deleted while it runs;
   cancel it first.
 - **Not savable:** “Save for me” does not exist for processes of the assistant.
+- **E-mails, reports, files and jobs** (runs and processes of the assistant): allowed are `mail` to the person, to
+  persons from a field or to addresses from placeholders (no roles, no written addresses, no `reply_to`, attachments
+  only to the person), documents with sending, `report.run`, `file.attach`, `file.detach`, export, import and jobs
+  that only read (`x-effect: read`), own unshared reports without menu entries. If a proposal sends, it carries the
+  limit **“Send at most this many emails”** with **0**; the approval requires at least 1 and the person's rights for
+  sending, export, import or job as by hand. The trial run sends nothing, starts no job and keeps no file. If the
+  person lacks the right of a step after a wait point (such as *Emails: send*), SAFT holds the instance (reason in the
+  log: right for a step) instead of letting it fail. An open instance keeps the reports it names: they cannot be
+  deleted while it runs.
 
 ## Appendix A – Permissions at a glance
 

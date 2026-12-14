@@ -86,7 +86,7 @@ class ProcessFormAssistantTest extends ProcessTestCase
         $this->assertArrayNotHasKey('hits', $checked);
         $keys = array_keys($checked['trial']);
         sort($keys);
-        $this->assertSame(['errors', 'stopped', 'waiting'], $keys);
+        $this->assertSame(['errors', 'files', 'stopped', 'waiting'], $keys);
         $this->assertStringContainsString('The run now (JSON)', (string) end($this->fake->calls[0]['system'])['text']);
 
         // Die Person sieht unter der Antwort die Zahlen von SAFT und „Übernehmen“.

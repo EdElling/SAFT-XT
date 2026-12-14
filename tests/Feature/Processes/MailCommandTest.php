@@ -134,7 +134,6 @@ class MailCommandTest extends ProcessTestCase
         $this->assertContains('processes.text', $codes($this->mailing(mail: ['subject' => ''])));
         $this->assertContains('processes.personal_mail', $codes($this->mailing(), personal: true));
         $this->assertSame([], $codes($this->mailing(['limits' => ['max_records' => 10]], ['to' => ['starter' => true]]), personal: true), 'Persönlich nur an sich selbst.');
-        $this->assertContains('processes.proposal_mail', $codes($this->mailing(), proposal: true));
         $this->assertContains('processes.effect_missing', $codes($this->mailing(['effect' => $this->dunning()['effect']])));
     }
 

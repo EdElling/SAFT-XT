@@ -1353,6 +1353,27 @@ geändert.
   ebenso über die Karte im Chat (**„Prozess öffnen“**). Den Stand fragen Sie den Assistenten im selben Gespräch
   („Worauf wartet mein Prozess?“).
 
+**E-Mails, Auswertungen, Dateien und Arbeiten:** Läufe und Prozesse des Assistenten können auch über die Datensätze
+hinaus wirken, z. B. „Schick mir die Auswertung der offenen Rechnungen als Datei“ oder „Ist die Rechnung in 14 Tagen
+noch offen, frag mich und schick dann eine Mahnung an die Kontaktperson“.
+
+- **Was dazugehört:** E-Mails an Sie, an Personen aus einem Feld oder an die Adresse aus einem Feld (z. B. der
+  E-Mail-Adresse der Kontaktperson); Dokumente mit Versand; eine Auswertung als Datei, als Anhang an Sie oder an einen
+  Datensatz; Dateien an Datensätzen anhängen oder entfernen; Exporte, Importe und Arbeiten, die nur lesen; eigene
+  Auswertungen anlegen, ändern oder löschen (nicht geteilt, ohne Menüeintrag). Adressen tippt der Assistent nie selbst
+  ein, an Rollen schickt er nichts, und Anhänge gehen nur an Sie.
+- **Ansehen:** Der Probelauf versendet nichts, startet keine Arbeit und behält keine Datei. Er zeigt, an wie viele
+  Adressen E-Mails gingen („Versandt wurde nichts.“), und welche Dateien entstünden, mit ihrer Zeilenzahl. Jeder
+  Versand ist ein **heikler Schritt** mit Betreff und Empfängern; Sie bestätigen ihn mit dem Häkchen.
+- **Freigeben:** Versendet der Vorschlag etwas, steht im Abschnitt „Freigabe“ **„Höchstens so viele E-Mails
+  versenden“** mit **0**. Ohne Ihre Angabe geht nichts hinaus: Setzen Sie die Zahl auf mindestens 1, sonst lässt SAFT
+  die Freigabe nicht zu. Ist die Zahl erreicht, hält der Lauf bzw. Prozess an. Für die Freigabe brauchen Sie die
+  Rechte für den Versand (*E-Mails: versenden*, *Dokumente: versenden*), den Export, den Import bzw. die Arbeit.
+- **Später fehlt ein Recht:** Fehlt Ihnen nach einer Wartezeit das Recht für einen Schritt, z. B. *E-Mails:
+  versenden*, hält SAFT den Prozess fest (**„Angehalten: Laufzeit oder Recht“**); die Seite nennt den Schritt. Haben
+  Sie das Recht wieder, setzt **„Fortführen“** genau dort fort.
+- **Zurücknehmen:** Versandte E-Mails, erzeugte Exporte und gestartete Arbeiten bleiben; die Nachfrage nennt sie.
+
 Einen Prozess des Assistenten können Sie nicht „für mich speichern“; das geht nur bei Läufen
 ([4.15](#415-läufe-speichern-und-für-alle-beantragen)). Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie
 Zusammenfassung und Probelauf, bevor Sie freigeben.

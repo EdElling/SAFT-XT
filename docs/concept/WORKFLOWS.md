@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -142,6 +142,10 @@ Zwei Arten von „ad hoc“ sind zu trennen:
     Stücks; bei Rechteverlust, deaktiviertem Konto oder abgelaufener „Laufzeit bis“ (höchstens 30 Tage) hält SAFT
     fest und meldet es. Flüchtig heisst dabei die Instanz mit eigener Definition (`isAdHoc()`), nicht die Herkunft.
     „Einmal ausführen“ aus dem Editor ohne KI bleibt bei B-275 (#260).
+    *Ergänzt 14.12.2026 (P6a.2b, Nr. 96):* Einmalige Abläufe des Assistenten versenden E-Mails und Belege, erzeugen
+    Dateien und starten lesende Arbeiten. Die Pflichtgrenze „Mitteilungen nach aussen“ hat die Vorgabe 0 und wird bei
+    der Freigabe gesetzt; fehlt nach einem Wartepunkt das Recht eines Schritts, hält SAFT fest wie bei Rechteverlust.
+    Für „Einmal ausführen“ ohne KI (B-275) sollen dieselben Grenzen gelten.
   - **Aufbewahrung:** Flüchtige Instanzen sammeln sich in „Läufe des Assistenten“ (seit P6a.2a „Vom Assistenten“). Es braucht eine Frist, die zur
     Rücknahme passt (`activity_prune`).
 

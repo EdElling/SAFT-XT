@@ -3841,7 +3841,7 @@ traitements, un tel processus est une instance unique sans définition dans la l
 - **Ce qui est permis :** attendre (durée, date, enregistrement avec délai), étapes humaines et tâches uniquement pour
   la personne elle-même, commandes sur des enregistrements, notifications à la personne, conditions, répétitions et le
   lancement d’un processus pour tous que la personne peut lancer. Pas de calendrier, pas de déclenchement à
-  l’enregistrement, pas d’effet déclaré ; e-mails, rapports, fichiers et travaux suivront dans une version ultérieure.
+  l’enregistrement, pas d’effet déclaré ; en plus e-mails, rapports, fichiers et travaux (voir ci-dessous).
 - **Points d’arrêt obligatoires :** une étape sensible (supprimer, modifier par condition, tout ce qui sort et ne peut
   être annulé) après un point d’attente exige avant elle une étape humaine « Approuver » adressée à la personne ; sinon
   SAFT refuse la proposition. Créer des tâches et envoyer des notifications ne sont pas sensibles.
@@ -3858,6 +3858,16 @@ traitements, un tel processus est une instance unique sans définition dans la l
 - **Utilisations :** un champ ou une table dont a besoin un processus de l’assistant ouvert et approuvé ne peut pas être
   supprimé tant qu’il s’exécute ; annulez-le d’abord.
 - **Non enregistrable :** « Enregistrer pour moi » n’existe pas pour les processus de l’assistant.
+- **E-mails, rapports, fichiers et travaux** (traitements et processus de l’assistant) : sont permis `mail` à la
+  personne, à des personnes d’un champ ou à des adresses tirées de marqueurs (pas de rôles, pas d’adresses écrites, pas
+  de `reply_to`, pièces jointes seulement à la personne), les documents avec envoi, `report.run`, `file.attach`,
+  `file.detach`, l’export, l’import et les travaux qui ne font que lire (`x-effect: read`), les propres rapports non
+  partagés sans entrées de menu. Si une proposition envoie, elle porte la limite **« Envoyer au plus ce nombre
+  d’e-mails »** à **0** ; l’approbation exige au moins 1 et les droits de la personne pour l’envoi, l’export, l’import
+  ou le travail comme à la main. L’essai n’envoie rien, ne lance aucun travail et ne garde aucun fichier. S’il manque à
+  la personne après un point d’attente le droit d’une étape (p. ex. *E-mails : envoyer*), SAFT retient l’instance
+  (motif dans le journal : droit pour une étape) au lieu de la laisser échouer. Une instance ouverte retient les
+  rapports qu’elle cite : ils ne peuvent pas être supprimés tant qu’elle tourne.
 
 ## Annexe A – Aperçu des droits
 

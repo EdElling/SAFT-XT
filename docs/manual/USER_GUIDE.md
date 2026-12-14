@@ -1268,6 +1268,27 @@ still open in three weeks, create a task for me”. If you mean a specific recor
   “Process”), and via the card in the chat (**“Open process”**). Ask the assistant in the same conversation about its
   state (“What is my process waiting for?”).
 
+**Emails, reports, files and jobs:** Runs and processes of the assistant can also act beyond the records, e.g. “Send
+me the report of the open invoices as a file” or “If the invoice is still open in 14 days, ask me and then send a
+reminder to the contact person”.
+
+- **What is included:** emails to you, to persons from a field or to the address from a field (e.g. the email address
+  of the contact person); documents with sending; a report as a file, attached to an email to you or to a record;
+  attaching files to records or removing them; exports, imports and jobs that only read; creating, changing or
+  deleting your own reports (not shared, without a menu entry). The assistant never types an address itself, sends
+  nothing to roles, and attachments go only to you.
+- **Viewing:** The trial run sends nothing, starts no job and keeps no file. It shows to how many addresses emails
+  would go (“Nothing was sent.”) and which files would be made, with their row count. Every sending is a **sensitive
+  step** with subject and recipients; you confirm it with the checkbox.
+- **Approving:** If the proposal sends something, the section “Approval” shows **“Send at most this many emails”** with
+  **0**. Without your entry nothing goes out: set the number to at least 1, otherwise SAFT does not accept the
+  approval. Once the number is reached, the run or process stops. To approve you need the rights for sending
+  (*Emails: send*, *Documents: send*), the export, the import or the job.
+- **A right is missing later:** If after a wait you lack the right for a step, e.g. *Emails: send*, SAFT holds the
+  process (**“Paused: run time or permission”**); the page names the step. Once you have the right again,
+  **“Continue”** resumes exactly there.
+- **Undoing:** Sent emails, created exports and started jobs remain; the question names them.
+
 You cannot “save for me” a process of the assistant; that is only possible for runs
 ([4.15](#415-saving-runs-and-requesting-them-for-everyone)). Proposals of an AI model can contain errors: check the
 summary and the trial run before you approve.

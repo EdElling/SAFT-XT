@@ -19,6 +19,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
+use App\Models\Report;
 use App\Models\User;
 use App\Processes\AdHocActor;
 use App\Processes\HumanTasks;
@@ -77,6 +78,9 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
     /** Höchstzahl der Datensätze für die Freigabe eines Vorschlags, vorbelegt aus dem Probelauf. */
     public ?int $maxRecords = null;
 
+    /** Höchstzahl der E-Mails nach aussen (B-051 P6a.2b): nur bei Vorschlägen mit Versand, Vorgabe 0. */
+    public ?int $maxMails = null;
+
     /** @var list<string> Kennungen der bestätigten heiklen Schritte */
     public array $confirmedRisky = [];
 
@@ -90,6 +94,8 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         $this->authorize('view', $instance);
         $max = ((array) ($instance->limits ?? []))['max_records'] ?? null;
         $this->maxRecords = is_int($max) ? $max : null;
+        $mails = ((array) ($instance->limits ?? []))['max_mails'] ?? null;
+        $this->maxMails = is_int($mails) ? $mails : null;
 
         if ($instance->isProposed() && $instance->isProcess()) {
             $this->runUntil = AdHocActor::defaultRunUntil()->toDateString();
@@ -139,11 +145,16 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         try {
             $instance = $this->instance();
             $runUntil = $instance->isProcess() ? $this->runUntilDate($this->runUntil) : null;
-            $service->approve($instance, $user, ['max_records' => (int) ($this->maxRecords ?? 0)], $this->deselected, $this->confirmedRisky, $runUntil);
+            $limits = ['max_records' => (int) ($this->maxRecords ?? 0), ...($this->maxMails === null ? [] : ['max_mails' => (int) $this->maxMails])];
+            $service->approve($instance, $user, $limits, $this->deselected, $this->confirmedRisky, $runUntil);
             $this->deselected = [];
             Notification::make()->success()->title(__($instance->isProcess() ? 'processes.ui.proposal.approved_process' : 'processes.ui.proposal.approved'))->send();
         } catch (FieldRuleException $e) {
-            $this->addError($e->field === 'run_until' ? 'runUntil' : 'maxRecords', $e->getMessage());
+            $this->addError(match ($e->field) {
+                'run_until' => 'runUntil',
+                'max_mails' => 'maxMails',
+                default => 'maxRecords',
+            }, $e->getMessage());
         } catch (BusinessRuleException|AuthorizationException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
         }
@@ -395,6 +406,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
     {
         $proposal = (array) ($instance->proposal ?? []);
         $trial = (array) ($proposal['trial'] ?? []);
+        $steps = (array) ($instance->document()['steps'] ?? []);
 
         return [
             'lines' => app(ProcessSummary::class)->lines($instance->document()),
@@ -408,14 +420,57 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             'risky' => array_values(array_map(static fn (array $step): array => [
                 'id' => (string) ($step['id'] ?? ''),
                 'command' => (string) ($step['command'] ?? ''),
-                'text' => self::riskyText((string) ($step['id'] ?? ''), (string) ($step['command'] ?? '')),
+                'text' => self::riskyText((string) ($step['id'] ?? ''), (string) ($step['command'] ?? ''), self::block($steps, (string) ($step['id'] ?? ''), (string) ($step['command'] ?? ''))),
             ], array_filter((array) ($proposal['risky'] ?? []), 'is_array'))),
+            // Versand und Dateien aus dem Probelauf (B-051 P6a.2b): gezählt, nichts versandt, nichts behalten.
+            'sends' => ProcessFormat::sends($steps),
+            'mails' => (int) ($trial['mails'] ?? 0),
+            'files' => array_values(array_map(static fn (array $file): array => [
+                'block' => (string) ($file['block'] ?? ''),
+                'text' => trans_choice('processes.ui.proposal.trial_file_'.(($file['kind'] ?? '') === ProcessFiles::EXPORT ? 'export' : 'report'), (int) ($file['count'] ?? 0), ['name' => (string) ($file['name'] ?? ''), 'count' => (int) ($file['count'] ?? 0)]),
+            ], array_filter((array) ($trial['files'] ?? []), 'is_array'))),
         ];
     }
 
-    /** Satz zu einem heiklen Schritt: eigener Text für Löschen und Ändern per Bedingung, sonst die Bezeichnung des Befehls. */
-    private static function riskyText(string $id, string $command): string
+    /**
+     * Block mit der Kennung $id und dem Befehl $command, in jeder Tiefe.
+     *
+     * @param  array<mixed>  $steps
+     * @return array<string, mixed>
+     */
+    private static function block(array $steps, string $id, string $command): array
     {
+        foreach (ProcessFormat::blocksOf($steps, $command) as $block) {
+            if ((string) ($block['id'] ?? '') === $id) {
+                return $block;
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * Satz zu einem heiklen Schritt: eigener Text für Löschen und Ändern per Bedingung; für Versand und Auswertungen
+     * (B-051 P6a.2b) mit Betreff, Empfängern, Vorlage bzw. Auswertung; sonst die Bezeichnung des Befehls.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private static function riskyText(string $id, string $command, array $block = []): string
+    {
+        if ($command === ProcessFormat::MAIL) {
+            return __('processes.ui.proposal.risky_mail', ['step' => $id, 'subject' => self::localized($block['subject'] ?? ''), 'to' => self::recipients((array) ($block['to'] ?? []))]);
+        }
+
+        if ($command === ProcessFormat::DOCUMENT && ($block['send'] ?? false) === true) {
+            return __('processes.ui.proposal.risky_document_send', ['step' => $id, 'template' => (string) ($block['template'] ?? '')]);
+        }
+
+        if (in_array($command, [ProcessFormat::REPORT_UPDATE, ProcessFormat::REPORT_DELETE], true)) {
+            $name = Report::query()->keyed((string) ($block['report'] ?? ''))->value('name') ?? (string) ($block['report'] ?? '');
+
+            return __($command === ProcessFormat::REPORT_UPDATE ? 'processes.ui.proposal.risky_report_update' : 'processes.ui.proposal.risky_report_delete', ['step' => $id, 'report' => $name]);
+        }
+
         $key = 'processes.ui.proposal.risky_commands.'.str_replace('.', '_', $command);
 
         if (Lang::has($key)) {
@@ -425,6 +480,40 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         $registry = app(CommandRegistry::class);
 
         return __('processes.ui.proposal.risky_step_command', ['step' => $id, 'command' => $registry->has($command) ? $registry->get($command)->label() : $command]);
+    }
+
+    /** Text in der Sprache der Seite, sonst der erste. */
+    private static function localized(mixed $text): string
+    {
+        if (is_array($text)) {
+            return (string) ($text[app()->getLocale()] ?? reset($text) ?: '');
+        }
+
+        return (string) $text;
+    }
+
+    /**
+     * Empfänger einer E-Mail in Worten: Sie, Personen aus einem Feld, Adressen aus einem Feld.
+     *
+     * @param  array<string, mixed>  $to
+     */
+    private static function recipients(array $to): string
+    {
+        $parts = [];
+
+        if (($to['starter'] ?? false) === true) {
+            $parts[] = __('processes.ui.proposal.mail_to_you');
+        }
+
+        if (is_string($to['user'] ?? null)) {
+            $parts[] = __('processes.ui.proposal.mail_to_user', ['field' => $to['user']]);
+        }
+
+        if (is_string($to['address'] ?? null)) {
+            $parts[] = __('processes.ui.proposal.mail_to_address', ['field' => trim((string) preg_replace('/\{\{\s*|\s*\}\}/', '', $to['address']))]);
+        }
+
+        return implode(', ', $parts);
     }
 
     /**
