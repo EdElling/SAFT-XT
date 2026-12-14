@@ -58,12 +58,12 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.21**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.22**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
-`App\Work\WorkPlan`, `App\Work\WorkStep`, `App\Work\StepOutcome`, `App\Work\WritesRecords`, `App\Work\CleansUp` and
-`App\Work\LongSteps`, and the trait
+`App\Work\WorkPlan`, `App\Work\WorkStep`, `App\Work\StepOutcome`, `App\Work\WritesRecords`, `App\Work\CleansUp`,
+`App\Work\LongSteps` and `App\Work\DescribesParameters`, and the trait
 `App\Filament\Concerns\LimitsFormWidth`; of `App\Models\DynamicRecord` (records) and
 `App\Models\User` only the class as a type with its Eloquent behaviour. Everything stays compatible within an API major
 version. All other SAFT classes are internal – plugins do not use them (a test checks this). Details:
@@ -650,6 +650,19 @@ Saft::command('file.attach', ['table' => 'rechnungen', 'id' => $rechnung, 'field
 $report = Saft::command('report.run', ['report' => $uuid, 'limit' => 100]);
 ```
 
+Starting jobs (since API 1.22): `export.start` creates an export of a table as a job (`table`, `where` as a formula,
+`fields`, `format` `xlsx` or `csv`; the file appears under *Jobs*), `import.start` an import from the file field of a
+record of the app (`table`, `from: {table, id, field, name?}`; validation rules run) and `work.start` a job of a kind
+with `DescribesParameters` (`type`, `params` according to its schema). All three with the permissions as by hand; the
+job begins after the commit. The output names `work` (UUID), `status`, `count` and `file`; nothing waits. Errors:
+`commands.export_too_large`, `commands.import_file_ambiguous`, `commands.work_not_startable`, `commands.work_params`;
+an export or import not allowed in the master data, or missing permissions, are an authorization error.
+
+```php
+Saft::command('export.start', ['table' => 'bestellungen', 'where' => "status = 'offen'", 'format' => 'xlsx']);
+Saft::command('work.start', ['type' => 'lager_tafel_inventory_count', 'params' => ['location' => 'A']]);
+```
+
 Errors: unknown command `InvalidArgumentException`, missing permission `AuthorizationException`, otherwise
 `BusinessRuleException` with a code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1208,7 +1221,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.21**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.22**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1237,6 +1250,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.22** | 0.18.0 | **Starting jobs** (B-142 P4.3, no. 93): `App\Work\DescribesParameters` (`parameterSchema()` with `x-effect`, `authorizeStart()`) makes a kind of job startable from runs and processes; `export.start`, `import.start` and `work.start` via `Saft::command()` (chapter 9, appendix A.8) |
 | **1.21** | 0.18.0 | **Files and reports** (B-142 P4.2, no. 92): `file.attach`, `file.detach` and `report.run` via `Saft::command()` (chapter 9) |
 | **1.20** | 0.18.0 | **Emails** (B-142 P4.1, no. 91): `mail` (to people and addresses, permission *Emails: send*) and `document.generate` with `send` (to the address of the template) via `Saft::command()` (chapter 9) |
 | **1.19** | 0.16.0 | **Commands for runs** (B-051 P6a.1a, no. 47, 65): `process.status` (state, counts, errors as code) and `process.pause` (pause a running instance) via `Saft::command()` (chapter 9) |
@@ -2110,6 +2124,34 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `MailPart` with `attach`; `RunDocumentForm::first()` for “First”, `select.enabled` for the run without a selection,
   `RunBlockHost` with `first`, `RunFormulaContexts::reports()` for the variables.
 - **Tests:** `ReportFileCommandsTest`, `RunDocumentFormTest`, `RunStepsFormTest`, `PluginApiContractTest`.
+
+**Starting jobs (B-142 P4.3, no. 93).**
+
+- **Commands:** `App\Commands\Data\ExportStart` (`export.start`), `ImportStart` (`import.start`) and
+  `App\Commands\Work\WorkStart` (`work.start`) with the trait `StartsWork`: the job is created inside the
+  transaction (`WorkService::open()`) and kicked via `WriteContext::afterCommit()` (`WorkService::kick()`); trial mode
+  `describe`. The output of `work.start` has no `x-count`, because the count does not count records of a table
+  (no. 61). An export not allowed in the master data is an `AuthorizationException`.
+- **Kinds:** only `WorkRegistry::startable()` (kinds with `DescribesParameters`). Core kinds that create their job
+  themselves implement `App\Work\OpensItself` (internal, e.g. `SnapshotRefreshWork` via `SnapshotService::open()`).
+  `CommandRisk` treats `work.start` as sensitive according to `WorkStart::effectOf()`. `WorkParams` maps the schema to
+  parameter types and formulas; `literals()` returns only constant values for the validator and approval.
+- **Waiting:** `ProcessRunner::workStarted()` subscribes with `wait: true` via `ProcessWaits::subscribeWork()`
+  (`process_waits.work_item_id`, migration 165); `WorkRunner` fires `App\Work\WorkFinished` at the end, the listener
+  calls `ProcessWaits::workEnded()` and `ProcessService::workEnded()`, which wakes the instance as with `call`.
+  `ProcessRunner::workCompleted()` sets `@name` (`ProcessScope::withWork()`), copies an export to `ProcessFiles::EXPORT`
+  (`adoptWork()`) and charges an import against `ProcessBudget`. The validator allows waiting only where `$mayWait`
+  holds.
+- **Import and undo:** `RecordImportWork` writes in a run with `WriteOptions(origin: IMPORT, run: …)` and logging;
+  `UndoLog::imported()` finds the records for `ProcessUndo`. `max_rows` from `ProcessBudget::remaining()`.
+- **Rights:** `ProcessApproval::missingRights()` receives the document so that `authorizeStart()` sees the fixed
+  parameters; `DeclaredEffect` keeps the kind under `work`.
+- **Read sites:** `ExportStart` and `ExportWork` read as a person or without row access, one site each in
+  `tests/Fixtures/read-sites.json`.
+- **Forms:** `ExportStartPart`, `ImportStartPart`, `WorkStartPart` with `WorkFields` and `WorkPartValues`, only in
+  `RunDocumentForm::first()`; `RunFormulaContexts::works()`.
+- **Tests:** `WorkCommandsTest` (with `tests/Fixtures/Work/StartableWork.php`), `RunDocumentFormTest`,
+  `RunStepsFormTest`, `RowAccessSitesTest`, `PluginApiContractTest`.
 
 ## Appendix A – Step-by-step guides
 
@@ -3145,6 +3187,37 @@ kind implements `DescribesProgress` and returns the text shown as progress while
 count from 0 to 100 % per phase, it also implements `ReportsPhaseProgress` (since API 1.11): `phaseProgress($state,
 $done, $total)` returns `[done, total]` of the current phase, or `null` for "done / total" over everything. SAFT's
 import and bulk edit do so.
+
+**Startable from runs and processes (since API 1.22):** If the kind also implements `DescribesParameters`, it can be
+started in the form “Steps” with *Start job* and via `work.start`. `parameterSchema()` describes the parameters as
+JSON Schema (types `string`, `integer`, `number`, `boolean`, `format: date` for a date, plus `enum`, `minimum`,
+`maximum`, `default`, `title`, `required`); the form inputs come from it, and SAFT checks the values before the job is
+created. `x-effect` at the top level says what the job does: `read`, `write` or `external`. Without it `external`
+applies, and the check of a run warns as before an email. `authorizeStart($user, $appId, $parameters)` decides who
+may start; SAFT asks it on a start as a person and on approval of a run for everyone, then with the parameters that
+are fixed values in the definition (formulas like `today()` are not known there yet). With `as` the run gets
+`@name.count` from the job's total and `@name.file` from `finished(…, ['file' => …])`.
+
+```php
+use App\Models\User;
+use App\Work\DescribesParameters;
+
+final class InventoryCountWork implements WorkType, DescribesParameters
+{
+    // … as above
+
+    public function parameterSchema(): array
+    {
+        return ['type' => 'object', 'x-effect' => 'write', 'required' => ['location'], 'additionalProperties' => false,
+            'properties' => ['location' => ['type' => 'string', 'title' => 'Location']]];
+    }
+
+    public function authorizeStart(User $user, int $appId, array $parameters): bool
+    {
+        return $user->can('lager-tafel.count');
+    }
+}
+```
 
 ### A.9 Shipping a manual
 

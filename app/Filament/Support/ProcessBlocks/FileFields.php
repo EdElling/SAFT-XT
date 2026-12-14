@@ -102,8 +102,8 @@ final class FileFields
         return collect($host->reportVariables($livewire))->mapWithKeys(static fn (string $label, string $name): array => ['@'.$name => $label])->all();
     }
 
-    /** Dateifeld der Tabelle in $tableKey; leer ist es die Tabelle der Treffer. */
-    private static function field(RunHost $host, string $name, string $tableKey): Select
+    /** Dateifeld der Tabelle in $tableKey; leer ist es die Tabelle der Treffer. Auch für die Quelle eines Imports. */
+    public static function field(RunHost $host, string $name, string $tableKey): Select
     {
         return Select::make($name)
             ->label($host->text('file_field'))

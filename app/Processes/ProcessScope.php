@@ -130,7 +130,27 @@ final class ProcessScope
         return $this;
     }
 
-    /** Ist @name das Ergebnis einer Auswertung? */
+    /**
+     * Ergebnis einer gestarteten Arbeit (`export.start`, `import.start`, `work.start` mit `as`, B-142 P4.3, Nr. 93):
+     * `@name.done`, `@name.status`, `@name.count`, `@name.file`. Die Datei eines Exports steht wie die einer Auswertung
+     * für Anhänge bereit ($file), darum zählt sie dann auch als Auswertung (isReport()).
+     *
+     * @param  array{done?: bool, status?: string, count?: int, file?: string|null, path?: string|null}  $values
+     */
+    public function withWork(string $name, array $values = [], bool $file = false): self
+    {
+        $this->withTask($name, ProcessFormat::WORK_RESULT, [
+            'done' => $values['done'] ?? false, 'status' => $values['status'] ?? '', 'count' => $values['count'] ?? 0, 'file' => $values['file'] ?? '',
+        ]);
+
+        if ($file) {
+            $this->reports[$name] = ['path' => $values['path'] ?? null, 'file' => $values['file'] ?? null];
+        }
+
+        return $this;
+    }
+
+    /** Ist @name das Ergebnis einer Auswertung oder eines Exports? */
     public function isReport(string $name): bool
     {
         return isset($this->reports[$name]);

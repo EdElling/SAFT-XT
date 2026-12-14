@@ -6,6 +6,7 @@ namespace App\DynamicData\Undo;
 
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Write\LoggedValue;
+use App\DynamicData\Write\WriteOptions;
 use App\Models\Activity;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -60,6 +61,34 @@ final class UndoLog
             ->select(['id', 'subject_type', 'subject_id'])
             ->whereIn('properties->run', (array) $run)
             ->whereNotNull('properties->rule')
+            ->where('subject_type', 'like', DynamicRecord::MORPH_PREFIX.'%')
+            ->orderByDesc('id')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $table = substr((string) $entry->subject_type, strlen(DynamicRecord::MORPH_PREFIX));
+            $id = is_numeric($entry->subject_id) ? (int) $entry->subject_id : (string) $entry->subject_id;
+            $found[$table."\0".$id] ??= [$table, $id];
+        }
+
+        return $found;
+    }
+
+    /**
+     * Datensätze, die ein Import unter der Kennung $run angelegt hat (`import.start` in einem Lauf oder Prozess, B-142
+     * P4.3, Nr. 93), als Paare aus Tabelle und Schlüssel, die zuletzt angelegten zuerst.
+     *
+     * @param  string|list<string>  $run
+     * @return array<string, array{0: string, 1: int|string}>
+     */
+    public static function imported(string|array $run): array
+    {
+        $found = [];
+        $entries = Activity::query()
+            ->select(['id', 'subject_type', 'subject_id'])
+            ->whereIn('properties->run', (array) $run)
+            ->where('properties->via', WriteOptions::IMPORT)
+            ->where('event', 'created')
             ->where('subject_type', 'like', DynamicRecord::MORPH_PREFIX.'%')
             ->orderByDesc('id')
             ->get();

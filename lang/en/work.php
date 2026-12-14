@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'model' => 'Job',
     'plural' => 'Jobs',
+    'params' => [
+        'snapshot_table' => 'Connected table (technical name)',
+    ],
     'status' => [
         'queued' => 'queued',
         'running' => 'running',

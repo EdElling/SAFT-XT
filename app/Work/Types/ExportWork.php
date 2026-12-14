@@ -27,7 +27,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
  * Schlüssel werden in einem Durchgang gelesen (ein Schritt).
  *
  * Parameter: table_id, fields (Namen in Spaltenreihenfolge), format, title, query (serialisiert), rows (gezählt beim
- * Start), file (Dateiname), filter, search und selected (nur ausgewählte Datensätze, B-133 S4a; fürs Protokoll).
+ * Start), file (Dateiname), filter, search und selected (nur ausgewählte Datensätze, B-133 S4a; fürs Protokoll). Aus dem
+ * Befehl `export.start` (B-142 P4.3, Nr. 93) dazu where (Bedingung, fürs Protokoll) und row_access: false, wenn eine
+ * Definition mit deklarierter Wirkung exportiert (ohne Zeilenrechte, Nr. 49); nur der Befehl setzt es.
  */
 final readonly class ExportWork implements WorkType
 {
@@ -67,7 +69,7 @@ final readonly class ExportWork implements WorkType
             ?? throw new BusinessRuleException(__('work.export.table_missing'));
         $format = ExportFormat::from((string) $step->parameters['format']);
         $fields = $this->fields($table, (array) ($step->parameters['fields'] ?? []));
-        $query = $this->query($table, (string) $step->parameters['query']);
+        $query = $this->query($table, (string) $step->parameters['query'], ($step->parameters['row_access'] ?? true) !== false);
         $model = $query->getModel();
         $offset = (int) ($step->state['offset'] ?? 0);
         $row = (int) ($step->state['row'] ?? 0);
@@ -123,6 +125,7 @@ final readonly class ExportWork implements WorkType
                 'zeilen' => $rows,
                 'filter' => (array) ($step->parameters['filter'] ?? []),
                 'suche' => (string) ($step->parameters['search'] ?? ''),
+                ...(isset($step->parameters['where']) ? ['bedingung' => (string) $step->parameters['where']] : []),
                 ...(($step->parameters['selected'] ?? false) ? ['auswahl' => true] : []),
             ]])
             ->log('exported');
@@ -148,14 +151,18 @@ final readonly class ExportWork implements WorkType
      * Sortierung und die Unterabfragen der Anzeigefelder, das Model die Casts und die Definition der Tabelle. Die
      * globalen Scopes stecken schon im Bauplan (das Paket wendet sie beim Verpacken an); weggelassen wird nur der
      * Papierkorb (der Bauplan entscheidet, ob gelöschte dabei sind). Die Zeilenrechte bleiben und gelten noch einmal
-     * für die startende Person, mit ihren Rechten bei der Ausführung (B-020 Z2b, scope „person“).
+     * für die startende Person, mit ihren Rechten bei der Ausführung (B-020 Z2b, scope „person“). Ohne Zeilenrechte nur
+     * für eine Definition mit deklarierter Wirkung (`row_access: false` aus `export.start`, scope „system“, Nr. 49).
      *
      * @return Builder<DynamicRecord>
      */
-    private function query(CustomTable $table, string $serialized): Builder
+    private function query(CustomTable $table, string $serialized, bool $rowAccess = true): Builder
     {
         $restored = EloquentSerializeFacade::unserialize($serialized);
+        $query = $rowAccess
+            ? DynamicRecord::forTable($table)->newQuery()
+            : DynamicRecord::forTable($table)->newQuery()->withoutRowAccess();
 
-        return DynamicRecord::forTable($table)->newQuery()->withoutGlobalScope(SoftDeletingScope::class)->setQuery($restored->getQuery());
+        return $query->withoutGlobalScope(SoftDeletingScope::class)->setQuery($restored->getQuery());
     }
 }

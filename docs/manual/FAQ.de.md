@@ -874,6 +874,22 @@ ein, `{{@praesenz.file}}` den Dateinamen. Unter „Anhänge“ wählen Sie den N
 Zeilen, etwa Name und Präsenzquote je Schüler, sind keine Variablen; sie stehen in der angehängten Datei. Soll nur dann
 eine E-Mail gehen, wenn die Auswertung etwas findet, setzen Sie sie in eine **Bedingung** `@praesenz.count > 0`.
 
+### Wie exportiert ein Lauf regelmässig Daten und verschickt die Datei?
+
+Im Formular „Ablauf“ unter **„Zuerst“** mit dem Schritt **„Daten exportieren“**: Tabelle, Format, wahlweise eine
+Bedingung, **„Auf das Ende warten“** eingeschaltet und unter „Als Variable“ ein Name, z. B. `export`. Darunter folgt
+**„E-Mail an …“** mit `export` unter **„Anhänge“**; den Zeitplan stellen Sie wie bei jedem Lauf ein. Die Tabelle
+braucht in den Stammdaten **„Export erlauben“**. Siehe
+[Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#exporte-importe-und-arbeiten).
+
+### Woher nimmt ein Lauf die Datei für einen Import?
+
+Aus dem Dateifeld eines Datensatzes der App. Bewährt hat sich eine eigene Tabelle, z. B. „Importdateien“, mit einem
+Dateifeld und je einem Datensatz pro Zweck („Lieferantenliste“). Laden Sie die Datei dort hoch und starten Sie den
+Lauf mit diesem Datensatz als Parameter, oder nennen Sie ihn im Schritt **„Daten importieren“** fest. Die Prüfregeln
+der Tabelle laufen; zurückgenommen kommen die importierten Datensätze in den Papierkorb. Ein Verzeichnis oder SFTP
+als Quelle gibt es noch nicht.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

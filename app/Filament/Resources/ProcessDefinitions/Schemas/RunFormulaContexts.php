@@ -11,8 +11,11 @@ use App\Filament\Support\ProcessBlocks\BlockTables;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Processes\Forms\CreatePart;
+use App\Processes\Forms\ExportStartPart;
+use App\Processes\Forms\ImportStartPart;
 use App\Processes\Forms\ReportRunPart;
 use App\Processes\Forms\SelectPart;
+use App\Processes\Forms\WorkStartPart;
 use App\Processes\ProcessExpressions;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessScope;
@@ -120,6 +123,11 @@ final class RunFormulaContexts
             $scope->withReport($name);
         }
 
+        // Gestartete Arbeiten (B-142 P4.3): @name.done, @name.status, @name.count, @name.file.
+        foreach (self::works($run) as $name => $work) {
+            $scope->withWork($name, [], $work['file']);
+        }
+
         return $scope;
     }
 
@@ -178,6 +186,29 @@ final class RunFormulaContexts
         $walk($run['first'] ?? []);
 
         return $reports;
+    }
+
+    /**
+     * Variablen aus Bausteinen, die eine Arbeit starten (B-142 P4.3), in „Zuerst“; `file`: ein abgewarteter Export, dessen
+     * Datei für Anhänge bereitsteht.
+     *
+     * @param  array<string, mixed>  $run
+     * @return array<string, array{table: string|null, file: bool}>
+     */
+    public static function works(array $run): array
+    {
+        $works = [];
+
+        foreach (is_array($run['first'] ?? null) ? array_filter($run['first'], 'is_array') : [] as $step) {
+            if (in_array($step['type'] ?? null, [ExportStartPart::TYPE, ImportStartPart::TYPE, WorkStartPart::TYPE], true) && self::isName($step['as'] ?? null)) {
+                $works[(string) $step['as']] = [
+                    'table' => is_string($step['table'] ?? null) ? $step['table'] : null,
+                    'file' => ($step['type'] ?? null) === ExportStartPart::TYPE && (bool) ($step['wait'] ?? false),
+                ];
+            }
+        }
+
+        return $works;
     }
 
     /**

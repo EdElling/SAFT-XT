@@ -15,8 +15,10 @@ use App\Ai\Tools\ChooseRecordTool;
 use App\Commands\Card;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
+use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Write\RecordWriter;
+use App\DynamicData\Write\WriteOptions;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
 use App\Models\CustomTable;
@@ -44,6 +46,8 @@ use App\Support\AppLocale;
 use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
 use Facebook\WebDriver\WebDriverBy;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Dusk\Browser;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
@@ -1186,6 +1190,90 @@ class ProcessRunsTest extends DuskTestCase
         });
 
         $this->assertSame(['Rechnungen je Status.csv'], array_column(array_values((array) $this->value('R-1', 'beleg')), 'name'));
+    }
+
+    /**
+     * LAU-39: Ein Lauf exportiert und wartet darauf; die Instanzseite zeigt „Wartet auf die Arbeit“ mit Link, der Browser
+     * treibt die Arbeit, danach läuft der Lauf weiter und bietet die Datei an (P4.3).
+     */
+    public function test_a_run_waits_for_its_export_and_offers_the_file(): void
+    {
+        $this->table()->update(['export_enabled' => true]);
+        $definition = $this->defineDocument('export', 'Offene Rechnungen exportieren', [
+            'effect' => [['command' => 'export.start', 'table' => 'rechnungen'], ['command' => 'mail']],
+            'steps' => [
+                ['id' => 'export', 'block' => 'command', 'command' => 'export.start', 'table' => 'rechnungen', 'where' => "status = 'offen'",
+                    'format' => 'xlsx', 'wait' => true, 'as' => 'export'],
+                ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['address' => 'leitung@example.ch'],
+                    'subject' => '{{@export.count}} offene Rechnungen', 'attach' => ['@export']],
+            ],
+        ]);
+
+        // Hier treibt niemand die Arbeit des Exports; das übernimmt der Browser der startenden Person.
+        config(['work.driver' => 'queue', 'queue.default' => 'database']);
+        Queue::fake();
+        $this->actingAs($this->admin);
+        $instance = $this->drive(app(ProcessService::class)->start($definition, [], $this->admin));
+        $this->assertSame(ProcessInstance::WAITING, $instance->status, (string) $instance->message);
+        $this->assertTrue($instance->waitsForWork());
+
+        $this->browse(function (Browser $browser) use ($definition, $instance): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section');
+            $this->expandSection($browser, 'data-run-form-part="first"')
+                ->waitForTextIn('[data-run-form-part="first"]', 'Rechnungen → @export', 15);
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-wait-work]', 20)
+                ->assertSeeIn('[data-process-wait-work]', 'Wartet auf die Arbeit')
+                ->assertSeeIn('[data-process-work-link]', 'Zur Arbeit')
+                ->waitFor('[data-process-monitor][data-status="done"]', 40)
+                ->waitForTextIn('[data-process-file]', 'herunterladen (3 Zeilen)', 15);
+        });
+
+        $this->assertSame(WorkItem::DONE, WorkItem::query()->where('type', 'export')->latest('id')->value('status'));
+    }
+
+    /** LAU-40: Ein Lauf importiert eine Datei aus einem Datensatz; die Rücknahme legt die neuen in den Papierkorb (P4.3). */
+    public function test_an_imported_file_is_undone_and_the_export_remains(): void
+    {
+        $this->table()->update(['export_enabled' => true, 'import_enabled' => true]);
+        app(DynamicSchemaService::class)->addField($this->table(), ['name' => 'beleg', 'label' => 'Beleg', 'type' => 'file', 'options' => ['kinds' => ['office', 'text'], 'max_files' => 3]]);
+        $field = $this->table()->loadMissing('fields')->fields->firstWhere('name', 'beleg');
+        $file = app(RecordFiles::class)->store($this->table(), $field, UploadedFile::fake()->createWithContent('neu.csv', "Nummer;Mahnstufe\nR-10;0\nR-11;1\n"));
+        $record = DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($this->invoices['R-1']);
+        app(RecordWriter::class)->update($record, ['beleg' => [$file->toReference()]], WriteOptions::ui());
+
+        $definition = $this->defineDocument('import', 'Rechnungen importieren', [
+            'effect' => [['command' => 'export.start', 'table' => 'rechnungen'], ['command' => 'import.start', 'table' => 'rechnungen'], ['command' => 'record.search', 'table' => 'rechnungen']],
+            'steps' => [
+                ['id' => 'sichern', 'block' => 'command', 'command' => 'export.start', 'table' => 'rechnungen', 'format' => 'csv'],
+                ['id' => 'import', 'block' => 'command', 'command' => 'import.start', 'table' => 'rechnungen',
+                    'from' => ['table' => 'rechnungen', 'record' => (string) $this->invoices['R-1'], 'field' => 'beleg'], 'wait' => true, 'as' => 'import'],
+            ],
+        ]);
+        $this->actingAs($this->admin);
+        $instance = $this->drive(app(ProcessService::class)->start($definition, [], $this->admin));
+        $this->assertSame(ProcessInstance::DONE, $instance->status, (string) $instance->message);
+        $imported = fn () => DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->whereIn('nummer', ['R-10', 'R-11']);
+        $this->assertSame(2, $imported()->count());
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20);
+            $this->clickVisibleButton($browser, 'Zurücknehmen')
+                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForTextIn('[data-process-undo-table="rechnungen"]', 'Rechnungen: 2', 10)
+                ->assertSeeIn('[data-process-undo-works]', '1 gestartete Arbeit (Export oder andere) bleibt, wie sie ist.')
+                ->pause(400);
+            $this->clickVisibleButton($browser, '2 Datensätze zurücknehmen')
+                ->waitFor('[data-process-monitor][data-status="undone"]', 30);
+        });
+
+        $this->assertSame(0, $imported()->count());
+        $this->assertSame(2, $imported()->onlyTrashed()->count());
     }
 
     /** LAU-35: Was das Formular nicht darstellen kann, sperrt es; das JSON gilt. */

@@ -1,5 +1,5 @@
 {{-- Zustand einer Instanz (App\Livewire\ProcessInstanceMonitor): fragt nach, solange sie läuft. --}}
-<div @if ($instance->status === \App\Models\ProcessInstance::RUNNING) wire:poll.2s @endif
+<div @if ($instance->status === \App\Models\ProcessInstance::RUNNING || $waitWork !== null) wire:poll.2s @endif
     data-process-monitor data-status="{{ $instance->status }}" style="display: flex; flex-direction: column; gap: 1.5rem;">
     <x-filament::section>
         <x-slot name="heading">
@@ -43,6 +43,13 @@
                     {{ $waitTask['text'] }}
                     @if ($waitTask['url'] !== null)
                         <x-filament::link :href="$waitTask['url']" size="sm" data-process-task-link>{{ __('processes.flow.open_task') }}</x-filament::link>
+                    @endif
+                </p>
+            @elseif ($waitWork !== null)
+                <p data-process-wait-work>
+                    {{ $waitWork['text'] }}
+                    @if ($waitWork['url'] !== null)
+                        <x-filament::link :href="$waitWork['url']" size="sm" data-process-work-link>{{ __('processes.flow.open_work') }}</x-filament::link>
                     @endif
                 </p>
             @elseif ($waitCall !== null)
@@ -145,8 +152,11 @@
         </x-filament::section>
     @endif
 
-    {{-- Fortschritt des laufenden bzw. letzten Stücks; der Schlüssel wechselt mit jedem Stück. --}}
-    @if ($workId !== null && $instance->status === \App\Models\ProcessInstance::RUNNING)
+    {{-- Fortschritt des laufenden bzw. letzten Stücks; der Schlüssel wechselt mit jedem Stück. Wartet die Instanz auf eine
+         Arbeit (B-142 P4.3), deren Fortschritt: Sieht die startende Person zu, treibt ihr Browser sie voran. --}}
+    @if ($waitWork !== null && $waitWorkId !== null)
+        <livewire:work-progress :work-id="$waitWorkId" :key="'process-wait-work-'.$waitWorkId" />
+    @elseif ($workId !== null && $instance->status === \App\Models\ProcessInstance::RUNNING)
         <livewire:work-progress :work-id="$workId" :key="'process-work-'.$workId" />
     @endif
 

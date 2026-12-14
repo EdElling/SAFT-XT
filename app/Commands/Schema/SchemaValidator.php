@@ -11,7 +11,8 @@ use App\Commands\ModelView;
  * Prüfer für die Teilmenge von JSON-Schema, die Befehle verwenden (ohne neue Abhängigkeit): `type` (auch als Liste),
  * `properties`, `required`, `additionalProperties` (bool oder Schema), `items`, `enum`, `minimum`, `maximum`,
  * `minLength`, `maxLength`, `minItems`, `maxItems`, `default`, dazu die Beschreibungen `title` und `description` und
- * die Datenstufe `x-data-level` und die Kennzeichen `x-count`, `x-field-value` und `x-column-levels` des Projektors (ModelView). Andere Schlüsselwörter sind ein Fehler im Schema (schemaErrors()), damit sich nie
+ * die Datenstufe `x-data-level` und die Kennzeichen `x-count`, `x-field-value` und `x-column-levels` des Projektors (ModelView),
+ * für Parameter von Arbeiten (DescribesParameters) `x-effect` und `format: date` (Text „JJJJ-MM-TT“). Andere Schlüsselwörter sind ein Fehler im Schema (schemaErrors()), damit sich nie
  * still eine Bedingung verliert.
  */
 final class SchemaValidator
@@ -20,6 +21,8 @@ final class SchemaValidator
         'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'minimum', 'maximum',
         'minLength', 'maxLength', 'minItems', 'maxItems', 'default', 'title', 'description', DataLevel::KEYWORD,
         ModelView::COUNT, ModelView::FIELD_VALUE, ModelView::COLUMN_LEVELS,
+        // Parameter von Arbeiten (DescribesParameters, B-142 P4.3): Wirkung der Art und `format: date`.
+        'x-effect', 'format',
     ];
 
     public const array TYPES = ['object', 'array', 'string', 'integer', 'number', 'boolean', 'null'];
@@ -163,6 +166,7 @@ final class SchemaValidator
         return match (true) {
             isset($schema['minLength']) && $length < (int) $schema['minLength'] => [$path.': '.__('commands.schema.min_length', ['min' => $schema['minLength']])],
             isset($schema['maxLength']) && $length > (int) $schema['maxLength'] => [$path.': '.__('commands.schema.max_length', ['max' => $schema['maxLength']])],
+            ($schema['format'] ?? null) === 'date' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1 => [$path.': '.__('commands.schema.date')],
             default => [],
         };
     }

@@ -14,6 +14,7 @@ use App\Models\Report;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\ProcessPermissions;
 use Livewire\Livewire;
+use Tests\Fixtures\Work\StartableWork;
 
 /**
  * Formular „Ablauf“ eines Laufs (B-261, Nr. 84): Formular und JSON im Gleichschritt, die Wirkung trägt das Formular
@@ -78,6 +79,35 @@ final class RunStepsFormTest extends ProcessTestCase
         $this->assertSame(['report.run', 'mail'], array_column($document['steps'], 'command'));
         $this->assertSame(['@bericht'], $document['steps'][1]['attach']);
         $this->assertContains(['command' => 'report.run', 'report' => $report->uuid], $document['effect']);
+        $this->assertSame([], ProcessDefinitionForm::check($page->get('data.document'), $this->table()->app_id)['errors']);
+    }
+
+    public function test_an_export_mailed_and_a_work_are_built_in_the_form(): void
+    {
+        config(['work.types' => [...(array) config('work.types'), StartableWork::class]]);
+        $this->table()->update(['export_enabled' => true]);
+
+        $page = Livewire::test(CreateProcessDefinition::class)
+            ->fillForm(['app_id' => $this->table()->app_id, 'key' => 'export', 'name' => ['de' => 'Export']])
+            ->set('data.run.select.enabled', false)
+            ->set('data.run.first', [
+                'a' => ['type' => 'export', 'id' => '', 'table' => 'rechnungen', 'where' => "status = 'offen'", 'fields' => ['nummer'], 'format' => 'xlsx',
+                    'wait' => true, 'as' => 'export', 'on_error' => 'fail'],
+                'b' => ['type' => 'work', 'id' => '', 'work' => StartableWork::KEY, 'params' => ['total' => '3', 'bis' => ''],
+                    'wait' => false, 'as' => '', 'on_error' => 'fail'],
+                'c' => ['type' => 'mail', 'id' => '', 'starter' => false, 'address' => 'chef@example.ch', 'subject' => ['de' => 'Export'], 'text' => [], 'attach' => ['export']],
+            ])
+            ->call('runFormChanged')
+            ->assertSee('Daten exportieren')
+            ->assertSee('Arbeit starten')
+            ->assertSee('@export (Export „Rechnungen“)');
+
+        $document = $this->jsonDocument($page);
+
+        $this->assertSame(['export.start', 'work.start', 'mail'], array_column($document['steps'], 'command'));
+        $this->assertSame(['total' => '3'], $document['steps'][1]['params']);
+        $this->assertArrayNotHasKey('wait', $document['steps'][1]);
+        $this->assertContains(['command' => 'export.start', 'table' => 'rechnungen'], $document['effect']);
         $this->assertSame([], ProcessDefinitionForm::check($page->get('data.document'), $this->table()->app_id)['errors']);
     }
 

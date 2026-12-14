@@ -2636,7 +2636,8 @@ filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibil
   predefinito come formula e obbligatorio; per «Record» invece la tabella e i campi visualizzati.
 - **Prima:** passaggi eseguiti una volta prima della selezione: *Eseguire un rapporto*, *E-mail a …*, *Messaggio a …*,
   *Compito per …*, *Allegare un file* (a un record da un parametro «Record») e *Condizione*. Caso tipico: un rapporto
-  il cui file viene inviato da un’e-mail (vedi [File e rapporti](#file-e-rapporti)).
+  il cui file viene inviato da un’e-mail (vedi [File e rapporti](#file-e-rapporti)). Inoltre *Esportare dati*,
+  *Importare dati* e *Avviare un lavoro* (vedi [Esportazioni, importazioni e lavori](#esportazioni-importazioni-e-lavori)).
 - **Selezione:** l’interruttore **Selezionare record ed elaborare ogni risultato**, poi tabella, **filtro**
   nell’editor di formule (con i campi della tabella e i parametri come `param(nome)`) e ordinamento. Con l’interruttore
   spento, «Anteprima» e «Per risultato» scompaiono e l’elaborazione consiste solo dei passaggi sotto «Prima».
@@ -3623,6 +3624,40 @@ diritti.
 - **Annullare:** i file allegati vanno via, quelli rimossi tornano; SAFT non li elimina finché esiste l’istanza. La
   conferma ne indica il numero.
 - **Non nelle regole:** le regole non conoscono questi passaggi; usate elaborazioni e processi.
+
+### Esportazioni, importazioni e lavori
+
+- **Dove:** nelle elaborazioni direttamente sotto «Prima» (non in una condizione e non per risultato) e nei processi
+  (JSON, comandi `export.start`, `import.start`, `work.start`). Le regole non conoscono questi passaggi.
+- **Esportare dati:** una tabella dell’app con l’interruttore **Consenti esportazione** attivo, a scelta con una
+  **condizione** (formula, parametri come `param(nome)`) e una scelta di campi, come Excel o CSV. Il file è lo stesso
+  dell’esportazione dall’elenco.
+- **Importare dati:** in una tabella dell’app con l’interruttore **Consenti importazione** attivo (non una tabella
+  collegata). Il file (xlsx o csv) proviene dal campo file di un record, di solito da un parametro «Record»; se il
+  campo contiene più file, indicate il nome del file. SAFT abbina le colonne tramite le intestazioni come
+  nell’importazione dall’elenco; le regole di verifica valgono sempre. Un’importazione conta per il limite `max_records`
+  dell’elaborazione; un file più grande non riesce prima di scrivere qualcosa.
+- **Avviare un lavoro:** un lavoro che descrive i suoi parametri, ad es. «Acquisire stato dei dati» per una tabella
+  collegata o un lavoro di un plugin. I parametri compaiono secondo il tipo: testo e numero come valore, data e sì/no
+  come formula (ad es. `today()` o `@export.count > 0`). Un lavoro che non dice cosa fa vale come «verso l’esterno»;
+  la verifica avvisa allora come per un’e-mail (vedi [E-mail e passi delicati](#e-mail-e-passi-delicati)).
+- **Attendere la fine:** con l’interruttore l’elaborazione prosegue solo quando il lavoro è finito; fino ad allora
+  l’istanza è *Attende un lavoro*. Solo allora esistono il file e il numero. Senza l’interruttore l’elaborazione avvia
+  soltanto il lavoro e prosegue. **Se il lavoro non riesce:** interrompere l’esecuzione (predefinito) o continuare.
+- **Come variabile:** con un nome, ad es. `export`, i passaggi successivi dispongono di `{{@export.count}}` (righe o
+  record), `{{@export.status}}`, `{{@export.file}}` e nelle condizioni di `@export.done`. Il file di un’esportazione va
+  sotto **Allegati** di un’*E-mail a …* o con *Allegare un file* in un campo file; la pagina dell’istanza lo offre da
+  scaricare.
+- **Dove tenere i file:** per i file che le elaborazioni importano o conservano, create una tabella dell’app con un
+  campo file, ad es. «File di importazione» o «Esportazioni», con un record per scopo. Un’elaborazione prende il file
+  tramite un parametro «Record» o un record fisso; un’esportazione ci arriva con *Allegare un file*. Posizioni fuori da
+  SAFT (cartella, SFTP) non esistono ancora.
+- **Diritti:** chi avvia ha bisogno degli stessi diritti dell’esportazione o importazione a mano (**Esportare**;
+  **Creare** e **Importare**, più la lettura della fonte), con i propri diritti sulle righe. Un’elaborazione o un
+  processo per tutti esporta senza diritti sulle righe; chi lo approva ha bisogno di questi diritti o deve poter
+  avviare il lavoro con i parametri fissi. Non ci sono nuovi diritti.
+- **Revocare:** i record importati finiscono nel cestino. Le esportazioni e gli altri lavori restano; la conferma li
+  nomina.
 
 ## Allegato A – Panoramica dei diritti
 

@@ -92,6 +92,9 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige: wartet auf das Ende eines Unterprozesses (`call` mit `wait`, B-142 P3.4a). */
     public const string WAITING_CALL = 'waiting_call';
 
+    /** Nur zur Anzeige: wartet auf das Ende einer Arbeit (Export, Import, `work.start`, B-142 P4.3). */
+    public const string WAITING_WORK = 'waiting_work';
+
     /** Herkünfte einer Instanz (Filter „Herkunft“; neue Auslöser kommen hier dazu, WORKFLOWS.md §9 Leitplanke 1). */
     public const array ORIGINS = [self::MANUAL, self::SCHEDULE, self::RECORD, self::RULE, self::CALL, self::ASSISTANT];
 
@@ -166,10 +169,24 @@ class ProcessInstance extends BaseProcessInstance
         return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'call';
     }
 
-    /** Steht an einem Wartepunkt eines Prozesses (Zeit, Datensatz, Aufgabe, Unterprozess), nicht vor der Vorschau eines Laufs. */
+    /** Wartet auf das Ende einer Arbeit (Export, Import, `work.start` mit `wait`, B-142 P4.3), auch ein Lauf unter „Zuerst“. */
+    public function waitsForWork(): bool
+    {
+        return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'work';
+    }
+
+    /** Arbeit, auf deren Ende die Instanz wartet. */
+    public function waitingWork(): ?WorkItem
+    {
+        $id = ((array) $this->position)['work'] ?? null;
+
+        return $this->waitsForWork() && $id !== null ? WorkItem::query()->find((int) $id) : null;
+    }
+
+    /** Steht an einem Wartepunkt eines Prozesses (Zeit, Datensatz, Aufgabe, Unterprozess, Arbeit), nicht vor der Vorschau eines Laufs. */
     public function waitsAtWaitPoint(): bool
     {
-        return $this->waitsForTime() || $this->waitsForRecord() || $this->waitsForTask() || $this->waitsForCall();
+        return $this->waitsForTime() || $this->waitsForRecord() || $this->waitsForTask() || $this->waitsForCall() || $this->waitsForWork();
     }
 
     /** Unterprozess, auf dessen Ende die Instanz wartet. */
@@ -322,6 +339,7 @@ class ProcessInstance extends BaseProcessInstance
             $this->waitsForRecord() => self::WAITING_RECORD,
             $this->waitsForTask() => self::WAITING_TASK,
             $this->waitsForCall() => self::WAITING_CALL,
+            $this->waitsForWork() => self::WAITING_WORK,
             $this->waitsForTime() => self::WAITING_TIME,
             default => $this->status,
         };

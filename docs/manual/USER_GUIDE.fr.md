@@ -1024,6 +1024,12 @@ e-mail, la page du traitement en propose le fichier : **« Télécharger … (N 
 conservation que les documents. Certains traitements ne comprennent que de telles étapes et ne sélectionnent aucun
 enregistrement ; ils n’ont pas d’aperçu et s’exécutent dès le démarrage.
 
+**Exports, imports et autres travaux d’un traitement :** Un traitement peut exporter des données, importer un fichier
+ou lancer un autre travail, p. ex. actualiser l’état des données d’une table connectée. S’il en attend la fin, il est
+*Attend un travail* avec « Attend le travail … » et le lien **« Vers le travail »** ; une fois le travail terminé, il continue
+de lui-même. La page du traitement propose le fichier d’un export au téléchargement, comme celui d’un rapport. La
+cloche annonce en outre « … est terminé », comme pour chaque travail.
+
 **Résultats dans la vue des données :** **« Ouvrir les résultats dans la vue des données »** montre exactement les
 enregistrements de cette instance dans le tableau habituel, avec une étiquette « Résultats du traitement … du … »
 au-dessus. Ce sont les résultats trouvés au lancement, même s’ils ne correspondent plus à la sélection – pour la
@@ -1062,7 +1068,8 @@ par table combien d’enregistrements sont concernés. Les enregistrements modif
 contrôles restent et sont signalés ; les messages, les e-mails envoyés et les numéros attribués restent ; la confirmation indique le nombre
 d’e-mails envoyés. Les documents créés restent dans le fichier groupé ; un document
 déposé dans un enregistrement en est retiré. Les fichiers que le traitement a joints à des enregistrements
-disparaissent ; ceux qu’il a retirés reviennent. La révocation s’exécute en
+disparaissent ; ceux qu’il a retirés reviennent. Les enregistrements importés vont dans la corbeille ; les exports et
+les autres travaux restent tels quels. La révocation s’exécute en
 arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
 être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,
 seulement la personne à qui il appartient. Sans journal des modifications, pas de révocation.

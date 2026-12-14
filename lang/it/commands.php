@@ -27,6 +27,15 @@ return [
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
     'mail' => ['label' => 'Inviare e-mail', 'describe' => 'Inviare l’e-mail «:subject»'],
     'task_create' => ['label' => 'Creare un compito', 'describe' => 'Creare il compito «:title»'],
+    'export' => [
+        'start' => ['label' => 'Esportare dati', 'describe' => 'Esportare «:table» (:where) come :format'],
+    ],
+    'import' => [
+        'start' => ['label' => 'Importare dati', 'describe' => 'Importare il file da «:source» in «:table»'],
+    ],
+    'work' => [
+        'start' => ['label' => 'Avviare un lavoro', 'describe' => 'Avviare il lavoro «:work»'],
+    ],
     'process' => [
         'status' => ['label' => 'Stato di un’elaborazione', 'describe' => 'Leggere lo stato e i conteggi di un’elaborazione'],
         'pause' => ['label' => 'Sospendere l’elaborazione', 'describe' => 'Sospendere un’elaborazione in corso'],
@@ -67,6 +76,18 @@ return [
         'unknown_template' => 'Il modello di documento «:template» non esiste in questa app o è inattivo.',
         'mail_no_address' => 'L’e-mail non ha un indirizzo valido.',
         'mail_invalid_address' => 'Indirizzo e-mail non valido: :value',
+        'export_disabled' => 'L’esportazione non è abilitata per «:table» nei dati di base.',
+        'export_forbidden' => 'Nessuna autorizzazione per esportare «:table».',
+        'export_too_large' => 'La selezione ha :rows record; se ne possono esportare al massimo :limit.',
+        'export_post_filter' => 'La condizione non può essere filtrata interamente nella banca dati. Un’esportazione richiede una condizione che la banca dati possa verificare da sé.',
+        'import_disabled' => 'L’importazione non è abilitata per «:table» nei dati di base, oppure la tabella è collegata.',
+        'import_forbidden' => 'Nessuna autorizzazione per importare in «:table».',
+        'import_too_large' => 'Il file ha più righe di quanti record l’esecuzione possa ancora creare (al massimo :max).',
+        'import_file_ambiguous' => '«:field» contiene più file; indicare il nome del file.',
+        'work_not_startable' => 'Il lavoro «:work» non esiste o non può essere avviato da un’esecuzione.',
+        'work_forbidden' => 'Nessuna autorizzazione per avviare il lavoro «:work».',
+        'work_params' => 'Parametri non validi per «:work»: :errors',
+        'snapshot_table' => '«:table» non è una tabella collegata di questa app.',
     ],
     'schema' => [
         'type' => 'atteso :type',
@@ -79,5 +100,6 @@ return [
         'max_items' => 'al massimo :max voci',
         'required' => 'mancante',
         'unknown' => 'indicazione sconosciuta',
+        'date' => 'attende una data (AAAA-MM-GG)',
     ],
 ];

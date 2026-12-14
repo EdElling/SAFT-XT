@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 14.12.2026 (#269 B-142 P4.2 umgesetzt: Befehle `report.run`, `file.attach`, `file.detach`, Anhänge an `mail`, gelöste Dateien geparkt für die Rücknahme, Lauf ohne Auswahl mit Schritten „Zuerst“, ARCHITECTURE Nr. 92; §5.2, §6.3, §7.6, §8.2, §15, Frage 45) · 13.12.2026 (#268 B-142 P4.1 umgesetzt: Befehl `mail`, `document.generate` mit Versand, Recht *E-Mails: versenden*, heikle Befehle in `CommandRisk`, Haltepunkte als Warnungen, Grenze `max_mails`, ARCHITECTURE Nr. 91; §5.1, §5.2, §6.5, §15, Fragen 5, 9, 25; P4 in vier Etappen) · 13.12.2026 (#264 B-142 P3.4b umgesetzt: Recht *Prozesse: überwachen*, Liste „Überwachung“, Schritt wiederholen, Rücknahme für Prozesse samt Unterprozessen, Schutz der Versionen offener Instanzen, Mitteilung an die Überwachung, ARCHITECTURE Nr. 90; §7.2, §7.5, §7.6, §7.7, §12, §15, Frage 44; P3 abgeschlossen) · Stand: 13.12.2026 (Rest von Frage 44 entschieden: Mitteilung auch an *Prozesse: überwachen*, für P3.4b) · 13.12.2026 (#256 B-142 P3.4a umgesetzt: `repeat`, `call`, `select`/`foreach` und Zeitplan in Prozessen, Spalte `caller_id`, ARCHITECTURE Nr. 89; §6.2, §6.5, §7.2, §7.3, §7.4, §7.7, §15, Frage 28; P3.4 in zwei Etappen) · 13.12.2026 (Perspektive Workflows für Anwender: [WORKFLOWS.md](WORKFLOWS.md), B-272 bis B-277, nach v0.18.0; Leitplanken dort in Abschnitt 9 gelten für die übrigen Etappen; §5.5) · 13.12.2026 (#253 B-142 P3.3 umgesetzt: Block `human` mit Freigeben und Eingeben, Tabelle `human_tasks`, „Meine Aufgaben“ mit Widget und Glocke, Befehl `task.create`, ARCHITECTURE Nr. 88; §6.2, §6.4, §7.2, §7.3, §7.7, §10, §15, Fragen 26 und 34) · 12.12.2026 (#251 B-142 P3.2 umgesetzt: Prozess für einen Datensatz mit `trigger.on: record`, Start beim Speichern und aus einer Regel mit `process.start` nach dem Commit, `wait when` mit `timeout` und `on_timeout`, Tabelle `process_waits`, ARCHITECTURE Nr. 87; §6.2, §7.2, §7.3, §7.7, §15, Fragen 18 und 29) · 12.12.2026 (#250 B-142 P3.1 umgesetzt: Art `process` mit Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“, P3 in vier Etappen, ARCHITECTURE Nr. 86; §6.2, §6.5, §7.2, §7.3, §7.7, §12, §15, Fragen 34 und 44) · 12.12.2026 (#241 B-261 umgesetzt: Formular „Ablauf“ der Läufe als Ansicht des JSON, Bausteine je Blockart für Regeln, Läufe und den Blockeditor von P5, ARCHITECTURE Nr. 84; §12, §15) · 12.12.2026 (#180 B-225 umgesetzt: sofortige Prüfung der Freigabe nach Änderungen an Rollen, Rechten, Konten, Apps und Datenmodell, angehaltene Instanzen, ARCHITECTURE Nr. 83; §5.4, §15, Frage 17) · 12.12.2026 (B-142 P2.4 umgesetzt: Knopf einer Regel mit Auslöser `manual`, persönliche Regel „Nachricht an mich“, Frage 40 entschieden, ARCHITECTURE Nr. 82; §13, §15, §16) · 11.12.2026 (#236 B-258 Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81; §15), 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80; §15), 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher, Ketten, Probelauf, ARCHITECTURE Nr. 79; §15, Fragen 27 und 28), 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78; §15 mit P2 in vier Etappen, Fragen 17, 27, 28, 40), 10.12.2026 (B-051 P6b.1b umgesetzt: Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen auf der Seite „App gestalten“, ARCHITECTURE Nr. 71; §15, P6b.1 abgeschlossen, Schritt „Aktionen“ mit P6b.2), 10.12.2026 (B-051 P6b.1a umgesetzt: Seite „App gestalten“, Schritt Datenmodell mit Fachkonzept, ARCHITECTURE Nr. 70; §15, als Nächstes P6b.1b), 09.12.2026 (B-233 umgesetzt: Assistent auf den Seiten eines Laufs, Läufe im Editor bauen und ganz ändern, ARCHITECTURE Nr. 69; §11), 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 14.12.2026 (#270 B-142 P4.3 umgesetzt: Befehle `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters` mit `x-effect` und `authorizeStart()`, Rücknahme eines Imports in den Papierkorb, ARCHITECTURE Nr. 93; §5.2, §6.2, §6.3, §7.2, §7.3, §7.4, §7.6, §8.2, §15, Frage 25, Frage 46) · 14.12.2026 (#269 B-142 P4.2 umgesetzt: Befehle `report.run`, `file.attach`, `file.detach`, Anhänge an `mail`, gelöste Dateien geparkt für die Rücknahme, Lauf ohne Auswahl mit Schritten „Zuerst“, ARCHITECTURE Nr. 92; §5.2, §6.3, §7.6, §8.2, §15, Frage 45) · 13.12.2026 (#268 B-142 P4.1 umgesetzt: Befehl `mail`, `document.generate` mit Versand, Recht *E-Mails: versenden*, heikle Befehle in `CommandRisk`, Haltepunkte als Warnungen, Grenze `max_mails`, ARCHITECTURE Nr. 91; §5.1, §5.2, §6.5, §15, Fragen 5, 9, 25; P4 in vier Etappen) · 13.12.2026 (#264 B-142 P3.4b umgesetzt: Recht *Prozesse: überwachen*, Liste „Überwachung“, Schritt wiederholen, Rücknahme für Prozesse samt Unterprozessen, Schutz der Versionen offener Instanzen, Mitteilung an die Überwachung, ARCHITECTURE Nr. 90; §7.2, §7.5, §7.6, §7.7, §12, §15, Frage 44; P3 abgeschlossen) · Stand: 13.12.2026 (Rest von Frage 44 entschieden: Mitteilung auch an *Prozesse: überwachen*, für P3.4b) · 13.12.2026 (#256 B-142 P3.4a umgesetzt: `repeat`, `call`, `select`/`foreach` und Zeitplan in Prozessen, Spalte `caller_id`, ARCHITECTURE Nr. 89; §6.2, §6.5, §7.2, §7.3, §7.4, §7.7, §15, Frage 28; P3.4 in zwei Etappen) · 13.12.2026 (Perspektive Workflows für Anwender: [WORKFLOWS.md](WORKFLOWS.md), B-272 bis B-277, nach v0.18.0; Leitplanken dort in Abschnitt 9 gelten für die übrigen Etappen; §5.5) · 13.12.2026 (#253 B-142 P3.3 umgesetzt: Block `human` mit Freigeben und Eingeben, Tabelle `human_tasks`, „Meine Aufgaben“ mit Widget und Glocke, Befehl `task.create`, ARCHITECTURE Nr. 88; §6.2, §6.4, §7.2, §7.3, §7.7, §10, §15, Fragen 26 und 34) · 12.12.2026 (#251 B-142 P3.2 umgesetzt: Prozess für einen Datensatz mit `trigger.on: record`, Start beim Speichern und aus einer Regel mit `process.start` nach dem Commit, `wait when` mit `timeout` und `on_timeout`, Tabelle `process_waits`, ARCHITECTURE Nr. 87; §6.2, §7.2, §7.3, §7.7, §15, Fragen 18 und 29) · 12.12.2026 (#250 B-142 P3.1 umgesetzt: Art `process` mit Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“, P3 in vier Etappen, ARCHITECTURE Nr. 86; §6.2, §6.5, §7.2, §7.3, §7.7, §12, §15, Fragen 34 und 44) · 12.12.2026 (#241 B-261 umgesetzt: Formular „Ablauf“ der Läufe als Ansicht des JSON, Bausteine je Blockart für Regeln, Läufe und den Blockeditor von P5, ARCHITECTURE Nr. 84; §12, §15) · 12.12.2026 (#180 B-225 umgesetzt: sofortige Prüfung der Freigabe nach Änderungen an Rollen, Rechten, Konten, Apps und Datenmodell, angehaltene Instanzen, ARCHITECTURE Nr. 83; §5.4, §15, Frage 17) · 12.12.2026 (B-142 P2.4 umgesetzt: Knopf einer Regel mit Auslöser `manual`, persönliche Regel „Nachricht an mich“, Frage 40 entschieden, ARCHITECTURE Nr. 82; §13, §15, §16) · 11.12.2026 (#236 B-258 Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81; §15), 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80; §15), 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher, Ketten, Probelauf, ARCHITECTURE Nr. 79; §15, Fragen 27 und 28), 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78; §15 mit P2 in vier Etappen, Fragen 17, 27, 28, 40), 10.12.2026 (B-051 P6b.1b umgesetzt: Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen auf der Seite „App gestalten“, ARCHITECTURE Nr. 71; §15, P6b.1 abgeschlossen, Schritt „Aktionen“ mit P6b.2), 10.12.2026 (B-051 P6b.1a umgesetzt: Seite „App gestalten“, Schritt Datenmodell mit Fachkonzept, ARCHITECTURE Nr. 70; §15, als Nächstes P6b.1b), 09.12.2026 (B-233 umgesetzt: Assistent auf den Seiten eines Laufs, Läufe im Editor bauen und ganz ändern, ARCHITECTURE Nr. 69; §11), 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -163,8 +163,8 @@ Wirkung `external` oder `structure` ohne Rücknahme, ausgenommen `notify` (bleib
 | Dateien | `file.attach` (aus einer Auswertung der Instanz oder kopiert aus einem Datensatz der App), `file.detach` (Belege bleiben) | write | real | change_set (gelöste Dateien geparkt, Nr. 92) | P4.2 |
 | Mitteilungen | `notify` (Glocke), `mail` (an Personen und Adressen, Recht *E-Mails: versenden*, Grenze `max_mails`) | external | describe | none | `notify` P1, `mail` P4.1 |
 | Auswertungen | `report.run`, `report.create`, `report.update`, `report.delete` | read bzw. structure; eine **persönliche** Auswertung (Eigentümerin, nicht geteilt) gilt als persönliches Objekt und ist im Modus Daten erlaubt (Nr. 51) | describe (`report.run`: –) | wie Struktur (Frage 13) | `report.run` P4.2 (mit Datei und Variable `@name`, deklarierte Wirkung nur geteilte Auswertungen ohne Zeilenrechte, Nr. 92), übrige P4.4 |
-| Ein- und Ausgabe | `export.start`, `import.start`, `document.generate` | read, write, external | describe | change_set (Import, Dokument im Dateifeld) | `document.generate` P1b.2, Versand (`send`) P4.1, übrige P4.3 |
-| Arbeiten | `work.start` (nur Arbeiten mit `DescribesParameters`) | je Arbeit | describe | je Arbeit | P4 |
+| Ein- und Ausgabe | `export.start` (Tabelle, Bedingung, Felder, xlsx/csv), `import.start` (Datei aus dem Dateifeld eines Datensatzes der App), `document.generate` | read, write, external | describe | Import: Papierkorb über die Kennung im Protokoll (Nr. 93); Dokument im Dateifeld: change_set; Export: none | `document.generate` P1b.2, Versand (`send`) P4.1, Export und Import P4.3 (Nr. 93) |
+| Arbeiten | `work.start` (nur Arbeiten mit `DescribesParameters`, Parameter nach deren Schema) | nach `x-effect` der Art (read, write, external; ohne Angabe external und heikel) | describe | none (die Rücknahme nennt sie) | P4.3 (Nr. 93) |
 | Prozesse | `process.start`, `process.list`, `process.status`, `process.preview` (Vorschau einer Definition mit Parametern als Zahlen), `process.pause` (9, 11) | read bzw. je Definition | describe | je Definition | P1b (`start`), P3, P6 |
 | Struktur (nur Modus Gestalten, Nr. 51) | Menüs, Vorlagen, geplante Aufgaben anlegen oder ändern | structure | describe | Anlegen: Löschen des angelegten Objekts, solange unverändert; Ändern und Löschen: none (Frage 13) | P4, nur über Freigabe |
 | Nach aussen | `webhook` | external | describe | none | P7 |
@@ -285,6 +285,7 @@ erneut freigeben“) sind ein Block `repeat`.
 | `wait` | bis Zeitpunkt (`until`), Dauer (`for`), Bedingung an einem Datensatz (`when`) oder Ereignis (`on`) | ja |
 | `repeat` | Schritte wiederholen, bis eine Bedingung gilt (`until`), höchstens `max` Mal (Vorgabe 10, Obergrenze im Prüfer); danach Zweig `on_max` bzw. Fehler | über seine Schritte |
 | `call` | Unterprozess starten, optional auf sein Ende warten | optional |
+| `command` mit `export.start`, `import.start`, `work.start` | Arbeit starten, mit `wait: true` auf ihr Ende warten (P4.3, Nr. 93) | optional |
 | `fail`, `end` | Abbruch mit Meldung, Ende | – |
 
 *Stand 12.12.2026 (P3.1, #250, Nr. 86):* In der Art `process` gibt es `command`, `if`, `wait` mit `until` (Formel mit
@@ -369,6 +370,12 @@ Bedingungen an einem einzelnen Datensatz (`if`, `wait when`, Regeln) rechnet PHP
 `@name.count` (Anzahl der Zeilen, Zahl in Formeln, z. B. `@bericht.count > 0`) und `@name.file` (Dateiname, in
 Texten). Platzhalter in Texten schreiben sich `{{@bericht.count}}`. Die Zeilen selbst sind keine Variable; die Datei
 geht über `attach` einer `mail` oder `file.attach` mit `report: "@bericht"` weiter.
+
+**Ergebnisse von Arbeiten** (P4.3, Nr. 93): `export.start`, `import.start` und `work.start` mit `as: name` legen
+`@name` an mit `done` (Wahrheitswert, nur nach dem Warten wahr), `status`, `count` (Zeilen bzw. Datensätze; bei
+`work.start` das, was die Arbeit zählt) und `file` (Datei eines Exports). Ein abgewarteter Export geht wie eine
+Auswertung über `attach` und `file.attach` weiter. Parameter von `work.start` sind Formeln je Parameter wie bei
+`call`.
 
 ### 6.4 Beispiel: Bestellung mit Freigabe und Wiedervorlage
 
@@ -493,6 +500,9 @@ Unterprozesses, Herkunft `call`; ein Unterprozess für einen Datensatz trägt ih
 (`record_table_id`, `record_key`). Der Aufrufer wartet mit der Position `{"wait": "call", "instance": <id>}`; laufende
 Wiederholungen stehen als `loops` in der Position, die Treffer eines `select` in `hits`.
 
+*Stand 14.12.2026 (P4.3, #270, Nr. 93):* `process_waits.work_item_id` (Migration 165) abonniert das Ende einer Arbeit.
+Die Instanz wartet mit der Position `{"wait": "work", "work": <id>}`.
+
 *Stand 13.12.2026 (P3.4b, #264):* `process_steps.attempt` (Migration 161) zählt die Versuche nach „Schritt
 wiederholen“ und gehört zum eindeutigen Schlüssel (Instanz, Block, Treffer, Versuch); die Instanz zählt sie in
 `counters.retries`.
@@ -535,6 +545,12 @@ nach dem Commit mit seiner eigenen Wirkung. Endet er, läuft der wartende Aufruf
 (App gesperrt, Freigabe ungültig), bekommt er eine fällige Weckzeit. Die Aufgabenart „Prozess starten“ startet auch
 Prozesse ohne Datensatz und überspringt nur, solange eine von ihr gestartete Instanz offen ist.
 
+*Stand 14.12.2026 (P4.3, #270, Nr. 93):* Umgesetzt ist das Wecken durch das Ende einer **Arbeit**. `export.start`,
+`import.start` und `work.start` legen die Arbeit in der Transaktion des Stücks an und stossen sie nach dem Commit an;
+mit `wait: true` endet das Stück an einem Wartepunkt. Das Ende jeder Arbeit (`WorkFinished`) weckt die wartende
+Instanz wie das Ende eines Unterprozesses; ein abgebrochener Prozess bricht die abgewartete Arbeit ab. `WorkItem`
+bleibt ohne Wartezustand.
+
 ### 7.4 Transaktionen
 
 - Ein Stück ohne `foreach` läuft in **einer** Transaktion auf beiden Verbindungen.
@@ -545,6 +561,10 @@ Prozesse ohne Datensatz und überspringt nur, solange eine von ihr gestartete In
 
 *Stand 13.12.2026 (P3.4a, #256):* In Prozessen laufen `select` und `foreach` als eigene Abschnitte ausserhalb der
 Transaktion des Stücks, `foreach` je Treffer in einer Transaktion mit Zählern und Fortsetzen nach einer Zeitgrenze.
+
+*Stand 14.12.2026 (P4.3, #270, Nr. 93):* Import, Export und `work.start` laufen nicht in der Transaktion des Stücks,
+sondern als eigene Arbeit (Frage 25). In der Transaktion entsteht nur die Arbeit; scheitert das Stück, gibt es sie
+nicht. Ein Import schreibt in den Transaktionen seiner Arbeit, mit der Kennung der Instanz.
 
 ### 7.5 Versionen
 
@@ -589,6 +609,11 @@ Dokumente und Nummern.
 (`record_files.detached_run`); die Rücknahme stellt den Feldwert wieder her und hängt die Dateien wieder an. Nachfrage
 und Ergebnis nennen sie („kommen zurück“). Angehängte Dateien gehen mit dem alten Feldwert weg. Geparkte Dateien
 bleiben, solange es die Instanz gibt.
+
+*Stand 14.12.2026 (P4.3, #270, Nr. 93):* Arbeiten. Die Datensätze eines Imports aus einem Lauf oder Prozess tragen die
+Kennung im Änderungsprotokoll; die Rücknahme legt sie in den Papierkorb. Exporte und andere Arbeiten bleiben; Nachfrage
+und Ergebnis nennen sie („bleiben, wie sie sind“). Das Protokoll nennt je Schritt die Arbeit, ihren Zustand und ihre
+Anzahl; scheitert sie, steht der Code `processes.work_failed` an der Zeile.
 
 ### 7.7 Kontrolle
 
@@ -663,6 +688,14 @@ nachgeführt; die Nummern sind gleich geblieben.
 (Auswertung, E-Mail, Mitteilung, Aufgabe, Datei anhängen, Bedingung). Ein Lauf darf ganz ohne Auswahl sein und besteht
 dann nur aus ihnen, z. B. „jeden Montag die Auswertung ‚Präsenzquote‘ als Excel an die Schulleitung, wenn
 `@praesenz.count > 0`“.
+
+*Stand 14.12.2026 (P4.3, Nr. 93):* In „Zuerst“ stehen auch **„Daten exportieren“**, **„Daten importieren“** und
+**„Arbeit starten“**, nur dort und nur direkt (nicht in einer Bedingung). Mit „Auf das Ende warten“ geht der Lauf
+erst weiter, wenn die Arbeit fertig ist; dann gibt es ihre Datei und ihre Anzahl (`@export.file`, `@import.count`).
+Beispiel: „jeden Montag die offenen Bestellungen als Excel exportieren und an den Einkauf senden“ oder „die Datei im
+Datensatz ‚Lieferantenliste‘ importieren, dann die neuen Lieferanten benachrichtigen“. Dateien zum Import liegen per
+Konvention in einer Tabelle der App mit Dateifeld (z. B. „Importdateien“); benannte Ablageorte folgen mit B-282
+(EdElling/SAFT-XT-planung#271, Frage 46).
 
 Speichern die Befehle eines Laufs Datensätze, laufen deren **Regeln** wie bei jeder Änderung, mit den Grenzen für
 Ketten (RULES.md §7.2).
@@ -1297,7 +1330,21 @@ Anhänge nur aus der laufenden Instanz; behoben nebenbei: Die Rücknahme
 schrieb Werte von Dateifeldern doppelt kodiert zurück (auch aus dem Verlauf). Leitplanken aus WORKFLOWS.md §9: Formeln
 statt zweiter Bedingungssprache (6), keine neuen Rechte (7), Ziel und Quelle in der eigenen App (11); aus
 CONFIG_PERSPECTIVE.md §8: kein eigener Versand (1), stabiler Schlüssel der Auswertung (4), ohne Person lauffähig (7);
-aus MASKS.md §11: dieselbe Auswertung und derselbe Export (9). Plugin-API 1.21. **Als Nächstes P4.3.**
+aus MASKS.md §11: dieselbe Auswertung und derselbe Export (9). Plugin-API 1.21.
+
+**Stand P4.3** (14.12.2026, EdElling/SAFT-XT-planung#270, ARCHITECTURE Nr. 93): Befehle `export.start`,
+`import.start` und `work.start` über die vorhandenen Arten (`ExportWork`, `RecordImportWork`, „Datenstand ziehen“);
+`DescribesParameters` mit `x-effect` und `authorizeStart()` (Plugin-API 1.22); Warten auf eine Arbeit mit
+`process_waits.work_item_id` (Migration 165) und dem Ereignis `WorkFinished`; Variable `@name` mit `done`, `status`,
+`count`, `file`; abgewarteter Export im Ordner der Instanz, als Anhang und mit `file.attach` weiter; Import mit
+Kennung, Prüfregeln und Grenze „Datensätze“, Rücknahme in den Papierkorb; Freigabe mit den Rechten wie von Hand bzw.
+`authorizeStart()` mit den festen Parametern; nicht in Regeln. Bausteine „Daten exportieren“, „Daten importieren“ und
+„Arbeit starten“ in „Zuerst“; Instanzseite mit „Wartet auf Arbeit“. Abweichungen vom Plan: Rücknahme eines Imports
+über das Protokoll statt einer eigenen Liste; Bausteine nur direkt unter „Zuerst“; Datum und Ja/Nein als Formel; die
+Glocke meldet zusätzlich „… ist fertig“; Ablageorte als Frage 46 und B-282. Leitplanken aus WORKFLOWS.md §9: keine
+neuen Rechte (7), Quelle und Ziel in der eigenen App (11), Formeln statt zweiter Sprache (6); aus
+CONFIG_PERSPECTIVE.md §8: kein eigener Weg nach aussen neben den Arbeiten (1), ohne Person lauffähig (7), startbare
+Arten aus der Registrierung, auch aus Plugins (8). **Als Nächstes P4.4.**
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|
@@ -1452,6 +1499,10 @@ der Sitzung der genannten Etappe entschieden.
    gehören in einen Lauf mit `select` und `foreach`. `document.generate` erzeugt je Treffer ein Dokument im Stück; die
    Sammeldatei entsteht am Ende der Instanz. Für Import, Export und `work.start` bleibt die Frage offen (P4). *Ergänzt 13.12.2026 (P4.1):* Der Versand eines
    Dokuments (`send`) geschieht je Treffer nach dem Commit; Import, Export und `work.start` folgen mit P4.3.
+   **Entschieden und umgesetzt 14.12.2026 (P4.3, Nr. 93):** Ja, ein Wartepunkt „auf eine Arbeit warten“. Die drei
+   Befehle legen eine Arbeit in der Transaktion an und stossen sie nach dem Commit an; mit `wait: true` wartet die
+   Instanz an einem Abonnement in `process_waits` und wird beim Ende der Arbeit geweckt. In einem Lauf nur direkt unter
+   „Zuerst“, in einem Prozess nicht je Treffer.
 26. **To-do-Liste (P3):** Ein `human`-Schritt blockiert seine Instanz; im `foreach` entstünden die Aufgaben
     nacheinander. Braucht es einen nicht blockierenden Befehl (Arbeitsname `task.create`) für Beispiel 3.1 aus
     AI_AGENTS.md, und sind `human` und `wait` innerhalb von `foreach` erlaubt?
@@ -1587,3 +1638,9 @@ der Sitzung der genannten Etappe entschieden.
     die Schülerinnen und Schüler dieses Lehrers“? Verwandt: Sollen Werte einer Auswertung im Text einer E-Mail stehen
     können (eine Tabelle als Platzhalter, mit Obergrenze), statt nur als Anhang? Das brächte Personendaten in den Text
     der E-Mail. **Offen** (notiert 14.12.2026, Nr. 92).
+46. **Ablageorte für Import und Export (P4.3):** Woher kommt die Datei eines Imports, wohin geht ein Export, wenn
+    viele Läufe und Apps Dateien austauschen? **Vorläufig entschieden 14.12.2026 (Nr. 93):** per Konvention eine
+    Tabelle der App mit Dateifeld (z. B. „Importdateien“, „Exporte“); ein Export geht als Anhang einer E-Mail oder mit
+    `file.attach` in einen Datensatz. Benannte Ablageorte (Verzeichnis, SFTP, Cloud-Speicher) als Grundlage
+    dateibasierter Schnittstellen gehören zusammen mit Online-Schnittstellen (REST) betrachtet: B-282
+    (EdElling/SAFT-XT-planung#271, später).

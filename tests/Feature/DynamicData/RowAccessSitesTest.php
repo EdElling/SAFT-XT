@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\DynamicData;
 
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
+use App\Commands\CommandContext;
+use App\Commands\CommandExecutor;
+use App\Commands\Data\ExportStart;
 use App\DynamicData\Bulk\BulkChange;
 use App\DynamicData\Bulk\BulkPreview;
 use App\DynamicData\Bulk\BulkUndo;
@@ -39,6 +42,7 @@ use Tests\Support\CoversReadSite;
  * nur die Kunden ihrer Region und nur Bestellungen ab 50; alles andere ist für sie nicht vorhanden.
  */
 #[CoversReadSite('app/Work/Types/ExportWork.php')]
+#[CoversReadSite('app/Commands/Data/ExportStart.php')]
 #[CoversReadSite('app/Http/Controllers/RecordFileController.php')]
 #[CoversReadSite('app/Work/Types/BulkRecordsWork.php')]
 #[CoversReadSite('app/DynamicData/Bulk/BulkPreview.php')]
@@ -150,6 +154,21 @@ class RowAccessSitesTest extends DynamicDataTestCase
         $content = (string) Storage::disk('local')->get($item->directory().'/kunden.csv');
         $this->assertStringContainsString('Ost AG', $content);
         $this->assertStringContainsString('Ost GmbH', $content);
+        $this->assertStringNotContainsString('West', $content);
+    }
+
+    public function test_export_start_as_a_person_counts_and_writes_only_visible_records(): void
+    {
+        $user = $this->ost(['view', 'export']);
+        $context = new CommandContext($user, (int) $this->kunden->app_id, CommandContext::ORIGIN_PERSON, now()->toImmutable());
+
+        $result = app(CommandExecutor::class)->run(ExportStart::KEY, ['table' => 'kunden', 'fields' => ['firma'], 'format' => 'csv'], $context);
+        $item = app(WorkService::class)->drive(WorkItem::query()->where('uuid', $result->output['work'])->sole());
+
+        $this->assertSame(2, $result->output['count'], 'Gezählt mit den Zeilenrechten der Person (B-142 P4.3).');
+        $this->assertSame(WorkItem::DONE, $item->status, (string) $item->message);
+        $content = (string) Storage::disk('local')->get($item->directory().'/'.$item->resultFile());
+        $this->assertStringContainsString('Ost AG', $content);
         $this->assertStringNotContainsString('West', $content);
     }
 

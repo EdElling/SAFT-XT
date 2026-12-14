@@ -429,6 +429,12 @@ task that cleans up orphaned uploads removes them. Report files are in the insta
 attachments are limited to 10 MB together (`config/commands.php`, `mail_attach_max_mb`); the mail server must accept
 messages of that size. No `.env` variable.
 
+**Jobs from runs and processes:** Migration 165 adds `process_waits.work_item_id`. Exports, imports and other jobs a
+run or process starts are ordinary jobs with the installation's driver (as described above); without a queue worker the
+browser and the scheduler drive them. If an instance waits for a job, it continues as soon as the job ends; if a job hangs, the
+instance waits with it. SAFT copies the file of an awaited export into the instance folder
+(`storage/app/private/processes/<uuid>/works`); it is cleaned up with the instance's other files. No `.env` variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

@@ -68,6 +68,7 @@ use App\Reports\Assistant\AssistantClient;
 use App\Support\AppLocale;
 use App\Support\LocaleSettings;
 use App\Tasks\TaskRegistry;
+use App\Work\WorkFinished;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Filament\Schemas\Schema;
@@ -183,6 +184,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Änderungen an Rollen, Rechten, Konten, Apps und am Datenmodell prüfen die Freigaben von Läufen und Regeln (B-225).
         ApprovalTriggers::register();
+
+        // Endet eine Arbeit, läuft ein Prozess weiter, der auf sie wartet (B-142 P4.3, Nr. 93).
+        Event::listen(WorkFinished::class, static fn (WorkFinished $event) => app(ProcessWaits::class)->workEnded($event->item));
 
         // Gespeicherte Sprach-Einstellungen gelten sofort, auch im selben Request (Tests, Einstellungsseite).
         Event::listen(SettingsSaved::class, static fn () => AppLocale::refresh());

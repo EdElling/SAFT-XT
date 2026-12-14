@@ -897,6 +897,22 @@ nom du fichier. Sous « Pièces jointes », choisissez le nom dans la liste. Les
 taux de présence par élève, ne sont pas des variables ; elles figurent dans le fichier joint. Pour n’envoyer un e-mail
 que si le rapport trouve quelque chose, placez-le dans une **Condition** `@presence.count > 0`.
 
+### Comment un traitement exporte-t-il régulièrement des données et envoie-t-il le fichier ?
+
+Dans le formulaire « Déroulement », sous **« D’abord »**, avec l’étape **« Exporter des données »** : table, format,
+au choix une condition, **« Attendre la fin »** activé et sous « Comme variable » un nom, p. ex. `export`. Suit
+**« E-mail à … »** avec `export` sous **« Pièces jointes »** ; la planification se règle comme pour tout traitement.
+La table doit avoir **« Autoriser l’export »** dans ses données de base. Voir
+[Manuel d’administration, chapitre 19](ADMIN_GUIDE.fr.md#exports-imports-et-travaux).
+
+### D’où un traitement prend-il le fichier d’un import ?
+
+Du champ fichier d’un enregistrement de l’app. Une table dédiée a fait ses preuves, p. ex. « Fichiers d’import », avec
+un champ fichier et un enregistrement par usage (« Liste des fournisseurs »). Téléversez-y le fichier et lancez le
+traitement avec cet enregistrement comme paramètre, ou indiquez-le de manière fixe dans l’étape **« Importer des
+données »**. Les règles de contrôle de la table s’appliquent ; en cas de révocation, les enregistrements importés vont
+dans la corbeille. Un répertoire ou SFTP comme source n’existe pas encore.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

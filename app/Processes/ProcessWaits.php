@@ -9,6 +9,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\ProcessWait;
+use App\Models\WorkItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,9 @@ use Throwable;
  *   Seiten) arbeitet markierte Abonnements nach und gleicht dabei die Liste im Cache mit der Datenbank ab (heal());
  *   Tabellen, die dabei neu dazukommen, werden einmal ganz geprüft. Bedingungen sind Zustände, keine Ereignisse: Eine
  *   Prüfung zu viel schadet nie.
+ *
+ * Seit P4.3 (Nr. 93) auch Abonnements auf eine Arbeit (`work_item_id`, ohne Datensatz): Endet sie, weckt workEnded()
+ * die Instanz; was liegen bleibt, holt workDue() nach.
  *
  * Als „scoped“ gebunden: Liste und vorgemerkte Datensätze gelten je Anfrage bzw. Arbeit.
  */
@@ -59,6 +63,79 @@ final class ProcessWaits
             $this->forget();
             DB::afterCommit(fn () => $this->forget());
         }
+    }
+
+    /**
+     * Auf eine Arbeit warten (B-142 P4.3, Nr. 93): Abonnement ohne Datensatz, in der Transaktion des Stücks, das die
+     * Arbeit angelegt hat. Endet die Arbeit, weckt workEnded() die Instanz.
+     */
+    public function subscribeWork(ProcessInstance $instance, string $block, WorkItem $item): void
+    {
+        ProcessWait::query()->updateOrInsert(
+            ['process_instance_id' => $instance->id],
+            ['block' => $block, 'custom_table_id' => null, 'record_key' => null, 'work_item_id' => $item->id, 'touched_at' => null, 'created_at' => now()],
+        );
+    }
+
+    /**
+     * Eine Arbeit ist zu Ende (WorkFinished): Wartet eine Instanz auf sie, läuft ihr nächstes Stück sofort. Ein Fehler
+     * hier darf den Abschluss der Arbeit nicht stören; liegen gebliebene Abonnements holt workDue() nach.
+     */
+    public function workEnded(WorkItem $item): void
+    {
+        $instances = ProcessWait::query()->where('work_item_id', $item->id)->pluck('process_instance_id');
+
+        foreach ($instances as $id) {
+            $instance = ProcessInstance::query()->find($id);
+
+            if ($instance === null) {
+                continue;
+            }
+
+            try {
+                app(ProcessService::class)->workEnded($instance, $item);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+    }
+
+    /**
+     * Abonnements auf Arbeiten, die nicht mehr offen sind (Aufgabenart „Prozesse fortsetzen“): Das Wecken nach dem Ende
+     * ging verloren, z. B. weil der Prozess mittendrin abbrach.
+     *
+     * @return list<ProcessInstance> die Instanzen, die weiterliefen
+     */
+    public function workDue(?int $definitionId = null, ?float $deadline = null): array
+    {
+        $continued = [];
+        $waits = ProcessWait::query()->whereNotNull('work_item_id')
+            ->whereNotIn('work_item_id', WorkItem::query()->whereIn('status', WorkItem::OPEN)->select('id'))
+            ->when($definitionId !== null, static fn ($query) => $query->whereIn('process_instance_id', ProcessInstance::query()->where('process_definition_id', $definitionId)->select('id')))
+            ->orderBy('id')->get(['process_instance_id', 'work_item_id']);
+
+        foreach ($waits as $wait) {
+            if ($deadline !== null && microtime(true) >= $deadline) {
+                break;
+            }
+
+            $instance = ProcessInstance::query()->find($wait->process_instance_id);
+            $item = WorkItem::query()->find($wait->work_item_id);
+
+            if ($instance === null || $item === null) {
+                continue;
+            }
+
+            try {
+                if (app(ProcessService::class)->workEnded($instance, $item)) {
+                    $continued[] = $instance;
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $continued;
     }
 
     /** Abonnement der Instanz beenden (Bedingung erfüllt, Frist, Abbruch, Ende). */
@@ -227,6 +304,6 @@ final class ProcessWaits
     /** @return list<int> */
     private static function read(): array
     {
-        return ProcessWait::query()->distinct()->orderBy('custom_table_id')->pluck('custom_table_id')->map(static fn (mixed $id): int => (int) $id)->all();
+        return ProcessWait::query()->whereNotNull('custom_table_id')->distinct()->orderBy('custom_table_id')->pluck('custom_table_id')->map(static fn (mixed $id): int => (int) $id)->all();
     }
 }

@@ -209,6 +209,9 @@ final readonly class WorkRunner
         if ($status !== WorkItem::DONE) {
             Storage::disk('local')->deleteDirectory($item->directory());
         }
+
+        // Wartet ein Prozess auf diese Arbeit (B-142 P4.3), läuft er weiter.
+        event(new WorkFinished($item));
     }
 
     /**

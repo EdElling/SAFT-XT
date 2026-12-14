@@ -27,6 +27,15 @@ return [
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
     'mail' => ['label' => 'Send email', 'describe' => 'Send email “:subject”'],
     'task_create' => ['label' => 'Create task', 'describe' => 'Create task “:title”'],
+    'export' => [
+        'start' => ['label' => 'Export data', 'describe' => 'Export “:table” (:where) as :format'],
+    ],
+    'import' => [
+        'start' => ['label' => 'Import data', 'describe' => 'Import the file from “:source” into “:table”'],
+    ],
+    'work' => [
+        'start' => ['label' => 'Start job', 'describe' => 'Start job “:work”'],
+    ],
     'process' => [
         'status' => ['label' => 'State of a run', 'describe' => 'Read the state and counts of a run'],
         'pause' => ['label' => 'Pause run', 'describe' => 'Pause a running run'],
@@ -67,6 +76,18 @@ return [
         'unknown_template' => 'The document template “:template” does not exist in this app or is inactive.',
         'mail_no_address' => 'The email has no valid address.',
         'mail_invalid_address' => 'Invalid email address: :value',
+        'export_disabled' => 'Export is not enabled for “:table” in the master data.',
+        'export_forbidden' => 'No permission to export “:table”.',
+        'export_too_large' => 'The selection has :rows records; at most :limit can be exported.',
+        'export_post_filter' => 'The condition cannot be filtered entirely in the database. An export needs a condition the database can check itself.',
+        'import_disabled' => 'Import is not enabled for “:table” in the master data, or the table is connected.',
+        'import_forbidden' => 'No permission to import into “:table”.',
+        'import_too_large' => 'The file has more rows than the run may still create records (at most :max).',
+        'import_file_ambiguous' => '“:field” holds several files; name the file.',
+        'work_not_startable' => 'The job “:work” does not exist or cannot be started from a run.',
+        'work_forbidden' => 'No permission to start the job “:work”.',
+        'work_params' => 'Invalid parameters for “:work”: :errors',
+        'snapshot_table' => '“:table” is not a connected table of this app.',
     ],
     'schema' => [
         'type' => 'expected :type',
@@ -79,5 +100,6 @@ return [
         'max_items' => 'at most :max entries',
         'required' => 'missing',
         'unknown' => 'unknown property',
+        'date' => 'expects a date (YYYY-MM-DD)',
     ],
 ];

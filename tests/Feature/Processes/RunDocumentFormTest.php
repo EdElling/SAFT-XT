@@ -11,9 +11,11 @@ use App\Processes\Forms\IfPart;
 use App\Processes\Forms\NotifyPart;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\Forms\UpdatePart;
+use App\Processes\Forms\WorkStartPart;
 use App\Processes\ProcessValidator;
 use Database\Seeders\MusikschuleDemoSeeder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Fixtures\Work\StartableWork;
 
 /**
  * Formular „Ablauf“ als Ansicht des JSON (B-261, Nr. 84): Dokument → Zustand → Dokument ergibt dasselbe Dokument, und
@@ -73,6 +75,32 @@ final class RunDocumentFormTest extends ProcessTestCase
         $this->assertSame(['update', 'if', 'attach', 'attach', 'detach', 'mail'], array_column($state['steps'], 'type'));
         $this->assertSame(['bericht'], $state['steps']['b5']['attach']);
         $this->assertEquals($document, RunDocumentForm::document($state, $document));
+    }
+
+    public function test_export_import_and_work_starts_survive_the_way_to_the_form_and_back(): void
+    {
+        config(['work.types' => [...(array) config('work.types'), StartableWork::class]]);
+        $document = $this->dunning(['steps' => [
+            ['id' => 'export', 'block' => 'command', 'command' => 'export.start', 'table' => 'rechnungen', 'where' => "status = 'offen'",
+                'fields' => ['nummer'], 'format' => 'csv', 'wait' => true, 'as' => 'export'],
+            ['id' => 'import', 'block' => 'command', 'command' => 'import.start', 'table' => 'rechnungen',
+                'from' => ['table' => 'rechnungen', 'record' => 'param(vorlage)', 'field' => 'beleg', 'name' => 'neu.csv'], 'wait' => true, 'on_error' => 'continue'],
+            ['id' => 'arbeit', 'block' => 'command', 'command' => 'work.start', 'type' => StartableWork::KEY,
+                'params' => ['total' => '3', 'bis' => 'add_days(today(), 1)'], 'as' => 'arbeit'],
+            ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['address' => 'chef@example.ch'], 'subject' => ['de' => 'Export'], 'attach' => ['@export']],
+        ]]);
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame(['export', 'import', 'work', 'mail'], array_column($state['first'], 'type'));
+        $work = array_values($state['first'])[2];
+        $this->assertSame(['total' => '3', 'bis' => 'add_days(today(), 1)'], $work['params'], 'Zahl als fester Wert, Datum als Formel.');
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+
+        // Ein Text aus dem Formular wird ein fester Wert der Formel; Verweise bleiben Formeln.
+        $this->assertSame("'lieferanten'", WorkStartPart::formula('lieferanten', 'text'));
+        $this->assertSame('@export.file', WorkStartPart::formula('@export.file', 'text'));
+        $this->assertSame('param(tabelle)', WorkStartPart::formula('param(tabelle)', 'text'));
     }
 
     public function test_a_run_without_selection_consists_of_its_first_steps(): void

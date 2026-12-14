@@ -970,6 +970,12 @@ e-mail, la pagina dell’elaborazione ne offre il file: **«Scaricare … (N rig
 conservazione dei documenti. Alcune elaborazioni consistono solo di tali passaggi e non selezionano record; non hanno
 anteprima e partono subito dopo l’avvio.
 
+**Esportazioni, importazioni e altri lavori di un’elaborazione:** Un’elaborazione può esportare dati, importare un
+file o avviare un altro lavoro, ad es. aggiornare lo stato dei dati di una tabella collegata. Se ne attende la fine, è
+*Attende un lavoro* con «Attende il lavoro …» e il link **«Al lavoro»**; quando il lavoro è finito, prosegue da sola. La pagina
+dell’elaborazione offre il file di un’esportazione da scaricare, come quello di un rapporto. La campanella segnala
+inoltre «… è terminato», come per ogni lavoro.
+
 **Risultati nella vista dati:** **«Apri i risultati nella vista dati»** mostra esattamente i record di questa istanza
 nella solita tabella, con un’etichetta «Risultati dell’elaborazione … del …» sopra la tabella. Sono i risultati trovati
 all’avvio, anche se non corrispondono più alla selezione – per i solleciti, le fatture appena sollecitate. Come per una
@@ -1004,7 +1010,8 @@ sua pagina annulla ciò che ha scritto: i record creati vanno nel cestino, quell
 precedenti dal registro delle modifiche, quelli eliminati tornano. La conferma indica per tabella quanti record sono
 interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi,
 le e-mail inviate e i numeri assegnati restano; la conferma indica il numero di e-mail inviate. I documenti creati restano nel file raccolto; uno depositato in un record ne
-viene tolto. I file che l’elaborazione ha allegato ai record vanno via; quelli che ha rimosso tornano. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
+viene tolto. I file che l’elaborazione ha allegato ai record vanno via; quelli che ha rimosso tornano. I record importati finiscono nel cestino; le esportazioni e gli altri lavori restano come
+sono. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
 persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
 elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è
 revoca.

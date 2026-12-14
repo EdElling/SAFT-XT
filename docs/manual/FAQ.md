@@ -841,6 +841,20 @@ name. Under “Attachments” you pick the name from the list. The values of sin
 per pupil, are not variables; they are in the attached file. To send an email only when the report finds something,
 put it in a **Condition** `@attendance.count > 0`.
 
+### How does a run export data regularly and send the file?
+
+In the form “Steps” under **“First”** with the step **“Export data”**: table, format, optionally a condition, **“Wait
+for it to end”** switched on and under “As variable” a name, e.g. `export`. Below it follows **“Email to …”** with
+`export` under **“Attachments”**; set the schedule as for any run. The table needs **“Allow export”** in its master
+data. See [Administrator guide, chapter 19](ADMIN_GUIDE.md#exports-imports-and-jobs).
+
+### Where does a run take the file for an import from?
+
+From the file field of a record of the app. A table of its own works well, e.g. “Import files”, with a file field and
+one record per purpose (“Supplier list”). Upload the file there and start the run with this record as a parameter, or
+name it fixed in the step **“Import data”**. The table's validation rules run; on undo the imported records go to the
+recycle bin. A directory or SFTP as a source does not exist yet.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

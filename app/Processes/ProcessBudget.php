@@ -54,6 +54,14 @@ final class ProcessBudget
         $this->used[$kind] = $used;
     }
 
+    /** Wie viele noch gehen (B-142 P4.3, `import.start`); null = ohne Grenze. */
+    public function remaining(string $kind): ?int
+    {
+        $limit = $this->limits[$kind] ?? null;
+
+        return $limit === null ? null : max(0, $limit - ($this->used[$kind] ?? 0));
+    }
+
     /** Ist eine Grenze ausgeschöpft? Dann hielte ein Fortsetzen sofort wieder an. */
     public function exhausted(): bool
     {

@@ -37,7 +37,10 @@ use Illuminate\Support\Facades\Auth;
  *   wird abgebrochen, löscht abort() die bereits angelegten Datensätze endgültig. Am Ende ein Protokolleintrag „importiert“.
  *
  * Parameter: table_id, file (Name der hochgeladenen Datei), source (Name der Kopie im Ordner), rows (Datenzeilen laut
- * Assistent, für den Fortschritt). Menge und „erledigt“ zählen nur die eingespielten Datensätze; die Prüfphase nennt
+ * Assistent, für den Fortschritt). Aus dem Befehl `import.start` (B-142 P4.3, Nr. 93) dazu run (Kennung der Instanz),
+ * declared (deklarierte Wirkung, ohne Zeilenrecht) und max_rows (Rest der Grenze „Datensätze“): Dann schreibt die
+ * Arbeit mit Herkunft „process“, Kennung und Protokoll, damit die Rücknahme die Datensätze findet; nur der Befehl setzt
+ * sie. Menge und „erledigt“ zählen nur die eingespielten Datensätze; die Prüfphase nennt
  * ihren Stand in Worten (DescribesProgress), damit die Zahl nie doppelt erscheint.
  */
 final readonly class RecordImportWork implements CleansUp, DescribesProgress, ReportsPhaseProgress, WorkType, WritesRecords
@@ -98,6 +101,13 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
     /** @param  array<string, mixed>  $parameters */
     private static function options(array $parameters): WriteOptions
     {
+        // Import aus einem Lauf oder Prozess (B-142 P4.3, Nr. 93): als Import, aber mit der Kennung der Instanz und mit
+        // Protokoll, damit die Rücknahme die angelegten Datensätze findet (UndoLog::imported()); Regeln laufen immer,
+        // mit deklarierter Wirkung ohne Zeilenrechte.
+        if (is_string($parameters['run'] ?? null) && $parameters['run'] !== '') {
+            return new WriteOptions(origin: WriteOptions::IMPORT, run: $parameters['run'], rowAccess: ! (bool) ($parameters['declared'] ?? false));
+        }
+
         return self::runsRules($parameters) ? WriteOptions::import() : WriteOptions::import()->withoutRules();
     }
 
@@ -204,6 +214,8 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
         $errors = (int) ($state['errors'] ?? 0);
         $messages = array_values((array) ($state['messages'] ?? []));
         $maxRows = max(0, (int) config('dynamic_data.import.max_record_rows'));
+        // Rest der Grenze „Datensätze“ der Instanz (`import.start`): eine grössere Datei scheitert, bevor etwas angelegt ist.
+        $budget = isset($step->parameters['max_rows']) ? max(0, (int) $step->parameters['max_rows']) : null;
         $lookups = [];
         $count = 0;
         $complete = true;
@@ -216,6 +228,10 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
             $rows++;
             $count++;
             $line = $number;
+
+            if ($budget !== null && $rows > $budget) {
+                throw new BusinessRuleException(__('commands.errors.import_too_large', ['max' => $budget]), 'commands.import_too_large');
+            }
 
             foreach ($this->importer->convert($table, $columns, $number, $cells, $lookups, $unique, self::runsRules($step->parameters))['problems'] as $message) {
                 $errors++;

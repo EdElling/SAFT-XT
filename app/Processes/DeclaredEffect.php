@@ -25,10 +25,11 @@ final readonly class DeclaredEffect
             }
 
             // `process.start` (B-142 P3.2) nennt statt einer Tabelle den Schlüssel des Prozesses (`process`), `report.run`
-            // (P4.2) den Schlüssel der Auswertung (`report`).
+            // (P4.2) den Schlüssel der Auswertung (`report`), `work.start` (P4.3) die Kennung der Art (`work`).
             $target = match ($entry['command']) {
                 ProcessFormat::START => $entry['process'] ?? $entry['table'] ?? null,
                 ProcessFormat::REPORT_RUN => $entry['report'] ?? $entry['table'] ?? null,
+                ProcessFormat::WORK_START => $entry['work'] ?? $entry['table'] ?? null,
                 default => $entry['table'] ?? null,
             };
             $table = is_string($target) && $target !== '' ? $target : null;
@@ -71,7 +72,7 @@ final readonly class DeclaredEffect
     public function tables(): array
     {
         return array_values(array_unique(array_filter(array_map(
-            static fn (array $entry): ?string => in_array($entry['command'], [ProcessFormat::START, ProcessFormat::REPORT_RUN], true) ? null : $entry['table'],
+            static fn (array $entry): ?string => in_array($entry['command'], [ProcessFormat::START, ProcessFormat::REPORT_RUN, ProcessFormat::WORK_START], true) ? null : $entry['table'],
             $this->entries,
         ))));
     }
@@ -102,6 +103,19 @@ final readonly class DeclaredEffect
         )));
     }
 
+    /**
+     * Kennungen der Arten von Arbeiten, die die Definition starten darf (`work.start`, B-142 P4.3).
+     *
+     * @return list<string>
+     */
+    public function works(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (array $entry): ?string => $entry['command'] === ProcessFormat::WORK_START ? $entry['table'] : null,
+            $this->entries,
+        )));
+    }
+
     /** @return list<array{command: string, table: string|null}> */
     public function toArray(): array
     {
@@ -110,7 +124,8 @@ final readonly class DeclaredEffect
 
     /**
      * Schreibweise im Dokument: `process.start` nennt den Prozess unter `process` (B-142 P3.2), `report.run` die
-     * Auswertung unter `report` (P4.2), alles andere wie toArray(). fromArray() liest beides.
+     * Auswertung unter `report` (P4.2), `work.start` die Art unter `work` (P4.3), alles andere wie toArray().
+     * fromArray() liest beides.
      *
      * @return list<array<string, string|null>>
      */
@@ -120,6 +135,7 @@ final readonly class DeclaredEffect
             static fn (array $entry): array => match ($entry['command']) {
                 ProcessFormat::START => ['command' => $entry['command'], 'process' => $entry['table']],
                 ProcessFormat::REPORT_RUN => ['command' => $entry['command'], 'report' => $entry['table']],
+                ProcessFormat::WORK_START => ['command' => $entry['command'], 'work' => $entry['table']],
                 default => $entry,
             },
             $this->entries,

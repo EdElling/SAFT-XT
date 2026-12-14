@@ -436,6 +436,13 @@ Sammeldateien von der Systemaufgabe *Arbeiten aufräumen* entfernt. Anhänge ein
 (`config/commands.php`, `mail_attach_max_mb`); der Mailserver muss Nachrichten dieser Grösse annehmen. Keine
 `.env`-Variable.
 
+**Arbeiten aus Läufen und Prozessen:** Migration 165 ergänzt `process_waits.work_item_id`. Exporte, Importe und andere
+Arbeiten, die ein Lauf oder Prozess startet, sind gewöhnliche Arbeiten mit dem Treiber der Installation (wie
+oben beschrieben); ohne Queue-Worker treiben sie Browser und Scheduler. Wartet eine Instanz auf eine Arbeit, läuft sie weiter,
+sobald die Arbeit endet; bleibt eine Arbeit hängen, wartet die Instanz mit ihr. Die Datei eines abgewarteten Exports
+kopiert SAFT in den Ordner der Instanz (`storage/app/private/processes/<uuid>/works`); sie wird mit den übrigen
+Dateien der Instanz aufgeräumt. Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

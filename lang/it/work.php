@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'model' => 'Lavoro',
     'plural' => 'Lavori',
+    'params' => [
+        'snapshot_table' => 'Tabella collegata (nome tecnico)',
+    ],
     'status' => [
         'queued' => 'in attesa',
         'running' => 'in corso',

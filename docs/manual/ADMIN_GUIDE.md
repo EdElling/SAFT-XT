@@ -2519,7 +2519,8 @@ the structure of the run stays visible at a glance.
   a formula and required; for "Record" the table and display fields instead.
 - **First:** steps that run once before the selection: *Run report*, *Email to …*, *Message to …*, *Task for …*,
   *Attach file* (to a record from a parameter of type "Record") and *Condition*. Typically a report whose file an
-  email sends along (see [Files and reports](#files-and-reports)).
+  email sends along (see [Files and reports](#files-and-reports)). Also *Export data*, *Import data* and *Start job*
+  (see [Exports, imports and jobs](#exports-imports-and-jobs)).
 - **Selection:** the switch **Select records and process each hit**, plus table, **filter** in the formula editor
   (with the fields of the table and the parameters as `param(name)`) and sort order. With the switch off, "Preview"
   and "Per hit" disappear, and the run consists only of the steps under "First".
@@ -3453,6 +3454,35 @@ and holds these rights personally may approve.
 - **Undo:** Attached files go, removed ones come back; SAFT does not delete them as long as the instance exists. The
   confirmation names their number.
 - **Not in rules:** Rules do not know these steps; use runs and processes for them.
+
+### Exports, imports and jobs
+
+- **Where:** In runs directly under "First" (not in a condition and not per hit) and in processes (JSON, commands
+  `export.start`, `import.start`, `work.start`). Rules do not know these steps.
+- **Export data:** a table of the app whose switch **Allow export** is on, optionally with a **condition** (formula,
+  parameters as `param(name)`) and a choice of fields, as Excel or CSV. The file is the same as an export from the list.
+- **Import data:** into a table of the app whose switch **Allow import** is on (not a connected table). The file (xlsx
+  or csv) comes from the file field of a record, usually from a parameter of type "Record"; if the field holds several
+  files, name the file. SAFT maps the columns by their headers as in an import from the list; validation rules always
+  run. An import counts against the run's `max_records` limit; a bigger file fails before anything is written.
+- **Start job:** a job that describes its parameters, such as "Take snapshot" for a connected table or a job
+  from a plugin. Parameters appear by type: text and number as a value, date and yes/no as a formula (e.g. `today()`
+  or `@export.count > 0`). A job that does not say what it does counts as "external"; the check then warns as for an
+  email (see [Emails and sensitive steps](#emails-and-sensitive-steps)).
+- **Wait for it to end:** With the switch on, the run only continues once the job is done; until then the instance is
+  *Waiting for job*. Only then are the file and the count available. With the switch off, the run only starts the job
+  and continues. **If the job fails:** cancel the run (default) or continue.
+- **As variable:** With a name, e.g. `export`, later steps get `{{@export.count}}` (rows or records),
+  `{{@export.status}}`, `{{@export.file}}` and in conditions `@export.done`. The file of an export goes under
+  **Attachments** of an *Email to …* or with *Attach file* into a file field; the instance page offers it for download.
+- **Where files live:** For files that runs import or keep, create a table of the app with a file field, e.g. "Import
+  files" or "Exports", with one record per purpose. A run takes the file via a parameter of type "Record" or a fixed
+  record; an export gets there with *Attach file*. Storage locations outside SAFT (directory, SFTP) do not exist yet.
+- **Rights:** Whoever starts needs the same rights as for an export or import by hand (*Export*; *Create* and
+  *Import*, plus reading the source), with their own row access. A run or process for everyone exports without row
+  access; whoever approves it needs these rights themselves or must be allowed to start the job with the fixed
+  parameters. There are no new rights.
+- **Undo:** Imported records go to the recycle bin. Exports and other jobs remain; the confirmation names them.
 
 ## Appendix A – Permissions at a glance
 

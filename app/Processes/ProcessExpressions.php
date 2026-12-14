@@ -241,6 +241,30 @@ final class ProcessExpressions
     }
 
     /**
+     * Ist die Formel ein fester Wert, ohne Felder, Parameter, Variablen und das heutige Datum? Dann prüfen Prüfer und
+     * Freigabe ihren Wert schon vor dem Lauf (B-142 P4.3, Parameter von `work.start`).
+     */
+    public function isConstant(string $formula): bool
+    {
+        $constant = true;
+
+        try {
+            Printer::map($this->parser->parse($formula), static function (array $node) use (&$constant): array {
+                if (isset($node['field']) || isset($node['var']) || isset($node['path']) || isset($node['agg'])
+                    || in_array($node['call'] ?? null, ['param', 'today', 'now', 'count', 'exists'], true)) {
+                    $constant = false;
+                }
+
+                return $node;
+            });
+        } catch (FormulaException) {
+            return false;
+        }
+
+        return $constant;
+    }
+
+    /**
      * Tabelle (Name) und Schlüssel des Datensatzes eines Wartepunkts mit `record` (`@name` oder `param(x)`).
      *
      * @return array{0: ?string, 1: int|string|null}

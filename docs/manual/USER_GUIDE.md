@@ -918,6 +918,11 @@ you started the run and may see all its hits, or if you manage the app's runs. T
 **“Download … (N rows)”**, with the same rights and the same retention as the documents. Some runs consist only of
 such steps and select no records; they have no preview and run right after the start.
 
+**Exports, imports and other jobs of a run:** A run can export data, import a file or start another job, such as
+pulling the data snapshot of a connected table. If it waits for the end, it is *Waiting for job* with “Waiting for the job …”
+and the link **“Open job”**; once the job is done, the run continues on its own. The run's page offers the file of an
+export for download, like the file of a report. The bell also reports “… is finished”, as for every job.
+
 **Hits in the data view:** **“Open hits in the data view”** shows exactly the records of this instance in the usual
 table, with a chip “Hits of run … from …” above the table. These are the hits found at the start, even if they no
 longer match the selection – for the dunning run, the invoices just reminded. As with a bulk edit, the ✕ on the chip
@@ -949,7 +954,8 @@ records go to the recycle bin, changed ones get their old values from the change
 confirmation shows per table how many records are affected. Records that someone has changed since, or that fail the
 checks, stay and are reported; sent notifications, emails and assigned numbers stay; the confirmation names the number of sent emails.
 Created documents stay in the collection file; one filed in a record is
-removed there. Files the run attached to records go; files it removed come back. The undo runs in the background; afterwards
+removed there. Files the run attached to records go; files it removed come back. Imported records go to the recycle
+bin; exports and other jobs remain as they are. The undo runs in the background; afterwards
 the run shows *Undone*, with time and person. If records stayed, it can be repeated. Whoever started the run or manages
 the app's runs may undo it; a personal run only the person who owns it. Without a change log there is no undo.
 

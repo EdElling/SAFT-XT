@@ -51,6 +51,9 @@
         @if (($preview['started'] ?? 0) > 0)
             <li data-process-undo-started>{{ trans_choice('processes.undo.started_remain', $preview['started'], ['count' => $preview['started']]) }}</li>
         @endif
+        @if (($preview['works'] ?? 0) > 0)
+            <li data-process-undo-works>{{ trans_choice('processes.undo.works_remain', $preview['works'], ['count' => $preview['works']]) }}</li>
+        @endif
         <li>{{ __('processes.undo.numbers') }}</li>
         @if ($again)
             <li>{{ __(($process ?? false) ? 'processes.undo.again_process' : 'processes.undo.again') }}</li>

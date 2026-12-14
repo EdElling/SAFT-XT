@@ -384,7 +384,37 @@ final class ProcessFlow
                             break 2;
 
                         default:
+                            // Geweckt nach einer abgewarteten Arbeit (B-142 P4.3, Nr. 93): Ergebnis übernehmen.
+                            if ($woken === 'work' && in_array($block['command'] ?? null, ProcessFormat::WORK_COMMANDS, true)) {
+                                $completed = $runner->workCompleted($block, $instance, $scope, $budget, $this->pass, (int) ($position['work'] ?? 0));
+                                $woken = null;
+
+                                if ($completed['variable'] !== null) {
+                                    $variables[(string) $block['as']] = $completed['variable'];
+                                }
+
+                                if ($completed['failed']) {
+                                    $end = [ProcessInstance::FAILED, $completed['message'], null];
+
+                                    break 2;
+                                }
+
+                                break;
+                            }
+
                             $output = $runner->runBlock($block, $instance, $scope, $context, $recordTable, $hit, $this->pass);
+
+                            // Auf die gestartete Arbeit warten (`wait: true`): ein Wartepunkt wie bei einem Unterprozess.
+                            if (isset($output['_await'])) {
+                                $end = [ProcessInstance::WAITING, __('processes.messages.waiting_work', ['work' => (string) ($output['_label'] ?? '')]), null];
+                                $extra = ['wait' => 'work', 'work' => (int) $output['_await']];
+
+                                break 2;
+                            }
+
+                            if (is_array($output['_variable'] ?? null) && is_string($block['as'] ?? null)) {
+                                $variables[$block['as']] = $output['_variable'];
+                            }
 
                             // Ein angelegter Datensatz (`as`) bleibt über Wartepunkte als Variable erhalten.
                             if (($block['command'] ?? null) === ProcessFormat::REPORT_RUN) {
@@ -413,7 +443,7 @@ final class ProcessFlow
                 $running = $status === ProcessInstance::RUNNING;
                 $keep = $loops === [] ? [] : ['loops' => $loops];
 
-                if (($extra['wait'] ?? null) !== 'record') {
+                if (! in_array($extra['wait'] ?? null, ['record', 'work'], true)) {
                     $this->waits->release($instance);
                 }
 

@@ -1,5 +1,5 @@
 {
-    "version": "1.21",
+    "version": "1.22",
     "surface": {
         "App\\DynamicData\\Write\\StaleRecordException": [
             "class extends App\\Exceptions\\BusinessRuleException",
@@ -260,6 +260,11 @@
         "App\\Work\\CleansUp": [
             "interface",
             "abstract function abort(App\\Work\\WorkStep $step, string $status, string $message): void"
+        ],
+        "App\\Work\\DescribesParameters": [
+            "interface",
+            "abstract function authorizeStart(App\\Models\\User $user, int $appId, array $parameters): bool",
+            "abstract function parameterSchema(): array"
         ],
         "App\\Work\\DescribesProgress": [
             "interface",

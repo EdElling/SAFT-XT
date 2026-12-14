@@ -1,6 +1,6 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+Stand: 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
 und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue
@@ -55,6 +55,10 @@ Eigenes Thema mit eigenen Konzepten, weitgehend unabhängig von den übrigen Abs
   Prüfungen wie die Oberfläche.
 - **Fehlt in beiden:** wiederkehrender Datei-Import und -Export mit gespeicherter Zuordnung als Lauf; eingehende
   E-Mail als Auslöser.
+- *Stand 14.12.2026 (B-142 P4.3, ARCHITECTURE Nr. 93):* Läufe und Prozesse exportieren und importieren jetzt als
+  Arbeit (`export.start`, `import.start`); die Datei liegt per Konvention in einer Tabelle der App mit Dateifeld.
+  Benannte Ablageorte (Verzeichnis, SFTP, Cloud-Speicher) als Grundlage dateibasierter Schnittstellen sind B-282
+  (EdElling/SAFT-XT-planung#271) und gehören mit REST in den Gesamtzusammenhang dieses Abschnitts.
 
 Warum das Umbaurisiko klein ist: Geschrieben wird nur über den `RecordWriter`, Wirkungen nach aussen gehen über
 `WriteContext::afterCommit()`, Befehle sind registriert. Eine API oder Verbindung ist ein weiterer Aufrufer derselben

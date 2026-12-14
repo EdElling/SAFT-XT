@@ -9,6 +9,7 @@ use App\Documents\DocumentGenerator;
 use App\Models\DocumentTemplate;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
+use App\Models\WorkItem;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 
@@ -88,7 +89,7 @@ final readonly class ProcessFiles
     {
         $entry = ((array) ($instance->files ?? []))[$index] ?? null;
 
-        if (is_array($entry) && ($entry['kind'] ?? null) === self::REPORT) {
+        if (is_array($entry) && in_array($entry['kind'] ?? null, [self::REPORT, self::EXPORT], true)) {
             return self::inFolder(self::directory($instance), (string) ($entry['path'] ?? ''));
         }
 
@@ -103,7 +104,34 @@ final readonly class ProcessFiles
     {
         $entry = ((array) ($instance->files ?? []))[$index] ?? null;
 
-        return is_array($entry) && ($entry['kind'] ?? null) === self::REPORT && filled($entry['name'] ?? null) ? (string) $entry['name'] : null;
+        return is_array($entry) && in_array($entry['kind'] ?? null, [self::REPORT, self::EXPORT], true) && filled($entry['name'] ?? null) ? (string) $entry['name'] : null;
+    }
+
+    /** Art eines Eintrags in `files`: Datei eines abgewarteten Exports (`export.start`, B-142 P4.3, Nr. 93). */
+    public const string EXPORT = 'export';
+
+    /**
+     * Ergebnisdatei einer abgewarteten Arbeit in den Ordner der Instanz kopieren (`works/<block>[_<treffer>].<endung>`):
+     * Die Arbeit räumt ihre Datei nach `work.result_hours` weg, die Instanz behält sie für Anhänge und den Download.
+     * Null ohne Datei.
+     *
+     * @return array{path: string, name: string}|null Pfad relativ zum Ordner der Instanz, Name der Datei der Arbeit
+     */
+    public static function adoptWork(ProcessInstance $instance, string $block, string $hit, WorkItem $item): ?array
+    {
+        $file = $item->resultFile();
+        $source = $file === null ? null : $item->directory().'/'.$file;
+
+        if ($source === null || ! self::disk()->exists($source)) {
+            return null;
+        }
+
+        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        $relative = 'works/'.self::safe($block).($hit === '' ? '' : '_'.self::safe($hit)).'.'.$extension;
+        self::disk()->delete(self::directory($instance).'/'.$relative);
+        self::disk()->copy($source, self::directory($instance).'/'.$relative);
+
+        return ['path' => $relative, 'name' => $file];
     }
 
     /** Art eines Eintrags in `files`: Ergebnis von `report.run` (B-142 P4.2, Nr. 92). */
@@ -118,12 +146,12 @@ final readonly class ProcessFiles
     }
 
     /**
-     * Datei im Ordner einer Instanz (B-142 P4.2): nur Ergebnisse von Auswertungen (`reports/<name>.xlsx|csv`), kein Weg
-     * hinaus; null, wenn der Name nicht passt oder die Datei fehlt. Für `file.attach` und `mail` mit Anhang.
+     * Datei im Ordner einer Instanz (B-142 P4.2): nur Ergebnisse von Auswertungen (`reports/<name>.xlsx|csv`) und
+     * abgewarteter Exporte (`works/<name>.xlsx|csv`, B-142 P4.3), kein Weg hinaus; null, wenn der Name nicht passt oder die Datei fehlt. Für `file.attach` und `mail` mit Anhang.
      */
     public static function inFolder(?string $folder, string $relative): ?string
     {
-        if ($folder === null || $folder === '' || preg_match('#^reports/[A-Za-z0-9_-]+\.(xlsx|csv)$#', $relative) !== 1) {
+        if ($folder === null || $folder === '' || preg_match('#^(reports|works)/[A-Za-z0-9_-]+\.(xlsx|csv)$#', $relative) !== 1) {
             return null;
         }
 

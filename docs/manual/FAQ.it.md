@@ -871,6 +871,22 @@ nome del file. Sotto «Allegati» scegliete il nome dalla lista. I valori delle 
 presenza per allievo, non sono variabili; si trovano nel file allegato. Per inviare un’e-mail solo se il rapporto trova
 qualcosa, mettetela in una **Condizione** `@presenza.count > 0`.
 
+### Come esporta regolarmente dati un’elaborazione e invia il file?
+
+Nel modulo «Svolgimento» sotto **«Prima»** con il passaggio **«Esportare dati»**: tabella, formato, a scelta una
+condizione, **«Attendere la fine»** attivato e sotto «Come variabile» un nome, ad es. `export`. Segue **«E-mail a …»**
+con `export` sotto **«Allegati»**; la pianificazione si imposta come per ogni elaborazione. La tabella deve avere
+**«Consenti esportazione»** nei suoi dati di base. Vedi
+[Manuale di amministrazione, capitolo 19](ADMIN_GUIDE.it.md#esportazioni-importazioni-e-lavori).
+
+### Da dove prende un’elaborazione il file per un’importazione?
+
+Dal campo file di un record dell’app. Si è rivelata utile una tabella apposita, ad es. «File di importazione», con un
+campo file e un record per scopo («Elenco fornitori»). Caricate lì il file e avviate l’elaborazione con questo record
+come parametro, oppure indicatelo in modo fisso nel passaggio **«Importare dati»**. Le regole di verifica della
+tabella valgono; con la revoca i record importati finiscono nel cestino. Una cartella o SFTP come fonte non esiste
+ancora.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

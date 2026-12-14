@@ -22,8 +22,11 @@ use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
 use App\Models\ProcessVersion;
 use App\Models\User;
+use App\Models\WorkItem;
+use App\Work\DescribesParameters;
 use App\Work\StepOutcome;
 use App\Work\Types\BulkRecordsWork;
+use App\Work\WorkRegistry;
 use App\Work\WorkStep;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -54,6 +57,9 @@ final class ProcessRunner
 
     /** Dasselbe für Läufe mit document.generate: ein PDF zu rendern dauert länger (B-142 P1b.2). */
     private const float RESERVE_DOCUMENTS = 5.0;
+
+    /** Code der Protokollzeile, wenn eine abgewartete Arbeit nicht erledigt ist (B-142 P4.3, Nr. 93). */
+    public const string WORK_FAILED = 'processes.work_failed';
 
     private float $reserve = self::RESERVE;
 
@@ -133,6 +139,20 @@ final class ProcessRunner
         $index = (int) ($position['index'] ?? 0);
         $done = 0;
         $this->reserve = ProcessFormat::uses($steps, ProcessFormat::DOCUMENT) ? self::RESERVE_DOCUMENTS : self::RESERVE;
+
+        // Geweckt nach einer abgewarteten Arbeit unter „Zuerst“ (B-142 P4.3, Nr. 93): Ergebnis übernehmen, dann weiter.
+        if (($position['wait'] ?? null) === 'work' && ($position['woken'] ?? null) === 'work') {
+            $completed = $this->workCompleted((array) ($steps[$index] ?? []), $instance, $scope, $budget, '', (int) ($position['work'] ?? 0));
+            app(ProcessWaits::class)->release($instance);
+            $instance->update(['counters' => [...$instance->counter(), ...$budget->used()]]);
+
+            if ($completed['failed']) {
+                return $this->stop($instance, ProcessInstance::FAILED, $completed['message']);
+            }
+
+            $index++;
+            $instance->update(['position' => ['index' => $index, 'hit' => 0]]);
+        }
 
         while ($index < count($steps)) {
             $block = (array) $steps[$index];
@@ -554,18 +574,35 @@ final class ProcessRunner
 
         $before = $budget->used();
         $started = microtime(true);
+        $waiting = null;
 
         try {
-            $this->writer->batch(function () use ($instance, $block, $scope, $context, $id, $started, $budget): void {
+            $this->writer->batch(function () use ($instance, $block, $scope, $context, $id, $started, $budget, &$waiting): void {
                 if ($block['block'] === ProcessFormat::IF) {
                     $this->blocks([$block], $instance, $scope, $context, null, null, '');
                     $this->journal($instance, $id, '', null, ProcessStep::DONE, null, $started);
                 } else {
-                    $this->command($block, $instance, $scope, $context, null, null, '');
+                    $output = $this->command($block, $instance, $scope, $context, null, null, '');
+
+                    // Auf die Arbeit warten (`wait: true` unter „Zuerst“, B-142 P4.3, Nr. 93): in derselben Transaktion
+                    // wartend, damit das Ende der Arbeit nach dem Commit die Instanz schon so findet.
+                    if (isset($output['_await'])) {
+                        $waiting = (string) __('processes.messages.waiting_work', ['work' => (string) ($output['_label'] ?? '')]);
+                        $instance->update([
+                            'status' => ProcessInstance::WAITING,
+                            'message' => $waiting,
+                            'position' => ['index' => (int) (((array) $instance->position)['index'] ?? 0), 'hit' => 0, 'wait' => 'work', 'work' => (int) $output['_await']],
+                            'expires_at' => null,
+                        ]);
+                    }
                 }
 
                 $instance->update(['counters' => [...$instance->counter(), ...$budget->used()]]);
             }, $context->writeOptions());
+
+            if ($waiting !== null) {
+                return StepOutcome::finished($waiting);
+            }
         } catch (Throwable $e) {
             $budget->reset($before);
             $instance->refresh();
@@ -665,6 +702,14 @@ final class ProcessRunner
             ProcessFormat::DOCUMENT => $this->documentInput($block, $scope, $hitTable, $hit),
             ProcessFormat::REPORT_RUN => array_filter(['report' => (string) ($block['report'] ?? ''), 'format' => $block['format'] ?? null], static fn (mixed $v): bool => $v !== null),
             ProcessFormat::FILE_ATTACH, ProcessFormat::FILE_DETACH => $this->fileInput($block, $scope, $hitTable, $hit),
+            ProcessFormat::EXPORT_START => array_filter([
+                'table' => (string) ($block['table'] ?? ''),
+                'where' => trim((string) ($block['where'] ?? '')) === '' ? '' : $this->expressions->bound((string) $block['where'], $scope),
+                'fields' => isset($block['fields']) ? array_values((array) $block['fields']) : null,
+                'format' => $block['format'] ?? null,
+            ], static fn (mixed $v): bool => $v !== null),
+            ProcessFormat::IMPORT_START => ['table' => (string) ($block['table'] ?? ''), 'from' => $this->importSource($block, $scope, $hitTable, $hit)],
+            ProcessFormat::WORK_START => ['type' => (string) ($block['type'] ?? ''), 'params' => $this->workParams($block, $scope, $context, $hitTable, $hit)],
             default => $this->recordInput($block, $scope, $context, $hitTable, $hit),
         };
 
@@ -704,6 +749,10 @@ final class ProcessRunner
 
         if ($command === ProcessFormat::REPORT_RUN) {
             return $this->reportDone($block, $instance, $scope, $key, $result->output, $reportPath, $started);
+        }
+
+        if (in_array($command, ProcessFormat::WORK_COMMANDS, true)) {
+            return $this->workStarted($block, $instance, $scope, $key, $result->output, $started);
         }
 
         if (isset($block['as'], $result->output['id'])) {
@@ -749,6 +798,145 @@ final class ProcessRunner
         ], $started);
 
         return [...$output, '_path' => $path];
+    }
+
+    /**
+     * Arbeit gestartet (`export.start`, `import.start`, `work.start`, B-142 P4.3, Nr. 93). Mit `wait` (nur ausserhalb
+     * von foreach) abonniert die Instanz das Ende der Arbeit; Protokoll und Variable folgen beim Aufwachen
+     * (workCompleted()). Sonst gleich ins Protokoll, die Variable sagt „gestartet, nicht fertig“.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed> Ausgabe des Befehls, mit `_await` (Kennung der Arbeit) und `_label` beim Warten bzw.
+     *                              `_variable` (Eintrag für `variables`)
+     */
+    private function workStarted(array $block, ProcessInstance $instance, ProcessScope $scope, string $key, array $output, float $started): array
+    {
+        $item = is_string($output['work'] ?? null) ? WorkItem::query()->where('uuid', $output['work'])->first() : null;
+
+        if (($block['wait'] ?? false) === true && $item !== null) {
+            app(ProcessWaits::class)->subscribeWork($instance, (string) $block['id'], $item);
+
+            return [...$output, '_await' => $item->id, '_label' => $item->typeLabel()];
+        }
+
+        $values = ['done' => false, 'status' => (string) ($output['status'] ?? ''), 'count' => (int) ($output['count'] ?? 0), 'file' => '', 'path' => null];
+        $variable = $this->rememberWork($block, $instance, $scope, $key, $values);
+        $this->journal($instance, (string) $block['id'], $key, (string) $block['command'], ProcessStep::DONE, [
+            'work' => $output['work'] ?? null, 'status' => $values['status'], 'count' => $output['count'] ?? null,
+        ], $started);
+
+        return [...$output, '_variable' => $variable];
+    }
+
+    /**
+     * Abgewartete Arbeit ist zu Ende (B-142 P4.3, Nr. 93): Ergebnis als Variable `@name` (done, status, count, file),
+     * Datei eines Exports in den Ordner der Instanz (Eintrag `files` der Art „export“), Datensätze eines Imports gegen
+     * die Grenze „Datensätze“, Protokollzeile. Ist die Arbeit nicht erledigt und nicht `on_error: continue`, scheitert
+     * der Schritt (processes.work_failed); „Schritt wiederholen“ startet eine neue Arbeit.
+     *
+     * @internal für ProcessFlow
+     *
+     * @param  array<string, mixed>  $block
+     * @return array{failed: bool, message: string, variable: array<string, mixed>|null}
+     */
+    public function workCompleted(array $block, ProcessInstance $instance, ProcessScope $scope, ProcessBudget $budget, string $key, int $workId): array
+    {
+        $item = $workId > 0 ? WorkItem::query()->find($workId) : null;
+        $status = $item->status ?? WorkItem::CANCELLED;
+        $done = $status === WorkItem::DONE;
+        $result = (array) ($item->result ?? []);
+        $count = (int) ($result['rows'] ?? $result['records'] ?? $item->done ?? 0);
+        $values = ['done' => $done, 'status' => $status, 'count' => $count, 'file' => '', 'path' => null];
+        $command = (string) ($block['command'] ?? '');
+
+        if ($done && $item !== null && $command === ProcessFormat::EXPORT_START && ! $this->trial) {
+            $adopted = ProcessFiles::adoptWork($instance, (string) $block['id'], $key, $item);
+
+            if ($adopted !== null) {
+                $values = [...$values, 'file' => $adopted['name'], 'path' => $adopted['path']];
+                $files = array_values(array_filter((array) ($instance->files ?? []), static fn (mixed $entry): bool => ! (is_array($entry) && ($entry['path'] ?? null) === $adopted['path'])));
+                $files[] = ['kind' => ProcessFiles::EXPORT, 'block' => (string) $block['id'], 'path' => $adopted['path'], 'name' => $adopted['name'], 'count' => $count];
+                $instance->update(['files' => $files]);
+            }
+        }
+
+        // Ein Import legt Datensätze an: Sie zählen wie die des Laufs (die Arbeit begrenzt sich beim Start auf den Rest).
+        if ($done && $command === ProcessFormat::IMPORT_START && $count > 0) {
+            $remaining = $budget->remaining(ProcessBudget::RECORDS);
+            $budget->charge(ProcessBudget::RECORDS, $remaining === null ? $count : min($count, $remaining));
+        }
+
+        $variable = $this->rememberWork($block, $instance, $scope, $key, $values);
+        $failed = ! $done && ($block['on_error'] ?? ProcessFormat::WORK_ON_ERROR[0]) !== 'continue';
+        $this->journal($instance, (string) $block['id'], $key, $command, $failed ? ProcessStep::FAILED : ProcessStep::DONE, [
+            'woken' => 'work', 'work' => $item?->uuid, 'status' => $status, 'count' => $count, 'file' => $values['file'] === '' ? null : $values['file'],
+        ], null, $failed ? self::WORK_FAILED : null);
+
+        $message = $failed ? (string) __('processes.messages.work_failed', [
+            'work' => $item?->typeLabel() ?? '–',
+            'status' => __('work.status.'.$status),
+            'message' => (string) ($item->message ?? ''),
+        ]) : '';
+
+        return ['failed' => $failed, 'message' => trim($message), 'variable' => $variable];
+    }
+
+    /**
+     * Variable `@name` einer gestarteten Arbeit: im Scope, ausserhalb eines foreach eines Laufs auch an der Instanz.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array{done: bool, status: string, count: int, file: string, path: string|null}  $values
+     * @return array<string, mixed>|null Eintrag für `variables`; null ohne `as`
+     */
+    private function rememberWork(array $block, ProcessInstance $instance, ProcessScope $scope, string $key, array $values): ?array
+    {
+        if (! is_string($block['as'] ?? null) || $block['as'] === '') {
+            return null;
+        }
+
+        $export = ($block['command'] ?? null) === ProcessFormat::EXPORT_START;
+        $scope->withWork($block['as'], $values, $export);
+        $variable = ['kind' => 'work', ...$values, 'export' => $export];
+
+        if ($key === '' && ! $instance->isProcess()) {
+            $instance->update(['variables' => [...(array) ($instance->variables ?? []), $block['as'] => $variable]]);
+        }
+
+        return $variable;
+    }
+
+    /**
+     * Quelle von `import.start`: Dateifeld eines Datensatzes wie bei `file.attach` mit `from`.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function importSource(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $from = (array) ($block['from'] ?? []);
+
+        return [...$this->fileTarget($from, $scope, $hitTable, $hit), 'field' => (string) ($from['field'] ?? ''), ...(isset($from['name']) ? ['name' => (string) $from['name']] : [])];
+    }
+
+    /**
+     * Parameter von `work.start`: je Parameter eine Formel, in den Typ des Schemas gebracht (WorkParams). Eine
+     * unbekannte Art meldet der Befehl.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function workParams(array $block, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $type = app(WorkRegistry::class)->startable()[(string) ($block['type'] ?? '')] ?? null;
+
+        return $type instanceof DescribesParameters
+            ? app(WorkParams::class)->values($block, $type, $hitTable, $scope, $context->moment, $hit)
+            : (array) ($block['params'] ?? []);
     }
 
     /**
@@ -1100,6 +1288,16 @@ final class ProcessRunner
             // Ergebnis einer Auswertung (`report.run` mit `as`, B-142 P4.2): Anzahl, Datei und Pfad, ohne Tabelle.
             if (is_array($variable) && ($variable['kind'] ?? null) === 'report') {
                 $scope->withReport((string) $name, ['count' => (int) ($variable['count'] ?? 0), 'file' => (string) ($variable['file'] ?? ''), 'path' => isset($variable['path']) ? (string) $variable['path'] : null]);
+
+                continue;
+            }
+
+            // Ergebnis einer gestarteten Arbeit (B-142 P4.3): fertig, Zustand, Anzahl, Datei (bei einem Export mit Pfad).
+            if (is_array($variable) && ($variable['kind'] ?? null) === 'work') {
+                $scope->withWork((string) $name, [
+                    'done' => (bool) ($variable['done'] ?? false), 'status' => (string) ($variable['status'] ?? ''), 'count' => (int) ($variable['count'] ?? 0),
+                    'file' => (string) ($variable['file'] ?? ''), 'path' => isset($variable['path']) ? (string) $variable['path'] : null,
+                ], (bool) ($variable['export'] ?? false));
 
                 continue;
             }

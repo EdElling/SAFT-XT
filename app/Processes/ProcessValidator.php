@@ -7,8 +7,10 @@ namespace App\Processes;
 use App\Commands\CommandRegistry;
 use App\Commands\CommandRisk;
 use App\Commands\Reports\ReportRun;
+use App\Commands\Schema\SchemaValidator;
 use App\Documents\DocumentGenerator;
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Export\ExportFormat;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
 use App\DynamicData\Schema\FieldType;
@@ -24,6 +26,8 @@ use App\Processes\Rules\RuleExpressions;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleScope;
 use App\Processes\Rules\RuleValidator;
+use App\Work\DescribesParameters;
+use App\Work\WorkRegistry;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
@@ -98,6 +102,13 @@ final class ProcessValidator
     private bool $process = false;
 
     private bool $proposal = false;
+
+    /**
+     * Steht der Befehl, den command() gerade prüft, an einer Stelle, an der die Instanz auf eine Arbeit warten kann
+     * (B-142 P4.3, Nr. 93)? In einem Lauf direkt in den Schritten ausserhalb von foreach und if, in einem Prozess
+     * überall ausser in foreach.
+     */
+    private bool $mayWait = false;
 
     /**
      * @param  array<string, mixed>  $document
@@ -692,6 +703,7 @@ final class ProcessValidator
                 }
 
                 $previous = $i > 0 && is_array($blocks[$i - 1] ?? null) ? $blocks[$i - 1] : null;
+                $this->mayWait = ! $this->inForeach;
 
                 match (true) {
                     $block['block'] === ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
@@ -716,6 +728,8 @@ final class ProcessValidator
 
                 continue;
             }
+
+            $this->mayWait = $top;
 
             match ($block['block']) {
                 ProcessFormat::SELECT => $this->select($block, $at, $scope, $top),
@@ -1178,6 +1192,12 @@ final class ProcessValidator
             return;
         }
 
+        if (in_array($key, ProcessFormat::WORK_COMMANDS, true)) {
+            $this->work($block, $at, $scope, $hit, $key);
+
+            return;
+        }
+
         $explicit = $block['table'] ?? null;
         $table = $explicit === null && $key !== 'record.create' ? $hit : $this->ownTable($explicit, $at.'.table', true);
 
@@ -1494,6 +1514,193 @@ final class ProcessValidator
     }
 
     /**
+     * Arbeiten starten (B-142 P4.3, Nr. 93): `export.start` (Tabelle der App mit freigegebenem Export, Bedingung im
+     * Kontext „Auswahl“, Felder, Format), `import.start` (Tabelle der App mit freigegebenem Import, Quelle ein Dateifeld
+     * wie `file.attach` mit `from`) und `work.start` (startbare Art, Parameter als Formeln nach ihrem Schema). Dazu für
+     * alle `wait` (nur, wo die Instanz warten kann), `as` und `on_error`.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function work(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, string $key): void
+    {
+        $keys = match ($key) {
+            ProcessFormat::EXPORT_START => ProcessFormat::EXPORT_KEYS,
+            ProcessFormat::IMPORT_START => ProcessFormat::IMPORT_KEYS,
+            default => ProcessFormat::WORK_KEYS,
+        };
+
+        foreach (array_diff(array_keys($block), $keys) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        match ($key) {
+            ProcessFormat::EXPORT_START => $this->exportStart($block, $at, $scope),
+            ProcessFormat::IMPORT_START => $this->importStart($block, $at, $scope, $hit),
+            default => $this->workStart($block, $at, $scope, $hit),
+        };
+
+        if (isset($block['wait'])) {
+            if (! is_bool($block['wait'])) {
+                $this->error($at.'.wait', 'work_wait_bool', []);
+            } elseif ($block['wait'] && ! $this->mayWait) {
+                $this->error($at.'.wait', $this->process ? 'work_wait_foreach' : 'work_wait_position', []);
+            }
+        }
+
+        if (isset($block['on_error']) && ! in_array($block['on_error'], ProcessFormat::WORK_ON_ERROR, true)) {
+            $this->error($at.'.on_error', 'work_on_error', ['values' => implode(', ', ProcessFormat::WORK_ON_ERROR)]);
+        }
+
+        if (isset($block['as'])) {
+            if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1) {
+                $this->error($at.'.as', 'name', []);
+            } elseif ($scope->hasVariable($block['as']) || $block['as'] === ProcessFormat::RECORD_VARIABLE) {
+                $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
+            } else {
+                $scope->withWork($block['as'], [], $key === ProcessFormat::EXPORT_START);
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function exportStart(array $block, string $at, ProcessScope $scope): void
+    {
+        $table = $this->ownTable($block['table'] ?? null, $at.'.table', false);
+
+        if ($table === null) {
+            return;
+        }
+
+        if (! $table->export_enabled) {
+            $this->error($at.'.table', 'export_disabled', ['table' => $table->name]);
+        }
+
+        $this->result->derive(ProcessFormat::EXPORT_START, $table->name);
+
+        // Felder der Bedingung lesen, was die Bedingung braucht (wie bei einer Auswahl).
+        if (isset($block['where']) && ! is_string($block['where'])) {
+            $this->error($at.'.where', 'invalid_selection', ['message' => '–']);
+        } else {
+            $this->readSelection($table, $block['where'] ?? '', $at.'.where', $scope);
+        }
+
+        if (isset($block['fields'])) {
+            if (! is_array($block['fields']) || ! array_is_list($block['fields']) || $block['fields'] === []) {
+                $this->error($at.'.fields', 'export_fields', []);
+            } else {
+                foreach ($block['fields'] as $i => $name) {
+                    if (! is_string($name) || $this->field($table, $name) === null) {
+                        $this->error("{$at}.fields[{$i}]", 'unknown_field', ['field' => is_scalar($name) ? (string) $name : '?', 'table' => $table->name]);
+                    }
+                }
+            }
+        }
+
+        $formats = array_column(ExportFormat::cases(), 'value');
+
+        if (isset($block['format']) && ! in_array($block['format'], $formats, true)) {
+            $this->error($at.'.format', 'report_format', ['formats' => implode(', ', $formats)]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function importStart(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $table = $this->ownTable($block['table'] ?? null, $at.'.table', true);
+
+        if ($table !== null) {
+            if (! $table->import_enabled || $table->isExternal()) {
+                $this->error($at.'.table', 'import_disabled', ['table' => $table->name]);
+            }
+
+            $this->result->derive(ProcessFormat::IMPORT_START, $table->name);
+        }
+
+        $from = $block['from'] ?? null;
+
+        if (! is_array($from) || array_diff(array_keys($from), ProcessFormat::FILE_FROM_KEYS) !== [] || ! isset($from['table'], $from['record'])) {
+            $this->error($at.'.from', 'file_from', []);
+
+            return;
+        }
+
+        $source = $this->fileTarget($from, $at.'.from', $scope, $hit, false);
+
+        if ($source !== null) {
+            $this->result->derive(ProcessFormat::READ, $source->name);
+        }
+
+        if (isset($from['name']) && ! is_string($from['name'])) {
+            $this->error($at.'.from.name', 'text', []);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function workStart(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $key = $block['type'] ?? null;
+        $type = is_string($key) ? (app(WorkRegistry::class)->startable()[$key] ?? null) : null;
+
+        if (! $type instanceof DescribesParameters) {
+            $this->error($at.'.type', 'work_type', ['type' => is_scalar($key) ? (string) $key : '?']);
+
+            return;
+        }
+
+        $this->result->derive(ProcessFormat::WORK_START, (string) $key);
+        $params = $block['params'] ?? [];
+
+        if (! is_array($params) || ($params !== [] && array_is_list($params))) {
+            $this->error($at.'.params', 'work_params', []);
+
+            return;
+        }
+
+        $specs = array_column(WorkParams::specs($type), null, 'name');
+        $properties = (array) ($type->parameterSchema()['properties'] ?? []);
+        $schemas = app(SchemaValidator::class);
+
+        foreach ($specs as $name => $spec) {
+            if ($spec['required'] && ! array_key_exists('default', $spec) && ! array_key_exists($name, $params)) {
+                $this->error("{$at}.params.{$name}", 'work_param_required', ['param' => $spec['label']]);
+            }
+        }
+
+        foreach ($params as $name => $formula) {
+            $spec = $specs[$name] ?? null;
+
+            if ($spec === null) {
+                $this->error("{$at}.params.{$name}", 'work_param_unknown', ['param' => (string) $name]);
+
+                continue;
+            }
+
+            if (! is_string($formula) || trim($formula) === '') {
+                $this->error("{$at}.params.{$name}", 'work_param_empty', ['param' => $spec['label']]);
+
+                continue;
+            }
+
+            try {
+                $this->expressions->param($formula, $spec['type'], $hit, $scope, $this->moment);
+            } catch (FormulaException $e) {
+                $this->error("{$at}.params.{$name}", 'invalid_value', ['message' => $e->getMessage()]);
+
+                continue;
+            }
+
+            // Feste Werte gleich gegen das Schema prüfen (Auswahl, Grenzen, Datum); was erst der Lauf kennt, nicht.
+            $literal = app(WorkParams::class)->literals(['params' => [$name => $formula]], $type);
+
+            if (array_key_exists($name, $literal)) {
+                foreach ($schemas->validate((array) $properties[$name], $literal[$name], $name) as $message) {
+                    $this->error("{$at}.params.{$name}", 'invalid_value', ['message' => $message]);
+                }
+            }
+        }
+    }
+
+    /**
      * Tabelle, Datensatz und Dateifeld eines Blocks `file.*` bzw. seiner Quelle `from`.
      *
      * @param  array<string, mixed>  $block
@@ -1763,7 +1970,7 @@ final class ProcessValidator
             return;
         }
 
-        foreach ([ProcessFormat::MAIL, ProcessFormat::DOCUMENT] as $command) {
+        foreach ([ProcessFormat::MAIL, ProcessFormat::DOCUMENT, ProcessFormat::WORK_START] as $command) {
             foreach (ProcessFormat::blocksOf($steps, $command) as $block) {
                 if ($this->risk->sensitive($command, $block)) {
                     $this->result->warning('steps', 'processes.hold_point_run', __('processes.validation.hold_point_run'));

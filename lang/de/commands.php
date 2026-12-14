@@ -27,6 +27,15 @@ return [
     'notify' => ['label' => 'Mitteilung senden', 'describe' => 'Mitteilung „:title“ senden'],
     'mail' => ['label' => 'E-Mail senden', 'describe' => 'E-Mail „:subject“ senden'],
     'task_create' => ['label' => 'Aufgabe anlegen', 'describe' => 'Aufgabe „:title“ anlegen'],
+    'export' => [
+        'start' => ['label' => 'Daten exportieren', 'describe' => '„:table“ (:where) als :format exportieren'],
+    ],
+    'import' => [
+        'start' => ['label' => 'Daten importieren', 'describe' => 'Datei aus „:source“ in „:table“ importieren'],
+    ],
+    'work' => [
+        'start' => ['label' => 'Arbeit starten', 'describe' => 'Arbeit „:work“ starten'],
+    ],
     'process' => [
         'status' => ['label' => 'Zustand eines Laufs', 'describe' => 'Zustand und Zählungen eines Laufs lesen'],
         'pause' => ['label' => 'Lauf anhalten', 'describe' => 'Einen laufenden Lauf anhalten'],
@@ -67,6 +76,18 @@ return [
         'unknown_template' => 'Die Dokumentvorlage „:template“ gibt es in dieser App nicht oder sie ist inaktiv.',
         'mail_no_address' => 'Die E-Mail hat keine gültige Adresse.',
         'mail_invalid_address' => 'Ungültige E-Mail-Adresse: :value',
+        'export_disabled' => 'Der Export ist für „:table“ in den Stammdaten nicht freigegeben.',
+        'export_forbidden' => 'Keine Berechtigung, „:table“ zu exportieren.',
+        'export_too_large' => 'Die Auswahl hat :rows Datensätze; exportieren lassen sich höchstens :limit.',
+        'export_post_filter' => 'Die Bedingung lässt sich nicht ganz in der Datenbank filtern. Für einen Export braucht es eine Bedingung, die die Datenbank selbst prüfen kann.',
+        'import_disabled' => 'Der Import ist für „:table“ in den Stammdaten nicht freigegeben, oder die Tabelle ist angebunden.',
+        'import_forbidden' => 'Keine Berechtigung, in „:table“ zu importieren.',
+        'import_too_large' => 'Die Datei hat mehr Zeilen, als der Lauf noch Datensätze anlegen darf (höchstens :max).',
+        'import_file_ambiguous' => 'In „:field“ liegen mehrere Dateien; nennen Sie den Dateinamen.',
+        'work_not_startable' => 'Die Arbeit „:work“ gibt es nicht, oder sie lässt sich nicht aus einem Lauf starten.',
+        'work_forbidden' => 'Keine Berechtigung, die Arbeit „:work“ zu starten.',
+        'work_params' => 'Ungültige Parameter für „:work“: :errors',
+        'snapshot_table' => '„:table“ ist keine angebundene Tabelle dieser App.',
     ],
     'schema' => [
         'type' => 'erwartet :type',
@@ -79,5 +100,6 @@ return [
         'max_items' => 'höchstens :max Einträge',
         'required' => 'fehlt',
         'unknown' => 'unbekannte Angabe',
+        'date' => 'erwartet ein Datum (JJJJ-MM-TT)',
     ],
 ];

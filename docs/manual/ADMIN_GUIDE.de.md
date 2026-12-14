@@ -2610,6 +2610,8 @@ Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick
 - **Zuerst:** Schritte, die einmal vor der Auswahl laufen: *Auswertung ausführen*, *E-Mail an …*, *Nachricht an …*,
   *Aufgabe an …*, *Datei anhängen* (an einen Datensatz aus einem Parameter „Datensatz“) und *Bedingung*. Typisch ist
   eine Auswertung, deren Datei eine E-Mail mitschickt (siehe [Dateien und Auswertungen](#dateien-und-auswertungen)).
+  Dazu *Daten exportieren*, *Daten importieren* und *Arbeit starten* (siehe
+  [Exporte, Importe und Arbeiten](#exporte-importe-und-arbeiten)).
 - **Auswahl:** der Schalter **Datensätze auswählen und je Treffer bearbeiten**, dazu Tabelle, **Filter** im
   Formeleditor (mit den Feldern der Tabelle und den Parametern als `param(name)`) und Sortierung. Ist der Schalter
   aus, fallen „Vorschau“ und „Je Treffer“ weg, und der Lauf besteht nur aus den Schritten unter „Zuerst“.
@@ -3593,6 +3595,41 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
 - **Zurücknehmen:** Angehängte Dateien gehen weg, entfernte kommen zurück; SAFT löscht sie nicht, solange es die
   Instanz gibt. Die Nachfrage nennt ihre Zahl.
 - **Nicht in Regeln:** Regeln kennen diese Schritte nicht; dafür gibt es Läufe und Prozesse.
+
+### Exporte, Importe und Arbeiten
+
+- **Wo:** In Läufen direkt unter „Zuerst“ (nicht in einer Bedingung und nicht je Treffer) und in Prozessen (JSON,
+  Befehle `export.start`, `import.start`, `work.start`). Regeln kennen diese Schritte nicht.
+- **Daten exportieren:** eine Tabelle der App, deren Schalter **Export erlauben** an ist, wahlweise mit einer
+  **Bedingung** (Formel, Parameter als `param(name)`) und einer Auswahl der Felder, als Excel oder CSV. Die Datei ist
+  dieselbe wie beim Export aus der Liste.
+- **Daten importieren:** in eine Tabelle der App, deren Schalter **Import erlauben** an ist (keine angebundene
+  Tabelle). Die Datei (xlsx oder csv) kommt aus dem Dateifeld eines Datensatzes, meist aus einem Parameter
+  „Datensatz“; liegen mehrere Dateien im Feld, nennen Sie den Dateinamen. Die Spalten ordnet SAFT über die
+  Spaltenköpfe zu wie beim Import aus der Liste; die Prüfregeln laufen immer. Ein Import zählt gegen die Grenze
+  `max_records` des Laufs; eine grössere Datei scheitert, bevor etwas geschrieben wird.
+- **Arbeit starten:** eine Arbeit, die ihre Parameter beschreibt, etwa „Datenstand ziehen“ für eine angebundene
+  Tabelle oder eine Arbeit aus einem Plugin. Die Parameter erscheinen je nach Art: Text und Zahl als Wert, Datum und
+  Ja/Nein als Formel (z. B. `today()` oder `@export.count > 0`). Eine Arbeit, die nicht sagt, was sie bewirkt, gilt als
+  „nach aussen“; die Prüfung warnt dann wie bei einer E-Mail (siehe
+  [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)).
+- **Auf das Ende warten:** Mit dem Schalter geht der Lauf erst weiter, wenn die Arbeit fertig ist; die Instanz steht
+  so lange auf *Wartet auf Arbeit*. Erst dann gibt es die Datei und die Anzahl. Ohne den Schalter startet der Lauf die
+  Arbeit nur und läuft weiter. **Wenn die Arbeit scheitert:** Lauf abbrechen (Vorgabe) oder weitermachen.
+- **Als Variable:** Mit einem Namen, z. B. `export`, stehen späteren Schritten `{{@export.count}}` (Zeilen bzw.
+  Datensätze), `{{@export.status}}`, `{{@export.file}}` und in Bedingungen `@export.done` bereit. Die Datei eines
+  Exports geht unter **Anhänge** einer *E-Mail an …* oder mit *Datei anhängen* in ein Dateifeld; die Instanzseite
+  bietet sie zum Herunterladen an.
+- **Ablage der Dateien:** Legen Sie für Dateien, die Läufe importieren oder aufbewahren, eine Tabelle der App mit
+  einem Dateifeld an, z. B. „Importdateien“ oder „Exporte“, mit je einem Datensatz pro Zweck. Ein Lauf nimmt die
+  Datei über einen Parameter „Datensatz“ oder einen festen Datensatz; ein Export kommt mit *Datei anhängen* dorthin.
+  Ablageorte ausserhalb von SAFT (Verzeichnis, SFTP) gibt es noch nicht.
+- **Rechte:** Wer startet, braucht dieselben Rechte wie beim Export bzw. Import von Hand (*Exportieren*; *Anlegen*
+  und *Importieren*, dazu das Lesen der Quelle), mit den eigenen Zeilenrechten. Ein Lauf oder Prozess für alle
+  exportiert ohne Zeilenrechte; wer ihn freigibt, braucht diese Rechte selbst bzw. muss die Arbeit mit den festen
+  Parametern starten dürfen. Neue Rechte gibt es nicht.
+- **Zurücknehmen:** Importierte Datensätze kommen in den Papierkorb. Exporte und andere Arbeiten bleiben; die
+  Nachfrage nennt sie.
 
 ## Anhang A – Rechte im Überblick
 

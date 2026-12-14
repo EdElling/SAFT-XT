@@ -16,6 +16,7 @@ use App\Tasks\TaskResult;
 use App\Tasks\TaskSkipped;
 use App\Tasks\TaskType;
 use App\Work\CleansUp;
+use App\Work\DescribesParameters;
 use App\Work\DescribesProgress;
 use App\Work\LongSteps;
 use App\Work\ReportsPhaseProgress;
@@ -75,6 +76,8 @@ final class ApiManifest
         DescribesProgress::class,
         ReportsPhaseProgress::class,
         LongSteps::class,
+        // Startbare Arbeiten (`work.start` in Läufen und Prozessen, Parameter nach Schema), seit API 1.22.
+        DescribesParameters::class,
     ];
 
     /** @var list<class-string> */

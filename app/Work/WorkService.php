@@ -57,6 +57,33 @@ final readonly class WorkService
     }
 
     /**
+     * Anlegen ohne Treiber, z. B. in der Transaktion eines Schritts einer Instanz (B-142 P4.3): Rollt sie zurück, gibt es
+     * die Arbeit nicht. Getrieben wird sie danach mit kick().
+     *
+     * @param  array<string, mixed>  $parameters
+     * @param  array<string, string>  $files
+     */
+    public function open(string $type, array $parameters = [], ?User $user = null, ?int $appId = null, array $files = []): WorkItem
+    {
+        return $this->create($type, $parameters, $user, $appId, $files);
+    }
+
+    /**
+     * Eine angelegte Arbeit anstossen (nach dem Commit, B-142 P4.3): mit WORK_DRIVER=queue an den Queue-Worker, sonst
+     * kurz im laufenden Request (work.inline_budget); den Rest übernehmen Browser und Scheduler.
+     */
+    public function kick(WorkItem $item): WorkItem
+    {
+        if (self::queueDriver()) {
+            AdvanceWork::dispatch($item->id);
+
+            return $item;
+        }
+
+        return $this->runner->advance($item, $this->timeLimit->budget((float) config('work.inline_budget', 10)));
+    }
+
+    /**
      * Anlegen ohne Treiber.
      *
      * @param  array<string, mixed>  $parameters

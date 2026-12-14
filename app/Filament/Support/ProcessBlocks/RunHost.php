@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Support\ProcessBlocks;
 
 use App\DynamicData\Formula\FormulaContext;
+use App\Models\CustomTable;
 
 /**
  * Stelle mit einer Menge (B-261, Nr. 84): zu den Bausteinen der Befehle kommen Parameter, Auswahl und Vorschau; `base()`
@@ -21,6 +22,12 @@ interface RunHost extends BlockHost
     /** @return array<string, string> Auswertungen, die `report.run` ausführen kann: uuid => Name (B-142 P4.2) */
     public function reports(mixed $livewire): array;
 
-    /** @return array<string, string> Variablen aus `report.run`: Name => Bezeichnung (B-142 P4.2) */
+    /**
+     * @return array<string, string> Variablen mit einer Datei: aus `report.run` (B-142 P4.2) und aus einem abgewarteten
+     *                               `export.start` (B-142 P4.3); Name => Bezeichnung
+     */
     public function reportVariables(mixed $livewire): array;
+
+    /** Bedingung im Kontext „Auswahl“ auf einer anderen Tabelle als der Auswahl (`export.start`, B-142 P4.3). */
+    public function tableSelectionContext(mixed $livewire, ?CustomTable $table): ?FormulaContext;
 }

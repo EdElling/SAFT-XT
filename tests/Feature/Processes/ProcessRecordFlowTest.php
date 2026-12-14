@@ -271,7 +271,7 @@ class ProcessRecordFlowTest extends RuleTestCase
 
         app(ProcessService::class)->cancel($definition->instances()->sole(), $this->admin);
         app()->forgetScopedInstances();
-        $this->assertSame(3, $this->waitQueries(fn () => app(ProcessService::class)->wakeDue()), 'Die Aufgabe räumt auf, gleicht die Liste ab und sucht Markierte.');
+        $this->assertSame(4, $this->waitQueries(fn () => app(ProcessService::class)->wakeDue()), 'Die Aufgabe räumt auf, gleicht die Liste ab, sucht Markierte und beendete Arbeiten (B-142 P4.3).');
         $this->assertSame(0, $this->waitQueries(fn () => $this->change('R-5', ['gebuehr' => '2'])));
     }
 

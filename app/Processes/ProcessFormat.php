@@ -184,20 +184,47 @@ final class ProcessFormat
     /** Ergebnis von `report.run` mit `as`: `@name.count` (Zeilen) und `@name.file` (Dateiname). */
     public const array REPORT_RESULT = ['count' => 'number', 'file' => 'text'];
 
+    /**
+     * Arbeiten starten (B-142 P4.3, Nr. 93, Frage 25): Export, Import und Arbeiten mit beschriebenen Parametern. Mit
+     * `wait` (Vorgabe, wo erlaubt) wartet die Instanz auf das Ende; mit `as` steht das Ergebnis als `@name` bereit.
+     */
+    public const string EXPORT_START = 'export.start';
+
+    public const string IMPORT_START = 'import.start';
+
+    public const string WORK_START = 'work.start';
+
+    /** Befehle, die eine Arbeit starten. */
+    public const array WORK_COMMANDS = [self::EXPORT_START, self::IMPORT_START, self::WORK_START];
+
+    public const array EXPORT_KEYS = ['id', 'block', 'command', 'table', 'where', 'fields', 'format', 'wait', 'as', 'on_error'];
+
+    /** Quelle `from` wie bei `file.attach`: Tabelle, Datensatz (einfacher Wert), Dateifeld, Name. */
+    public const array IMPORT_KEYS = ['id', 'block', 'command', 'table', 'from', 'wait', 'as', 'on_error'];
+
+    /** `type` = Kennung der Art, `params` = Formeln je Parameter (wie bei `call`). */
+    public const array WORK_KEYS = ['id', 'block', 'command', 'type', 'params', 'wait', 'as', 'on_error'];
+
+    /** Fehlerverhalten nach dem Warten: Scheitert die Arbeit, scheitert der Schritt (`fail`) oder nicht. */
+    public const array WORK_ON_ERROR = ['fail', 'continue'];
+
+    /** Ergebnis einer abgewarteten Arbeit als Variable (`@name.done`, `.status`, `.count`, `.file`). */
+    public const array WORK_RESULT = ['done' => 'boolean', 'status' => 'text', 'count' => 'number', 'file' => 'text'];
+
     /** Empfänger eines Blocks `mail`. */
     public const array MAIL_TO = ['starter', 'role', 'user', 'address'];
 
     /**
      * Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate; P4.1: mail;
-     * P4.2: Dateien und Auswertungen).
+     * P4.2: Dateien und Auswertungen; P4.3: Arbeiten starten).
      */
-    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN];
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN, self::EXPORT_START, self::IMPORT_START, self::WORK_START];
 
     /**
      * Befehle, die ein Prozess nutzen kann (P3.1): ohne `record.create_each` (nur je Treffer); `document.generate` ohne
      * Sammeldatei.
      */
-    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN];
+    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::MAIL, self::TASK, self::FILE_ATTACH, self::FILE_DETACH, self::REPORT_RUN, self::EXPORT_START, self::IMPORT_START, self::WORK_START];
 
     /** Sammeldatei eines Blocks document.generate (`collect`): ein PDF mit allen Dokumenten oder ein ZIP. */
     public const array COLLECT = ['pdf', 'zip'];

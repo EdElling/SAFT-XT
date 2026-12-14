@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2950,3 +2950,72 @@ durch Nr. n“ markiert.
     `mail` nur aus der laufenden Instanz, nicht über `Saft::command()` ausserhalb „Zuerst“ und der Lauf ohne Auswahl sind dazugekommen. Offen: Parameter
     oder ein Zusatzfilter für `report.run` (Frage 45), Werte einer Auswertung im Text einer E-Mail, Nutzungen der
     Auswertung im Table-Designer (P5), das Werkzeug des Assistenten (P6a.2).
+93. **Arbeiten starten in Läufen und Prozessen** (14.12.2026, B-142 P4.3, EdElling/SAFT-XT-planung#270,
+    PROCESSES.md §5.2, §6.2, §7.2–§7.4, §7.6, §8.2, §15, Frage 25, AI_AGENTS.md V14; Nachtrag zu Nr. 33, 49, 50, 53,
+    61, 84, 86, 91 und 92). Entschieden und umgesetzt am 14.12.2026:
+    1. **Drei Befehle, ein Muster** (`App\Commands\Work\StartsWork`): `export.start` (`App\Commands\Data\ExportStart`,
+       Tabelle, Bedingung `where`, Felder, Format xlsx/csv), `import.start` (`ImportStart`, Zieltabelle und Datei aus
+       dem Dateifeld eines Datensatzes der App, `from: {table, record, field, name?}`) und `work.start` (`WorkStart`,
+       Kennung der Art und `params`). Die Arbeit entsteht in der Transaktion des Aufrufers (`WorkService::open()`) und
+       wird erst nach dem Commit angestossen (`WorkService::kick()` über `WriteContext::afterCommit()`), nie über die
+       Transaktion hinweg (Nr. 33). Der Befehl wartet nie selbst; Ausgabe Kennung, Zustand, Anzahl (beim Export die
+       erwarteten Zeilen) und Datei. Probelauf `describe`: Der Export zählt, nichts wird angelegt. Kein eigener
+       Mechanismus: Export (`ExportWork`), Import (`RecordImportWork`) und „Datenstand ziehen“
+       (`SnapshotRefreshWork`) sind die bestehenden Arten.
+    2. **Parameter beschreiben** (`App\Work\DescribesParameters`, Plugin-API 1.22): `parameterSchema()` (JSON-Schema
+       in der Teilmenge des Befehlskatalogs, `format: date` für ein Datum) und `authorizeStart(User, appId,
+       parameters)`. Nur Arten mit diesem Interface sind startbar (`WorkRegistry::startable()`); andere starten nur über
+       ihre eigene Oberfläche bzw. `Saft::startWork()` (`commands.work_not_startable`). `x-effect` auf der obersten
+       Ebene sagt `read`, `write` oder `external`; ohne Angabe gilt `external`, und `work.start` ist dann heikel
+       (`CommandRisk`, Nachtrag zu Nr. 91). `App\Work\OpensItself` (intern) für Arten des Kerns, die ihre Arbeit selbst
+       anlegen. `WorkParams` übersetzt das Schema in Parameter-Typen des Formulars und prüft feste Werte.
+    3. **Rechte** (Nachtrag zu Nr. 49): Als Person wie von Hand: Export freigegeben in den Stammdaten und
+       `DataAccess::canExport()` mit den Zeilenrechten der Person; Import freigegeben, Tabelle nicht angebunden,
+       `canImport()` und Lesen der Quelle; Arbeit über `authorizeStart()`. Mit deklarierter Wirkung je Eintrag
+       (`export.start`/`import.start` mit der Tabelle, `read` für die Quelle des Imports, `work.start` mit der Kennung
+       der Art unter `work`), nur Tabellen der eigenen App; der Export liest dann ohne Zeilenrechte (wie Nr. 92). Die
+       freigebende Person braucht die Rechte wie von Hand bzw. besteht `authorizeStart()` mit den Parametern, die in
+       der Definition feste Werte sind (`ProcessApproval::missingRights()` mit dem Dokument). Ein in den Stammdaten
+       nicht freigegebener Export ist ein Rechtefehler, keine fachliche Regel.
+    4. **Warten auf eine Arbeit** (Nachtrag zu Nr. 86): Mit `wait: true` wird die Instanz `waiting` an einem
+       Wartepunkt `{wait: 'work', work: id}` mit einem Abonnement `process_waits.work_item_id` (Migration 165). Das
+       Ende jeder Arbeit löst `App\Work\WorkFinished` aus (`WorkRunner`); `ProcessWaits::workEnded()` weckt die
+       Instanz wie ein Unterprozess (`ProcessService::workEnded()`, getrieben als Arbeit „Prozess“ in der Arbeit). In
+       einem Lauf nur direkt unter „Zuerst“ (`work_wait_position`), in einem Prozess überall ausser je Treffer einer
+       Menge (`work_wait_foreach`). Abbrechen der Instanz bricht die abgewartete Arbeit ab. `wakeDue()` braucht eine
+       Abfrage mehr.
+    5. **Ergebnis** (Nachtrag zu Nr. 92): Mit `as: name` die Variable `@name` mit `done`, `status`, `count` und
+       `file` (`ProcessScope::withWork()`). Ohne Warten ist `done` falsch und `count` der Stand beim Start. Ein
+       abgewarteter Export wird in den Ordner der Instanz kopiert (`processes/<uuid>/works/<Block>[_<Treffer>].<ext>`,
+       `ProcessFiles::EXPORT`); `mail` hängt ihn an, `file.attach` legt ihn in ein Dateifeld, die Instanzseite bietet
+       ihn zum Herunterladen an. Scheitert die Arbeit, scheitert der Schritt (`processes.work_failed`), ausser mit
+       `on_error: continue`.
+    6. **Import und Rücknahme** (Nachtrag zu Nr. 50): Ein Import aus einem Lauf oder Prozess schreibt mit Herkunft
+       `import`, der Kennung der Instanz und Protokoll (`WriteOptions` mit `run`, Zeilenrechte nur als Person); die
+       Prüfregeln laufen immer. Die Rücknahme findet die angelegten Datensätze über die Kennung im Protokoll
+       (`UndoLog::imported()`) und legt sie in den Papierkorb. Ein Import zählt gegen die Grenze „Datensätze“ der
+       Definition: Die Arbeit erhält den Rest als `max_rows`, eine grössere Datei scheitert vor dem ersten Schreiben
+       (`import_too_large`), die Anzahl wird nach dem Ende angerechnet. Exporte und andere Arbeiten nimmt die
+       Rücknahme nicht zurück; Nachfrage und Ergebnis nennen sie („bleiben, wie sie sind“).
+    7. **Wo:** in Läufen (persönlichen und gemeinsamen) und Prozessen; nicht in Regeln, die im Schreibweg laufen und
+       keine Instanz zum Warten haben. Der Assistent bekommt `work.start` mit P6a.2.
+    8. **Oberfläche** (Nachtrag zu Nr. 84): Bausteine „Daten exportieren“ (`ExportStartPart`), „Daten importieren“
+       (`ImportStartPart`) und „Arbeit starten“ (`WorkStartPart`) mit `WorkFields`, nur direkt im Teil „Zuerst“.
+       Parameter einer Arbeit erscheinen je nach Typ: Text und Zahl als Wert, Datum und Ja/Nein als Formel (die
+       Formelsprache hat keine Datums- oder Wahrheitswerte als Literal). Die Instanzseite zeigt „Wartet auf Arbeit“ mit
+       Link zur Arbeit; die Glocke meldet wie bisher auch „… ist fertig“ (`WorkNotifier`).
+    *Warum:* Was länger als ein Request dauert, ist eine Arbeit (Grundsatz); ein Lauf startet sie, statt selbst zu
+    exportieren oder zu importieren, und wartet wie auf einen Unterprozess. Die Art beschreibt ihre Parameter und
+    entscheidet selbst über den Start, damit Plugins dazukommen, ohne dass der Kern ihre Rechte kennt. Ohne Angabe
+    gilt eine Arbeit als „nach aussen“, weil der Kern nicht sehen kann, was sie tut.
+    *Folge:* `DescribesParameters` (`@api`), `OpensItself`, `WorkFinished`, `WorkRegistry::startable()`,
+    `WorkService::open()`/`kick()`, `WorkParams`, `ProcessFormat::EXPORT_START`/`IMPORT_START`/`WORK_START`,
+    `ProcessBudget::remaining()`, `UndoLog::imported()`, `ProcessFiles::EXPORT`, `SnapshotService::open()`; Migration
+    165. Zwei neue Lesestellen (`ExportStart` und `ExportWork`, je Person und System). Plugin-API 1.22. Kein neues
+    Modell, kein neues Recht, keine neue `.env`-Variable. Ablage: Dateien zum Import und Exporte zum Aufbewahren
+    liegen per Konvention in einer Tabelle der App mit Dateifeld (z. B. „Importdateien“); benannte Ablageorte und
+    Schnittstellen nach aussen im Gesamtzusammenhang mit REST sind B-282 (EdElling/SAFT-XT-planung#271).
+    Abweichungen vom Plan: Die Rücknahme eines Imports geht über das Protokoll statt über eine eigene Liste; die
+    Bausteine stehen nur direkt unter „Zuerst“; die Anzahl von `work.start` ist keine Anzahl von Datensätzen (ohne
+    `x-count`, Nr. 61). Offen: Arbeiten im Werkzeug des Assistenten (P6a.2), Zeitplan einer Arbeit ohne Lauf,
+    benannte Ablageorte (B-282).

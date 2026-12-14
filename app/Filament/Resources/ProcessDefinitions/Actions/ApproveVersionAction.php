@@ -90,7 +90,7 @@ final class ApproveVersionAction
 
         return [
             'entries' => $effect->toArray(),
-            'missing' => $user instanceof User ? app(ProcessApproval::class)->missingRights($user, $effect, $appId) : [],
+            'missing' => $user instanceof User ? app(ProcessApproval::class)->missingRights($user, $effect, $appId, $version?->document() ?? []) : [],
         ];
     }
 }

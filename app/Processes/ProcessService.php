@@ -529,7 +529,7 @@ final class ProcessService
 
         // Eine Aufgabe für Menschen (B-142 P3.3, Nr. 88) lässt sich nicht überspringen: Die Verwaltung erledigt sie.
         // Ebenso wenig das Ende eines Unterprozesses (B-142 P3.4a): Er läuft für sich weiter.
-        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue()) || ($manual && ($instance->waitsForTask() || $instance->waitsForCall()))) {
+        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue()) || ($manual && ($instance->waitsForTask() || $instance->waitsForCall() || $instance->waitsForWork()))) {
             return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
@@ -553,6 +553,39 @@ final class ProcessService
         if (! $this->reopen($instance, 'task', false, $user)) {
             ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::WAITING)->update(['wake_at' => now()]);
         }
+    }
+
+    /**
+     * Eine Arbeit ist zu Ende (B-142 P4.3, ARCHITECTURE Nr. 93): Wartet die Instanz auf sie, läuft das nächste Stück
+     * sofort, ohne Person wie nach jedem Wartepunkt; es übernimmt Zustand, Zahl und Datei der Arbeit. Ist die App gesperrt
+     * oder die Freigabe ungültig, bleibt die Instanz mit fälliger Weckzeit stehen und läuft danach von selbst weiter.
+     *
+     * @return bool ob die Instanz weiterlief
+     */
+    public function workEnded(ProcessInstance $instance, WorkItem $item): bool
+    {
+        $instance->refresh();
+
+        if (! $instance->waitsForWork() || (int) (((array) $instance->position)['work'] ?? 0) !== $item->id) {
+            // Nicht mehr an diesem Wartepunkt (beendet, abgebrochen): Das Abonnement ist hinfällig.
+            if (! $instance->isOpen()) {
+                $this->waits->release($instance);
+            }
+
+            return false;
+        }
+
+        if ($item->isOpen()) {
+            return false;
+        }
+
+        if (! $this->reopen($instance, 'work', false)) {
+            ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::WAITING)->update(['wake_at' => now()]);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -587,7 +620,7 @@ final class ProcessService
     /**
      * Wartende Instanz eines Prozesses öffnen und ihr nächstes Stück ausführen.
      *
-     * @param  'time'|'manual'|'record'|'task'|'call'  $woken
+     * @param  'time'|'manual'|'record'|'task'|'call'|'work'  $woken
      * @param  User|null  $user  wer das Stück auslöst (`causer`): die Person, die eine Aufgabe erledigt hat (Nr. 88)
      *
      * @throws BusinessRuleException nur mit $throw
@@ -627,8 +660,9 @@ final class ProcessService
      */
     public function wakeDue(?ProcessDefinition $definition = null, ?float $deadline = null): array
     {
-        // Zuerst die Wartepunkte auf einen Datensatz, deren Abonnement der Schreibweg markiert hat (B-142 P3.2).
-        $woken = $this->waits->checkTouched($definition?->id, $deadline);
+        // Zuerst die Wartepunkte auf einen Datensatz, deren Abonnement der Schreibweg markiert hat (B-142 P3.2), dann
+        // Arbeiten, deren Ende niemand gemeldet hat (B-142 P4.3).
+        $woken = [...$this->waits->checkTouched($definition?->id, $deadline), ...$this->waits->workDue($definition?->id, $deadline)];
         $due = ProcessInstance::query()->where('status', ProcessInstance::WAITING)->whereNotNull('wake_at')->where('wake_at', '<=', now())
             ->whereNull('approval_hold')
             ->when($definition !== null, static fn ($query) => $query->where('process_definition_id', $definition->id))
@@ -766,12 +800,18 @@ final class ProcessService
     private function stop(ProcessInstance $instance, string $message): void
     {
         $callee = $instance->waitingCall();
+        // Arbeit, auf die die Instanz wartet (B-142 P4.3): mit abbrechen; ein Import räumt dabei auf (CleansUp).
+        $awaited = $instance->waitingWork();
         $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'wake_at' => null, 'message' => $message]);
         $this->waits->release($instance);
         $item = $instance->work_item_id === null ? null : WorkItem::query()->find($instance->work_item_id);
 
         if ($item !== null && $item->isOpen()) {
             $this->work->cancel($item);
+        }
+
+        if ($awaited !== null && $awaited->isOpen()) {
+            $this->work->cancel($awaited);
         }
 
         if ($callee !== null && $callee->isOpen()) {

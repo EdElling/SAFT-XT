@@ -13,6 +13,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\MyTasks\MyTaskResource;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -270,6 +271,11 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
                 'text' => __('processes.flow.waiting_call', ['name' => $callee->displayName()]),
                 'url' => $user instanceof User && $user->can('view', $callee) ? ProcessInstanceResource::getUrl('view', ['record' => $callee]) : null,
             ],
+            // Arbeit (B-142 P4.3): welche, mit Link für alle, die sie sehen.
+            'waitWork' => ($work = $instance->waitingWork()) === null ? null : [
+                'text' => __('processes.flow.waiting_work', ['work' => $work->typeLabel()]),
+                'url' => $user instanceof User && $user->can('view', $work) ? WorkItemResource::getUrl('view', ['record' => $work], panel: 'admin') : null,
+            ],
             // Aufgabe für Menschen (B-142 P3.3): welche, an wen, bis wann; Link für alle, die sie sehen.
             'waitTask' => ($task = $instance->waitingTask()) === null ? null : [
                 'text' => __($task->due_at === null ? 'processes.flow.waiting_task' : 'processes.flow.waiting_task_until', [
@@ -283,7 +289,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
                 'record' => ProcessInstanceResource::waitLabel($instance) ?? '–',
                 'date' => AppLocale::dateTime($instance->wake_at) ?? '–',
             ]) : null,
-            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->waitsForCall() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
+            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->waitsForCall() && ! $instance->waitsForWork() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
             'canRetry' => $retry === null && $user instanceof User && $user->can('retry', $instance),
             // Am Unterprozess, auf den der Aufrufer gewartet hat: Wiederholt wird am Aufrufer.
@@ -297,6 +303,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             'limitPaused' => $instance->stoppedByLimit(),
             'expires' => ($instance->isOpen() || $proposed) && $instance->expires_at !== null ? AppLocale::dateTime($instance->expires_at) : null,
             'workId' => $instance->work_item_id,
+            'waitWorkId' => $work !== null && $user instanceof User && $user->can('view', $work) ? $work->id : null,
             'counters' => $instance->counter(),
             'preview' => $preview,
             'dataUrl' => $card?->url(),
@@ -338,7 +345,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
 
         foreach (array_values((array) ($instance->files ?? [])) as $index => $entry) {
             if (is_array($entry) && ProcessFiles::file($instance, $index) !== null) {
-                $files[] = ['name' => (string) $entry['name'], 'count' => (int) ($entry['count'] ?? 0), 'report' => ($entry['kind'] ?? null) === ProcessFiles::REPORT, 'url' => route('processes.file', ['uuid' => $instance->uuid, 'index' => $index])];
+                $files[] = ['name' => (string) $entry['name'], 'count' => (int) ($entry['count'] ?? 0), 'report' => in_array($entry['kind'] ?? null, [ProcessFiles::REPORT, ProcessFiles::EXPORT], true), 'url' => route('processes.file', ['uuid' => $instance->uuid, 'index' => $index])];
             }
         }
 

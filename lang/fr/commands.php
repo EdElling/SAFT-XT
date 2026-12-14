@@ -27,6 +27,15 @@ return [
     'notify' => ['label' => 'Envoyer une notification', 'describe' => 'Envoyer la notification « :title »'],
     'mail' => ['label' => 'Envoyer un e-mail', 'describe' => 'Envoyer l’e-mail « :subject »'],
     'task_create' => ['label' => 'Créer une tâche', 'describe' => 'Créer la tâche « :title »'],
+    'export' => [
+        'start' => ['label' => 'Exporter des données', 'describe' => 'Exporter « :table » (:where) en :format'],
+    ],
+    'import' => [
+        'start' => ['label' => 'Importer des données', 'describe' => 'Importer le fichier de « :source » dans « :table »'],
+    ],
+    'work' => [
+        'start' => ['label' => 'Lancer un travail', 'describe' => 'Lancer le travail « :work »'],
+    ],
     'process' => [
         'status' => ['label' => 'État d’un traitement', 'describe' => 'Lire l’état et les comptages d’un traitement'],
         'pause' => ['label' => 'Suspendre le traitement', 'describe' => 'Suspendre un traitement en cours'],
@@ -67,6 +76,18 @@ return [
         'unknown_template' => 'Le modèle de document « :template » n’existe pas dans cette app ou est inactif.',
         'mail_no_address' => 'L’e-mail n’a pas d’adresse valide.',
         'mail_invalid_address' => 'Adresse e-mail non valide : :value',
+        'export_disabled' => 'L’export n’est pas autorisé pour « :table » dans les données de base.',
+        'export_forbidden' => 'Pas d’autorisation pour exporter « :table ».',
+        'export_too_large' => 'La sélection compte :rows enregistrements ; on peut en exporter au plus :limit.',
+        'export_post_filter' => 'La condition ne peut pas être filtrée entièrement dans la base de données. Un export demande une condition que la base de données peut vérifier elle-même.',
+        'import_disabled' => 'L’import n’est pas autorisé pour « :table » dans les données de base, ou la table est connectée.',
+        'import_forbidden' => 'Pas d’autorisation pour importer dans « :table ».',
+        'import_too_large' => 'Le fichier a plus de lignes que l’exécution ne peut encore créer d’enregistrements (au plus :max).',
+        'import_file_ambiguous' => '« :field » contient plusieurs fichiers ; indiquez le nom du fichier.',
+        'work_not_startable' => 'Le travail « :work » n’existe pas ou ne peut pas être lancé depuis une exécution.',
+        'work_forbidden' => 'Pas d’autorisation pour lancer le travail « :work ».',
+        'work_params' => 'Paramètres non valables pour « :work » : :errors',
+        'snapshot_table' => '« :table » n’est pas une table connectée de cette app.',
     ],
     'schema' => [
         'type' => ':type attendu',
@@ -79,5 +100,6 @@ return [
         'max_items' => 'au plus :max entrées',
         'required' => 'manquant',
         'unknown' => 'indication inconnue',
+        'date' => 'attend une date (AAAA-MM-JJ)',
     ],
 ];

@@ -133,7 +133,10 @@ final class Saft
      * `document.generate` mit `send` (Dokument an die Adresse der Vorlage; *Dokumente: versenden*). Seit API 1.21:
      * `report.run` (Auswertung der aktuellen App ausführen, Ergebnis mit Datenstufe je Spalte, Karte „Auswertung“),
      * `file.attach` (Dateien aus dem Dateifeld eines anderen Datensatzes anhängen) und `file.detach` (hochgeladene Dateien
-     * aus einem Dateifeld entfernen; die Rücknahme eines Laufs hängt sie wieder an).
+     * aus einem Dateifeld entfernen; die Rücknahme eines Laufs hängt sie wieder an). Seit API 1.22: `export.start` (Export
+     * einer Tabelle als Arbeit, Datei in „Meine Arbeiten“), `import.start` (Import aus dem Dateifeld eines Datensatzes als
+     * Arbeit, Prüfregeln laufen) und `work.start` (Arbeit einer Art, die `DescribesParameters` umsetzt, mit Parametern
+     * nach ihrem Schema); die Ausgabe nennt die Arbeit (`work`) und ihren Zustand (`status`).
      *
      * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
      * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls

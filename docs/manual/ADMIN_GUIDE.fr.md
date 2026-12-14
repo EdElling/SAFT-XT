@@ -2721,7 +2721,9 @@ visible d’un coup d’œil.
   affichés à la place.
 - **D’abord :** étapes exécutées une fois avant la sélection : *Exécuter un rapport*, *E-mail à …*, *Message à …*,
   *Tâche pour …*, *Joindre un fichier* (à un enregistrement d’un paramètre « Enregistrement ») et *Condition*. Cas
-  typique : un rapport dont un e-mail envoie le fichier (voir [Fichiers et rapports](#fichiers-et-rapports)).
+  typique : un rapport dont un e-mail envoie le fichier (voir [Fichiers et rapports](#fichiers-et-rapports)). En
+  outre *Exporter des données*, *Importer des données* et *Lancer un travail* (voir
+  [Exports, imports et travaux](#exports-imports-et-travaux)).
 - **Sélection :** l’interrupteur **Sélectionner des enregistrements et traiter chaque résultat**, puis table,
   **filtre** dans l’éditeur de formules (avec les champs de la table et les paramètres sous la forme `param(nom)`) et
   tri. Interrupteur désactivé, « Aperçu » et « Par résultat » disparaissent, et le traitement ne comprend que les étapes
@@ -3758,6 +3760,42 @@ droits peut approuver.
 - **Annuler :** les fichiers joints disparaissent, les fichiers retirés reviennent ; SAFT ne les supprime pas tant
   que l’instance existe. La confirmation en indique le nombre.
 - **Pas dans les règles :** les règles ne connaissent pas ces étapes ; utilisez des traitements ou des processus.
+
+### Exports, imports et travaux
+
+- **Où :** dans les traitements directement sous « D’abord » (pas dans une condition ni par résultat) et dans les
+  processus (JSON, commandes `export.start`, `import.start`, `work.start`). Les règles ne connaissent pas ces étapes.
+- **Exporter des données :** une table de l’app dont l’interrupteur **Autoriser l’export** est activé, au choix avec
+  une **condition** (formule, paramètres comme `param(nom)`) et un choix de champs, en Excel ou CSV. Le fichier est le
+  même que pour un export depuis la liste.
+- **Importer des données :** dans une table de l’app dont l’interrupteur **Autoriser l’import** est activé (pas une
+  table connectée). Le fichier (xlsx ou csv) provient du champ fichier d’un enregistrement, le plus souvent d’un
+  paramètre « Enregistrement » ; si le champ contient plusieurs fichiers, indiquez le nom du fichier. SAFT associe les
+  colonnes par leurs en-têtes comme pour un import depuis la liste ; les règles de contrôle s’appliquent toujours. Un
+  import compte dans la limite `max_records` du traitement ; un fichier plus grand échoue avant toute écriture.
+- **Lancer un travail :** un travail qui décrit ses paramètres, p. ex. « Prendre un état des données » pour une table
+  connectée ou un travail d’un plugin. Les paramètres apparaissent selon leur type : texte et nombre comme valeur, date
+  et oui/non comme formule (p. ex. `today()` ou `@export.count > 0`). Un travail qui ne dit pas ce qu’il fait compte
+  comme « vers l’extérieur » ; le contrôle avertit alors comme pour un e-mail (voir
+  [E-mails et étapes sensibles](#e-mails-et-étapes-sensibles)).
+- **Attendre la fin :** avec l’interrupteur, le traitement ne continue qu’une fois le travail terminé ; jusque-là,
+  l’instance est *Attend un travail*. Ce n’est qu’alors que le fichier et le nombre existent. Sans l’interrupteur, le
+  traitement lance seulement le travail et continue. **Si le travail échoue :** interrompre l’exécution (par défaut) ou
+  continuer.
+- **Comme variable :** avec un nom, p. ex. `export`, les étapes suivantes disposent de `{{@export.count}}` (lignes ou
+  enregistrements), `{{@export.status}}`, `{{@export.file}}` et, dans les conditions, de `@export.done`. Le fichier
+  d’un export va sous **Pièces jointes** d’un *E-mail à …* ou, avec *Joindre un fichier*, dans un champ fichier ; la
+  page de l’instance le propose au téléchargement.
+- **Où ranger les fichiers :** pour les fichiers que des traitements importent ou conservent, créez une table de l’app
+  avec un champ fichier, p. ex. « Fichiers d’import » ou « Exports », avec un enregistrement par usage. Un traitement
+  prend le fichier via un paramètre « Enregistrement » ou un enregistrement fixe ; un export y arrive avec *Joindre un
+  fichier*. Des emplacements hors de SAFT (répertoire, SFTP) n’existent pas encore.
+- **Droits :** qui lance a besoin des mêmes droits que pour un export ou un import à la main (**Exporter** ;
+  **Créer** et **Importer**, plus la lecture de la source), avec ses propres droits par ligne. Un traitement ou
+  processus pour tous exporte sans droits par ligne ; qui l’approuve a besoin de ces droits lui-même ou doit pouvoir
+  lancer le travail avec les paramètres fixes. Il n’y a pas de nouveaux droits.
+- **Révoquer :** les enregistrements importés vont dans la corbeille. Les exports et les autres travaux restent ; la
+  confirmation les mentionne.
 
 ## Annexe A – Aperçu des droits
 

@@ -186,7 +186,19 @@ final class RunBlockHost implements RunHost
             $variables[$name] = (string) __('processes.ui.run_form.report_variable', ['name' => $name, 'report' => $reports[$report] ?? $report]);
         }
 
+        // Datei eines abgewarteten Exports (B-142 P4.3).
+        foreach (RunFormulaContexts::works($this->run($livewire)) as $name => $work) {
+            if ($work['file']) {
+                $variables[$name] = (string) __('processes.ui.run_form.export_variable', ['name' => $name, 'table' => (string) (BlockTables::table($work['table'])->label ?? $work['table'])]);
+            }
+        }
+
         return $variables;
+    }
+
+    public function tableSelectionContext(mixed $livewire, ?CustomTable $table): ?FormulaContext
+    {
+        return $table === null ? null : RunFormulaContexts::selection($table, $this->run($livewire), $this->starterOnly($livewire));
     }
 
     public function starterHelp(): ?string

@@ -116,7 +116,8 @@ final readonly class ProcessUndo implements UndoSource
 
         // Folgeänderungen der Regeln unter dieser Kennung (B-142 P2.2, Frage 27) zuerst: Sie kamen nach ihrem Auslöser,
         // und ein angelegter Folgedatensatz verweist oft auf ihn (Löschsperre).
-        $ordered = [...UndoLog::ruleFollowUps($this->runs()), ...$ordered];
+        // Ebenso, was ein Import des Laufs angelegt hat (B-142 P4.3): Es steht in keinem Schritt.
+        $ordered = [...UndoLog::ruleFollowUps($this->runs()), ...UndoLog::imported($this->runs()), ...$ordered];
 
         foreach ($ordered as [$table, $id]) {
             $byTable[$table][(string) $id] = $id;
@@ -221,7 +222,7 @@ final readonly class ProcessUndo implements UndoSource
             'status' => ProcessInstance::UNDONE,
             'undone_at' => now(),
             'undone_by' => $user instanceof User ? $user->id : null,
-            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()],
+            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses()],
         ])->save();
 
         // Glieder einer Folge gehen mit dem ersten Lauf zurück.
@@ -239,6 +240,7 @@ final readonly class ProcessUndo implements UndoSource
 
         $tasks = $this->tasks();
         $started = $this->started();
+        $works = $this->works();
 
         $mails = $this->mails();
         $files = $this->files();
@@ -248,7 +250,8 @@ final readonly class ProcessUndo implements UndoSource
             .($mails === 0 ? '' : ' '.trans_choice('processes.undo.mails_remain', $mails, ['count' => $mails]))
             .($documents === 0 ? '' : ' '.trans_choice('processes.undo.documents_remain', $documents, ['count' => $documents]))
             .($tasks === 0 ? '' : ' '.trans_choice('processes.undo.tasks_remain', $tasks, ['count' => $tasks]))
-            .($started === 0 ? '' : ' '.trans_choice('processes.undo.started_remain', $started, ['count' => $started]));
+            .($started === 0 ? '' : ' '.trans_choice('processes.undo.started_remain', $started, ['count' => $started]))
+            .($works === 0 ? '' : ' '.trans_choice('processes.undo.works_remain', $works, ['count' => $works]));
     }
 
     public function undoRun(): string
@@ -311,10 +314,20 @@ final readonly class ProcessUndo implements UndoSource
     }
 
     /**
+     * Gestartete Exporte und Arbeiten (`export.start`, `work.start`, B-142 P4.3, Nr. 93): Was sie getan haben, bleibt.
+     * Ein Import (`import.start`) schreibt unter der Kennung des Laufs; seine Datensätze gehen mit der Rücknahme zurück.
+     */
+    public function works(): int
+    {
+        return ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)
+            ->whereIn('command', [ProcessFormat::EXPORT_START, ProcessFormat::WORK_START])->count();
+    }
+
+    /**
      * Vorschau für die Bestätigung: die ersten SCAN Datensätze einordnen, ohne zu schreiben; Zählungen je Einordnung
      * und je Tabelle.
      *
-     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, mails: int, documents: int, files: int, tasks: int, started: int, subprocesses: int}
+     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, mails: int, documents: int, files: int, tasks: int, started: int, works: int, subprocesses: int}
      */
     public function preview(): array
     {
@@ -350,7 +363,7 @@ final readonly class ProcessUndo implements UndoSource
             }
         }
 
-        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()];
+        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses()];
     }
 
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */

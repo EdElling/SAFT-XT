@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Work\Types;
 
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataAccess;
 use App\Exceptions\BusinessRuleException;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomTable;
 use App\Models\DataSnapshot;
 use App\Models\User;
+use App\Models\WorkItem;
 use App\Work\CleansUp;
+use App\Work\DescribesParameters;
+use App\Work\OpensItself;
 use App\Work\StepOutcome;
 use App\Work\WorkPlan;
 use App\Work\WorkStep;
@@ -26,8 +31,12 @@ use Illuminate\Support\Facades\Auth;
  * protokolliert und setzt die Aufbewahrung durch; abort() verwirft den Stand, der vorherige bleibt gültig.
  *
  * Parameter: table_id, snapshot_id (Stand „läuft“, angelegt von SnapshotService::start()/refresh()).
+ *
+ * Startbar aus Läufen und Prozessen (`work.start`, B-142 P4.3, Nr. 93) mit dem Parameter `table` (technischer Name einer
+ * angebundenen Tabelle der App): Wer sie lesen darf, darf ihren Stand ziehen, wie im Auswertungs-Designer. open() legt
+ * den Stand „läuft“ samt Arbeit an (SnapshotService::open()).
  */
-final readonly class SnapshotRefreshWork implements CleansUp, WorkType, WritesRecords
+final readonly class SnapshotRefreshWork implements CleansUp, DescribesParameters, OpensItself, WorkType, WritesRecords
 {
     public const string KEY = 'snapshot_refresh';
 
@@ -42,6 +51,34 @@ final readonly class SnapshotRefreshWork implements CleansUp, WorkType, WritesRe
     public function key(): string
     {
         return self::KEY;
+    }
+
+    public function parameterSchema(): array
+    {
+        return [
+            'type' => 'object', 'x-effect' => 'read', 'required' => ['table'], 'additionalProperties' => false,
+            'properties' => [
+                'table' => ['type' => 'string', 'minLength' => 1, 'title' => __('work.params.snapshot_table'), 'description' => 'technischer Name einer angebundenen Tabelle der App'],
+            ],
+        ];
+    }
+
+    public function authorizeStart(User $user, int $appId, array $parameters): bool
+    {
+        $table = isset($parameters['table']) ? app(CustomTableLookup::class)->byName((string) $parameters['table']) : null;
+
+        return $table !== null && $table->app_id === $appId && $table->isExternal() && DataAccess::allows($user, $table, 'view');
+    }
+
+    public function open(array $parameters, ?User $user, int $appId): WorkItem
+    {
+        $table = app(CustomTableLookup::class)->byName((string) ($parameters['table'] ?? ''));
+
+        if ($table === null || $table->app_id !== $appId || ! $table->isExternal()) {
+            throw new BusinessRuleException(__('commands.errors.snapshot_table', ['table' => (string) ($parameters['table'] ?? '')]), 'commands.snapshot_table');
+        }
+
+        return $this->snapshots->open($table, $user);
     }
 
     public function label(): string

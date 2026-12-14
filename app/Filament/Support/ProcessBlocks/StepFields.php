@@ -9,15 +9,19 @@ use App\Filament\Forms\Components\FormulaEditor;
 use App\Models\Report;
 use App\Processes\Forms\CreatePart;
 use App\Processes\Forms\DeletePart;
+use App\Processes\Forms\ExportStartPart;
 use App\Processes\Forms\FileAttachPart;
 use App\Processes\Forms\FileDetachPart;
 use App\Processes\Forms\IfPart;
+use App\Processes\Forms\ImportStartPart;
 use App\Processes\Forms\MailPart;
 use App\Processes\Forms\NotifyPart;
 use App\Processes\Forms\RejectPart;
 use App\Processes\Forms\ReportRunPart;
 use App\Processes\Forms\SetPart;
 use App\Processes\Forms\UpdatePart;
+use App\Processes\Forms\WorkStartPart;
+use App\Work\WorkRegistry;
 use Closure;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -86,6 +90,9 @@ final class StepFields
             $has(ReportRunPart::TYPE) && $host instanceof RunHost ? ReportFields::make($host, self::is(ReportRunPart::TYPE)) : null,
             $has(FileAttachPart::TYPE) && $host instanceof RunHost ? FileFields::attach($host, self::is(FileAttachPart::TYPE)) : null,
             $has(FileDetachPart::TYPE) && $host instanceof RunHost ? FileFields::detach($host, self::is(FileDetachPart::TYPE)) : null,
+            $has(ExportStartPart::TYPE) && $host instanceof RunHost ? WorkFields::export($host, self::is(ExportStartPart::TYPE)) : null,
+            $has(ImportStartPart::TYPE) && $host instanceof RunHost ? WorkFields::import($host, self::is(ImportStartPart::TYPE)) : null,
+            $has(WorkStartPart::TYPE) && $host instanceof RunHost ? WorkFields::work($host, self::is(WorkStartPart::TYPE)) : null,
             $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
             $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
             $has(MailPart::TYPE) ? MailFields::make($host, self::is(MailPart::TYPE)) : null,
@@ -130,6 +137,8 @@ final class StepFields
         $detail = match ($state['type']) {
             CreatePart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').($fields === '' ? '' : ' ('.$fields.')')),
             ReportRunPart::TYPE => self::reportLabel($state),
+            ExportStartPart::TYPE, ImportStartPart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').(filled($state['as'] ?? null) ? ' → @'.$state['as'] : '')),
+            WorkStartPart::TYPE => self::workLabel($state),
             FileAttachPart::TYPE, FileDetachPart::TYPE => trim((string) ($state['field'] ?? '').(filled($state['name'] ?? null) ? ' ('.$state['name'].')' : '')),
             UpdatePart::TYPE, SetPart::TYPE => $fields,
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
@@ -138,6 +147,20 @@ final class StepFields
         };
 
         return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, 80));
+    }
+
+    /**
+     * Art der Arbeit und Variable, auch eingeklappt lesbar (B-142 P4.3).
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function workLabel(array $state): string
+    {
+        $registry = app(WorkRegistry::class);
+        $key = (string) ($state['work'] ?? '');
+        $name = $key !== '' && $registry->has($key) ? $registry->labelOf($registry->get($key)) : $key;
+
+        return trim($name.(filled($state['as'] ?? null) ? ' → @'.$state['as'] : ''));
     }
 
     /**

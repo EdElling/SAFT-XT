@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Commands\Data\ExportStart;
+use App\Commands\Data\ImportStart;
 use App\Commands\Documents\DocumentGenerate;
 use App\Commands\Files\FileAttach;
 use App\Commands\Files\FileDetach;
@@ -20,6 +22,7 @@ use App\Commands\Records\RecordUpdate;
 use App\Commands\Records\RecordUpdateWhere;
 use App\Commands\Reports\ReportRun;
 use App\Commands\Tasks\TaskCreate;
+use App\Commands\Work\WorkStart;
 
 /*
 | Befehlskatalog (ARCHITECTURE Nr. 47, PROCESSES.md §5): was Regeln, Prozesse, der Assistent, Plugins und später REST
@@ -41,6 +44,9 @@ return [
         FileAttach::class,
         FileDetach::class,
         ReportRun::class,
+        ExportStart::class,
+        ImportStart::class,
+        WorkStart::class,
         Notify::class,
         Mail::class,
         TaskCreate::class,

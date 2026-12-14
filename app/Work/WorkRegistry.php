@@ -44,6 +44,17 @@ final class WorkRegistry
         return $this->all()[$key] ?? throw new InvalidArgumentException("Unbekannte Art von Arbeit: {$key}");
     }
 
+    /**
+     * Arten, die sich aus Läufen, Prozessen und vom Assistenten starten lassen (`work.start`, B-142 P4.3): mit
+     * DescribesParameters, aus dem Kern und aus Plugins.
+     *
+     * @return array<string, WorkType&DescribesParameters>
+     */
+    public function startable(): array
+    {
+        return array_filter($this->all(), static fn (WorkType $type): bool => $type instanceof DescribesParameters);
+    }
+
     /** Bezeichnung mit Herkunft, z. B. „Inventur zählen (Plugin Lager-Tafel)“. */
     public function labelOf(WorkType $type): string
     {

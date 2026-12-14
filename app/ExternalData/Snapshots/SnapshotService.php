@@ -73,6 +73,17 @@ final class SnapshotService
     }
 
     /**
+     * Neuen Stand anlegen, ohne die Arbeit zu treiben (`work.start` in einem Lauf oder Prozess, B-142 P4.3): in der
+     * Transaktion des Schritts; angestossen wird nach dem Commit.
+     *
+     * @throws BusinessRuleException keine angebundene Tabelle oder gerade beschäftigt (BUSY)
+     */
+    public function open(CustomTable $table, ?User $user): WorkItem
+    {
+        return $this->begin($table, $user, drive: false);
+    }
+
+    /**
      * Neuen Stand ziehen und auf ihn warten (Aufgaben, Konsole, Tests).
      *
      * @throws BusinessRuleException beschäftigt (BUSY) oder fehlgeschlagen (snapshot.failed) mit der Meldung der Arbeit
@@ -320,7 +331,7 @@ final class SnapshotService
     // --- intern ------------------------------------------------------------------------
 
     /** Stand „läuft“ und Arbeit anlegen, verknüpft; noch ohne Mitarbeit. */
-    private function begin(CustomTable $table, ?User $user): WorkItem
+    private function begin(CustomTable $table, ?User $user, bool $drive = true): WorkItem
     {
         $this->assertExternal($table);
 
@@ -334,7 +345,10 @@ final class SnapshotService
             'started_at' => now(),
             'created_by' => $user?->id,
         ]);
-        $item = $this->work()->start(SnapshotRefreshWork::KEY, ['table_id' => $table->id, 'snapshot_id' => $snapshot->id], $user, $table->app_id);
+        $parameters = ['table_id' => $table->id, 'snapshot_id' => $snapshot->id];
+        $item = $drive
+            ? $this->work()->start(SnapshotRefreshWork::KEY, $parameters, $user, $table->app_id)
+            : $this->work()->open(SnapshotRefreshWork::KEY, $parameters, $user, $table->app_id);
         $snapshot->update(['work_item_id' => $item->id]);
 
         return $item;

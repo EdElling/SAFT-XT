@@ -18,6 +18,8 @@ use App\Models\Report;
 use App\Models\RuleRun;
 use App\Models\User;
 use App\Reports\ReportRunner;
+use App\Work\DescribesParameters;
+use App\Work\WorkRegistry;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -69,7 +71,7 @@ final class ProcessApproval
         }
 
         $effect = DeclaredEffect::fromArray((array) ($version->document()['effect'] ?? []));
-        $missing = $this->missingRights($approver, $effect, $definition->app_id);
+        $missing = $this->missingRights($approver, $effect, $definition->app_id, $version->document());
 
         if ($missing !== []) {
             throw new BusinessRuleException(__('processes.errors.approver_rights', ['rights' => implode(', ', $missing)]), 'processes.approver_rights');
@@ -106,7 +108,7 @@ final class ProcessApproval
             return 'effect_changed';
         }
 
-        if (! ProcessPermissions::canManage($approver, $definition->app_id) || $this->missingRights($approver, $effect, $definition->app_id) !== []) {
+        if (! ProcessPermissions::canManage($approver, $definition->app_id) || $this->missingRights($approver, $effect, $definition->app_id, $version->document()) !== []) {
             return 'approver_rights';
         }
 
@@ -178,11 +180,45 @@ final class ProcessApproval
      *
      * @return list<string>
      */
-    public function missingRights(User $user, DeclaredEffect $effect, int $appId): array
+    /**
+     * Rechte, die der Person für die deklarierte Wirkung fehlen. Mit der Definition prüft *Arbeit starten* auch die festen
+     * Parameter der Blöcke (DescribesParameters::authorizeStart(), B-142 P4.3).
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<string>
+     */
+    public function missingRights(User $user, DeclaredEffect $effect, int $appId, array $document = []): array
     {
         $missing = [];
 
         foreach ($effect->toArray() as $entry) {
+            // Export und Import (B-142 P4.3, Nr. 93): Freigabe in den Stammdaten und die Rechte wie beim Export bzw.
+            // Import von Hand; der Export läuft mit deklarierter Wirkung ohne Zeilenrechte.
+            if (in_array($entry['command'], [ProcessFormat::EXPORT_START, ProcessFormat::IMPORT_START], true)) {
+                $table = $entry['table'] === null ? null : $this->lookup->byName($entry['table']);
+                $actions = $entry['command'] === ProcessFormat::EXPORT_START ? ['view', 'export'] : ['view', 'create', 'import'];
+                $enabled = $table !== null && ($entry['command'] === ProcessFormat::EXPORT_START
+                    ? $table->export_enabled
+                    : $table->import_enabled && ! $table->isExternal());
+                $allowed = $enabled && $table->app_id === $appId
+                    && array_filter($actions, static fn (string $action): bool => ! DataAccess::allows($user, $table, $action)) === [];
+
+                if (! $allowed) {
+                    $missing[] = $entry['command'].': '.$entry['table'];
+                }
+
+                continue;
+            }
+
+            // Arbeiten (B-142 P4.3): die Art entscheidet selbst, mit den festen Parametern der Blöcke.
+            if ($entry['command'] === ProcessFormat::WORK_START) {
+                if (! $this->mayStartWork($user, (string) $entry['table'], $appId, $document)) {
+                    $missing[] = $entry['command'].': '.$entry['table'];
+                }
+
+                continue;
+            }
+
             if ($entry['command'] === ProcessFormat::DOCUMENT) {
                 $missing = [...$missing, ...$this->missingForDocuments($user, (string) $entry['table'], $appId)];
 
@@ -227,6 +263,30 @@ final class ProcessApproval
         }
 
         return array_values(array_unique($missing));
+    }
+
+    /** @param  array<string, mixed>  $document */
+    private function mayStartWork(User $user, string $key, int $appId, array $document): bool
+    {
+        $type = app(WorkRegistry::class)->startable()[$key] ?? null;
+
+        if (! $type instanceof DescribesParameters) {
+            return false;
+        }
+
+        $blocks = array_filter(
+            ProcessFormat::blocksOf((array) ($document['steps'] ?? []), ProcessFormat::WORK_START),
+            static fn (array $block): bool => ($block['type'] ?? null) === $key,
+        );
+        $params = app(WorkParams::class);
+
+        foreach ($blocks === [] ? [[]] : $blocks as $block) {
+            if (! $type->authorizeStart($user, $appId, $params->literals($block, $type))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

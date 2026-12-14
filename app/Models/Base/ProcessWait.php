@@ -10,6 +10,7 @@ namespace App\Models\Base;
 
 use App\Models\CustomTable;
 use App\Models\ProcessInstance;
+use App\Models\WorkItem;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,12 +21,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $process_instance_id
  * @property string $block
- * @property int $custom_table_id
- * @property string $record_key
+ * @property int|null $custom_table_id
+ * @property string|null $record_key
+ * @property int|null $work_item_id
  * @property Carbon|null $touched_at
  * @property Carbon|null $created_at
- * @property CustomTable $custom_table
+ * @property CustomTable|null $custom_table
  * @property ProcessInstance $process_instance
+ * @property WorkItem|null $work_item
  */
 class ProcessWait extends Model
 {
@@ -36,6 +39,7 @@ class ProcessWait extends Model
     protected $casts = [
         'process_instance_id' => 'int',
         'custom_table_id' => 'int',
+        'work_item_id' => 'int',
         'touched_at' => 'datetime',
     ];
 
@@ -44,6 +48,7 @@ class ProcessWait extends Model
         'block',
         'custom_table_id',
         'record_key',
+        'work_item_id',
         'touched_at',
     ];
 
@@ -55,5 +60,10 @@ class ProcessWait extends Model
     public function process_instance(): BelongsTo
     {
         return $this->belongsTo(ProcessInstance::class);
+    }
+
+    public function work_item(): BelongsTo
+    {
+        return $this->belongsTo(WorkItem::class);
     }
 }

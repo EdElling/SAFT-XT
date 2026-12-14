@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Commands\CommandRisk;
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Export\ExportFormat;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Support\Translations;
+use App\Work\WorkRegistry;
 
 /**
  * Zusammenfassung einer Definition in Sätzen, ohne KI (PROCESSES.md §12): je Block ein Satz, eingerückt nach
@@ -395,6 +398,11 @@ final class ProcessSummary
             return $this->file($block, $command, $hitTable);
         }
 
+        // Arbeiten starten (B-142 P4.3, Nr. 93).
+        if (in_array($command, ProcessFormat::WORK_COMMANDS, true)) {
+            return $this->work($block, $command, $hitTable);
+        }
+
         // To-do in „Meine Aufgaben“ (B-142 P3.3).
         if ($command === ProcessFormat::TASK) {
             $title = $block['title'] ?? '';
@@ -445,6 +453,48 @@ final class ProcessSummary
         $text = __('processes.summary.file_attach.'.$key, ['source' => $source, 'field' => $field, 'table' => $this->table($table)]);
 
         return ($block['replace'] ?? false) === true ? $text.' '.__('processes.summary.file_replace') : $text;
+    }
+
+    /**
+     * „exportiert „Kunden“ (nach einer Bedingung) als Excel und wartet darauf; Ergebnis als @export.“
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function work(array $block, string $command, ?string $hitTable): string
+    {
+        $text = match ($command) {
+            ProcessFormat::EXPORT_START => __(trim((string) ($block['where'] ?? '')) === '' ? 'processes.summary.export_start' : 'processes.summary.export_start_where', [
+                'table' => $this->table($block['table'] ?? null),
+                'format' => ExportFormat::tryFrom((string) ($block['format'] ?? 'xlsx'))?->label() ?? (string) $block['format'],
+            ]),
+            ProcessFormat::IMPORT_START => __('processes.summary.import_start', [
+                'table' => $this->table($block['table'] ?? null),
+                'field' => $this->fields([((array) ($block['from'] ?? []))['field'] ?? ''], ((array) ($block['from'] ?? []))['table'] ?? $hitTable),
+                'source' => $this->table(((array) ($block['from'] ?? []))['table'] ?? $hitTable),
+            ]),
+            default => __('processes.summary.work_start', ['work' => $this->workLabel($block['type'] ?? null)]),
+        };
+
+        if (($block['wait'] ?? false) === true) {
+            $text = rtrim($text, '.').' '.__('processes.summary.work_wait');
+        }
+
+        if (is_string($block['as'] ?? null)) {
+            $text .= ' '.__('processes.summary.report_as', ['as' => $block['as']]);
+        }
+
+        if ($command === ProcessFormat::WORK_START && app(CommandRisk::class)->sensitive($command, $block)) {
+            $text .= ' '.__('processes.summary.sensitive');
+        }
+
+        return $text;
+    }
+
+    private function workLabel(mixed $key): string
+    {
+        $registry = app(WorkRegistry::class);
+
+        return is_string($key) && $registry->has($key) ? $registry->labelOf($registry->get($key)) : (is_scalar($key) ? (string) $key : '?');
     }
 
     /**

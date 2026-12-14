@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2844,3 +2844,68 @@ no. n".
     running instance, not via `Saft::command()` outside one; “First” and the run without a selection were added. Open: parameters or an extra filter for `report.run`
     (question 45), values of a report in the text of an email, usages of the report in the table designer (P5), the
     assistant tool (P6a.2).
+93. **Starting work in runs and processes** (14 December 2026, B-142 P4.3, EdElling/SAFT-XT-planung#270,
+    PROCESSES.md §5.2, §6.2, §7.2–§7.4, §7.6, §8.2, §15, question 25, AI_AGENTS.md V14; addendum to no. 33, 49, 50,
+    53, 61, 84, 86, 91 and 92). Decided and implemented on 14 December 2026:
+    1. **Three commands, one pattern** (`App\Commands\Work\StartsWork`): `export.start`
+       (`App\Commands\Data\ExportStart`, table, condition `where`, fields, format xlsx/csv), `import.start`
+       (`ImportStart`, target table and a file from the file field of a record of the app, `from: {table, record,
+       field, name?}`) and `work.start` (`WorkStart`, key of the type and `params`). The work item is created inside
+       the caller's transaction (`WorkService::open()`) and only kicked after the commit (`WorkService::kick()` via
+       `WriteContext::afterCommit()`), never across the transaction (no. 33). The command never waits itself; output
+       is key, status, count (for an export the expected rows) and file. Trial mode `describe`: the export counts,
+       nothing is created. No new mechanism: export (`ExportWork`), import (`RecordImportWork`) and "take
+       snapshot" (`SnapshotRefreshWork`) are the existing types.
+    2. **Describing parameters** (`App\Work\DescribesParameters`, plugin API 1.22): `parameterSchema()` (JSON Schema
+       in the subset of the command catalogue, `format: date` for a date) and `authorizeStart(User, appId,
+       parameters)`. Only types with this interface can be started (`WorkRegistry::startable()`); others start only
+       from their own UI or `Saft::startWork()` (`commands.work_not_startable`). `x-effect` at the top level says
+       `read`, `write` or `external`; without it `external` applies and `work.start` is then sensitive
+       (`CommandRisk`, addendum to no. 91). `App\Work\OpensItself` (internal) for core types that create their work
+       item themselves. `WorkParams` maps the schema to parameter types of the form and checks fixed values.
+    3. **Rights** (addendum to no. 49): As a person, as by hand: export enabled in the master data and
+       `DataAccess::canExport()` with the person's row access; import enabled, table not connected, `canImport()` and
+       reading the source; work via `authorizeStart()`. With a declared effect per entry (`export.start`/
+       `import.start` with the table, `read` for the import's source, `work.start` with the type key under `work`),
+       only tables of the own app; the export then reads without row access (as no. 92). The approver needs the rights
+       as by hand or passes `authorizeStart()` with the parameters that are fixed values in the definition
+       (`ProcessApproval::missingRights()` with the document). An export not enabled in the master data is an
+       authorization error, not a business rule.
+    4. **Waiting for a work item** (addendum to no. 86): With `wait: true` the instance becomes `waiting` at a wait
+       point `{wait: 'work', work: id}` with a subscription `process_waits.work_item_id` (migration 165). The end of
+       every work item fires `App\Work\WorkFinished` (`WorkRunner`); `ProcessWaits::workEnded()` wakes the instance
+       like a sub-process (`ProcessService::workEnded()`, driven as work "process" within the work). In a run only
+       directly under "First" (`work_wait_position`), in a process everywhere except per hit of a set
+       (`work_wait_foreach`). Cancelling the instance cancels the awaited work. `wakeDue()` needs one more query.
+    5. **Result** (addendum to no. 92): With `as: name` the variable `@name` with `done`, `status`, `count` and
+       `file` (`ProcessScope::withWork()`). Without waiting `done` is false and `count` the state at the start. An
+       awaited export is copied into the instance's folder (`processes/<uuid>/works/<block>[_<hit>].<ext>`,
+       `ProcessFiles::EXPORT`); `mail` attaches it, `file.attach` puts it into a file field, the instance page offers
+       it for download. If the work fails, the step fails (`processes.work_failed`), unless `on_error: continue`.
+    6. **Import and undo** (addendum to no. 50): An import from a run or process writes with origin `import`, the
+       instance key and logging (`WriteOptions` with `run`, row access only as a person); validation rules always
+       run. Undo finds the created records via the key in the log (`UndoLog::imported()`) and moves them to the
+       trash. An import counts against the definition's "records" limit: the work receives the rest as `max_rows`, a
+       bigger file fails before the first write (`import_too_large`), the count is charged after the end. Undo does
+       not reverse exports and other work; confirmation and result name them ("remain as they are").
+    7. **Where:** in runs (personal and shared) and processes; not in rules, which run in the write path and have no
+       instance to wait in. The assistant gets `work.start` with P6a.2.
+    8. **UI** (addendum to no. 84): parts "Export data" (`ExportStartPart`), "Import data" (`ImportStartPart`) and
+       "Start work" (`WorkStartPart`) with `WorkFields`, only directly in the part "First". Parameters of a work
+       appear by type: text and number as a value, date and yes/no as a formula (the formula language has no date or
+       boolean literals). The instance page shows "Waiting for work" with a link to the work; the bell still also
+       reports "… is finished" (`WorkNotifier`).
+    *Why:* Whatever takes longer than a request is work (principle); a run starts it instead of exporting or
+    importing itself, and waits as for a sub-process. The type describes its parameters and decides on the start
+    itself, so plugins can join without the core knowing their rights. Without a statement a work counts as
+    "external", because the core cannot see what it does.
+    *Consequence:* `DescribesParameters` (`@api`), `OpensItself`, `WorkFinished`, `WorkRegistry::startable()`,
+    `WorkService::open()`/`kick()`, `WorkParams`, `ProcessFormat::EXPORT_START`/`IMPORT_START`/`WORK_START`,
+    `ProcessBudget::remaining()`, `UndoLog::imported()`, `ProcessFiles::EXPORT`, `SnapshotService::open()`; migration
+    165. Two new read sites (`ExportStart` and `ExportWork`, each person and system). Plugin API 1.22. No new model,
+    no new permission, no new `.env` variable. Storage: files to import and exports to keep live by convention in a
+    table of the app with a file field (e.g. "Import files"); named storage locations and external interfaces together
+    with REST are B-282 (EdElling/SAFT-XT-planung#271). Deviations from the plan: undo of an import goes through the
+    log instead of a list of its own; the parts sit only directly under "First"; the count of `work.start` is not a
+    count of records (without `x-count`, no. 61). Open: work in the assistant's tool (P6a.2), schedule of a work
+    without a run, named storage locations (B-282).

@@ -971,6 +971,12 @@ verschickt, bietet die Seite des Laufs ihre Datei an: **„… herunterladen (N 
 derselben Aufbewahrung wie die Dokumente. Manche Läufe bestehen nur aus solchen Schritten und wählen keine Datensätze
 aus; sie haben keine Vorschau und laufen nach dem Start sofort.
 
+**Exporte, Importe und andere Arbeiten eines Laufs:** Ein Lauf kann Daten exportieren, eine Datei importieren oder
+eine andere Arbeit starten, etwa den Datenstand einer angebundenen Tabelle ziehen. Wartet er auf ihr Ende, steht er
+auf *Wartet auf Arbeit* mit „Wartet auf die Arbeit …“ und dem Link **„Zur Arbeit“**; ist sie fertig, läuft er von selbst weiter.
+Die Datei eines Exports bietet die Seite des Laufs zum Herunterladen an, wie die Datei einer Auswertung. Daneben
+meldet die Glocke wie bei jeder Arbeit „… ist fertig“.
+
 **Treffer in der Datenansicht:** **„Treffer in der Datenansicht öffnen“** zeigt genau die Datensätze dieser Instanz in
 der gewohnten Tabelle, mit einem Kärtchen „Treffer des Laufs … vom …“ über der Tabelle. Es sind die Treffer, die beim
 Start gefunden wurden, auch wenn sie inzwischen nicht mehr in die Auswahl passen – beim Mahnlauf also auch die eben
@@ -1006,7 +1012,8 @@ sind. Datensätze, die seither jemand geändert hat oder die die Prüfungen nich
 versandte Mitteilungen, E-Mails und vergebene Nummern bleiben; die Bestätigung nennt die Zahl der versandten
 E-Mails. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
 abgelegtes wird dort entfernt. Dateien, die der Lauf an Datensätze gehängt hat, gehen weg; Dateien, die er entfernt
-hat, kommen zurück. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
+hat, kommen zurück. Importierte Datensätze kommen in den Papierkorb; Exporte und andere Arbeiten bleiben, wie sie
+sind. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
 *Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
 wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.
 Ohne Änderungsprotokoll gibt es keine Rücknahme.
