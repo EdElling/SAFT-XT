@@ -22,11 +22,11 @@ final readonly class ProcessTrial
 
     public function __construct(private RecordWriter $writer) {}
 
-    /** @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>} */
+    /** @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>} */
     public function run(ProcessInstance $instance): array
     {
         $runner = app(ProcessRunner::class);
-        /** @var array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>} $result */
+        /** @var array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>} $result */
         $result = $this->writer->trial(static fn (): array => $runner->trial($instance, self::SAMPLE));
         $instance->refresh();
 
@@ -40,27 +40,31 @@ final readonly class ProcessTrial
      *
      * @param  array<string, mixed>  $document
      * @param  array<string, int|string>  $params  gebundene Parameter „Datensatz“ (P6a.1b)
-     * @return array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>}}
+     * @return array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>}}
      */
     public function draft(User $user, int $appId, array $document, array $params = []): array
     {
         $runner = app(ProcessRunner::class);
 
-        /** @var array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>}} */
+        /** @var array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>}} */
         return $this->writer->trial(static function () use ($runner, $user, $appId, $document, $params): array {
+            $process = ($document['kind'] ?? null) === ProcessFormat::PROCESS;
             $instance = ProcessInstance::query()->create([
                 'app_id' => $appId,
                 'user_id' => $user->id,
                 'origin' => ProcessInstance::ASSISTANT,
                 'status' => ProcessInstance::PROPOSED,
                 'definition' => $document,
-                'position' => ['index' => 0, 'hit' => 0],
+                'position' => $process ? ['path' => [0]] : ['index' => 0, 'hit' => 0],
                 'params' => $params,
                 'limits' => [],
                 'counters' => [],
                 'started_at' => now(),
             ]);
-            $runner->freeze($instance);
+            // Ein Prozess (B-051 P6a.2a) wählt erst unterwegs aus: kein Einfrieren, der Probelauf geht bis zum ersten Wartepunkt.
+            if (! $process) {
+                $runner->freeze($instance);
+            }
 
             return ['hits' => count($instance->refresh()->hitVersions()), 'trial' => $runner->trial($instance, self::SAMPLE)];
         });

@@ -65,33 +65,32 @@ class AssistantTest extends DuskTestCase
             ->waitFor('[data-help-assistant]', 15);
     }
 
-    /** KIA-19 */
-    public function test_tabs_switch_between_help_and_the_data_assistant(): void
+    /** KIA-19: Hilfe und Assistent · Daten haben je einen Knopf und ein Fenster (P6a.2a). */
+    public function test_help_and_the_data_assistant_have_their_own_buttons(): void
     {
         $this->browse(function (Browser $browser): void {
             $this->openPanel($this->login($browser, self::WITH_DATA))
-                ->assertSee('Hilfe und Assistent')
-                ->assertVisible('[data-assistant-tabs]')
+                ->assertSee('Hilfe-Assistent')
                 ->assertVisible('[data-help-input]')
                 ->assertMissing('[data-assistant-intro]')
-                ->click('[data-tab-data]')
-                ->waitFor('[data-assistant-intro]', 5)
+                ->assertMissing('[data-assistant-tabs]')
+                ->refresh()
+                ->waitFor('[data-assistant-button]', 15)
+                ->click('[data-assistant-button]')
+                ->waitFor('[data-assistant-intro]', 15)
                 ->assertVisible('[data-assistant-input]')
-                ->assertMissing('[data-help-input]')
                 ->assertVisible('[data-assistant-sessions]')
-                ->click('[data-tab-help]')
-                ->waitFor('[data-help-input]', 5)
-                ->assertMissing('[data-assistant-intro]');
+                ->assertMissing('[data-help-input]');
         });
     }
 
     /** KIA-19 */
-    public function test_without_the_app_permission_there_are_no_tabs(): void
+    public function test_without_the_app_permission_there_is_no_data_assistant_button(): void
     {
         $this->browse(function (Browser $browser): void {
             $this->openPanel($this->login($browser, self::HELP_ONLY))
                 ->assertVisible('[data-help-input]')
-                ->assertMissing('[data-assistant-tabs]')
+                ->assertMissing('[data-assistant-button]')
                 ->assertMissing('[data-assistant-chat]');
         });
     }

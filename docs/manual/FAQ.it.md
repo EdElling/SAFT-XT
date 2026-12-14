@@ -163,9 +163,15 @@ riattivata, ricompare come prima. Chiedete all’amministrazione.
 
 ### Non vedo l’assistente dati.
 
-La scheda **Assistente · Dati** dietro il pulsante **?** compare solo se l’IA è configurata e attivata e nell’app
-attuale hai il diritto *Assistente IA: lavorare con i dati*. Il diritto vale per app: se cambi app, la scheda può mancare.
+Il pulsante con la **stella** (**Assistente · Dati**) accanto a **?** in alto a destra compare solo se l’IA è configurata e attivata e nell’app
+attuale hai il diritto *Assistente IA: lavorare con i dati*. Il diritto vale per app: se cambi app, il pulsante può mancare.
 Chiedi all’amministrazione.
+
+### L’aiuto dice che non può modificare dati né pianificare nulla.
+
+L’**aiuto** (pulsante **?**) risponde a domande sull’uso a partire dai manuali; non legge dati e non costruisce
+elaborazioni né processi. Per questo c’è l’**Assistente · Dati** (pulsante con la **stella**): conta, cerca e propone
+elaborazioni e processi, p. es. «Elimina questa bozza fra due settimane se è ancora una bozza».
 
 ### L’assistente scrive «meno di 5», ma la scheda mostra un numero esatto.
 
@@ -582,7 +588,7 @@ indica `"schedule": { "preview": "skip" }`. Vedere [manuale di amministrazione, 
 
 Nulla. Una proposta modifica qualcosa solo quando la approvate sulla sua pagina con **«Approva ed esegui»**; la prova
 che vi figura non salva nulla. La aprite con **«Esamina e approva»** sulla scheda nella chat oppure in **Automazione ›
-Elaborazioni** nella scheda **«Elaborazioni dell’assistente»**. Se non la approvate, scade dopo 24 ore; **«Scarta»** la
+Elaborazioni** nella scheda **«Dall’assistente»**. Se non la approvate, scade dopo 24 ore; **«Scarta»** la
 termina subito. Vedere [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
 
 ### In un’elaborazione dell’assistente manca «Revoca elaborazione».
@@ -896,6 +902,27 @@ per tutti ha bisogno per questo dell’approvazione; il report è condiviso e ap
 revoca entrambi vengono eliminati finché sono invariati. Un’elaborazione non elimina un report a cui puntano ancora
 una voce di menu o un’altra elaborazione attiva. Vedi
 [Manuale dell’amministratore, capitolo 19](ADMIN_GUIDE.it.md#report-e-voci-di-menu).
+
+### L’assistente può ricordarmi qualcosa più tardi?
+
+Sì. In **Assistente · Dati** chiedete p. es. «Ricordami questa fattura fra due settimane e chiedimi allora se
+sollecitare». L’assistente propone un **processo** che attende, poi vi chiede e modifica qualcosa solo dopo il vostro
+sì. Nulla cambia prima dell’approvazione; approvando scegliete **«In esecuzione fino al»**, al massimo 30 giorni.
+Vedere [manuale utente 4.22](USER_GUIDE.it.md#422-processi-con-lassistente).
+
+### Il mio processo dell’assistente è «Sospeso: durata o diritto».
+
+SAFT l’ha trattenuto perché la **durata** è scaduta, il vostro account è disattivato o nell’app vi manca il diritto
+*Assistente IA: lavorare con i dati*; la pagina indica il motivo. Con **«Prosegui»** scegliete una nuova fine (al
+massimo 30 giorni da oggi) e il processo continua. Se manca un diritto, chiedete prima all’amministrazione.
+Interrompere è sempre possibile. Vedere [manuale utente 4.22](USER_GUIDE.it.md#422-processi-con-lassistente).
+
+### Perché un processo dell’assistente mi chiede di nuovo prima di eliminare?
+
+Fra l’approvazione e l’eliminazione possono passare giorni. Un processo dell’assistente deve quindi chiedervi di nuovo
+prima di ogni passo delicato dopo un’attesa (eliminare, modificare tutti i record che una condizione individua); senza
+questa domanda SAFT non accetta la proposta. La domanda compare allora in **I miei compiti**. Compiti e notifiche a voi
+non sono delicati.
 
 ## Backup e ripristino
 

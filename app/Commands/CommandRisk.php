@@ -6,13 +6,14 @@ namespace App\Commands;
 
 use App\Commands\Documents\DocumentGenerate;
 use App\Commands\Messages\Notify;
+use App\Commands\Tasks\TaskCreate;
 use App\Commands\Work\WorkStart;
 use App\Work\WorkRegistry;
 
 /**
  * Was „heikel“ ist, an einer Stelle (PROCESSES.md §5.1, B-142 P4.1, ARCHITECTURE Nr. 91): ein Befehl mit Wirkung nach
  * aussen oder auf die Struktur, der sich nicht zurücknehmen lässt. Ausgenommen sind Mitteilungen, die in SAFT bleiben
- * (`notify`, Entscheid vom 13.12.2026). `document.generate` ist heikel, wenn das Dokument versandt wird (`send`);
+ * (`notify`, Entscheid vom 13.12.2026) und Aufgaben in „Meine Aufgaben“ (`task.create`, B-051 P6a.2a). `document.generate` ist heikel, wenn das Dokument versandt wird (`send`);
  * `work.start` nach der Wirkung der Art (`x-effect` im Schema, ohne Angabe „nach aussen“, B-142 P4.3, Nr. 93).
  *
  * Der Prüfer warnt vor heiklen Befehlen ohne Haltepunkt, die Zusammenfassung in Sätzen hebt sie hervor, und der
@@ -21,7 +22,7 @@ use App\Work\WorkRegistry;
 final readonly class CommandRisk
 {
     /** Wirkung nach aussen, die in SAFT bleibt: nie heikel. */
-    private const array INSIDE = [Notify::class];
+    private const array INSIDE = [Notify::class, TaskCreate::class];
 
     public function __construct(private CommandRegistry $commands) {}
 

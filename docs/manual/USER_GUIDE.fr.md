@@ -37,6 +37,8 @@
    - [4.18 Boutons des règles](#418-boutons-des-règles)
    - [4.19 Règles personnelles](#419-règles-personnelles)
    - [4.20 Lancer des processus](#420-lancer-des-processus)
+   - [4.21 Mes tâches](#421-mes-tâches)
+   - [4.22 Processus avec l’assistant](#422-processus-avec-lassistant)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -166,22 +168,23 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   à la page *Releases* sur GitHub pour les mises à jour et affiche les conditions de licence (avec un lien vers le site
   du PolyForm Project) et les composants tiers avec leurs licences.
 - **Assistant d’aide :** s’il est configuré et que vous en avez le droit, le bouton **?** en haut à droite ouvre une
-  fenêtre où vous posez des questions sur l’utilisation, p. ex. « Comment exporter cette table ? ». La réponse s’appuie
+  fenêtre latérale où vous posez des questions sur l’utilisation, p. ex. « Comment exporter cette table ? ». La réponse s’appuie
   sur les manuels que vous pouvez voir et renvoie aux sections correspondantes ; l’assistant sait sur quelle page vous vous trouvez. À l’ouverture, « Décris l’écran actuel » figure déjà dans le
-  champ – il suffit d’envoyer, ou d’écrire par-dessus. Vous retrouvez les mêmes conversations sous **Documentation**, onglet **Assistant IA**, où vous rouvrez,
+  champ – il suffit d’envoyer, ou d’écrire par-dessus. Avec **Conversations** en haut de la fenêtre, vous rouvrez,
   poursuivez ou supprimez les conversations précédentes. Les conversations que vous ne poursuivez pas pendant longtemps
   sont supprimées par SAFT après un délai fixé par l’administration (180 jours par défaut) ; le délai figure sous la
   liste. Les réponses de l’IA peuvent contenir des erreurs – les manuels font foi.
-- **Assistant · Données :** si vous en avez le droit dans l’app actuelle, la fenêtre derrière **?** affiche un second
-  onglet **Assistant · Données**. Vous y posez des questions sur les données de l’app, p. ex. « Comment trouver les
+- **Assistant · Données :** si vous en avez le droit dans l’app actuelle, un bouton séparé avec une **étoile** à côté de
+  **?** en haut à droite ouvre la fenêtre latérale **Assistant · Données**. Vous y posez des questions sur les données de l’app, p. ex. « Comment trouver les
   écritures sans justificatif ? ». L’assistant connaît les tables et les champs que vous pouvez voir ainsi que votre
   menu ; il répond par une explication, un guide avec des liens vers les pages correspondantes ou une question avec des
   boutons de réponse ; pour une question sans boutons de réponse, acceptez avec **Oui, faites-le** ou avec **Répondre**
   et un champ vide. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il compte aussi des enregistrements et
   détermine des indicateurs, p. ex. « Combien de factures ouvertes ont plus de 30 jours ? », et affiche le résultat sous
   forme de **carte** avec le nombre et le bouton **Ouvrir dans la vue des données**, qui ouvre la liste déjà filtrée.
-  Il ne voit pas les enregistrements eux-mêmes. Il ne modifie des données que par un **traitement** qu’il vous propose
-  et que vous approuvez ([4.14](#414-traitements-de-lassistant)). Il détermine aussi la somme et la moyenne d’un
+  Il ne voit pas les enregistrements eux-mêmes. Il ne modifie des données que par un **traitement** ou un **processus**
+  qu’il vous propose et que vous approuvez ([4.14](#414-traitements-de-lassistant),
+  [4.22](#422-processus-avec-lassistant)). Il détermine aussi la somme et la moyenne d’un
   champ numérique, p. ex. « À combien se sont élevés les achats de marchandises en 2026 au total ? » ; la carte en
   indique les valeurs exactes. Pour les tables contenant des données personnelles, il n’indique les petits nombres
   qu’approximativement (« moins de 5 ») et ne donne ni sommes, ni moyennes, ni plus petites ou plus grandes valeurs ;
@@ -1117,7 +1120,7 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
 
 ### 4.14 Traitements de l’assistant
 
-Dans l’onglet **Assistant · Données** ([chapitre 3](#3-interface-et-tableau-de-bord)), vous pouvez demander à
+Dans la fenêtre **Assistant · Données** ([chapitre 3](#3-interface-et-tableau-de-bord)), vous pouvez demander à
 l’assistant de modifier de nombreux enregistrements à la fois, p. ex. « Augmente de 1 le niveau de rappel de toutes les
 factures ouvertes échues depuis 30 jours ». Il prépare alors un **traitement** et vous le présente comme
 **proposition**. Rien n’est modifié tant que vous ne l’avez pas approuvé.
@@ -1167,10 +1170,11 @@ n’existe que sur le premier traitement de la suite et révoque toutes ses éta
 affiche à la place **« Vers le premier traitement de la suite »**.
 
 **Retrouver les traitements de l’assistant :** Sous **Automatisation › Traitements** figurent les onglets
-**« Traitements »** et **« Traitements de l’assistant »**. Le second apparaît dès qu’il existe de tels traitements pour
-vous et indique par un nombre combien de propositions attendent votre approbation (p. ex. « 1 proposé »). Vous y filtrez
-par app ; un clic sur une ligne ouvre le traitement, et **« Traitements de l’assistant »** sur sa page ramène à la
-liste. Vous voyez l’entrée de menu « Traitements » même si vous ne pouvez lancer aucun autre traitement, dès que vous
+**« Traitements »** et **« De l’assistant »**. Le second apparaît dès qu’il existe de tels traitements pour
+vous et indique par un nombre combien de propositions attendent votre approbation (p. ex. « 1 proposé »). La liste ne
+montre alors que des traitements (filtre **« Type »**) ; sans le filtre, elle montre aussi les processus
+([4.22](#422-processus-avec-lassistant)), avec la colonne « Type ». Vous y filtrez par app ; un clic sur une ligne
+ouvre le traitement, et **« De l’assistant »** sur sa page ramène à la liste. Vous voyez l’entrée de menu « Traitements » même si vous ne pouvez lancer aucun autre traitement, dès que vous
 avez vos propres traitements de l’assistant.
 
 Seule la personne à qui l’assistant a proposé le traitement peut l’approuver, le rejeter, le reprendre et le révoquer.
@@ -1391,6 +1395,39 @@ plus proche d’abord, et leur nombre dans l’en-tête.
   tâche reste ouverte, sauf si le processus prévoit autre chose pour ce cas (elle est alors « Expirée »).
 - **Plus ouverte :** si le processus est annulé, la tâche est « Annulée ». Une tâche liée à un enregistrement que vous
   ne pouvez pas voir n’apparaît pas chez vous.
+
+### 4.22 Processus avec l’assistant
+
+Si votre demande porte sur **plus tard**, l’assistant construit un **processus** au lieu d’un traitement, p. ex.
+« Rappelle-moi cette facture dans deux semaines et demande-moi alors si je dois relancer », « Préviens-moi dès que la
+facture est payée ; si elle est encore ouverte dans trois semaines, crée-moi une tâche ». Si vous pensez à un
+enregistrement précis, choisissez-le d’abord sur la carte de choix ([4.14](#414-traitements-de-lassistant)). Comme pour
+un traitement, rien n’est modifié avant votre approbation.
+
+- **Ce qu’un tel processus peut faire :** attendre (un certain temps, jusqu’à une date ou jusqu’à ce qu’un
+  enregistrement remplisse une condition, avec un délai), vous demander (oui/non ou saisie, dans **Mes tâches**,
+  [4.21](#421-mes-tâches)), vous créer une tâche, vous envoyer une notification, modifier des enregistrements et lancer
+  un processus que vous pouvez lancer vous-même. Notifications et tâches ne vont qu’à vous.
+- **Examiner :** La page montre ce que fait le processus et un **essai** jusqu’au premier point d’attente (« L’essai
+  est arrivé jusqu’au premier point d’attente … ») ; rien n’a été enregistré.
+- **Approuver :** Dans la section « Approbation », vous choisissez **« S’exécute jusqu’au »**, prérempli à 30 jours à
+  partir d’aujourd’hui, au plus 30 jours. Si le processus supprime plus tard des enregistrements ou modifie tous ceux
+  qu’une condition désigne, il vous redemande avant ; sans cette question, SAFT n’accepte pas la proposition.
+  **« Approuver et exécuter »** le lance.
+- **Pendant l’exécution :** Même après chaque attente, le processus agit **en votre nom**, avec vos droits à ce
+  moment-là. La page indique ce qu’il attend et **« S’exécute au plus tard jusqu’au … »**. Avec **« Prolonger la
+  durée »**, vous fixez une nouvelle fin, de nouveau au plus 30 jours à partir d’aujourd’hui.
+- **Suspendu :** Si la durée est écoulée, si votre compte est désactivé ou s’il vous manque le droit *Assistant IA :
+  travailler avec les données*, SAFT retient le processus (**« Suspendu : durée ou droit »**) et vous le signale, ainsi qu’à la gestion de
+  l’app, dans la cloche. Avec **« Poursuivre »**, vous choisissez une nouvelle fin et il continue ; s’il manque un
+  droit, il vous faut d’abord le retrouver. **« Annuler »** est toujours possible.
+- **Retrouver :** sous **Automatisation › Processus** dans l’onglet **« De l’assistant »** (filtre « Type » sur
+  « Processus »), ainsi que par la carte dans le chat (**« Ouvrir le processus »**). Demandez l’état à l’assistant dans
+  la même conversation (« Qu’attend mon processus ? »).
+
+Vous ne pouvez pas « enregistrer pour moi » un processus de l’assistant ; ce n’est possible que pour les traitements
+([4.15](#415-enregistrer-des-traitements-et-les-demander-pour-tous)). Les propositions d’un modèle d’IA peuvent contenir
+des erreurs : vérifiez le résumé et l’essai avant d’approuver.
 
 ---
 

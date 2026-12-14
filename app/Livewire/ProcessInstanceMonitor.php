@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Commands\Card;
+use App\Commands\CommandRegistry;
 use App\Commands\FieldRuleException;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
@@ -19,6 +20,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\User;
+use App\Processes\AdHocActor;
 use App\Processes\HumanTasks;
 use App\Processes\ProcessExpiry;
 use App\Processes\ProcessFiles;
@@ -28,15 +30,18 @@ use App\Processes\ProcessService;
 use App\Processes\ProcessStepMessage;
 use App\Processes\ProcessSummary;
 use App\Support\AppLocale;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Lang;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -75,6 +80,9 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
     /** @var list<string> Kennungen der bestätigten heiklen Schritte */
     public array $confirmedRisky = [];
 
+    /** „Laufzeit bis“ für die Freigabe eines vorgeschlagenen Prozesses (B-051 P6a.2a), vorbelegt mit 30 Tagen. */
+    public ?string $runUntil = null;
+
     public function mount(int $instanceId): void
     {
         $this->instanceId = $instanceId;
@@ -82,6 +90,15 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         $this->authorize('view', $instance);
         $max = ((array) ($instance->limits ?? []))['max_records'] ?? null;
         $this->maxRecords = is_int($max) ? $max : null;
+
+        if ($instance->isProposed() && $instance->isProcess()) {
+            $this->runUntil = AdHocActor::defaultRunUntil()->toDateString();
+        }
+
+        // Flüchtige Instanz (B-051 P6a.2a): fehlt der Person ein Recht oder ist die Laufzeit um, beim Öffnen festhalten.
+        if ($instance->isOpen() && ! $instance->isHeld() && ($reason = AdHocActor::problem($instance)) !== null) {
+            AdHocActor::hold($instance, $reason);
+        }
 
         // Ohne Cron (B-223): eine abgelaufene Instanz beim Öffnen abbrechen, damit die Seite den Stand zeigt.
         if ($instance->expired()) {
@@ -120,11 +137,13 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         abort_unless($user instanceof User, 403);
 
         try {
-            $service->approve($this->instance(), $user, ['max_records' => (int) ($this->maxRecords ?? 0)], $this->deselected, $this->confirmedRisky);
+            $instance = $this->instance();
+            $runUntil = $instance->isProcess() ? $this->runUntilDate($this->runUntil) : null;
+            $service->approve($instance, $user, ['max_records' => (int) ($this->maxRecords ?? 0)], $this->deselected, $this->confirmedRisky, $runUntil);
             $this->deselected = [];
-            Notification::make()->success()->title(__('processes.ui.proposal.approved'))->send();
+            Notification::make()->success()->title(__($instance->isProcess() ? 'processes.ui.proposal.approved_process' : 'processes.ui.proposal.approved'))->send();
         } catch (FieldRuleException $e) {
-            $this->addError('maxRecords', $e->getMessage());
+            $this->addError($e->field === 'run_until' ? 'runUntil' : 'maxRecords', $e->getMessage());
         } catch (BusinessRuleException|AuthorizationException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
         }
@@ -192,6 +211,58 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             ->action(function (ProcessService $service): void {
                 $this->control(fn (User $user): ProcessInstance => $service->retry($this->instance(), $user));
             });
+    }
+
+    /**
+     * „Laufzeit verlängern“ bzw. „Fortführen“ (B-051 P6a.2a): nur die Person einer freigegebenen flüchtigen Instanz; ein
+     * Halt wegen Laufzeit oder Recht hebt sich damit auf (ProcessService::extend()).
+     */
+    public function extendAction(): Action
+    {
+        $held = fn (): bool => $this->instance()->isHeld();
+
+        return Action::make('extend')
+            ->label(fn (): string => __($held() ? 'processes.ui.extend.action_held' : 'processes.ui.extend.action'))
+            ->icon(fn (): string => $held() ? 'heroicon-o-play' : 'heroicon-o-calendar-days')
+            ->color(fn (): string => $held() ? 'primary' : 'gray')
+            ->size('sm')
+            ->modalHeading(fn (): string => __($held() ? 'processes.ui.extend.heading_held' : 'processes.ui.extend.heading'))
+            ->modalDescription(__('processes.ui.extend.description'))
+            ->schema([
+                DatePicker::make('until')
+                    ->label(__('processes.ui.extend.field'))
+                    ->helperText(__('processes.ui.extend.help', ['days' => AdHocActor::MAX_DAYS]))
+                    ->required()
+                    ->native(false)
+                    ->default(AdHocActor::defaultRunUntil()->toDateString())
+                    ->minDate(CarbonImmutable::tomorrow())
+                    ->maxDate(AdHocActor::defaultRunUntil()),
+            ])
+            ->extraAttributes(['data-process-extend' => true])
+            ->action(function (array $data, ProcessService $service): void {
+                $wasHeld = $this->instance()->isHeld();
+                $this->control(function (User $user) use ($service, $data): ProcessInstance {
+                    return $service->extend($this->instance(), $user, $this->runUntilDate((string) ($data['until'] ?? '')) ?? CarbonImmutable::now());
+                });
+
+                if (! $this->instance()->isHeld()) {
+                    Notification::make()->success()->title(__($wasHeld ? 'processes.ui.extend.done_held' : 'processes.ui.extend.done'))->send();
+                }
+            });
+    }
+
+    /** Ende des gewählten Tages; null, wenn kein Datum. */
+    private function runUntilDate(?string $date): ?CarbonImmutable
+    {
+        if (blank($date)) {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::parse((string) $date)->endOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function rejectAction(): Action
@@ -291,6 +362,10 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             ]) : null,
             'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->waitsForCall() && ! $instance->waitsForWork() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
+            // Flüchtige Instanz (B-051 P6a.2a): Grund des Halts, Laufzeit und „Laufzeit verlängern“ für ihre Person.
+            'heldAdHoc' => $instance->isHeld() && $instance->isAdHoc() ? __('processes.approval.'.$instance->approval_hold) : null,
+            'runUntilText' => $instance->run_until !== null && $instance->isOpen() ? AppLocale::dateTime($instance->run_until) : null,
+            'canExtend' => $user instanceof User && $user->id === $instance->user_id && $instance->isAdHoc() && $instance->isProcess() && $instance->isOpen() && $instance->approved_at !== null,
             'canRetry' => $retry === null && $user instanceof User && $user->can('retry', $instance),
             // Am Unterprozess, auf den der Aufrufer gewartet hat: Wiederholt wird am Aufrufer.
             'retryAtCaller' => $retry === 'at_caller' && ($caller = $instance->caller) !== null && $user instanceof User && $user->can('view', $caller)
@@ -314,7 +389,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
     /**
      * Angaben zum Vorschlag: Zusammenfassung, Probelauf, Warnungen der Prüfung, heikle Schritte.
      *
-     * @return array{lines: list<array{depth: int, text: string, detail?: string}>, trial: array<string, mixed>, errors: list<array{text: string, code: string, count: int}>, warnings: list<array<string, mixed>>, risky: list<array{id: string, command: string}>}
+     * @return array{lines: list<array{depth: int, text: string, detail?: string}>, trial: array<string, mixed>, errors: list<array{text: string, code: string, count: int}>, warnings: list<array<string, mixed>>, risky: list<array{id: string, command: string, text: string}>}
      */
     private function proposal(ProcessInstance $instance, ?CustomTable $table): array
     {
@@ -330,8 +405,26 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
                 'count' => (int) ($error['count'] ?? 0),
             ], array_filter((array) ($trial['errors'] ?? []), 'is_array'))),
             'warnings' => array_values(array_filter((array) (((array) ($proposal['validation'] ?? []))['warnings'] ?? []), 'is_array')),
-            'risky' => array_values(array_map(static fn (mixed $step): array => ['id' => (string) ($step['id'] ?? ''), 'command' => (string) ($step['command'] ?? '')], array_filter((array) ($proposal['risky'] ?? []), 'is_array'))),
+            'risky' => array_values(array_map(static fn (array $step): array => [
+                'id' => (string) ($step['id'] ?? ''),
+                'command' => (string) ($step['command'] ?? ''),
+                'text' => self::riskyText((string) ($step['id'] ?? ''), (string) ($step['command'] ?? '')),
+            ], array_filter((array) ($proposal['risky'] ?? []), 'is_array'))),
         ];
+    }
+
+    /** Satz zu einem heiklen Schritt: eigener Text für Löschen und Ändern per Bedingung, sonst die Bezeichnung des Befehls. */
+    private static function riskyText(string $id, string $command): string
+    {
+        $key = 'processes.ui.proposal.risky_commands.'.str_replace('.', '_', $command);
+
+        if (Lang::has($key)) {
+            return __('processes.ui.proposal.risky_step', ['step' => $id, 'command' => __($key)]);
+        }
+
+        $registry = app(CommandRegistry::class);
+
+        return __('processes.ui.proposal.risky_step_command', ['step' => $id, 'command' => $registry->has($command) ? $registry->get($command)->label() : $command]);
     }
 
     /**

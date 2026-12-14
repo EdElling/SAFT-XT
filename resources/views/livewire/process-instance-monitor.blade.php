@@ -22,6 +22,9 @@
                     @if ($canWake)
                         {{ $this->wakeAction }}
                     @endif
+                    @if ($canExtend)
+                        {{ $this->extendAction }}
+                    @endif
                     {{ $this->cancelAction }}
                 </div>
             </x-slot>
@@ -82,8 +85,14 @@
                 </p>
             @endif
 
-            @if ($held)
+            @if ($heldAdHoc !== null)
+                <p style="color: var(--danger-600);" data-process-held data-process-held-adhoc>{{ __('processes.ui.held_hint_adhoc', ['reason' => $heldAdHoc]) }}</p>
+            @elseif ($held)
                 <p style="color: var(--danger-600);" data-process-held>{{ __('processes.ui.held_hint') }}</p>
+            @endif
+
+            @if ($runUntilText !== null)
+                <p style="color: var(--gray-500);" data-process-run-until>{{ __('processes.ui.run_until', ['date' => $runUntilText]) }}</p>
             @endif
 
             @if ($limitPaused)
@@ -127,19 +136,25 @@
     @if ($proposal !== null)
         <x-filament::section data-process-proposal>
             <x-slot name="heading">{{ __('processes.ui.proposal.title') }}</x-slot>
-            <x-slot name="description">{{ __('processes.ui.proposal.description') }}</x-slot>
+            <x-slot name="description">{{ __($isProcess ? 'processes.ui.proposal.description_process' : 'processes.ui.proposal.description') }}</x-slot>
 
             @include('filament.processes.summary', ['lines' => $proposal['lines']])
 
             <div style="margin-top: 1rem; font-size: .875rem; display: flex; flex-direction: column; gap: .35rem;" data-proposal-trial>
                 <p style="font-weight: 600;">{{ __('processes.ui.proposal.trial_title') }}</p>
-                <p>{{ trans_choice('processes.ui.proposal.trial', (int) ($proposal['trial']['tried'] ?? 0), [
-                    'tried' => (int) ($proposal['trial']['tried'] ?? 0),
-                    'ok' => (int) ($proposal['trial']['ok'] ?? 0),
-                    'failed' => (int) ($proposal['trial']['failed'] ?? 0),
-                    'records' => (int) ($proposal['trial']['records'] ?? 0),
-                ]) }}</p>
-                @if ($proposal['trial']['stopped'] ?? false)
+                @if ($isProcess)
+                    <p>{{ trans_choice('processes.ui.proposal.trial_process', (int) ($proposal['trial']['records'] ?? 0), ['count' => (int) ($proposal['trial']['records'] ?? 0)]) }}</p>
+                @else
+                    <p>{{ trans_choice('processes.ui.proposal.trial', (int) ($proposal['trial']['tried'] ?? 0), [
+                        'tried' => (int) ($proposal['trial']['tried'] ?? 0),
+                        'ok' => (int) ($proposal['trial']['ok'] ?? 0),
+                        'failed' => (int) ($proposal['trial']['failed'] ?? 0),
+                        'records' => (int) ($proposal['trial']['records'] ?? 0),
+                    ]) }}</p>
+                @endif
+                @if ($proposal['trial']['waiting'] ?? false)
+                    <p style="color: var(--gray-500);" data-proposal-trial-waiting>{{ __('processes.ui.proposal.trial_waiting') }}</p>
+                @elseif ($proposal['trial']['stopped'] ?? false)
                     <p style="color: var(--warning-600);" data-proposal-trial-stopped>{{ __('processes.ui.proposal.trial_stopped') }}</p>
                 @endif
                 @foreach ($proposal['errors'] as $error)
@@ -225,9 +240,22 @@
     @if ($proposal !== null && $canControl)
         <x-filament::section data-process-approval>
             <x-slot name="heading">{{ __('processes.ui.proposal.approval_title') }}</x-slot>
-            <x-slot name="description">{{ __('processes.ui.proposal.approval_description') }}</x-slot>
+            <x-slot name="description">{{ __($isProcess ? 'processes.ui.proposal.approval_description_process' : 'processes.ui.proposal.approval_description') }}</x-slot>
 
             <div style="display: flex; flex-direction: column; gap: 1rem; font-size: .875rem;">
+                @if ($isProcess)
+                    <div style="max-width: 16rem;">
+                        <label for="proposal-run-until" style="display: block; font-weight: 500; margin-bottom: .25rem;">{{ __('processes.ui.proposal.run_until') }}</label>
+                        <x-filament::input.wrapper :valid="! $errors->has('runUntil')">
+                            <x-filament::input type="date" id="proposal-run-until" wire:model="runUntil" :min="now()->addDay()->toDateString()" :max="\App\Processes\AdHocActor::defaultRunUntil()->toDateString()" data-proposal-run-until />
+                        </x-filament::input.wrapper>
+                        @error('runUntil')
+                            <p style="color: var(--danger-600); margin-top: .25rem;" data-proposal-run-until-error>{{ $message }}</p>
+                        @enderror
+                        <p style="color: var(--gray-500); margin-top: .25rem;">{{ __('processes.ui.proposal.run_until_help', ['days' => \App\Processes\AdHocActor::MAX_DAYS]) }}</p>
+                    </div>
+                @endif
+
                 <div style="max-width: 16rem;">
                     <label for="proposal-max-records" style="display: block; font-weight: 500; margin-bottom: .25rem;">{{ __('processes.ui.proposal.max_records') }}</label>
                     <x-filament::input.wrapper :valid="! $errors->has('maxRecords')">
@@ -245,7 +273,7 @@
                         @foreach ($proposal['risky'] as $step)
                             <label style="display: flex; gap: .5rem; align-items: center;">
                                 <input type="checkbox" class="fi-checkbox-input" value="{{ $step['id'] }}" wire:model="confirmedRisky" data-proposal-risky-step="{{ $step['id'] }}">
-                                <span>{{ __('processes.ui.proposal.risky_step', ['step' => $step['id'], 'command' => __('processes.ui.proposal.risky_commands.'.str_replace('.', '_', $step['command']))]) }}</span>
+                                <span>{{ $step['text'] }}</span>
                             </label>
                         @endforeach
                     </div>

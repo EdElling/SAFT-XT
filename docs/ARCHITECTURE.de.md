@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -3072,3 +3072,67 @@ durch Nr. n“ markiert.
     Abweichungen vom Plan: nur Auswertungen und Menüs (F1 a); ohne Haltepunkt als Pflicht, die Prüfung warnt wie bei
     `mail` (Nr. 91). Offen: Vorlagen und geplante Aufgaben (B-283), das Werkzeug des Assistenten (P6a.2), Nutzungen
     im Table-Designer (P5).
+95. **Prozesse aus Worten: Warten, Schritte für Menschen und Fristen in Vorschlägen des Assistenten, Akteur nach
+    Wartepunkten, „Laufzeit bis“** (14.12.2026, B-051 P6a.2a, EdElling/SAFT-XT-planung#274, PROCESSES.md §6.5, §11,
+    §15, Fragen 31 und 34; AI_AGENTS.md §13.3, §13.5; Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91). Entschieden und
+    umgesetzt am 14.12.2026:
+    1. **Prozesse als Vorschlag:** Der Assistent im Modus Daten schlägt neben Läufen auch Prozesse vor (`propose_process`
+       mit Art `process`; neues Werkzeug `draft_process` mit Name, Beschreibung und Parametern aus gewählten
+       Datensätzen, `draft_step` mit den Zweigen `then`, `else`, `steps`, `on_max`, `on_timeout`). Erlaubt sind
+       `wait` (Zeit, Datensatz mit Frist), `human` und `task.create` nur an die Person selbst, Befehle auf Datensätze,
+       `notify` an die Person, `call`, `repeat`, `fail`, `end`. Der Prüfer prüft im Modus `proposal` wie ein Prozess:
+       nur von Hand (`proposal_trigger`), ohne Zeitplan und deklarierte Wirkung, Empfänger nur die Person
+       (`proposal_to`). Der Probelauf (`ProcessTrial`) führt das erste Stück bis zum ersten Wartepunkt aus und rollt
+       zurück (`waiting` im Ergebnis); die Treffer werden nicht eingefroren. Die Instanz ist flüchtig (Definition auf
+       der Instanz, `isAdHoc()`), wie bei Läufen des Assistenten (Nr. 65).
+    2. **Haltepunkte Pflicht** (Frage 31 teils, Nachtrag zu Nr. 91): Ein heikler Schritt (`CommandRisk::sensitive()`
+       oder `record.delete`/`update_where`) nach einem Wartepunkt braucht in einem Vorschlag vorher einen Schritt
+       `human` mit `approve` an die Person (`proposal_hold_point`, Fehler statt Warnung). Was vor dem ersten
+       Wartepunkt läuft, deckt die Freigabe mit ihren Häkchen.
+    3. **Akteur nach Wartepunkten** (Frage 34, Entscheid F1): Eine flüchtige Instanz handelt nach jedem Wartepunkt
+       weiter als ihre Person, mit deren Rechten und Zeilenrechten zur Zeit des Stücks, wer sie auch weckt
+       (`ProcessService::reopen()`). Vor jedem Stück prüft `App\Processes\AdHocActor::problem()`: Konto aktiv, Recht
+       *KI-Assistent: Daten bearbeiten* in der App (`ProcessPermissions::canActAdHoc()`), „Laufzeit bis“ nicht erreicht.
+    4. **Festhalten statt Scheitern** (Entscheid F2, Nachtrag zu Nr. 83 und 86): Fehlt etwas, hält SAFT die Instanz über
+       `approval_hold` fest (Gründe `run_until`, `actor_inactive`, `actor_rights`): Eine wartende bleibt an ihrem
+       Wartepunkt, eine laufende geht auf „angehalten“. Die Person und die Verwaltung der App erfahren es in der Glocke
+       (`Bell`, Pfad-Link); die Aufgabenart „Prozesse fortsetzen“ hält Instanzen mit abgelaufener Laufzeit fest
+       (`AdHocActor::holdExpired()`), ohne Cron die Instanzseite beim Öffnen. Anzeige „Angehalten: Laufzeit oder
+       Recht“ (`ProcessInstance::HELD_ADHOC`). Abbrechen geht immer.
+    5. **Pflichtgrenze „Laufzeit bis“** (§11, Entscheid F2): Spalte `process_instances.run_until` (Migration 166).
+       Die Freigabe eines Prozesses verlangt sie, Vorgabe und Höchstwert 30 Tage ab heute
+       (`AdHocActor::MAX_DAYS`, `processes.run_until_invalid`). Nur die Person verlängert bzw. führt fort
+       (`ProcessService::extend()`), wieder höchstens 30 Tage ab heute und nur mit gültigem Recht; eine festgehaltene
+       Instanz läuft dann weiter bzw. wird geweckt, wenn ihr Wartepunkt fällig ist.
+    6. **Grenzen** (Entscheide F3, F4, F5): Schritte für Menschen und Aufgaben gehen nur an die Person. `call` nur auf
+       Prozesse für alle, die die Person starten darf (`ProcessService::assertCallable()` bei Vorschlag und Freigabe,
+       `ProcessCalls` ohne deklarierte Wirkung zur Laufzeit, `processes.call_start`). Kein „Für mich speichern“ für
+       Prozesse; persönliche Prozesse sind ein eigenes späteres Thema.
+    7. **Mitteilungen ohne KI** (Frage 31, Entscheid F6): Halt, Fehler und Ende melden Glocke und Instanzseite mit
+       festen Texten; der Assistent fasst nur auf Nachfrage zusammen (`process_status`).
+    8. **`task.create` bleibt in SAFT** (Nachtrag zu Nr. 88 und 91, aus der Live-Probe): Wie `notify` ist
+       `task.create` nicht heikel (`CommandRisk::INSIDE`): kein Häkchen, kein Haltepunkt, kein Satz „Geht nach
+       aussen“. Häkchen anderer heikler Befehle nennen die Bezeichnung des Befehls
+       (`processes.ui.proposal.risky_step_command`).
+    9. **Nutzungen** (Nachtrag zu Nr. 90): Ein Feld oder eine Tabelle, die eine offene, freigegebene flüchtige
+       Instanz braucht, lässt sich nicht löschen (`ProcessVersionUsages::usingAdHoc()`,
+       `tables.errors.used_by_adhoc_instance`).
+    10. **Oberfläche** (Nachtrag zu Nr. 65 und 66): Instanzseite mit Probelauf bis zum Wartepunkt, Feld „Laufzeit
+        bis“ in der Freigabe, Zeile „Läuft längstens bis …“, Knopf „Laufzeit verlängern“ bzw. „Fortführen“ (nur die
+        Person). Die Liste der Instanzen des Assistenten heisst „Vom Assistenten“, hat Spalte und Filter „Art“ und
+        erscheint als Reiter über „Läufe“ und „Prozesse“ (`RunListTabs`, `?from=runs|processes`). Die Karte im Chat
+        zeigt den Halt und „Prozess öffnen“.
+    11. **Zwei Knöpfe in der Kopfzeile** (Nachtrag zu Nr. 53, aus der Abnahme): „?“ öffnet nur die Hilfe, ein eigener
+        Knopf mit Stern „Assistent · Daten“ (jeweils mit Recht); das gemeinsame Fenster mit zwei Reitern entfällt,
+        ebenso der Reiter „KI-Assistent“ auf der Seite „Dokumentation“ (dieselbe Hilfe, frühere Unterhaltungen über
+        „Unterhaltungen“ im Fenster; ein Verweis springt über `hashchange` in den Abschnitt).
+    *Warum:* Viele Wünsche im Gespräch handeln von später („erinnere mich“, „wenn bezahlt“, „frag mich vorher“).
+    Ein flüchtiger Prozess deckt sie, ohne dass die Person einen Prozess für alle beantragen muss. Weil er nach der
+    Freigabe tagelang allein weiterläuft, braucht er eine feste Person, eine Frist und eine Rückfrage vor heiklen
+    Schritten; Festhalten statt Scheitern lässt die Person entscheiden, statt Arbeit zu verlieren.
+    *Folge:* `AdHocActor`, `DraftProcessTool`, `ProcessService::extend()`/`assertCallable()`,
+    `ProcessPermissions::canActAdHoc()`, `ProcessInstance::HELD_ADHOC`, `ProcessValidator::proposalKeys()`/
+    `heldCommand()`, Migration 166. Kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API
+    unverändert. Abweichungen vom Plan: P6a.2 ist in zwei Etappen geteilt; die Befehle aus P4 in Vorschlägen (E-Mail,
+    Auswertungen, Dateien, Arbeiten) folgen mit P6a.2b. Offen: persönliche Prozesse, Fragen 35 und 37 unverändert
+    (Nr. 65).

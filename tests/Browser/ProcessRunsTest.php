@@ -35,6 +35,7 @@ use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Navigation\SystemMenus;
+use App\Processes\AdHocActor;
 use App\Processes\ApprovalWatch;
 use App\Processes\PersonalProcesses;
 use App\Processes\ProcessApproval;
@@ -48,6 +49,7 @@ use App\Settings\AppSettings;
 use App\Support\AppLocale;
 use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
+use Carbon\CarbonImmutable;
 use Facebook\WebDriver\WebDriverBy;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -60,7 +62,7 @@ use Tests\DuskTestCase;
  * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen; Rücknahme und
  * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan; verfallene Vorschau und Wartezeit in
  * den Einstellungen (B-223); Läufe des Assistenten (B-051 P6a.1a, Nr. 65): Freigabe mit Grenze und Abwahl, heikle
- * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Läufe des Assistenten“; Auswahl und eigene
+ * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Vom Assistenten“; Auswahl und eigene
  * Routinen (B-051 P6a.1b, Nr. 66): Parameter „Datensatz“ im Vorschlag, für mich speichern, Antrag stellen, zurückziehen,
  * übernehmen und ablehnen, Auswahlkarte im Chat; feste Werte als Parameter beim Speichern (B-228). Die Vorschläge
  * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten; Assistent auf der Seite
@@ -602,7 +604,7 @@ class ProcessRunsTest extends DuskTestCase
                 ->assertSeeIn(self::SELECTOR_SIDEBAR, 'Läufe')
                 ->visit('/admin/process-definitions')
                 ->waitFor('[data-run-tab="assistant"]', 15)
-                ->assertSeeIn('[data-run-tab="assistant"]', 'Läufe des Assistenten')
+                ->assertSeeIn('[data-run-tab="assistant"]', 'Vom Assistenten')
                 ->assertSeeIn('[data-run-tab="assistant"]', '1 vorgeschlagen')
                 ->click('[data-run-tab="assistant"]')
                 ->waitForLocation('/admin/process-instances/assistant', 15)
@@ -616,6 +618,100 @@ class ProcessRunsTest extends DuskTestCase
                 ->visit('/admin/process-definitions')
                 ->waitForText('Mahnlauf', 15)
                 ->assertMissing('[data-run-tab="assistant"]');
+        });
+    }
+
+    /** LAU-43: Prozess-Vorschlag mit Wartepunkt, „Laufzeit bis“ bei der Freigabe (B-051 P6a.2a, Nr. 95). */
+    public function test_a_process_proposal_is_approved_with_run_until_and_waits(): void
+    {
+        $instance = $this->proposeProcess($this->assistantUser());
+        $until = CarbonImmutable::now()->addDays(10);
+
+        $this->browse(function (Browser $browser) use ($instance, $until): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-approve]', 20)
+                ->assertSeeIn('[data-process-status]', 'Vorgeschlagen')
+                ->assertSeeIn('[data-process-proposal]', 'dann geben Sie den Prozess frei oder verwerfen ihn.')
+                ->assertSeeIn('[data-proposal-trial-waiting]', 'Der Probelauf ist bis zum ersten Wartepunkt gekommen')
+                ->assertInputValue('[data-proposal-run-until]', AdHocActor::defaultRunUntil()->toDateString())
+                ->pause(800);
+            $this->setDate($browser, '[data-proposal-run-until]', CarbonImmutable::now()->addDays(40)->toDateString());
+            $browser->click('[data-proposal-approve]')
+                ->waitFor('[data-proposal-run-until-error]', 10);
+            $this->assertSame(ProcessInstance::PROPOSED, $instance->refresh()->status);
+
+            $this->setDate($browser, '[data-proposal-run-until]', $until->toDateString());
+            $browser->click('[data-proposal-approve]')
+                ->waitForText('Freigegeben. Der Prozess arbeitet.', 15)
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::WAITING)
+                ->refresh()
+                ->waitFor('[data-process-run-until]', 20)
+                ->assertSeeIn('[data-process-status]', 'Wartet')
+                ->assertSeeIn('[data-process-run-until]', 'Läuft längstens bis')
+                ->assertSeeIn('[data-process-extend]', 'Laufzeit verlängern')
+                ->assertMissing('[data-process-proposal]');
+        });
+
+        $this->assertSame($until->endOfDay()->toDateTimeString(), $instance->refresh()->run_until?->toDateTimeString());
+        $this->assertSame(0, $this->value('R-1', 'mahnstufe'), 'Erst nach dem Wartepunkt.');
+    }
+
+    /** LAU-44: Ohne Recht steht der Prozess; die Person bekommt es zurück und führt ihn fort (Nr. 95). */
+    public function test_a_held_assistant_process_is_continued_by_the_person(): void
+    {
+        $user = $this->assistantUser();
+        $instance = $this->proposeProcess($user);
+        $this->actingAs($user);
+        $this->drive(app(ProcessService::class)->approve($instance, $user));
+        $role = $user->roles()->firstOrFail();
+        $role->revokePermissionTo(AgentMode::Data->permission());
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->browse(function (Browser $browser) use ($instance, $role): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-held-adhoc]', 20)
+                ->assertSeeIn('[data-process-status]', 'Angehalten: Laufzeit oder Recht')
+                ->assertSeeIn('[data-process-held-adhoc]', 'fehlt das Recht „KI-Assistent: Daten bearbeiten“');
+            $this->assertSame(AdHocActor::RIGHTS, $instance->refresh()->approval_hold);
+
+            $role->givePermissionTo(AgentMode::Data->permission());
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+            $browser->refresh()
+                ->waitFor('[data-process-extend]', 20)
+                ->assertSeeIn('[data-process-extend]', 'Fortführen')
+                ->click('[data-process-extend]')
+                ->waitForText('Prozess fortführen', 10)
+                ->assertSee('Höchstens 30 Tage ab heute.');
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Absenden'));
+            $browser->waitForText('Der Prozess läuft weiter.', 15)
+                ->waitUntilMissing('[data-process-held-adhoc]', 15);
+        });
+
+        $this->assertSame([ProcessInstance::WAITING, null], [$instance->refresh()->status, $instance->approval_hold]);
+    }
+
+    /** LAU-45: Reiter „Vom Assistenten“ auch über „Prozesse“, gefiltert nach Art (Nr. 95). */
+    public function test_the_processes_list_has_a_tab_with_the_proposed_processes(): void
+    {
+        $user = $this->assistantUser();
+        $this->propose($user);
+        $this->proposeProcess($user);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/processes')
+                ->waitFor('[data-run-tab="assistant"]', 15)
+                ->assertSeeIn('[data-run-tab="processes"]', 'Prozesse')
+                ->assertSeeIn('[data-run-tab="assistant"]', 'Vom Assistenten')
+                ->assertSeeIn('[data-run-tab="assistant"]', '1 vorgeschlagen')
+                ->click('[data-run-tab="assistant"]')
+                ->waitForLocation('/admin/process-instances/assistant', 15)
+                ->waitForText('Erinnern', 15)
+                ->assertDontSee('Mahnen')
+                ->assertSeeIn('[data-run-tab="processes"]', 'Prozesse');
         });
     }
 
@@ -907,9 +1003,8 @@ class ProcessRunsTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($open, $chosen, $customers): void {
             $this->login($browser, self::ASSISTANT)
-                ->waitFor('[data-help-button]', 15)
-                ->click('[data-help-button]')
-                // Ohne Recht auf die Hilfe steht der Chat ohne Reiter im Fenster.
+                ->waitFor('[data-assistant-button]', 15)
+                ->click('[data-assistant-button]')
                 ->waitFor('[data-assistant-sessions]', 15)
                 ->click('[data-assistant-sessions] summary')
                 ->waitFor('[data-assistant-chat] [data-help-open="'.$open->id.'"]', 10)
@@ -1530,6 +1625,29 @@ class ProcessRunsTest extends DuskTestCase
         $this->actingAs($user);
 
         return app(ProcessService::class)->propose($user, (int) $this->table()->app_id, $document ?? $this->proposalDocument(), null, $after);
+    }
+
+    /** Prozess „Erinnern“ wie aus dem Entwurf des Assistenten: zwei Tage warten, dann die Mahnstufe von R-1 erhöhen. */
+    private function proposeProcess(User $user): ProcessInstance
+    {
+        $this->actingAs($user);
+
+        return app(ProcessService::class)->propose($user, (int) $this->table()->app_id, [
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'name' => ['de' => 'Erinnern'],
+            'params' => [['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]],
+            'steps' => [
+                ['id' => 'warten', 'block' => 'wait', 'for' => ['days' => 2]],
+                ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => 'param(rechnung).mahnstufe + 1']],
+            ],
+        ], null, null, ['rechnung' => $this->invoices['R-1']]);
+    }
+
+    /** Datumsfeld (type="date") setzen: Tippen hängt im Chrome je nach Sprache an Teilfeldern. */
+    private function setDate(Browser $browser, string $selector, string $date): void
+    {
+        $browser->script("const el = document.querySelector('".addslashes($selector)."'); el.value = '".$date."'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));");
     }
 
     private function value(string $nummer, string $field): mixed

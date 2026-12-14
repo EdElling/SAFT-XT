@@ -164,9 +164,16 @@ qu’elle est réactivée, elle réapparaît comme avant. Renseignez-vous auprè
 
 ### Je ne vois pas l’assistant de données.
 
-L’onglet **Assistant · Données** derrière le bouton **?** n’apparaît que si l’IA est configurée et activée et que vous
+Le bouton avec l’**étoile** (**Assistant · Données**) à côté de **?** en haut à droite n’apparaît que si l’IA est configurée et activée et que vous
 avez le droit *Assistant IA : travailler avec les données* dans l’app actuelle. Le droit vaut par app : si vous changez
-d’app, l’onglet peut manquer. Renseignez-vous auprès de l’administration.
+d’app, le bouton peut manquer. Renseignez-vous auprès de l’administration.
+
+### L’aide dit qu’elle ne peut pas modifier de données ni rien planifier.
+
+L’**aide** (bouton **?**) répond aux questions d’utilisation à partir des manuels ; elle ne lit pas de données et ne
+construit ni traitements ni processus. C’est le rôle de l’**Assistant · Données** (bouton avec l’**étoile**) : il
+compte, cherche et propose des traitements et des processus, p. ex. « Supprime ce brouillon dans deux semaines s’il est
+encore un brouillon ».
 
 ### L’assistant écrit « moins de 5 », mais la carte indique un nombre exact.
 
@@ -601,7 +608,7 @@ indique `"schedule": { "preview": "skip" }`. Voir [manuel d’administration, ch
 
 Rien. Une proposition ne modifie quelque chose qu’une fois approuvée sur sa page avec **« Approuver et exécuter »** ;
 l’essai qui y figure n’enregistre rien. Vous l’ouvrez avec **« Examiner et approuver »** sur la carte dans le chat ou
-sous **Automatisation › Traitements** dans l’onglet **« Traitements de l’assistant »**. Sans approbation, elle expire
+sous **Automatisation › Traitements** dans l’onglet **« De l’assistant »**. Sans approbation, elle expire
 après 24 heures ; **« Rejeter »** y met fin immédiatement. Voir [guide utilisateur 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
 
 ### Un traitement de l’assistant n’a pas « Révoquer le traitement ».
@@ -922,6 +929,28 @@ sous « Rapports ». Un traitement pour tous a besoin pour cela de l’approbati
 la personne qui approuve. À la révocation, les deux sont supprimés tant qu’ils sont inchangés. Un traitement ne
 supprime pas un rapport vers lequel pointe encore une entrée de menu ou un autre traitement actif. Voir
 [Guide de l’administrateur, chapitre 19](ADMIN_GUIDE.fr.md#rapports-et-entrées-de-menu).
+
+### L’assistant peut-il me rappeler quelque chose plus tard ?
+
+Oui. Dans **Assistant · Données**, demandez p. ex. « Rappelle-moi cette facture dans deux semaines et demande-moi alors
+si je dois relancer ». L’assistant propose un **processus** qui attend, vous demande ensuite et ne modifie quelque chose
+qu’après votre oui. Rien n’est modifié avant l’approbation ; en approuvant, vous choisissez **« S’exécute jusqu’au »**,
+au plus 30 jours. Voir [guide utilisateur 4.22](USER_GUIDE.fr.md#422-processus-avec-lassistant).
+
+### Mon processus de l’assistant est « Suspendu : durée ou droit ».
+
+SAFT l’a retenu parce que la **durée** est écoulée, que votre compte est désactivé ou qu’il vous manque dans l’app le
+droit *Assistant IA : travailler avec les données* ; la page indique la raison. Avec **« Poursuivre »**, vous choisissez
+une nouvelle fin (au plus 30 jours à partir d’aujourd’hui) et il continue. S’il manque un droit, demandez d’abord à
+l’administration. Annuler est toujours possible. Voir
+[guide utilisateur 4.22](USER_GUIDE.fr.md#422-processus-avec-lassistant).
+
+### Pourquoi un processus de l’assistant me redemande-t-il avant de supprimer ?
+
+Des jours peuvent séparer l’approbation de la suppression. Un processus de l’assistant doit donc vous redemander avant
+chaque étape sensible après une attente (supprimer, modifier tous les enregistrements qu’une condition désigne) ; sans
+cette question, SAFT n’accepte pas la proposition. La question figure alors dans **Mes tâches**. Les tâches et
+notifications qui vous sont adressées ne sont pas sensibles.
 
 ## Sauvegarde et restauration
 

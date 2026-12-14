@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2961,3 +2961,64 @@ no. n".
     `Saft::command()`). No migration, no new permission, no new read site, no new `.env` variable. Deviations from the
     plan: only reports and menus (F1 a); no mandatory hold point, the check warns as for `mail` (no. 91). Open:
     templates and scheduled tasks (B-283), the assistant's tool (P6a.2), usages in the table designer (P5).
+95. **Processes from words: waits, steps for people and deadlines in proposals of the assistant, actor after wait
+    points, "run until"** (14 December 2026, B-051 P6a.2a, EdElling/SAFT-XT-planung#274, PROCESSES.md §6.5, §11, §15,
+    questions 31 and 34; AI_AGENTS.md §13.3, §13.5; addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91). Decided and
+    implemented on 14 December 2026:
+    1. **Processes as proposals:** The assistant in data mode proposes processes as well as runs (`propose_process`
+       with kind `process`; new tool `draft_process` with name, description and parameters from chosen records,
+       `draft_step` with the branches `then`, `else`, `steps`, `on_max`, `on_timeout`). Allowed are `wait` (time,
+       record with deadline), `human` and `task.create` only to the person herself, record commands, `notify` to the
+       person, `call`, `repeat`, `fail`, `end`. The validator checks in `proposal` mode like a process: manual only
+       (`proposal_trigger`), no schedule and no declared effect, recipients only the person (`proposal_to`). The trial
+       (`ProcessTrial`) runs the first piece up to the first wait point and rolls back (`waiting` in the result); hits
+       are not frozen. The instance is ad hoc (definition on the instance, `isAdHoc()`), as for runs of the assistant
+       (no. 65).
+    2. **Hold points mandatory** (question 31 in part, addendum to no. 91): A sensitive step (`CommandRisk::sensitive()`
+       or `record.delete`/`update_where`) after a wait point needs a `human` step with `approve` to the person before
+       it (`proposal_hold_point`, an error instead of a warning). What runs before the first wait point is covered by
+       the approval and its checkboxes.
+    3. **Actor after wait points** (question 34, decision F1): An ad-hoc instance keeps acting as its person after
+       every wait point, with her permissions and row restrictions at the time of the piece, whoever wakes it
+       (`ProcessService::reopen()`). Before every piece `App\Processes\AdHocActor::problem()` checks: account active,
+       permission *AI assistant: work with data* in the app (`ProcessPermissions::canActAdHoc()`), "run until" not reached.
+    4. **Hold instead of failing** (decision F2, addendum to no. 83 and 86): If something is missing, SAFT holds the
+       instance via `approval_hold` (reasons `run_until`, `actor_inactive`, `actor_rights`): a waiting one stays at its
+       wait point, a running one goes to "paused". The person and the managers of the app learn of it in the bell
+       (`Bell`, path link); the task type "Resume processes" holds instances whose run time is over
+       (`AdHocActor::holdExpired()`), without cron the instance page on opening. Display "Paused: run time or
+       permission" (`ProcessInstance::HELD_ADHOC`). Cancelling is always possible.
+    5. **Mandatory limit "run until"** (§11, decision F2): column `process_instances.run_until` (migration 166). The
+       approval of a process requires it, default and maximum 30 days from today (`AdHocActor::MAX_DAYS`,
+       `processes.run_until_invalid`). Only the person extends or continues (`ProcessService::extend()`), again at most
+       30 days from today and only with a valid permission; a held instance then continues or is woken when its wait
+       point is due.
+    6. **Limits** (decisions F3, F4, F5): Steps for people and tasks go only to the person. `call` only to processes
+       for all that the person may start (`ProcessService::assertCallable()` on proposal and approval, `ProcessCalls`
+       without declared effect at run time, `processes.call_start`). No "Save for me" for processes; personal
+       processes are a separate later topic.
+    7. **Notices without AI** (question 31, decision F6): Hold, failure and end are reported by bell and instance page
+       with fixed texts; the assistant summarises only on request (`process_status`).
+    8. **`task.create` stays in SAFT** (addendum to no. 88 and 91, from the live probe): Like `notify`, `task.create` is
+       not sensitive (`CommandRisk::INSIDE`): no checkbox, no hold point, no sentence "Goes outside". Checkboxes of
+       other sensitive commands name the label of the command (`processes.ui.proposal.risky_step_command`).
+    9. **Usages** (addendum to no. 90): A field or table needed by an open, approved ad-hoc instance cannot be deleted
+       (`ProcessVersionUsages::usingAdHoc()`, `tables.errors.used_by_adhoc_instance`).
+    10. **User interface** (addendum to no. 65 and 66): Instance page with the trial up to the wait point, field "Run
+        until" in the approval, line "Runs until … at the latest", button "Extend run time" or "Continue" (only the
+        person). The list of the assistant's instances is called "From the assistant", has a column and filter "Kind"
+        and appears as a tab above "Runs" and "Processes" (`RunListTabs`, `?from=runs|processes`). The card in the chat
+        shows the hold and "Open process".
+    11. **Two buttons in the header** (addendum to no. 53, from the acceptance): "?" opens only the help, a separate
+        button with a star "Assistant · Data" (each with its permission); the shared window with two tabs is gone,
+        and so is the tab "AI assistant" on the Documentation page (the same help; earlier conversations via
+        "Conversations" in the window; a reference jumps to the section via `hashchange`).
+    *Why:* Many wishes in a conversation are about later ("remind me", "when paid", "ask me first"). An ad-hoc process
+    covers them without the person having to request a process for all. Because it keeps running on its own for days
+    after the approval, it needs a fixed person, a deadline and a question before sensitive steps; holding instead of
+    failing lets the person decide instead of losing work.
+    *Consequence:* `AdHocActor`, `DraftProcessTool`, `ProcessService::extend()`/`assertCallable()`,
+    `ProcessPermissions::canActAdHoc()`, `ProcessInstance::HELD_ADHOC`, `ProcessValidator::proposalKeys()`/
+    `heldCommand()`, migration 166. No new permission, no new read site, no new `.env` variable, plugin API unchanged.
+    Deviations from the plan: P6a.2 is split into two stages; the P4 commands in proposals (e-mail, reports, files,
+    work) follow with P6a.2b. Open: personal processes; questions 35 and 37 unchanged (no. 65).

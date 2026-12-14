@@ -1585,8 +1585,8 @@ l’assistant » supprime les anciennes conversations.
 | **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
 | **Règles** | créer une règle et modifier une règle, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie une règle à partir de mots (déclencheur, condition, moment, actions), la vérifie après chaque étape et l’explique sur demande ; la personne l’applique au formulaire, l’enregistre et l’approuve. Ne voit aucun enregistrement ([chapitre 18](#assistant-pour-les-règles)) |
 | **Formules** | dans chaque éditeur de formules : ligne « Décrivez ce que la formule doit faire » avec **Proposer**, ainsi que **Expliquer la formule** | Assistant IA : Formules (droit d’app) | écrit à partir d’une description une formule pour cet endroit précis (fonctions et notation de l’endroit, p. ex. `[Libellé]` dans les rapports) et explique en mots une formule existante. Seule une formule qui passe la vérification de l’endroit est affichée (un tour de correction) ; sinon la raison ou une question apparaît et la formule reste. Le modèle voit les noms, libellés, types de données et descriptions des champs, les valeurs de sélection uniquement avec « Transmettre les valeurs des champs de sélection », jamais d’enregistrements ni l’exemple. L’IA n’enregistre rien ; une demande compte dans la limite quotidienne et figure dans le journal des modifications |
-| **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
-| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
+| **Aide** | bouton **?** dans l’en-tête | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
+| **Assistant · Données** | bouton avec une **étoile** dans l’en-tête | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
 
 ### Configuration
 
@@ -1714,7 +1714,7 @@ personne ne voit pas, ainsi que les liens externes. Si quelque chose ne figure p
 ### Assistant · Données
 
 L’assistant de données aide à travailler avec les enregistrements de l’app actuelle, p. ex. « Comment trouver les
-écritures sans justificatif ? ». Il est un onglet à côté de l’aide dans la fenêtre derrière le bouton **?** lorsque
+écritures sans justificatif ? ». Il a son propre bouton avec une **étoile** à côté de **?** (aide) dans l’en-tête lorsque
 l’IA est configurée, que l’interrupteur principal est activé et que la personne a le droit *Assistant : travailler avec
 les données* dans l’app actuelle.
 
@@ -2853,7 +2853,7 @@ journal des modifications en nomme l’origine.
 Avec le droit d’app **Assistant IA : travailler avec les données**, l’[Assistant · Données](#assistant--données)
 prépare des traitements dans la conversation ([manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant)).
 Un tel traitement n’a pas de définition dans la liste des traitements : c’est une instance unique qui porte elle-même sa
-définition, et elle figure sous **Automatisation › Traitements** dans l’onglet **« Traitements de l’assistant »**.
+définition, et elle figure sous **Automatisation › Traitements** dans l’onglet **« De l’assistant »**.
 
 - **Proposition :** l’assistant pose la définition étape par étape (sélection, étapes par résultat). SAFT vérifie
   chaque étape comme pour un traitement personnel (pas d’effet, messages seulement à la personne) et exige en outre : la
@@ -3728,7 +3728,8 @@ droits peut approuver.
 - **Sensible :** ce qui sort et ne peut pas être annulé est sensible ; le résumé l’indique (« Sort de SAFT,
   irréversible »). Le contrôle avertit dans un processus quand personne n’approuve avant une étape sensible (étape
   humaine « Approuver »), sauf avant la première attente d’un processus lancé à la main ; pour un traitement, quand
-  elle envoie sans aperçu ou selon un calendrier sans confirmation. La cloche n’est pas sensible.
+  elle envoie sans aperçu ou selon un calendrier sans confirmation. La cloche et « Créer une tâche » ne sont pas
+  sensibles ; elles restent dans SAFT.
 - **Échec :** si l’envoi échoue (serveur de messagerie), les modifications enregistrées restent et rien n’est
   renvoyé. Le journal de l’instance marque l’étape, et la cloche le signale une fois à la personne qui a lancé et à
   la surveillance ; pour une règle, à la personne qui a enregistré.
@@ -3828,6 +3829,36 @@ droits peut approuver.
   modifications et suppressions ne peuvent pas être annulées ; la vérification en avertit et le résumé le dit. La
   confirmation mentionne ce qui reste.
 
+### Processus de l’assistant
+
+Avec le droit d’app **Assistant IA : travailler avec les données**, l’[Assistant · Données](#assistant--données)
+propose aussi des **processus** lorsque la demande porte sur plus tard (« rappelle-moi », « quand c’est payé »,
+« demande-moi avant » ; [manuel d’utilisation 4.22](USER_GUIDE.fr.md#422-processus-avec-lassistant)). Comme ses
+traitements, un tel processus est une instance unique sans définition dans la liste ; il figure sous
+**Automatisation › Processus** dans l’onglet **« De l’assistant »** et dans la **Surveillance** avec le type
+*De l’assistant*.
+
+- **Ce qui est permis :** attendre (durée, date, enregistrement avec délai), étapes humaines et tâches uniquement pour
+  la personne elle-même, commandes sur des enregistrements, notifications à la personne, conditions, répétitions et le
+  lancement d’un processus pour tous que la personne peut lancer. Pas de calendrier, pas de déclenchement à
+  l’enregistrement, pas d’effet déclaré ; e-mails, rapports, fichiers et travaux suivront dans une version ultérieure.
+- **Points d’arrêt obligatoires :** une étape sensible (supprimer, modifier par condition, tout ce qui sort et ne peut
+  être annulé) après un point d’attente exige avant elle une étape humaine « Approuver » adressée à la personne ; sinon
+  SAFT refuse la proposition. Créer des tâches et envoyer des notifications ne sont pas sensibles.
+- **Approbation :** seule la personne approuve. **« S’exécute jusqu’au »** est obligatoire (colonne `run_until`), par
+  défaut et au plus 30 jours à partir d’aujourd’hui. L’essai va jusqu’au premier point d’attente.
+- **Qui agit :** après chaque point d’attente, le processus agit au nom de cette personne, avec ses droits sur les
+  tables et les lignes au moment de l’étape, quelle que soit la personne qui le réveille (y compris « Poursuivre
+  maintenant » de la gestion).
+- **Retenue :** avant chaque tranche, SAFT vérifie le compte, le droit d’app et la durée. S’il manque quelque chose, SAFT
+  retient l’instance (**« Suspendu : durée ou droit »**, code `processes.adhoc_held` dans le journal) et le signale à
+  la personne et à toutes celles qui ont **Processus : gérer**, dans la cloche. Le type de tâche « Poursuivre les
+  processus » retient les instances expirées ; sans cron, cela se fait à l’ouverture de la page. Seule la personne peut
+  poursuivre ou prolonger (au plus 30 jours), et seulement avec un droit valable ; la gestion peut suspendre et annuler.
+- **Utilisations :** un champ ou une table dont a besoin un processus de l’assistant ouvert et approuvé ne peut pas être
+  supprimé tant qu’il s’exécute ; annulez-le d’abord.
+- **Non enregistrable :** « Enregistrer pour moi » n’existe pas pour les processus de l’assistant.
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).
@@ -3861,7 +3892,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Paramètres globaux: afficher / modifier | nom de l’application, logo, palette de couleurs, assistants IA (fournisseur, modèle, interrupteurs) ; papier à lettres de l’installation (Administration › Application › Papier à lettres) |
 | Documents: gérer | modifier le papier à lettres et les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
 | Assistant IA : Documents | assistant IA dans les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
-| Assistant IA : travailler avec les données | Assistant · Données derrière le bouton « ? » dans une app (droit d’app, voir [Assistant · Données](#assistant--données)) |
+| Assistant IA : travailler avec les données | Assistant · Données (bouton avec étoile) dans une app (droit d’app, voir [Assistant · Données](#assistant--données)) |
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | E-mails : envoyer | envoyer des e-mails depuis des traitements, des règles et des processus (commande « E-mail à … ») ; qui approuve un traitement, une règle ou un processus avec des e-mails en a besoin (droit d’app, voir [chapitre 19](#19-processus-automatisation), « E-mails et étapes sensibles ») |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |

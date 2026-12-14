@@ -81,7 +81,7 @@ class ViewProcessInstance extends ViewRecord
                     ->label(__('processes.ui.assistant_runs.title'))
                     ->icon('heroicon-o-sparkles')
                     ->color('gray')
-                    ->url(ProcessInstanceResource::getUrl('assistant')),
+                    ->url(ProcessInstanceResource::getUrl('assistant', ['from' => $instance->isProcess() ? 'processes' : 'runs'])),
             ];
         }
 

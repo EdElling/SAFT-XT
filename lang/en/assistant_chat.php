@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'panel_title' => 'Help and assistant',
-    'tab_help' => 'Help',
     'tab_data' => 'Assistant · Data',
-    'intro' => 'Ask about the data of this app, e.g. “How do I find bookings without a receipt?”. The assistant knows the data model and your menu, but no records. It explains, checks conditions and gives steps with links.',
+    'button_data' => 'Questions about the data of this app; the assistant also proposes runs and processes for you to approve.',
+    'intro' => 'Ask about the data of this app, e.g. “How many invoices are overdue?”, or have a run or process proposed, e.g. “Remind me of this invoice in two weeks”. The assistant reads with your permissions; nothing changes until you approve it.',
     'placeholder' => 'Your question about the data …',
     'send' => 'Ask',
     'new' => 'New session',
@@ -22,6 +21,7 @@ return [
         'record_count' => 'Records counted',
         'record_statistics' => 'Figures determined',
         'draft_select' => 'Selection set',
+        'draft_process' => 'Process started',
         'draft_step' => 'Step set',
         'draft_params' => 'Parameter set',
         'draft_check' => 'Draft checked',
@@ -74,6 +74,7 @@ return [
         'no_link' => 'This condition cannot be opened as a filter.',
         'review' => 'Review and approve',
         'open_run' => 'Open run',
+        'open_process' => 'Open process',
         'sum' => ':field · total',
         'avg' => ':field · average',
     ],

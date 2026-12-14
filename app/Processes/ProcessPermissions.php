@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Ai\Agent\AgentMode;
 use App\Apps\AppPermissions;
 use App\Auth\RoleSimulation;
 use App\Models\ProcessDefinition;
@@ -39,6 +40,15 @@ final class ProcessPermissions
     public static function canMonitor(User $user, ?int $appId): bool
     {
         return AppPermissions::can($user, self::MONITOR, $appId);
+    }
+
+    /**
+     * Darf die Person eine flüchtige Instanz (B-051 P6a.2a, Frage 34) weiterführen? Sie handelt nach jedem Wartepunkt mit
+     * ihren Rechten; dafür braucht sie weiter *Assistent: Daten* in der App, wie zum Freigeben (Nr. 65).
+     */
+    public static function canActAdHoc(User $user, int $appId): bool
+    {
+        return $user->is_active && AppPermissions::can($user, AgentMode::Data->permission(), $appId);
     }
 
     /**

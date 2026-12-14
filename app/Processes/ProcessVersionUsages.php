@@ -27,7 +27,7 @@ final readonly class ProcessVersionUsages
     /**
      * Erste Version mit offenen Instanzen, die das (deaktivierte) Feld nutzt.
      *
-     * @return array{name: string, version: int, instances: int}|null
+     * @return array{name: string, version: int, instances: int, adhoc: bool}|null
      */
     public function usingField(CustomField $field): ?array
     {
@@ -46,7 +46,7 @@ final readonly class ProcessVersionUsages
     /**
      * Erste Version mit offenen Instanzen, die die (deaktivierte) Tabelle nutzt.
      *
-     * @return array{name: string, version: int, instances: int}|null
+     * @return array{name: string, version: int, instances: int, adhoc: bool}|null
      */
     public function usingTable(CustomTable $table): ?array
     {
@@ -64,7 +64,7 @@ final readonly class ProcessVersionUsages
     /**
      * @param  CustomTable  $pretended  die Tabelle, wie sie mit dem aktiven Feld bzw. aktiv wäre (nicht gespeichert)
      * @param  list<string>  $names  Namen, die eine Version nennen muss, um in Frage zu kommen
-     * @return array{name: string, version: int, instances: int}|null
+     * @return array{name: string, version: int, instances: int, adhoc: bool}|null
      */
     private function using(CustomTable $pretended, array $names): ?array
     {
@@ -88,7 +88,41 @@ final readonly class ProcessVersionUsages
             }
 
             if ($this->lookup->pretending($pretended, fn (): bool => $this->validator->validate($document, (int) $definition->app_id, $personal)->ok())) {
-                return ['name' => $definition->displayName(), 'version' => (int) $version->version, 'instances' => (int) $open[$version->id]];
+                return ['name' => $definition->displayName(), 'version' => (int) $version->version, 'instances' => (int) $open[$version->id], 'adhoc' => false];
+            }
+        }
+
+        return $this->usingAdHoc($pretended, $names);
+    }
+
+    /**
+     * Offene flüchtige Instanzen (B-051 P6a.2a, CONFIG_PERSPECTIVE.md Leitplanke 3): Ein freigegebener Prozess des
+     * Assistenten wartet bis zu 30 Tage und läuft mit seiner eigenen Definition zu Ende; geprüft als Vorschlag.
+     *
+     * @param  list<string>  $names
+     * @return array{name: string, version: int, instances: int, adhoc: bool}|null
+     */
+    private function usingAdHoc(CustomTable $pretended, array $names): ?array
+    {
+        $open = ProcessInstance::query()->whereIn('status', ProcessInstance::OPEN)->whereNull('process_version_id')
+            ->whereNotNull('definition')->whereNotNull('approved_at')->orderBy('id')->get();
+
+        foreach ($open as $instance) {
+            $document = $instance->document();
+            $text = (string) json_encode($document, JSON_UNESCAPED_UNICODE);
+
+            if (array_filter($names, static fn (string $name): bool => ! str_contains($text, $name)) !== []) {
+                continue;
+            }
+
+            $appId = (int) $instance->app_id;
+
+            if ($this->validator->validate($document, $appId, proposal: true)->ok()) {
+                continue;
+            }
+
+            if ($this->lookup->pretending($pretended, fn (): bool => $this->validator->validate($document, $appId, proposal: true)->ok())) {
+                return ['name' => $instance->displayName(), 'version' => 0, 'instances' => 1, 'adhoc' => true];
             }
         }
 

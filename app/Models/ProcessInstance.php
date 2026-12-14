@@ -50,6 +50,9 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige: wartet auf die Vorschau, bestätigt werden kann erst nach neuer Freigabe (B-225). */
     public const string HELD_WAITING = 'held_waiting';
 
+    /** Nur zur Anzeige: flüchtige Instanz festgehalten, bis die Person verlängert bzw. fortführt (B-051 P6a.2a, AdHocActor). */
+    public const string HELD_ADHOC = 'held_adhoc';
+
     /** Nur zur Anzeige: wartet an einem Wartepunkt auf Zeit (B-142 P3.1), nicht auf die Vorschau. */
     public const string WAITING_TIME = 'waiting_time';
 
@@ -335,6 +338,7 @@ class ProcessInstance extends BaseProcessInstance
     {
         return match (true) {
             $this->expired() => self::EXPIRED,
+            $hold && $this->isHeld() && $this->isAdHoc() => self::HELD_ADHOC,
             $hold && $this->isHeld() => $this->status === self::WAITING ? self::HELD_WAITING : self::HELD,
             $this->waitsForRecord() => self::WAITING_RECORD,
             $this->waitsForTask() => self::WAITING_TASK,

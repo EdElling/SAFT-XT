@@ -19,9 +19,9 @@ final class ProcessStatusTool extends CommandTool
 
     public function description(): string
     {
-        return 'Read the state of a proposal or run of this conversation by its card id: status (proposed, running, '
-            .'paused, done, failed, cancelled, rejected, replaced, expired, undone), hits, processed, failed and skipped '
-            .'records, and the errors as code, field and count.';
+        return 'Read the state of a proposal, run or process of this conversation by its card id: status (proposed, running, '
+            .'waiting and what for, paused, done, failed, cancelled, rejected, replaced, expired, undone), hits, processed, '
+            .'failed and skipped records, and the errors as code, field and count.';
     }
 
     public function inputSchema(): array

@@ -37,6 +37,8 @@
    - [4.18 Knöpfe von Regeln](#418-knöpfe-von-regeln)
    - [4.19 Persönliche Regeln](#419-persönliche-regeln)
    - [4.20 Prozesse starten](#420-prozesse-starten)
+   - [4.21 Meine Aufgaben](#421-meine-aufgaben)
+   - [4.22 Prozesse mit dem Assistenten](#422-prozesse-mit-dem-assistenten)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -161,21 +163,22 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   *pre-release*), verweist für Updates auf die Seite *Releases* auf GitHub und zeigt die Lizenzbedingungen (mit Link zur
   Webseite des PolyForm Project) und die Komponenten von Drittanbietern mit ihren Lizenzen.
 - **Hilfe-Assistent:** Ist er eingerichtet und haben Sie das Recht dazu, öffnet der Knopf **?** oben rechts ein
-  Fenster, in dem Sie Fragen zur Bedienung stellen, z. B. „Wie exportiere ich diese Tabelle?“. Die Antwort stützt sich
+  seitliches Fenster, in dem Sie Fragen zur Bedienung stellen, z. B. „Wie exportiere ich diese Tabelle?“. Die Antwort stützt sich
   auf die Handbücher, die Sie sehen dürfen, und verweist auf die passenden Abschnitte; der Assistent weiss, auf welcher Seite Sie gerade sind. Beim Öffnen steht schon „Beschreibe die aktuelle Maske“ im
-  Feld – absenden genügt, oder einfach darüber tippen. Dieselben Unterhaltungen finden Sie unter **Dokumentation** im Reiter **KI-Assistent**, wo Sie
-  frühere Unterhaltungen wieder öffnen, fortsetzen oder löschen. Unterhaltungen, die Sie lange nicht fortsetzen, löscht
+  Feld – absenden genügt, oder einfach darüber tippen. Über **Unterhaltungen** oben im Fenster öffnen Sie
+  frühere Unterhaltungen wieder, setzen sie fort oder löschen sie. Unterhaltungen, die Sie lange nicht fortsetzen, löscht
   SAFT nach einer Frist der Administration (Vorgabe 180 Tage); die Frist steht unter der Liste. KI-Antworten können
   Fehler enthalten – massgeblich sind die Handbücher.
-- **Assistent · Daten:** Haben Sie in der aktuellen App das Recht dazu, zeigt das Fenster hinter **?** einen zweiten
-  Reiter **Assistent · Daten**. Dort fragen Sie nach den Daten der App, z. B. „Wie finde ich Buchungen ohne Beleg?“.
+- **Assistent · Daten:** Haben Sie in der aktuellen App das Recht dazu, steht oben rechts neben **?** ein eigener
+  Knopf mit einem **Stern**; er öffnet seitlich das Fenster **Assistent · Daten**. Dort fragen Sie nach den Daten der App, z. B. „Wie finde ich Buchungen ohne Beleg?“.
   Der Assistent kennt die Tabellen und Felder, die Sie sehen dürfen, und Ihr Menü; er antwortet mit einer Erklärung,
   einer Anleitung mit Links auf die passenden Seiten oder einer Rückfrage mit Antwortknöpfen; bei einer Rückfrage ohne
   Antwortknöpfe stimmen Sie mit **Ja, so machen** oder mit **Antworten** bei leerem Feld zu. Über der Antwort sehen
   Sie, was er dafür nachgeschaut hat. Er zählt auch Datensätze und ermittelt Kennzahlen, z. B. „Wie viele offene
   Rechnungen sind älter als 30 Tage?“, und zeigt das Ergebnis als **Karte** mit der Zahl und dem Knopf **In der
   Datenansicht öffnen**, der die Liste gleich gefiltert öffnet. Datensätze selbst sieht er nicht. Ändern lässt er Daten
-  nur über einen **Lauf**, den er Ihnen vorschlägt und den Sie freigeben ([4.14](#414-läufe-des-assistenten)).
+  nur über einen **Lauf** oder **Prozess**, den er Ihnen vorschlägt und den Sie freigeben
+  ([4.14](#414-läufe-des-assistenten), [4.22](#422-prozesse-mit-dem-assistenten)).
   Auch Summe und Durchschnitt eines Zahlenfelds ermittelt er, z. B. „Wie hoch waren die Ausgaben für Wareneinkäufe
   2026 insgesamt?“; die Karte zeigt dazu die genauen Werte. Bei Tabellen mit Personendaten nennt er kleine Anzahlen
   nur ungefähr („weniger als 5“) und Summen, Durchschnitte sowie kleinste und grösste Werte gar nicht; die genauen
@@ -1059,7 +1062,7 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
 
 ### 4.14 Läufe des Assistenten
 
-Im Reiter **Assistent · Daten** ([Kapitel 3](#3-oberfläche-und-dashboard)) können Sie den Assistenten bitten, viele
+Im Fenster **Assistent · Daten** ([Kapitel 3](#3-oberfläche-und-dashboard)) können Sie den Assistenten bitten, viele
 Datensätze auf einmal zu ändern, z. B. „Erhöhe bei allen offenen Rechnungen, die seit 30 Tagen fällig sind, die
 Mahnstufe um 1“. Er stellt dann einen **Lauf** zusammen und legt ihn Ihnen als **Vorschlag** vor. Bis Sie ihn
 freigeben, ist nichts geändert.
@@ -1104,10 +1107,11 @@ möglich ist, wenn der vorige beendet ist. Alle Schritte bilden eine **Folge**: 
 Folge und nimmt alle ihre Schritte zusammen zurück; ein späterer Lauf zeigt stattdessen **„Zum ersten Lauf der
 Folge“**.
 
-**Läufe des Assistenten finden:** Unter **Automatisierung › Läufe** stehen die Reiter **„Läufe“** und **„Läufe des
+**Läufe des Assistenten finden:** Unter **Automatisierung › Läufe** stehen die Reiter **„Läufe“** und **„Vom
 Assistenten“**. Der zweite erscheint, sobald es solche Läufe für Sie gibt, und nennt mit einer Zahl, wie viele
-Vorschläge auf Ihre Freigabe warten (z. B. „1 vorgeschlagen“). Darin filtern Sie nach App; ein Klick auf eine Zeile
-öffnet den Lauf, **„Läufe des Assistenten“** auf seiner Seite führt zurück. Den Menüeintrag „Läufe“ sehen Sie auch dann,
+Vorschläge auf Ihre Freigabe warten (z. B. „1 vorgeschlagen“). Die Liste zeigt dann nur Läufe (Filter **„Art“**), mit
+der Spalte „Art“ auch Prozesse ([4.22](#422-prozesse-mit-dem-assistenten)), wenn Sie den Filter entfernen. Darin
+filtern Sie nach App; ein Klick auf eine Zeile öffnet den Lauf, **„Vom Assistenten“** auf seiner Seite führt zurück. Den Menüeintrag „Läufe“ sehen Sie auch dann,
 wenn Sie sonst keine Läufe starten dürfen, aber eigene Läufe des Assistenten haben.
 
 Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person, der der Assistent den Lauf vorgeschlagen hat.
@@ -1320,6 +1324,38 @@ Anzahl.
   ausser der Prozess sieht für diesen Fall etwas anderes vor (dann steht sie auf „Abgelaufen“).
 - **Nicht mehr offen:** Wird der Prozess abgebrochen, steht die Aufgabe auf „Abgebrochen“. Eine Aufgabe zu einem
   Datensatz, den Sie nicht sehen dürfen, erscheint bei Ihnen nicht.
+
+### 4.22 Prozesse mit dem Assistenten
+
+Geht es in Ihrer Bitte um **später**, baut der Assistent statt eines Laufs einen **Prozess**, z. B. „Erinnere mich in
+zwei Wochen an diese Rechnung und frag mich dann, ob ich mahnen soll“, „Sag mir Bescheid, sobald die Rechnung bezahlt
+ist; ist sie in drei Wochen noch offen, leg mir eine Aufgabe an“. Meinen Sie einen bestimmten Datensatz, wählen Sie ihn
+zuerst auf der Auswahlkarte ([4.14](#414-läufe-des-assistenten)). Wie bei einem Lauf ist bis zur Freigabe nichts
+geändert.
+
+- **Was ein solcher Prozess kann:** warten (eine Zeit lang, bis zu einem Datum oder bis ein Datensatz eine Bedingung
+  erfüllt, mit Frist), Sie fragen (Ja/Nein oder Eingabe, in **Meine Aufgaben**, [4.21](#421-meine-aufgaben)), Ihnen
+  eine Aufgabe anlegen, Ihnen eine Mitteilung schicken, Datensätze ändern und einen Prozess starten, den Sie selbst
+  starten dürfen. Mitteilungen und Aufgaben gehen nur an Sie.
+- **Ansehen:** Die Seite zeigt, was der Prozess tut, und einen **Probelauf** bis zum ersten Wartepunkt („Der
+  Probelauf ist bis zum ersten Wartepunkt gekommen …“); gespeichert wurde nichts.
+- **Freigeben:** Im Abschnitt „Freigabe“ wählen Sie **„Laufzeit bis“**, vorbelegt mit 30 Tagen ab heute, höchstens
+  30 Tage. Löscht der Prozess später Datensätze oder ändert er alle, auf die eine Bedingung passt, fragt er Sie davor
+  noch einmal; ohne diese Rückfrage lässt SAFT den Vorschlag nicht zu. **„Freigeben und ausführen“** startet ihn.
+- **Während er läuft:** Der Prozess arbeitet auch nach jeder Wartezeit **als Sie**, mit Ihren Rechten zu diesem
+  Zeitpunkt. Die Seite nennt, worauf er wartet, und **„Läuft längstens bis …“**. Mit **„Laufzeit verlängern“** setzen
+  Sie ein neues Ende, wieder höchstens 30 Tage ab heute.
+- **Angehalten:** Ist die Laufzeit um, ist Ihr Konto deaktiviert oder fehlt Ihnen das Recht *KI-Assistent: Daten bearbeiten*, hält
+  SAFT den Prozess fest (**„Angehalten: Laufzeit oder Recht“**) und meldet es Ihnen und der Verwaltung der App in der
+  Glocke. Mit **„Fortführen“** wählen Sie ein neues Ende, und er macht weiter; fehlt ein Recht, brauchen Sie es zuerst
+  wieder. **„Abbrechen“** geht immer.
+- **Finden:** unter **Automatisierung › Prozesse** im Reiter **„Vom Assistenten“** (Filter „Art“ auf „Prozess“),
+  ebenso über die Karte im Chat (**„Prozess öffnen“**). Den Stand fragen Sie den Assistenten im selben Gespräch
+  („Worauf wartet mein Prozess?“).
+
+Einen Prozess des Assistenten können Sie nicht „für mich speichern“; das geht nur bei Läufen
+([4.15](#415-läufe-speichern-und-für-alle-beantragen)). Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie
+Zusammenfassung und Probelauf, bevor Sie freigeben.
 
 ---
 

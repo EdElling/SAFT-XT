@@ -134,7 +134,6 @@ class HelpAssistantTest extends DynamicDataTestCase
 
         $html = $this->assistant()->html($user, $answer->content);
         $this->assertStringContainsString('href="'.e(DocumentationPage::getUrl().'#user-47-daten-exportieren').'" data-help-source', $html);
-        $this->assertStringContainsString('href="#user-47-daten-exportieren" data-doc-link', $this->assistant()->html($user, $answer->content, onDocumentationPage: true));
 
         $log = Activity::query()->where('event', 'assistant')->where('log_name', 'help')->sole();
         $this->assertSame($user->id, $log->causer_id);
@@ -348,15 +347,14 @@ class HelpAssistantTest extends DynamicDataTestCase
         $this->assertStringNotContainsString('target="_blank"', $html);
     }
 
-    public function test_question_mark_button_and_documentation_tab(): void
+    public function test_question_mark_button_and_no_assistant_tab_in_the_documentation(): void
     {
         $this->actingAs($this->user());
         $this->get(Dashboard::getUrl())->assertOk()->assertSee('data-help-button', false);
-        $this->get(DocumentationPage::getUrl())->assertOk()->assertSee('data-doc-tab="assistant"', false);
+        $this->get(DocumentationPage::getUrl())->assertOk()->assertDontSee('data-doc-tab="assistant"', false);
 
         $this->actingAs($this->user([]));
         $this->get(Dashboard::getUrl())->assertOk()->assertDontSee('data-help-button', false);
-        $this->get(DocumentationPage::getUrl())->assertOk()->assertDontSee('data-doc-tab="assistant"', false);
     }
 
     /** Abnahme v0.16.0, Befund B8: Die Hilfe fragt mit dem Datenmodell der App ihrer Seite, nicht einer inzwischen gewählten. */

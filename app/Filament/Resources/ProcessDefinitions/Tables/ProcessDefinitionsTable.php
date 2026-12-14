@@ -126,7 +126,7 @@ class ProcessDefinitionsTable
             // Wartepunkt auf Zeit (B-142 P3.1): nichts zu tun, läuft von selbst weiter.
             ProcessInstance::WAITING_TIME, ProcessInstance::WAITING_RECORD, ProcessInstance::WAITING_TASK, ProcessInstance::WAITING_CALL, ProcessInstance::WAITING_WORK => 'gray',
             // Festgehalten, bis neu freigegeben ist (B-225).
-            ProcessInstance::HELD, ProcessInstance::HELD_WAITING => 'danger',
+            ProcessInstance::HELD, ProcessInstance::HELD_WAITING, ProcessInstance::HELD_ADHOC => 'danger',
             // Vorschlag des Assistenten (B-051 P6a.1a): wartet auf die Freigabe, in der Akzentfarbe.
             ProcessInstance::PROPOSED => 'primary',
             default => 'gray',

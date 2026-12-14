@@ -46,7 +46,7 @@ class AssistantProposalTest extends ProcessTestCase
 
         $trial = (array) ((array) $instance->proposal)['trial'];
         ksort($trial);
-        $this->assertSame(['errors' => [], 'failed' => 0, 'ok' => 3, 'records' => 3, 'stopped' => false, 'tried' => 3], $trial);
+        $this->assertSame(['errors' => [], 'failed' => 0, 'ok' => 3, 'records' => 3, 'stopped' => false, 'tried' => 3, 'waiting' => false], $trial);
 
         // Der Probelauf ist zurückgerollt: nichts geschrieben, im Protokoll nur die Auswahl.
         $this->assertSame([0, 2, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe')]);
@@ -101,10 +101,10 @@ class AssistantProposalTest extends ProcessTestCase
         array_unshift($notFirst['steps'], ['id' => 'vorher', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true], 'title' => 'Start']);
         $this->assertContains('processes.proposal_select_first', $codes($notFirst));
 
-        // Mitteilungen wie beim persönlichen Lauf nur an die Person selbst.
+        // Mitteilungen wie beim persönlichen Lauf nur an die Person selbst (eigener Code seit B-051 P6a.2a).
         $foreign = $this->document();
         $foreign['steps'][1]['do'][] = ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => 'Buchhaltung'], 'title' => 'X'];
-        $this->assertContains('processes.personal_notify', $codes($foreign));
+        $this->assertContains('processes.proposal_to', $codes($foreign));
     }
 
     public function test_only_people_with_the_data_assistant_propose(): void

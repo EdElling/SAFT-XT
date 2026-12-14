@@ -443,6 +443,10 @@ sobald die Arbeit endet; bleibt eine Arbeit hängen, wartet die Instanz mit ihr.
 kopiert SAFT in den Ordner der Instanz (`storage/app/private/processes/<uuid>/works`); sie wird mit den übrigen
 Dateien der Instanz aufgeräumt. Keine `.env`-Variable.
 
+**Prozesse des Assistenten:** Migration 166 ergänzt `process_instances.run_until` („Laufzeit bis“). Instanzen mit
+abgelaufener Laufzeit hält die System-Aufgabe „Prozesse fortsetzen“ fest; ohne Cron geschieht das beim Öffnen der
+Seiten, die auch wecken. Keine `.env`-Variable, kein neues Recht.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

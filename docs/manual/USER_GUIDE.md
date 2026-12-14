@@ -37,6 +37,8 @@
    - [4.18 Buttons of rules](#418-buttons-of-rules)
    - [4.19 Personal rules](#419-personal-rules)
    - [4.20 Starting processes](#420-starting-processes)
+   - [4.21 My tasks](#421-my-tasks)
+   - [4.22 Processes with the assistant](#422-processes-with-the-assistant)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -153,23 +155,22 @@ other people's or shared devices.
   *Stock transfer*), they appear as further tabs when you may work with the functions. **About SAFT XT** shows the SAFT logo and the version with its status (e.g.
   *pre-release*), refers to the *Releases* page on GitHub for updates and shows the licence terms (with a link to the
   PolyForm Project website) and the third-party components with their licences.
-- **Help assistant:** if it is set up and you have the permission, the **?** button at the top right opens a window
+- **Help assistant:** if it is set up and you have the permission, the **?** button at the top right opens a side window
   where you ask questions about using SAFT, e.g. “How do I export this table?”. The answer is based on the manuals you
   may see and refers to the matching sections; the assistant knows which page you are on. When it opens, “Describe the current screen” is already in the field –
-  sending is enough, or simply type over it. You find the same
-  conversations under **Documentation** in the tab **AI assistant**, where you reopen, continue or delete earlier
-  conversations. Conversations you do not continue for a long time are deleted by SAFT after a period set by the
+  sending is enough, or simply type over it. With **Conversations** at the top
+  of the window you reopen, continue or delete earlier conversations. Conversations you do not continue for a long time are deleted by SAFT after a period set by the
   administration (default 180 days); the period is shown below the list. AI answers may contain mistakes – the manuals
   are authoritative.
-- **Assistant · Data:** if you have the permission in the current app, the window behind **?** shows a second tab
-  **Assistant · Data**. There you ask about the data of the app, e.g. “How do I find bookings without a receipt?”. The
+- **Assistant · Data:** if you have the permission in the current app, a separate button with a **star** next to **?** at the top
+  right opens the side window **Assistant · Data**. There you ask about the data of the app, e.g. “How do I find bookings without a receipt?”. The
   assistant knows the tables and fields you may see and your menu; it answers with an explanation, a guide with links
   to the matching pages, or a question with answer buttons; for a question without answer buttons, agree with
   **Yes, do it** or with **Reply** and an empty field. Above the answer you see what it looked up for it. It also
   counts records and determines figures, e.g. “How many open invoices are older than 30 days?”, and shows the result as
   a **card** with the number and the button **Open in the data view**, which opens the list already filtered. It does
-  not see the records themselves. It changes data only through a **run** that it proposes and you approve
-  ([4.14](#414-assistant-runs)). It also determines the total and the average of a number
+  not see the records themselves. It changes data only through a **run** or **process** that it proposes and you
+  approve ([4.14](#414-assistant-runs), [4.22](#422-processes-with-the-assistant)). It also determines the total and the average of a number
   field, e.g. “How much did we spend on goods in 2026 in total?”; the card shows the exact values. For tables with
   personal data it gives small counts only roughly (“fewer than 5”) and totals, averages, smallest and largest values
   not at all; the exact figures are on the card. You reopen earlier sessions under **Sessions**; they
@@ -999,7 +1000,7 @@ approval.
 
 ### 4.14 Assistant runs
 
-In the tab **Assistant · Data** ([chapter 3](#3-interface-and-dashboard)) you can ask the assistant to change many
+In the window **Assistant · Data** ([chapter 3](#3-interface-and-dashboard)) you can ask the assistant to change many
 records at once, e.g. “Raise the dunning level by 1 for all open invoices that have been due for 30 days”. It then puts
 together a **run** and presents it to you as a **proposal**. Nothing is changed until you approve it.
 
@@ -1039,10 +1040,11 @@ a fee of 5 francs on the reminded invoices”. It also needs your approval, whic
 one has ended. All steps form a **sequence**: **“Undo”** is only available on the first run of the sequence and undoes
 all its steps together; a later run shows **“To the first run of the sequence”** instead.
 
-**Finding assistant runs:** Under **Automation › Runs** there are the tabs **“Runs”** and **“Assistant runs”**. The
+**Finding assistant runs:** Under **Automation › Runs** there are the tabs **“Runs”** and **“From the assistant”**. The
 second appears as soon as there are such runs for you and shows with a number how many proposals are waiting for your
-approval (e.g. “1 proposed”). There you filter by app; a click on a row opens the run, and **“Assistant runs”** on its
-page leads back. You see the menu entry “Runs” even if you may not start any other runs, as long as you have your own
+approval (e.g. “1 proposed”). The list then shows only runs (filter **“Kind”**); without the filter it also shows
+processes ([4.22](#422-processes-with-the-assistant)), with the column “Kind”. There you filter by app; a click on a
+row opens the run, and **“From the assistant”** on its page leads back. You see the menu entry “Runs” even if you may not start any other runs, as long as you have your own
 assistant runs.
 
 Only the person to whom the assistant proposed the run may approve, discard, resume and undo it. Whoever manages the
@@ -1239,6 +1241,36 @@ ones, the next deadline first, with their number in the heading.
   open unless the process provides something else for this case (then it shows "Expired").
 - **No longer open:** if the process is cancelled, the task shows "Cancelled". A task for a record you may not see
   does not appear for you.
+
+### 4.22 Processes with the assistant
+
+If your request is about **later**, the assistant builds a **process** instead of a run, e.g. “Remind me of this
+invoice in two weeks and then ask me whether to send a reminder”, “Tell me as soon as the invoice is paid; if it is
+still open in three weeks, create a task for me”. If you mean a specific record, first choose it on the choice card
+([4.14](#414-assistant-runs)). As with a run, nothing changes until you approve it.
+
+- **What such a process can do:** wait (for a while, until a date or until a record meets a condition, with a
+  deadline), ask you (yes/no or input, in **My tasks**, [4.21](#421-my-tasks)), create a task for you, send you a
+  notification, change records and start a process you may start yourself. Notifications and tasks go only to you.
+- **Review:** The page shows what the process does and a **trial run** up to the first wait point (“The trial run
+  reached the first wait point …”); nothing was saved.
+- **Approve:** In the section “Approval” you choose **“Run until”**, preset to 30 days from today, at most 30 days. If
+  the process later deletes records or changes all records a condition matches, it asks you again before; without this
+  question SAFT does not accept the proposal. **“Approve and run”** starts it.
+- **While it runs:** Also after every wait the process works **as you**, with your permissions at that time. The page
+  says what it is waiting for and **“Runs until … at the latest”**. With **“Extend run time”** you set a new end, again
+  at most 30 days from today.
+- **Paused:** If the run time is over, your account is deactivated or you lack the permission *AI assistant: work with data*, SAFT
+  holds the process (**“Paused: run time or permission”**) and tells you and the managers of the app in the bell. With
+  **“Continue”** you choose a new end and it carries on; if a permission is missing, you need it back first.
+  **“Cancel”** is always possible.
+- **Finding it:** under **Automation › Processes** in the tab **“From the assistant”** (filter “Kind” set to
+  “Process”), and via the card in the chat (**“Open process”**). Ask the assistant in the same conversation about its
+  state (“What is my process waiting for?”).
+
+You cannot “save for me” a process of the assistant; that is only possible for runs
+([4.15](#415-saving-runs-and-requesting-them-for-everyone)). Proposals of an AI model can contain errors: check the
+summary and the trial run before you approve.
 
 ---
 

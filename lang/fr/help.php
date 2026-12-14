@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-// Hilfe-Assistent (Knopf „?“ und Reiter auf der Seite Dokumentation).
+// Hilfe-Assistent (Knopf „?“ in der Titelzeile).
 return [
     'title' => 'Assistant d’aide',
-    'tab' => 'Assistant IA',
     'button' => 'Assistant d’aide',
     'button_help' => 'Questions sur l’utilisation – réponses tirées des manuels, avec renvois.',
     'intro' => 'Posez une question sur l’utilisation, p. ex. « Comment exporter une table vers Excel ? ». La réponse s’appuie sur les manuels et renvoie aux sections correspondantes.',

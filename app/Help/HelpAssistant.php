@@ -129,7 +129,7 @@ final class HelpAssistant
     /**
      * Antwort als HTML: Markdown ohne eingebettetes HTML; Verweise auf Abschnitte führen in die Online-Hilfe.
      */
-    public function html(User $user, string $answer, bool $onDocumentationPage = false): string
+    public function html(User $user, string $answer): string
     {
         $urls = [];
 
@@ -141,15 +141,13 @@ final class HelpAssistant
 
         $html = Documentation::markdown($answer);
 
-        return preg_replace_callback('/<a href="([^"]*)"/', static function (array $m) use ($urls, $onDocumentationPage): string {
+        return preg_replace_callback('/<a href="([^"]*)"/', static function (array $m) use ($urls): string {
             $href = rawurldecode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5));
 
             return match (true) {
                 // Seite aus dem Menü (beim Speichern geprüft): im selben Fenster öffnen.
                 str_starts_with($href, '/') => '<a href="'.e($href).'" data-help-page',
                 ! isset($urls[$href]) => $m[0].' target="_blank" rel="noopener"',
-                // Auf der Seite „Dokumentation“ springt der Verweis in den Abschnitt, ohne die Seite neu zu laden.
-                $onDocumentationPage => '<a href="'.e($href).'" data-doc-link data-help-source',
                 default => '<a href="'.e($urls[$href]).'" data-help-source',
             };
         }, $html) ?? $html;

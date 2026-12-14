@@ -11,6 +11,7 @@ namespace App\Models\Base;
 use App\Models\App;
 use App\Models\AssistantSession;
 use App\Models\CustomTable;
+use App\Models\HumanTask;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessStep;
 use App\Models\ProcessVersion;
@@ -59,6 +60,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property Carbon|null $finished_at
  * @property Carbon|null $expires_at
  * @property Carbon|null $wake_at
+ * @property Carbon|null $run_until
  * @property Carbon|null $undone_at
  * @property int|null $undone_by
  * @property array|null $undo_result
@@ -73,6 +75,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CustomTable|null $custom_table
  * @property User|null $user
  * @property WorkItem|null $work_item
+ * @property Collection|HumanTask[] $human_tasks
  * @property Collection|ProcessDefinition[] $process_definitions
  * @property Collection|\App\Models\ProcessInstance[] $process_instances
  * @property Collection|ProcessStep[] $process_steps
@@ -108,6 +111,7 @@ class ProcessInstance extends Model
         'finished_at' => 'datetime',
         'expires_at' => 'datetime',
         'wake_at' => 'datetime',
+        'run_until' => 'datetime',
         'undone_at' => 'datetime',
         'undone_by' => 'int',
         'undo_result' => 'json',
@@ -146,6 +150,7 @@ class ProcessInstance extends Model
         'finished_at',
         'expires_at',
         'wake_at',
+        'run_until',
         'undone_at',
         'undone_by',
         'undo_result',
@@ -190,6 +195,11 @@ class ProcessInstance extends Model
     public function work_item(): BelongsTo
     {
         return $this->belongsTo(WorkItem::class);
+    }
+
+    public function human_tasks(): HasMany
+    {
+        return $this->hasMany(HumanTask::class);
     }
 
     public function process_definitions(): HasMany

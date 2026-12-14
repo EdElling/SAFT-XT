@@ -36,8 +36,6 @@ final class HelpAssistantChat extends Component implements HasActions, HasSchema
     public bool $compact = false;
 
     /** Auf der Seite „Dokumentation“: Verweise springen in den Abschnitt. */
-    public bool $onDocumentationPage = false;
-
     public ?int $conversationId = null;
 
     public string $question = '';
@@ -85,7 +83,7 @@ final class HelpAssistantChat extends Component implements HasActions, HasSchema
             : AiHelpConversation::query()->ownedBy($this->user())->find($this->conversationId);
 
         try {
-            $conversation = $this->assistant()->ask($this->user(), $conversation, $this->question, $this->onDocumentationPage ? null : $this->page);
+            $conversation = $this->assistant()->ask($this->user(), $conversation, $this->question, $this->page);
         } catch (BusinessRuleException $e) {
             $this->error = $e->getMessage();
 
@@ -130,7 +128,7 @@ final class HelpAssistantChat extends Component implements HasActions, HasSchema
             'conversations' => AiHelpConversation::query()->ownedBy($user)->latest('updated_at')->limit(30)->get(['id', 'title', 'updated_at']),
             'messages' => $conversation === null ? [] : $conversation->messages()->get()->map(fn (AiHelpMessage $m): array => [
                 'role' => $m->role,
-                'html' => $m->role === AiHelpMessage::ASSISTANT ? $this->assistant()->html($user, $m->content, $this->onDocumentationPage) : null,
+                'html' => $m->role === AiHelpMessage::ASSISTANT ? $this->assistant()->html($user, $m->content) : null,
                 'text' => $m->content,
             ])->all(),
             'current' => $conversation,

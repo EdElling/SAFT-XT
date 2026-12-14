@@ -958,7 +958,9 @@ final class DynamicSchemaService
 
             // Version mit offenen Instanzen (B-142 P3.4b, Nr. 90, PROCESSES.md §7.5): Sie laufen mit ihr zu Ende.
             if (($usage = app(ProcessVersionUsages::class)->usingField($field)) !== null) {
-                $this->fail(trans_choice('tables.errors.used_by_open_instances', $usage['instances'], ['name' => $field->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
+                $this->fail($usage['adhoc']
+                    ? __('tables.errors.used_by_adhoc_instance', ['name' => $field->name, 'process' => $usage['name']])
+                    : trans_choice('tables.errors.used_by_open_instances', $usage['instances'], ['name' => $field->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
             }
 
             if (($formula = $this->formulasUsing($table, $field->name)->first()) !== null) {
@@ -1036,7 +1038,9 @@ final class DynamicSchemaService
 
             // Version mit offenen Instanzen (B-142 P3.4b, Nr. 90, PROCESSES.md §7.5).
             if (($usage = app(ProcessVersionUsages::class)->usingTable($table)) !== null) {
-                $this->fail(trans_choice('tables.errors.table_used_by_open_instances', $usage['instances'], ['name' => $table->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
+                $this->fail($usage['adhoc']
+                    ? __('tables.errors.table_used_by_adhoc_instance', ['name' => $table->name, 'process' => $usage['name']])
+                    : trans_choice('tables.errors.table_used_by_open_instances', $usage['instances'], ['name' => $table->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
             }
 
             $this->schema()->dropIfExists($this->namespace->qualify($table->name));

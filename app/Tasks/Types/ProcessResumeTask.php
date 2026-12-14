@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tasks\Types;
 
 use App\Models\ProcessInstance;
+use App\Processes\AdHocActor;
 use App\Processes\HumanTasks;
 use App\Processes\ProcessService;
 use App\Tasks\TaskResult;
@@ -49,12 +50,14 @@ final readonly class ProcessResumeTask implements TaskType
 
     public function run(array $parameters): TaskResult
     {
+        // Flüchtige Instanzen nach „Laufzeit bis“ zuerst festhalten (B-051 P6a.2a), damit sie nicht mehr geweckt werden.
+        $held = AdHocActor::holdExpired();
         $woken = $this->processes->wakeDue();
         $this->tasks->remindDue();
 
         return new TaskResult(
             trans_choice('tasks.results.process_resume', count($woken), ['count' => count($woken)]),
-            ['woken' => count($woken), 'instances' => array_map(static fn (ProcessInstance $instance): string => $instance->uuid, $woken)],
+            ['woken' => count($woken), 'held' => $held, 'instances' => array_map(static fn (ProcessInstance $instance): string => $instance->uuid, $woken)],
         );
     }
 }

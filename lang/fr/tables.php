@@ -212,6 +212,8 @@ return [
         'table_used_in_row_restriction' => 'La table « :name » est utilisée dans la restriction des droits sur les lignes « :restriction ». Veuillez d’abord modifier la restriction du rôle.',
         'used_by_open_instances' => '{1} Le champ « :name » ne peut pas être supprimé : la version :version de « :process » l’utilise et a encore 1 instance ouverte. Attendez sa fin ou annulez-la.|[2,*] Le champ « :name » ne peut pas être supprimé : la version :version de « :process » l’utilise et a encore :count instances ouvertes. Attendez leur fin ou annulez-les.',
         'table_used_by_open_instances' => '{1} La table « :name » ne peut pas être supprimée : la version :version de « :process » l’utilise et a encore 1 instance ouverte. Attendez sa fin ou annulez-la.|[2,*] La table « :name » ne peut pas être supprimée : la version :version de « :process » l’utilise et a encore :count instances ouvertes. Attendez leur fin ou annulez-les.',
+        'used_by_adhoc_instance' => 'Le champ « :name » ne peut pas être supprimé : le processus « :process » de l’assistant l’utilise et est encore ouvert. Attendez sa fin ou annulez-le.',
+        'table_used_by_adhoc_instance' => 'La table « :name » ne peut pas être supprimée : le processus « :process » de l’assistant l’utilise et est encore ouvert. Attendez sa fin ou annulez-le.',
     ],
     'what' => [
         'field' => 'Champ',

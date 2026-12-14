@@ -160,8 +160,8 @@ final class ProcessValidator
             return $this->rules->validate($document, $appId, $personal);
         }
 
-        // Prozess (B-142 P3.1, Nr. 86): nur für alle; persönlich und als Vorschlag des Assistenten später (P6a.2).
-        if ($kind === ProcessFormat::PROCESS && ! $personal) {
+        // Prozess (B-142 P3.1, Nr. 86): für alle und als Vorschlag des Assistenten (B-051 P6a.2a); persönlich später.
+        if ($kind === ProcessFormat::PROCESS && (! $personal || $proposal)) {
             return $this->process($document);
         }
 
@@ -172,18 +172,7 @@ final class ProcessValidator
         }
 
         if ($proposal) {
-            foreach (['schedule', 'effect', 'limits'] as $key) {
-                if (array_key_exists($key, $document)) {
-                    $this->error($key, 'proposal_key', ['key' => $key]);
-                }
-            }
-
-            // Nur der Parameter „Datensatz“ aus einer Auswahlkarte (P6a.1b, Nr. 53): SAFT bindet den Verweis beim Vorschlagen.
-            foreach (is_array($document['params'] ?? null) ? $document['params'] : [] as $i => $param) {
-                if (is_array($param) && ($param['type'] ?? null) !== ProcessFormat::RECORD_PARAM) {
-                    $this->error("params[{$i}].type", 'proposal_param', []);
-                }
-            }
+            $this->proposalKeys($document);
 
             $first = is_array($document['steps'] ?? null) ? ($document['steps'][0] ?? null) : null;
 
@@ -267,17 +256,24 @@ final class ProcessValidator
             $record = null;
             $starts = false;
 
-            if (is_array($trigger) && ($trigger['on'] ?? null) === ProcessFormat::ON_RECORD) {
+            if ($this->proposal) {
+                // Ein Vorschlag startet von Hand, mit der Freigabe (B-051 P6a.2a); einen Datensatz bringt ein Parameter.
+                $this->proposalKeys($document);
+
+                if (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
+                    $this->error('trigger', 'proposal_trigger', []);
+                }
+            } elseif (is_array($trigger) && ($trigger['on'] ?? null) === ProcessFormat::ON_RECORD) {
                 [$record, $starts] = $this->recordTrigger($trigger);
             } elseif (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
                 $this->error('trigger', 'process_trigger', []);
             }
 
-            if (array_key_exists('schedule', $document)) {
+            if (! $this->proposal && array_key_exists('schedule', $document)) {
                 $this->error('schedule', 'process_schedule', []);
             }
 
-            $scope = new ProcessScope(placeholders: true);
+            $scope = new ProcessScope(placeholders: true, asPerson: $this->proposal);
             $this->params($document['params'] ?? [], $scope);
 
             // Startet der Prozess sich selbst, fragt niemand nach Parametern: Pflichtparameter brauchen eine Vorgabe.
@@ -317,7 +313,10 @@ final class ProcessValidator
                 }
             }
 
-            $this->effect($document['effect'] ?? []);
+            // Ein Vorschlag handelt mit den Rechten der Person, nicht mit einer Deklaration (Nr. 65).
+            if (! $this->proposal) {
+                $this->effect($document['effect'] ?? []);
+            }
 
             // Schreibt der Prozess in die Tabelle, die ihn auslöst, kann er sich selbst erneut starten (Nr. 87): Hinweis.
             if (is_array($document['steps'] ?? null) && array_is_list($document['steps'])) {
@@ -2169,9 +2168,15 @@ final class ProcessValidator
             $at = "{$path}[{$i}]";
             $type = $block['block'] ?? null;
 
-            if ($type === ProcessFormat::COMMAND && is_string($block['command'] ?? null) && $this->risk->sensitive($block['command'], $block)
+            if ($type === ProcessFormat::COMMAND && is_string($block['command'] ?? null) && $this->heldCommand($block['command'], $block)
                 && ! $approved && ! ($manual && ! $waited)) {
-                $this->result->warning($at, 'processes.hold_point', __('processes.validation.hold_point', ['command' => $block['command']]));
+                // In einem Vorschlag Pflicht (B-051 P6a.2a, PROCESSES.md §6.5): Nach einem Wartepunkt hat die Person den
+                // Schritt nicht mehr vor Augen; das Häkchen der Freigabe deckt nur, was gleich geschieht.
+                if ($this->proposal) {
+                    $this->error($at, 'proposal_hold_point', ['command' => $block['command']]);
+                } else {
+                    $this->result->warning($at, 'processes.hold_point', __('processes.validation.hold_point', ['command' => $block['command']]));
+                }
             }
 
             foreach (ProcessFormat::NESTED as $key) {
@@ -2189,6 +2194,38 @@ final class ProcessValidator
         }
 
         return [$approved, $waited];
+    }
+
+    /**
+     * Braucht der Befehl einen Haltepunkt? Heikel nach CommandRisk; in einem Vorschlag dazu die Befehle, deren Schritte
+     * die Person bei der Freigabe einzeln bestätigt (ProcessService::RISKY, Nr. 65).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function heldCommand(string $command, array $block): bool
+    {
+        return $this->risk->sensitive($command, $block) || ($this->proposal && in_array($command, ProcessService::RISKY, true));
+    }
+
+    /**
+     * Was ein Vorschlag des Assistenten nicht enthält (Nr. 65): Zeitplan, deklarierte Wirkung und Grenzen (die setzt SAFT
+     * bei der Freigabe); Parameter nur der Art „Datensatz“ aus einer Auswahlkarte (P6a.1b, Nr. 53).
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function proposalKeys(array $document): void
+    {
+        foreach (['schedule', 'effect', 'limits'] as $key) {
+            if (array_key_exists($key, $document)) {
+                $this->error($key, 'proposal_key', ['key' => $key]);
+            }
+        }
+
+        foreach (is_array($document['params'] ?? null) ? $document['params'] : [] as $i => $param) {
+            if (is_array($param) && ($param['type'] ?? null) !== ProcessFormat::RECORD_PARAM) {
+                $this->error("params[{$i}].type", 'proposal_param', []);
+            }
+        }
     }
 
     /**
@@ -2340,8 +2377,9 @@ final class ProcessValidator
         if (! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== [] || $to === []) {
             $this->error($at.'.to', $toCode, []);
         } elseif ($this->personal && $to !== ['starter' => true]) {
-            // Mitteilungen nach aussen nur bis zur Obergrenze je App, Vorgabe 0 (Nr. 51): nur an die Eigentümerin.
-            $this->error($at.'.to', $personalCode, []);
+            // Mitteilungen nach aussen nur bis zur Obergrenze je App, Vorgabe 0 (Nr. 51): nur an die Eigentümerin; ein
+            // Vorschlag des Assistenten nur an die Person selbst, auch Schritte für Menschen (B-051 P6a.2a).
+            $this->error($at.'.to', $this->proposal ? 'proposal_to' : $personalCode, []);
         } else {
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);

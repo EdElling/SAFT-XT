@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-// Hilfe-Assistent (Knopf „?“ und Reiter auf der Seite Dokumentation).
+// Hilfe-Assistent (Knopf „?“ in der Titelzeile).
 return [
     'title' => 'Help assistant',
-    'tab' => 'AI assistant',
     'button' => 'Help assistant',
     'button_help' => 'Questions about using SAFT – answered from the manuals, with references.',
     'intro' => 'Ask a question about using SAFT, e.g. “How do I export a table to Excel?”. The answer is based on the manuals and refers to the matching sections.',

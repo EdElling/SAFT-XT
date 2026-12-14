@@ -1,6 +1,6 @@
 {{-- Online-Hilfe: Reiter je Handbuch (+ „Über SAFT“), Inhaltsverzeichnis links, Suche über alle sichtbaren Handbücher. --}}
 @php
-    $tabs = [...array_keys($docs), ...($assistant ? ['assistant'] : []), 'about'];
+    $tabs = [...array_keys($docs), 'about'];
 @endphp
 <x-filament-panels::page>
     <style>
@@ -71,6 +71,7 @@
              },
          }"
          x-init="if (location.hash.length > 1) { $nextTick(() => open(location.hash.slice(1))) }"
+         x-on:hashchange.window="if (location.hash.length > 1) { open(location.hash.slice(1)) }"
          x-on:click="const a = $event.target.closest('[data-doc-link]'); if (a) { $event.preventDefault(); open(a.getAttribute('href').slice(1)) }">
         <nav class="toc" aria-label="{{ __('documentation.contents') }}">
             @foreach ($docs as $key => $doc)
@@ -98,7 +99,7 @@
             <x-filament::tabs class="tabs" :contained="false">
                 @foreach ($tabs as $key)
                     <x-filament::tabs.item :alpine-active="'tab === ' . \Illuminate\Support\Js::from($key)" x-on:click="tab = {{ \Illuminate\Support\Js::from($key) }}" data-doc-tab="{{ $key }}">
-                        {{ match ($key) { 'about' => __('documentation.about'), 'assistant' => __('help.tab'), default => $docs[$key]['label'] } }}
+                        {{ $key === 'about' ? __('documentation.about') : $docs[$key]['label'] }}
                     </x-filament::tabs.item>
                 @endforeach
             </x-filament::tabs>
@@ -116,12 +117,6 @@
                 </article>
             @endforeach
 
-            @if ($assistant)
-                {{-- Hilfe-Assistent: Verweise in Antworten springen über data-doc-link in den Abschnitt. --}}
-                <article data-doc="assistant" data-label="{{ __('help.tab') }}" x-show="tab === 'assistant'" x-cloak>
-                    @livewire(\App\Livewire\HelpAssistantChat::class, ['onDocumentationPage' => true], key('help-assistant-docs'))
-                </article>
-            @endif
 
             <article class="saft-doc" data-doc="about" data-label="{{ __('documentation.about') }}" x-show="tab === 'about'" x-cloak>
                 {{-- Immer das SAFT-Logo (B-126), auch wenn in den Einstellungen ein eigenes hochgeladen ist. --}}

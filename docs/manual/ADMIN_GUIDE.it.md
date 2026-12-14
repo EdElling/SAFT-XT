@@ -1540,8 +1540,8 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 | **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
 | **Regole** | crea regola e modifica regola, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica una regola a partire da parole (attivazione, condizione, momento, azioni), la verifica dopo ogni passo e la spiega su richiesta; la persona la applica al modulo, la salva e la approva. Non vede alcun record ([capitolo 18](#assistente-per-le-regole)) |
 | **Formule** | in ogni editor di formule: riga «Descriva che cosa deve fare la formula» con **Proponi**, oltre a **Spiega la formula** | Assistente IA: Formule (diritto dell’app) | scrive da una descrizione una formula per questo punto preciso (funzioni e notazione del punto, ad es. `[Etichetta]` nei report) e spiega in parole una formula esistente. Viene mostrata solo una formula che supera la verifica del punto (un giro di correzione); altrimenti compare il motivo o una domanda e la formula resta. Il modello vede nomi, etichette, tipi di dati e descrizioni dei campi, i valori di selezione solo con «Trasmettere i valori dei campi di selezione», mai record né l’esempio. L’IA non salva nulla; una richiesta conta per il limite giornaliero ed è nel registro delle modifiche |
-| **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
-| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
+| **Aiuto** | pulsante **?** nell’intestazione | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
+| **Assistente · Dati** | pulsante con una **stella** nell’intestazione | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
 
 ### Configurazione
 
@@ -1665,7 +1665,7 @@ dice e rimanda all’amministrazione.
 ### Assistente · Dati
 
 L’assistente dati aiuta a lavorare con i record dell’app attuale, p. es. «Come trovo le registrazioni senza
-giustificativo?». È una scheda accanto all’aiuto nella finestra dietro il pulsante **?** quando l’IA è configurata,
+giustificativo?». Ha un proprio pulsante con una **stella** accanto a **?** (aiuto) nell’intestazione quando l’IA è configurata,
 l’interruttore principale è attivo e la persona ha il diritto *Assistente IA: lavorare con i dati* nell’app attuale.
 
 - **Cosa sa fare:** legge il modello dei dati dell’app nella misura in cui la persona può vedere le tabelle (con
@@ -2762,7 +2762,7 @@ modifiche ne indica l’origine.
 Con il diritto dell’app **Assistente IA: lavorare con i dati**, l’[Assistente · Dati](#assistente--dati) prepara
 elaborazioni nella conversazione ([manuale d’uso 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente)). Una tale
 elaborazione non ha una definizione nell’elenco delle elaborazioni: è un’istanza singola che porta con sé la propria
-definizione e compare in **Automazione › Elaborazioni** nella scheda **«Elaborazioni dell’assistente»**.
+definizione e compare in **Automazione › Elaborazioni** nella scheda **«Dall’assistente»**.
 
 - **Proposta:** l’assistente imposta la definizione passo per passo (selezione, passi per risultato). SAFT verifica ogni
   passo come per un’elaborazione personale (nessun effetto, messaggi solo alla persona) e richiede inoltre: la
@@ -3593,7 +3593,8 @@ diritti.
 - **Delicato:** ciò che esce e non si può annullare è delicato; il riepilogo lo dice («Esce da SAFT, non
   annullabile»). Il controllo avverte in un processo quando nessuno approva prima di un passo delicato (passo per
   persone «Approva»), tranne prima della prima attesa di un processo avviato a mano; per un’elaborazione, quando invia
-  senza anteprima o secondo un calendario senza conferma. La campanella non è delicata.
+  senza anteprima o secondo un calendario senza conferma. La campanella e «Creare un compito» non sono delicati; restano
+  in SAFT.
 - **Errore:** se l’invio non riesce (server di posta), le modifiche salvate restano e nulla viene reinviato. Il
   protocollo dell’istanza segna il passo e la campanella lo segnala una volta alla persona che ha avviato e al
   monitoraggio; per una regola alla persona che ha salvato.
@@ -3688,6 +3689,34 @@ diritti.
   modifiche e le eliminazioni non si possono annullare; la verifica lo segnala e il riepilogo lo dice. La conferma
   nomina ciò che resta.
 
+### Processi dell’assistente
+
+Con il diritto dell’app **Assistente IA: lavorare con i dati**, l’[Assistente · Dati](#assistente--dati) propone anche
+**processi** quando la richiesta riguarda più tardi («ricordami», «quando è pagata», «chiedimi prima»;
+[manuale d’uso 4.22](USER_GUIDE.it.md#422-processi-con-lassistente)). Come le sue elaborazioni, un tale processo è
+un’istanza singola senza definizione nell’elenco; compare in **Automazione › Processi** nella scheda
+**«Dall’assistente»** e nel **Monitoraggio** con il tipo *Dall’assistente*.
+
+- **Che cosa è permesso:** attendere (tempo, data, record con termine), passi per persone e compiti solo alla persona
+  stessa, comandi sui record, notifiche alla persona, condizioni, ripetizioni e l’avvio di un processo per tutti che la
+  persona può avviare. Nessun calendario, nessun avvio al salvataggio, nessun effetto dichiarato; e-mail, report, file
+  e lavori seguiranno in una versione successiva.
+- **Punti di arresto obbligatori:** un passo delicato (eliminare, modificare per condizione, tutto ciò che esce e non si
+  può annullare) dopo un punto di attesa richiede prima un passo per persone «Approva» alla persona; altrimenti SAFT
+  respinge la proposta. Creare compiti e inviare notifiche non sono delicati.
+- **Approvazione:** approva solo la persona. **«In esecuzione fino al»** è obbligatorio (colonna `run_until`),
+  predefinito e al massimo 30 giorni da oggi. La prova arriva fino al primo punto di attesa.
+- **Chi agisce:** dopo ogni punto di attesa il processo agisce a nome di questa persona, con i suoi diritti su tabelle
+  e righe al momento del passo, chiunque lo risvegli (compreso «Proseguire ora» della gestione).
+- **Trattenuta:** prima di ogni tratto SAFT verifica account, diritto dell’app e durata. Se manca qualcosa, SAFT
+  trattiene l’istanza (**«Sospeso: durata o diritto»**, codice `processes.adhoc_held` nel protocollo) e lo segnala alla
+  persona e a tutti coloro che hanno **Processi: gestire**, nella campanella. Il tipo di attività «Proseguire i
+  processi» trattiene le istanze scadute; senza cron avviene all’apertura della pagina. Solo la persona può proseguire
+  o prolungare (al massimo 30 giorni), e solo con un diritto valido; la gestione può sospendere e interrompere.
+- **Utilizzi:** un campo o una tabella di cui ha bisogno un processo dell’assistente aperto e approvato non si può
+  eliminare finché è in esecuzione; interrompetelo prima.
+- **Non salvabile:** «Salva per me» non esiste per i processi dell’assistente.
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
@@ -3720,7 +3749,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Impostazioni globali: visualizzare / modificare | nome dell’applicazione, logo, schema di colori, assistenti IA (provider, modello, interruttori); carta intestata dell’installazione (Amministrazione › Applicazione › Carta intestata) |
 | Documenti: gestire | modificare la carta intestata e i modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
 | Assistente IA: Documenti | assistente IA nei modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
-| Assistente IA: lavorare con i dati | Assistente · Dati dietro il pulsante «?» in un’app (diritto dell’app, vedi [Assistente · Dati](#assistente--dati)) |
+| Assistente IA: lavorare con i dati | Assistente · Dati (pulsante con stella) in un’app (diritto dell’app, vedi [Assistente · Dati](#assistente--dati)) |
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | E-mail: inviare | inviare e-mail da elaborazioni, regole e processi (comando «E-mail a …»); chi approva un’elaborazione, una regola o un processo con e-mail ne ha bisogno (diritto dell’app, vedi [capitolo 19](#19-processi-automazione), «E-mail e passi delicati») |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |

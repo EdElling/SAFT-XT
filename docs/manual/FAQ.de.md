@@ -163,9 +163,15 @@ sie wieder aktiviert ist, erscheint sie wie zuvor. Fragen Sie bei der Administra
 
 ### Ich sehe den Assistenten für Daten nicht.
 
-Der Reiter **Assistent · Daten** hinter dem Knopf **?** erscheint nur, wenn die KI eingerichtet und eingeschaltet ist
+Der Knopf mit dem **Stern** (**Assistent · Daten**) oben rechts neben **?** erscheint nur, wenn die KI eingerichtet und eingeschaltet ist
 und Sie in der aktuellen App das Recht *KI-Assistent: Daten bearbeiten* haben. Das Recht gilt je App: Wechseln Sie die
-App, kann der Reiter fehlen. Fragen Sie bei der Administration nach.
+App, kann der Knopf fehlen. Fragen Sie bei der Administration nach.
+
+### Die Hilfe sagt, sie könne keine Daten ändern oder nichts planen.
+
+Die **Hilfe** (Knopf **?**) beantwortet Fragen zur Bedienung aus den Handbüchern; sie liest keine Daten und baut keine
+Läufe oder Prozesse. Dafür ist der **Assistent · Daten** da (Knopf mit dem **Stern**): Er zählt, sucht und schlägt
+Läufe und Prozesse vor, z. B. „Lösche in zwei Wochen diesen Entwurf, falls er dann noch ein Entwurf ist“.
 
 ### Der Assistent schreibt „weniger als 5“, auf der Karte steht eine genaue Zahl.
 
@@ -585,7 +591,7 @@ Bestätigung der Vorschau“ führt zu seiner Seite. Soll er ohne Bestätigung d
 
 Nichts. Ein Vorschlag ändert erst etwas, wenn Sie ihn auf seiner Seite mit **„Freigeben und ausführen“** freigeben;
 der Probelauf darauf speichert nichts. Sie öffnen ihn über **„Ansehen und freigeben“** auf der Karte im Chat oder unter
-**Automatisierung › Läufe** im Reiter **„Läufe des Assistenten“**. Geben Sie ihn nicht frei, verfällt er nach 24
+**Automatisierung › Läufe** im Reiter **„Vom Assistenten“**. Geben Sie ihn nicht frei, verfällt er nach 24
 Stunden; mit **„Verwerfen“** beenden Sie ihn sofort. Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 
 ### Bei einem Lauf des Assistenten fehlt „Zurücknehmen“.
@@ -899,6 +905,27 @@ braucht dafür die Freigabe; die Auswertung ist geteilt und gehört der Person, 
 wieder gelöscht, solange sie unverändert sind. Eine Auswertung, auf die noch ein Menüeintrag oder ein anderer aktiver
 Lauf zeigt, löscht ein Lauf nicht. Siehe
 [Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#auswertungen-und-menüeinträge).
+
+### Kann mich der Assistent später an etwas erinnern?
+
+Ja. Bitten Sie im **Assistent · Daten** z. B. „Erinnere mich in zwei Wochen an diese Rechnung und frag mich dann, ob
+ich mahnen soll“. Der Assistent schlägt einen **Prozess** vor, der wartet, Sie dann fragt und erst nach Ihrem Ja
+etwas ändert. Bis zur Freigabe ist nichts geändert; bei der Freigabe wählen Sie **„Laufzeit bis“**, höchstens 30 Tage.
+Siehe [Anwenderhandbuch 4.22](USER_GUIDE.de.md#422-prozesse-mit-dem-assistenten).
+
+### Mein Prozess des Assistenten steht auf „Angehalten: Laufzeit oder Recht“.
+
+SAFT hat ihn festgehalten, weil die **Laufzeit** um ist, Ihr Konto deaktiviert ist oder Ihnen in der App das Recht
+*KI-Assistent: Daten bearbeiten* fehlt; die Seite nennt den Grund. Mit **„Fortführen“** wählen Sie ein neues Ende
+(höchstens 30 Tage ab heute), und er macht weiter. Fehlt ein Recht, fragen Sie zuerst die Administration. Abbrechen
+geht immer. Siehe [Anwenderhandbuch 4.22](USER_GUIDE.de.md#422-prozesse-mit-dem-assistenten).
+
+### Warum fragt mich ein Prozess des Assistenten vor dem Löschen noch einmal?
+
+Zwischen Freigabe und Löschen können Tage liegen. Darum muss ein Prozess des Assistenten vor jedem heiklen Schritt
+nach einer Wartezeit (Löschen, Ändern aller Datensätze, auf die eine Bedingung passt) Sie noch einmal fragen; ohne
+diese Rückfrage lässt SAFT den Vorschlag nicht zu. Die Frage steht dann in **Meine Aufgaben**. Aufgaben und
+Mitteilungen an Sie gelten nicht als heikel.
 
 ## Sicherung und Wiederherstellung
 

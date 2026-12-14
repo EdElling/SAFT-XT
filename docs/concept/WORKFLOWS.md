@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -125,7 +125,7 @@ B-275 (#260).
 
 | Stufe | Was es ist | Stand |
 |---|---|---|
-| Einmalig | flüchtige Definition, eingefroren in der Instanz (PROCESSES §8.7, Nr. 65) | nur über den Assistenten, nur Art `run` |
+| Einmalig | flüchtige Definition, eingefroren in der Instanz (PROCESSES §8.7, Nr. 65) | nur über den Assistenten, Arten `run` und seit P6a.2a `process` (Nr. 95) |
 | Für mich | persönliche Definition, läuft als Eigentümerin (Nr. 51) | vorhanden für Läufe und die persönliche Regel |
 | Für alle | Freigabe mit deklarierter Wirkung, aus Persönlichem über einen Antrag | vorhanden |
 
@@ -138,7 +138,11 @@ Zwei Arten von „ad hoc“ sind zu trennen:
     einer ID; es gelten der Prüfer im Vorschlagsmodus und die Pflichtgrenzen (PROCESSES §11).
   - **Einmalige Prozesse mit Wartepunkten** (P6a.2). Dort ist Frage 34 zu entscheiden: wer nach einem Wartepunkt
     handelt und was bei Rechteverlust gilt.
-  - **Aufbewahrung:** Flüchtige Instanzen sammeln sich in „Läufe des Assistenten“. Es braucht eine Frist, die zur
+    *Umgesetzt 14.12.2026 (P6a.2a, Nr. 95):* Die Person handelt nach jedem Wartepunkt mit ihren Rechten zur Zeit des
+    Stücks; bei Rechteverlust, deaktiviertem Konto oder abgelaufener „Laufzeit bis“ (höchstens 30 Tage) hält SAFT
+    fest und meldet es. Flüchtig heisst dabei die Instanz mit eigener Definition (`isAdHoc()`), nicht die Herkunft.
+    „Einmal ausführen“ aus dem Editor ohne KI bleibt bei B-275 (#260).
+  - **Aufbewahrung:** Flüchtige Instanzen sammeln sich in „Läufe des Assistenten“ (seit P6a.2a „Vom Assistenten“). Es braucht eine Frist, die zur
     Rücknahme passt (`activity_prune`).
 
 Die **Geltung** (einmalig, für mich, für alle) wird ein sichtbares Merkmal in Listen und auf der Instanzseite. Sie ist

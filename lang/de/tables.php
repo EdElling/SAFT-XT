@@ -212,6 +212,8 @@ return [
         'table_used_in_row_restriction' => 'Die Tabelle „:name“ wird in der Einschränkung der Zeilenrechte „:restriction“ verwendet. Bitte zuerst die Einschränkung der Rolle ändern.',
         'used_by_open_instances' => '{1} Das Feld „:name“ lässt sich nicht löschen: Version :version von „:process“ nutzt es und hat noch 1 offene Instanz. Warten Sie ihr Ende ab oder brechen Sie sie ab.|[2,*] Das Feld „:name“ lässt sich nicht löschen: Version :version von „:process“ nutzt es und hat noch :count offene Instanzen. Warten Sie ihr Ende ab oder brechen Sie sie ab.',
         'table_used_by_open_instances' => '{1} Die Tabelle „:name“ lässt sich nicht löschen: Version :version von „:process“ nutzt sie und hat noch 1 offene Instanz. Warten Sie ihr Ende ab oder brechen Sie sie ab.|[2,*] Die Tabelle „:name“ lässt sich nicht löschen: Version :version von „:process“ nutzt sie und hat noch :count offene Instanzen. Warten Sie ihr Ende ab oder brechen Sie sie ab.',
+        'used_by_adhoc_instance' => 'Das Feld „:name“ lässt sich nicht löschen: Der Prozess „:process“ des Assistenten nutzt es und ist noch offen. Warten Sie sein Ende ab oder brechen Sie ihn ab.',
+        'table_used_by_adhoc_instance' => 'Die Tabelle „:name“ lässt sich nicht löschen: Der Prozess „:process“ des Assistenten nutzt sie und ist noch offen. Warten Sie sein Ende ab oder brechen Sie ihn ab.',
     ],
     'what' => [
         'field' => 'Feld',

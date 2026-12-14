@@ -161,9 +161,15 @@ activated again, it appears as before. Ask the administration.
 
 ### I do not see the data assistant.
 
-The tab **Assistant · Data** behind the **?** button only appears when AI is set up and switched on and you have the
+The button with the **star** (**Assistant · Data**) next to **?** at the top right only appears when AI is set up and switched on and you have the
 permission *AI assistant: work with data* in the current app. The permission applies per app: if you switch the app, the
-tab may be missing. Ask the administration.
+button may be missing. Ask the administration.
+
+### The help says it cannot change data or plan anything.
+
+The **help** (button **?**) answers questions about using SAFT from the manuals; it reads no data and builds no runs
+or processes. That is what **Assistant · Data** is for (button with the **star**): it counts, searches and proposes
+runs and processes, e.g. “Delete this draft in two weeks if it is still a draft then”.
 
 ### The assistant writes “fewer than 5”, but the card shows an exact number.
 
@@ -562,7 +568,7 @@ for the preview to be confirmed” leads to its page. To run through without con
 
 Nothing. A proposal only changes something once you approve it on its page with **“Approve and run”**; the trial run
 shown there saves nothing. You open it with **“Review and approve”** on the card in the chat or under **Automation ›
-Runs** in the tab **“Assistant runs”**. If you do not approve it, it expires after 24 hours; **“Discard”** ends it
+Runs** in the tab **“From the assistant”**. If you do not approve it, it expires after 24 hours; **“Discard”** ends it
 right away. See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 
 ### An assistant run has no “Undo”.
@@ -863,6 +869,27 @@ In the “Steps” form under **“First”**: **“Create report”** with the 
 approval for this; the report is shared and belongs to the approving person. On undo, both are deleted again as long as
 they are unchanged. A run does not delete a report that a menu entry or another active run still points to. See
 [Administrator guide, chapter 19](ADMIN_GUIDE.md#reports-and-menu-entries).
+
+### Can the assistant remind me of something later?
+
+Yes. In **Assistant · Data** ask, e.g., “Remind me of this invoice in two weeks and then ask me whether to send a
+reminder”. The assistant proposes a **process** that waits, then asks you and only changes something after your yes.
+Nothing changes until you approve it; when approving you choose **“Run until”**, at most 30 days. See
+[User guide 4.22](USER_GUIDE.md#422-processes-with-the-assistant).
+
+### My process of the assistant shows “Paused: run time or permission”.
+
+SAFT held it because the **run time** is over, your account is deactivated or you lack the permission *AI assistant:
+work with data* in the app; the page names the reason. With **“Continue”** you choose a new end (at most 30 days from
+today) and it carries on. If a permission is missing, ask the administration first. Cancelling is always possible. See
+[User guide 4.22](USER_GUIDE.md#422-processes-with-the-assistant).
+
+### Why does a process of the assistant ask me again before deleting?
+
+Days can pass between the approval and the deletion. A process of the assistant must therefore ask you again before
+every sensitive step after a wait (deleting, changing all records a condition matches); without this question SAFT
+does not accept the proposal. The question then appears in **My tasks**. Tasks and notifications to you do not count
+as sensitive.
 
 ## Backup and restore
 

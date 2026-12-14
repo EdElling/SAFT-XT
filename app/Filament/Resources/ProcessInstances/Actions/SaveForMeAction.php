@@ -178,7 +178,8 @@ final class SaveForMeAction
     /** Darf die Person diesen Lauf des Assistenten für sich speichern? */
     public static function allowed(ProcessInstance $instance, mixed $user): bool
     {
-        return $user instanceof User && $instance->isAdHoc() && $instance->user_id === $user->id && $instance->status !== ProcessInstance::REPLACED
+        // Prozesse (B-051 P6a.2a, Entscheid F5): kein „Für mich speichern“, persönliche Prozesse kommen später.
+        return $user instanceof User && $instance->isAdHoc() && ! $instance->isProcess() && $instance->user_id === $user->id && $instance->status !== ProcessInstance::REPLACED
             && $user->is_active && ! app(RoleSimulation::class)->isActive() && ProcessPermissions::canOwn($user, $instance->app_id);
     }
 }

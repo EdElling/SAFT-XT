@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Processes\Pages;
 
 use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Concerns\HeaderActionsInTable;
+use App\Filament\Concerns\RunListTabs;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Models\ProcessDefinition;
 use App\Models\User;
@@ -18,8 +19,15 @@ class ListProcesses extends ListRecords
 {
     use HasAppTabs;
     use HeaderActionsInTable;
+    use RunListTabs;
 
     protected static string $resource = ProcessResource::class;
+
+    /** Reiter „Prozesse | Vom Assistenten“ (B-051 P6a.2a). */
+    protected function runListTab(): string
+    {
+        return 'processes';
+    }
 
     public function mount(): void
     {

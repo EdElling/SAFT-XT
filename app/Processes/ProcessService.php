@@ -81,7 +81,12 @@ final class ProcessService
         }
 
         $values = $this->params((array) ($document['params'] ?? []), $params, CarbonImmutable::now());
+        $process = ($document['kind'] ?? null) === ProcessFormat::PROCESS;
         $head = null;
+
+        if ($process) {
+            $this->assertCallable($user, $appId, $document);
+        }
 
         if ($after !== null) {
             $head = $after->head();
@@ -91,7 +96,7 @@ final class ProcessService
             }
         }
 
-        $instance = DB::transaction(function () use ($user, $appId, $document, $session, $head, $values): ProcessInstance {
+        $instance = DB::transaction(function () use ($user, $appId, $document, $session, $head, $values, $process): ProcessInstance {
             if ($session !== null) {
                 ProcessInstance::query()->where('assistant_session_id', $session->id)->where('status', ProcessInstance::PROPOSED)
                     ->update(['status' => ProcessInstance::REPLACED, 'finished_at' => now(), 'expires_at' => null]);
@@ -105,14 +110,18 @@ final class ProcessService
                 'definition' => $document,
                 'assistant_session_id' => $session?->id,
                 'parent_id' => $head?->id,
-                'position' => ['index' => 0, 'hit' => 0],
+                'position' => $process ? ['path' => [0]] : ['index' => 0, 'hit' => 0],
                 'params' => $values,
                 'limits' => [],
                 'counters' => [],
                 'started_at' => now(),
                 'expires_at' => now()->addHours(ProcessExpiry::PROPOSAL_HOURS),
             ]);
-            app(ProcessRunner::class)->freeze($instance);
+
+            // Ein Prozess (B-051 P6a.2a) wählt erst unterwegs aus; nur ein Lauf friert seine Treffer jetzt ein.
+            if (! $process) {
+                app(ProcessRunner::class)->freeze($instance);
+            }
 
             return $instance;
         });
@@ -121,11 +130,50 @@ final class ProcessService
         $hits = count($instance->hitVersions());
         $perHit = $trial['tried'] === 0 ? 1.0 : $trial['records'] / $trial['tried'];
         $instance->update([
-            'limits' => ['max_records' => max(1, $hits, (int) ceil($perHit * $hits))],
+            'limits' => ['max_records' => $process ? self::processRecords($document, $trial) : max(1, $hits, (int) ceil($perHit * $hits))],
             'proposal' => ['validation' => $validation->toArray(), 'trial' => $trial, 'risky' => $this->risky($document)],
         ]);
 
         return $instance->refresh();
+    }
+
+    /**
+     * Vorgabe der Höchstzahl Datensätze eines Prozess-Vorschlags (B-051 P6a.2a): Der Probelauf kennt nur das erste Stück
+     * bis zum ersten Wartepunkt. Dazu zählt je Befehl, der einen Datensatz schreibt, einer; was ein `foreach` nach einem
+     * Wartepunkt trifft, weiss heute niemand. Die Person passt die Zahl bei der Freigabe an; erreicht, hält die Instanz an.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  array{records: int}  $trial
+     */
+    private static function processRecords(array $document, array $trial): int
+    {
+        $writes = 0;
+
+        foreach (ProcessUndo::RECORD_COMMANDS as $command) {
+            $writes += count(ProcessFormat::blocksOf((array) ($document['steps'] ?? []), $command));
+        }
+
+        return max(1, $trial['records'], $writes);
+    }
+
+    /**
+     * Ein flüchtiger Prozess ruft nur Prozesse für alle auf, die die Person selbst starten darf (B-051 P6a.2a, Frage 28):
+     * Der Unterprozess handelt dann mit seiner eigenen Wirkung. Geprüft beim Vorschlagen und Freigeben; beim Aufruf
+     * prüft ProcessCalls noch einmal.
+     *
+     * @param  array<string, mixed>  $document
+     *
+     * @throws AuthorizationException
+     */
+    private function assertCallable(User $user, int $appId, array $document): void
+    {
+        foreach (ProcessFormat::callsOf((array) ($document['steps'] ?? [])) as $key) {
+            $definition = ProcessDefinition::startTarget($appId, $key);
+
+            if ($definition === null || ! ProcessPermissions::canStart($user, $definition)) {
+                throw new AuthorizationException(__('processes.errors.call_start', ['name' => $definition?->displayName() ?? $key]));
+            }
+        }
     }
 
     /**
@@ -136,10 +184,12 @@ final class ProcessService
      * @param  array{max_records?: int}  $limits
      * @param  list<int|string>  $deselected
      * @param  list<string>  $confirmed  Kennungen der bestätigten heiklen Schritte
+     * @param  CarbonImmutable|null  $runUntil  „Laufzeit bis“ eines Prozesses (B-051 P6a.2a): höchstens 30 Tage, Vorgabe
+     *                                          30 Tage ab jetzt
      *
      * @throws AuthorizationException|BusinessRuleException
      */
-    public function approve(ProcessInstance $instance, User $user, array $limits = [], array $deselected = [], array $confirmed = []): ProcessInstance
+    public function approve(ProcessInstance $instance, User $user, array $limits = [], array $deselected = [], array $confirmed = [], ?CarbonImmutable $runUntil = null): ProcessInstance
     {
         $this->authorizeControl($instance, $user);
         $instance->refresh();
@@ -171,6 +221,17 @@ final class ProcessService
 
         // Der gewählte Datensatz (Parameter „Datensatz“) muss für die Person noch sichtbar sein (Nr. 53).
         $this->params((array) ($instance->document()['params'] ?? []), (array) $instance->params, CarbonImmutable::now());
+        $until = null;
+
+        if ($instance->isProcess()) {
+            $until = $runUntil ?? AdHocActor::defaultRunUntil();
+
+            if (! AdHocActor::allowed($until)) {
+                throw new FieldRuleException(__('processes.errors.run_until_invalid', ['days' => AdHocActor::MAX_DAYS]), 'processes.run_until_invalid', 'run_until');
+            }
+
+            $this->assertCallable($user, (int) $instance->app_id, $instance->document());
+        }
 
         $hits = array_keys($instance->hitVersions());
         $chosen = array_values(array_intersect(array_map('strval', $deselected), array_map('strval', $hits)));
@@ -181,9 +242,55 @@ final class ProcessService
             'status' => ProcessInstance::RUNNING,
             'approved_at' => now(),
             'expires_at' => null,
+            'run_until' => $until,
         ]);
 
         return $this->drive($instance, $user);
+    }
+
+    /**
+     * „Laufzeit verlängern“ einer flüchtigen Instanz der Art `process` (B-051 P6a.2a, PROCESSES.md §11): nur die Person
+     * selbst, höchstens 30 Tage ab jetzt. Hält SAFT die Instanz fest (Laufzeit erreicht, Recht fehlte), läuft sie danach
+     * weiter, sofern ihr Recht gilt: Angehalten setzt sie fort, an einem Wartepunkt wartet sie weiter bzw. wird geweckt,
+     * wenn ihre Zeit schon gekommen ist.
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function extend(ProcessInstance $instance, User $user, CarbonImmutable $until): ProcessInstance
+    {
+        $this->authorizeControl($instance, $user);
+        $instance->refresh();
+
+        if (! $instance->isAdHoc() || ! $instance->isProcess() || ! $instance->isOpen() || $instance->approved_at === null) {
+            throw new BusinessRuleException(__('processes.errors.not_extendable'), 'processes.not_extendable');
+        }
+
+        if (! AdHocActor::allowed($until)) {
+            throw new FieldRuleException(__('processes.errors.run_until_invalid', ['days' => AdHocActor::MAX_DAYS]), 'processes.run_until_invalid', 'run_until');
+        }
+
+        if (! ProcessPermissions::canActAdHoc($user, (int) $instance->app_id)) {
+            throw new AuthorizationException(__('processes.errors.propose'));
+        }
+
+        $held = $instance->approval_hold !== null;
+        AdHocActor::release($instance, $until);
+
+        if (! $held) {
+            return $instance->refresh();
+        }
+
+        if ($instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit()) {
+            $this->continueIf($instance, ProcessInstance::PAUSED, ['status' => ProcessInstance::RUNNING, 'message' => null, 'expires_at' => null]);
+
+            return $this->drive($instance, $user);
+        }
+
+        if ($instance->status === ProcessInstance::WAITING && $instance->wakeDue()) {
+            $this->wake($instance);
+        }
+
+        return $instance->refresh();
     }
 
     /**
@@ -645,6 +752,11 @@ final class ProcessService
             return $throw ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
+        // Eine flüchtige Instanz handelt nach jedem Wartepunkt als ihre Person (B-051 P6a.2a, Frage 34), gleich wer weckt.
+        if ($instance->isAdHoc()) {
+            $user = $instance->user;
+        }
+
         // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, statt auf den nächsten Treiber zu warten.
         $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
         $instance->update(['work_item_id' => $item->id]);
@@ -708,6 +820,10 @@ final class ProcessService
 
         if ($version !== null && ($invalid = $this->approval->problem($version)) !== null) {
             throw new BusinessRuleException(__('processes.errors.approval_hold', ['reason' => __('processes.approval.'.$invalid)]), 'processes.approval_hold');
+        }
+
+        if (($invalid = AdHocActor::problem($instance)) !== null) {
+            throw new BusinessRuleException(__('processes.errors.adhoc_hold', ['reason' => __('processes.approval.'.$invalid)]), 'processes.adhoc_hold');
         }
 
         $position = (array) $instance->position;
@@ -899,6 +1015,15 @@ final class ProcessService
      */
     private function refuseWithoutApproval(ProcessInstance $instance): void
     {
+        // Flüchtige Instanz (B-051 P6a.2a): Fehlt der Person Konto oder Recht oder ist die Laufzeit um, festhalten.
+        if ($instance->approval_hold === null && ($problem = AdHocActor::problem($instance)) !== null) {
+            AdHocActor::hold($instance, $problem);
+        }
+
+        if ($instance->approval_hold !== null && $instance->isAdHoc()) {
+            throw new BusinessRuleException(__('processes.errors.adhoc_hold', ['reason' => __('processes.approval.'.$instance->approval_hold)]), 'processes.adhoc_hold');
+        }
+
         $definition = $instance->process_definition;
         $version = $instance->process_version;
 

@@ -58,6 +58,11 @@ final readonly class ProcessCalls
             throw new BusinessRuleException(__('processes.errors.call_inactive', ['name' => $definition?->displayName() ?? $key]), 'processes.call_inactive');
         }
 
+        // Ohne deklarierte Wirkung (flüchtige Instanz, B-051 P6a.2a) ruft nur auf, wer den Prozess selbst starten darf.
+        if ($context->effect === null && ($context->user === null || ! ProcessPermissions::canStart($context->user, $definition))) {
+            throw new BusinessRuleException(__('processes.errors.call_start', ['name' => $definition->displayName()]), 'processes.call_start');
+        }
+
         if (($problem = $this->approval->problem($version)) !== null) {
             throw new BusinessRuleException(__('processes.errors.call_inactive', ['name' => $definition->displayName()]).' '.__('processes.approval.'.$problem), 'processes.call_inactive');
         }

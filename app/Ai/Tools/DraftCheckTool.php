@@ -43,7 +43,8 @@ final class DraftCheckTool extends DraftTool
     public function description(): string
     {
         return 'Check the whole draft and, when it is valid, make a trial run of its steps on the first hits; nothing is '
-            .'kept and nobody is notified. Returns the draft, the check result, the number of hits and the trial result: '
+            .'kept and nobody is notified. A process is tried up to its first wait point ("waiting": true); what comes '
+            .'after is only checked. Returns the draft, the check result, the number of hits and the trial result: '
             .'how many hits went through, how many failed, and the errors as code, field and count.';
     }
 
@@ -57,7 +58,7 @@ final class DraftCheckTool extends DraftTool
         $definition = RunProposal::draft($this->session($context));
 
         if ($definition === []) {
-            throw new BusinessRuleException('There is no draft; start it with draft_select.', 'assistant.draft_missing');
+            throw new BusinessRuleException('There is no draft; start it with draft_select or draft_process.', 'assistant.draft_missing');
         }
 
         $content = ['draft' => $definition, ...$this->checked($definition, $context)];
@@ -106,6 +107,7 @@ final class DraftCheckTool extends DraftTool
             'trial' => ['type' => 'object', ...$level0, 'properties' => [
                 'tried' => $count, 'ok' => $count, 'failed' => $count, 'records' => $count,
                 'stopped' => ['type' => 'boolean', ...$level0],
+                'waiting' => ['type' => 'boolean', ...$level0],
                 'errors' => ['type' => 'array', ...$level0, 'items' => ['type' => 'object', ...$level0, 'properties' => [
                     'code' => ['type' => 'string', ...$level0], 'field' => ['type' => ['string', 'null'], ...$level0], 'count' => $count,
                 ]]],

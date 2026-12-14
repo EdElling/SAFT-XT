@@ -242,7 +242,7 @@ final class ProcessRunner
      * $sample Treffer bis zum Ende, Mitteilungen und Dokumente nur beschrieben. Liefert Zählungen und Fehler als Code und
      * Feld (Nr. 53, ohne Werte) sowie die geschriebenen Datensätze.
      *
-     * @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>}
+     * @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, waiting: bool, errors: list<array{code: string, field: string|null, count: int}>}
      */
     public function trial(ProcessInstance $instance, int $sample): array
     {
@@ -279,6 +279,8 @@ final class ProcessRunner
             'failed' => (int) ($counters['failed'] ?? 0),
             'records' => $records,
             'stopped' => $instance->status !== ProcessInstance::DONE,
+            // Ein Prozess (B-051 P6a.2a) hält im Probelauf am ersten Wartepunkt: Weiter prüft der Probelauf nicht.
+            'waiting' => $instance->status === ProcessInstance::WAITING,
             'errors' => array_values($errors),
         ];
     }
@@ -1473,6 +1475,21 @@ final class ProcessRunner
     private function holdWithoutApproval(ProcessInstance $instance, ?ProcessVersion $version): ?StepOutcome
     {
         $definition = $instance->process_definition;
+
+        // Flüchtige Instanz (B-051 P6a.2a, Frage 34): Sie handelt als ihre Person; fehlen Konto oder Recht oder ist die
+        // Laufzeit um, hält SAFT sie fest, statt mit fremden Rechten weiterzulaufen.
+        if (! $this->trial && $instance->isAdHoc()) {
+            $problem = $instance->approval_hold ?? AdHocActor::problem($instance);
+
+            if ($problem === null) {
+                return null;
+            }
+
+            AdHocActor::hold($instance, $problem);
+            $instance->refresh();
+
+            return StepOutcome::finished((string) $instance->message);
+        }
 
         if ($this->trial || $version === null || $definition === null || $instance->isAdHoc() || $instance->isPersonal()) {
             return null;

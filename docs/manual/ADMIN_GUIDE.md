@@ -1461,8 +1461,8 @@ conversations and assistant sessions”.
 | **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
 | **Rules** | Create rule and edit rule, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes a rule from words (trigger, condition, timing, actions), checks it after each step and explains it on request; the person applies it to the form, saves and approves it. Sees no records ([chapter 18](#assistant-for-rules)) |
 | **Formulas** | In every formula editor: line “Describe what the formula should do” with **Suggest**, plus **Explain formula** | AI assistant: Formulas (app permission) | Writes a formula for exactly this place from a description (functions and notation of the place, e.g. `[Label]` in reports) and explains an existing formula in words. Only a formula that passes the check of the place is shown (one correction round); otherwise the reason or a question appears and the formula stays. The model sees names, labels, data types and descriptions of the fields, choice values only with “Send the values of selection fields”, never records and never the example. The AI saves nothing; a request counts towards the daily limit and is in the change log |
-| **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
-| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
+| **Help** | **?** button in the header | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
+| **Assistant · Data** | button with a **star** in the header | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
 
 ### Setup
 
@@ -1581,8 +1581,8 @@ the manuals, it says so and refers to the administration.
 
 ### Assistant · Data
 
-The data assistant helps with the records of the current app, e.g. “How do I find bookings without a receipt?”. It is a
-tab next to the help in the window behind the **?** button when AI is set up, the main switch is on and the person has
+The data assistant helps with the records of the current app, e.g. “How do I find bookings without a receipt?”. It has its
+own button with a **star** next to **?** (help) in the header when AI is set up, the main switch is on and the person has
 the permission *AI assistant: work with data* in the current app.
 
 - **What it can do:** it reads the data model of the app as far as the person may see the tables (with field
@@ -2631,7 +2631,7 @@ undo. A copy is inactive, without schedule and instances; the change log names i
 With the app permission **AI assistant: work with data**, the [Assistant · Data](#assistant--data) puts together runs
 in the conversation ([User guide 4.14](USER_GUIDE.md#414-assistant-runs)). Such a run has no definition in the list of
 runs: it is a single instance that carries its definition itself, and it is listed under **Automation › Runs** in the
-tab **“Assistant runs”**.
+tab **“From the assistant”**.
 
 - **Proposal:** the assistant sets the definition step by step (selection, steps per hit). SAFT checks every step as
   for a personal run (no effect, notifications only to the person) and additionally requires: the definition starts
@@ -3425,7 +3425,7 @@ and holds these rights personally may approve.
 - **Sensitive:** What goes outside and cannot be undone counts as sensitive; the summary says so ("Goes outside,
   cannot be undone"). The check warns in a process when nobody approves before a sensitive step (step for people
   "Approve"), except before a process started by hand waits for the first time; for a run, when it sends without a
-  preview or on a schedule without confirmation. The bell is not sensitive.
+  preview or on a schedule without confirmation. The bell and “Create task” are not sensitive; they stay in SAFT.
 - **Failure:** If sending fails (mail server), the saved changes stay and nothing is sent again. The log of the
   instance marks the step, and the bell reports it once to the starting person and to monitoring; for a rule to the
   person who saved.
@@ -3509,6 +3509,34 @@ and holds these rights personally may approve.
 - **Undo:** Created reports and menu entries are deleted as long as they have not been changed since. Changes and
   deletions cannot be undone; the check warns about this and the summary says so. The confirmation names what remains.
 
+### Processes of the assistant
+
+With the app permission **AI assistant: work with data**, the [Assistant · Data](#assistant--data) also proposes
+**processes** when the request is about later (“remind me”, “when paid”, “ask me first”;
+[User guide 4.22](USER_GUIDE.md#422-processes-with-the-assistant)). Like its runs, such a process is a single instance
+without a definition in the list; it is listed under **Automation › Processes** in the tab **“From the assistant”** and
+in **Monitoring** with the kind *From the assistant*.
+
+- **What is allowed:** waiting (time, date, record with deadline), steps for people and tasks only to the person
+  herself, record commands, notifications to the person, conditions, repeating and starting a process for everyone that
+  the person may start. No schedule, no trigger on saving, no declared effect; e-mails, reports, files and jobs follow
+  in a later version.
+- **Hold points mandatory:** a sensitive step (deleting, changing by condition, anything that goes outside and cannot be
+  undone) after a wait point needs a step for people “Approve” to the person before it; otherwise SAFT rejects the
+  proposal. Creating tasks and notifications do not count as sensitive.
+- **Approval:** only the person approves. **“Run until”** is mandatory (column `run_until`), default and maximum 30
+  days from today. The trial run goes up to the first wait point.
+- **Who acts:** after every wait point the process acts as this person, with her table and row permissions at the time
+  of the step, whoever wakes it (including “Continue now” by the managers).
+- **Holding:** before every piece SAFT checks account, app permission and run time. If something is missing, SAFT holds
+  the instance (**“Paused: run time or permission”**, code `processes.adhoc_held` in the log) and tells the person and
+  everyone with **Processes: manage** in the bell. The task type “Continue processes” holds expired instances; without
+  cron this happens when the page is opened. Only the person may continue or extend (at most 30 days), and only with a
+  valid permission; the managers can pause and cancel.
+- **Usages:** a field or table needed by an open, approved process of the assistant cannot be deleted while it runs;
+  cancel it first.
+- **Not savable:** “Save for me” does not exist for processes of the assistant.
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
@@ -3541,7 +3569,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Global settings: view / edit | name of the application, logo, colour scheme, AI assistants (provider, model, switches); the installation's letterhead (Administration › Application › Letterhead) |
 | Documents: manage | edit an app's letterhead and document templates (app permission, see [chapter 16](#16-documents)) |
 | AI assistant: Documents | AI assistant in the document templates of an app (app permission, see [chapter 16](#16-documents)) |
-| AI assistant: work with data | Assistant · Data behind the **?** button in an app (app permission, see [Assistant · Data](#assistant--data)) |
+| AI assistant: work with data | Assistant · Data (button with a star) in an app (app permission, see [Assistant · Data](#assistant--data)) |
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Emails: send | send emails from runs, rules and processes (command "Email to …"); whoever approves a run, rule or process with emails needs it (app permission, see [chapter 19](#19-processes-automation), "Emails and sensitive steps") |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |

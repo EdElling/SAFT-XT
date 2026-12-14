@@ -256,9 +256,12 @@ final class DataAssistant
         $model = Card::fromArray($card);
         $url = $model?->url();
         $status = null;
+        $instance = null;
 
         if ($model?->kind === CardKind::Instance && $url !== null) {
-            $status = ProcessInstance::query()->where('uuid', (string) ($model->reference['instance'] ?? ''))->first()?->displayStatus();
+            $instance = ProcessInstance::query()->where('uuid', (string) ($model->reference['instance'] ?? ''))->first();
+            // Festgehalten (B-051 P6a.2a): Ein Prozess des Assistenten zeigt den Halt wegen Laufzeit oder Recht.
+            $status = $instance?->displayStatus(true);
         }
 
         return view('livewire.partials.assistant-card', [
@@ -272,7 +275,7 @@ final class DataAssistant
             'statusColor' => $status === null ? null : ProcessDefinitionsTable::color($status),
             'linkLabel' => match (true) {
                 $status === ProcessInstance::PROPOSED => __('assistant_chat.cards.review'),
-                $model?->kind === CardKind::Instance => __('assistant_chat.cards.open_run'),
+                $model?->kind === CardKind::Instance => __($instance?->isProcess() ? 'assistant_chat.cards.open_process' : 'assistant_chat.cards.open_run'),
                 default => __('assistant_chat.cards.open'),
             },
         ])->render();

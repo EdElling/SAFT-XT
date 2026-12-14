@@ -116,6 +116,69 @@ class DataAssistantRunTest extends DynamicDataTestCase
             ->assertSee('Mahnen');
     }
 
+    /**
+     * Referenzanfrage „Warte bis nächste Woche, frag mich dann und lösche die bezahlten Rechnungen“ (B-051 P6a.2a): ein
+     * Prozess mit Warten, Schritt für die Person und Haltepunkt; der Haltepunkt ist Pflicht und kommt als Code zurück.
+     */
+    public function test_the_assistant_builds_a_process_that_waits_and_asks_the_person_before_deleting(): void
+    {
+        $user = $this->person(['data.rechnungen.view', 'data.rechnungen.update', 'data.rechnungen.delete']);
+        $delete = ['block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => "status = 'bezahlt'", 'values' => ['mahnstufe' => '0']];
+        $this->fake
+            ->tool('draft_process', ['name' => 'Bezahlte zurücksetzen', 'description' => 'Wartet eine Woche und setzt nach Rückfrage die Mahnstufe bezahlter Rechnungen zurück.'])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'warten', 'block' => ['block' => 'wait', 'for' => ['days' => 7]]])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'zuruecksetzen', 'block' => $delete])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'frage', 'before' => 'zuruecksetzen', 'block' => ['block' => 'human', 'kind' => 'approve', 'to' => ['starter' => true], 'title' => 'Zurücksetzen?', 'as' => 'ok', 'timeout' => ['days' => 3], 'on_timeout' => [['id' => 'ende', 'block' => 'end']]]])
+            ->tool('draft_step', ['action' => 'remove', 'id' => 'zuruecksetzen'])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'pruefen', 'block' => ['block' => 'if', 'condition' => '@ok.approved', 'then' => [['id' => 'zuruecksetzen', ...$delete]]]])
+            ->tool('draft_check')
+            ->tool('propose_process')
+            ->text("Ich schlage einen Prozess vor.\n\n[[card:c1]]");
+
+        $session = $this->ask($user, 'Warte eine Woche, frag mich dann und setze die Mahnstufe der bezahlten Rechnungen zurück');
+
+        $started = $this->toolResult(1);
+        $this->assertSame([true, []], [$started['valid'], $started['errors']]);
+        $this->assertContains('human', $started['blocks']);
+
+        // Heikel nach einem Wartepunkt ohne Rückfrage: Pflicht-Haltepunkt mit Pfad und Code.
+        $unsafe = $this->toolResult(3);
+        $this->assertSame([['steps[1]', 'processes.proposal_hold_point']], array_map(static fn (array $e): array => [$e['path'], $e['code']], $unsafe['errors']));
+        $this->assertSame([['id' => 'warten', 'block' => 'wait', 'in' => 'top'], ['id' => 'zuruecksetzen', 'block' => 'command', 'in' => 'top']], $unsafe['outline']);
+
+        $this->assertTrue($this->toolResult(6)['valid'], json_encode($this->toolResult(6)));
+        $this->assertSame(['ende', 'frage.on_timeout'], [$this->toolResult(6)['outline'][2]['id'], $this->toolResult(6)['outline'][2]['in']]);
+
+        // Probelauf bis zum ersten Wartepunkt.
+        $checked = $this->toolResult(7);
+        $this->assertSame([true, true], [$checked['valid'], $checked['trial']['waiting']]);
+
+        $proposed = $this->toolResult(8);
+        $this->assertSame([true, 'proposed', 'process', 30], [$proposed['proposed'], $proposed['status'], $proposed['kind'], $proposed['max_days']]);
+        $instance = ProcessInstance::query()->where('assistant_session_id', $session->id)->sole();
+        $this->assertSame([ProcessInstance::PROPOSED, 'process'], [$instance->status, $instance->document()['kind']]);
+        $this->assertSame([['id' => 'zuruecksetzen', 'command' => 'record.update_where']], (array) ((array) $instance->proposal)['risky']);
+    }
+
+    /** Ein Prozess-Entwurf behält seine Blöcke beim Umbenennen; ein Lauf-Entwurf weicht ihm. */
+    public function test_draft_process_keeps_a_process_and_replaces_a_run(): void
+    {
+        $user = $this->person();
+        $this->fake
+            ->tool('draft_select', ['name' => 'Mahnen', 'table' => 'rechnungen', 'where' => "status = 'offen'"])
+            ->tool('draft_process', ['name' => 'Später mahnen'])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'warten', 'block' => ['block' => 'wait', 'for' => ['days' => 1]]])
+            ->tool('draft_process', ['name' => 'Morgen mahnen'])
+            ->text('Gut.');
+
+        $session = $this->ask($user, 'Mahne morgen');
+
+        // Eben begonnen ohne Schritte ist kein Fehler.
+        $this->assertSame([[], true, []], [$this->toolResult(2)['outline'], $this->toolResult(2)['valid'], $this->toolResult(2)['errors']]);
+        $this->assertSame([['id' => 'warten', 'block' => 'wait', 'in' => 'top']], $this->toolResult(4)['outline']);
+        $this->assertSame(['process', ['de' => 'Morgen mahnen']], [$session->draft['definition']['kind'], $session->draft['definition']['name']]);
+    }
+
     /** Abnahme v0.16.0, Befund B12: Setzt die Antwort nur die Trefferkarte, steht die Karte des Vorschlags trotzdem da. */
     public function test_a_proposal_card_the_answer_left_out_is_appended(): void
     {

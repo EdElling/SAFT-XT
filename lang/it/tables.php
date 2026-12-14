@@ -212,6 +212,8 @@ return [
         'table_used_in_row_restriction' => 'La tabella «:name» è usata nella restrizione dei diritti sulle righe «:restriction». Modificare prima la restrizione del ruolo.',
         'used_by_open_instances' => '{1} Il campo «:name» non può essere eliminato: la versione :version di «:process» lo utilizza e ha ancora 1 istanza aperta. Attenda la sua fine o la interrompa.|[2,*] Il campo «:name» non può essere eliminato: la versione :version di «:process» lo utilizza e ha ancora :count istanze aperte. Attenda la loro fine o le interrompa.',
         'table_used_by_open_instances' => '{1} La tabella «:name» non può essere eliminata: la versione :version di «:process» la utilizza e ha ancora 1 istanza aperta. Attenda la sua fine o la interrompa.|[2,*] La tabella «:name» non può essere eliminata: la versione :version di «:process» la utilizza e ha ancora :count istanze aperte. Attenda la loro fine o le interrompa.',
+        'used_by_adhoc_instance' => 'Il campo «:name» non può essere eliminato: il processo «:process» dell’assistente lo utilizza ed è ancora aperto. Attenda la sua fine o lo interrompa.',
+        'table_used_by_adhoc_instance' => 'La tabella «:name» non può essere eliminata: il processo «:process» dell’assistente la utilizza ed è ancora aperto. Attenda la sua fine o lo interrompa.',
     ],
     'what' => [
         'field' => 'Campo',

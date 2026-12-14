@@ -37,6 +37,8 @@
    - [4.18 Pulsanti delle regole](#418-pulsanti-delle-regole)
    - [4.19 Regole personali](#419-regole-personali)
    - [4.20 Avviare processi](#420-avviare-processi)
+   - [4.21 I miei compiti](#421-i-miei-compiti)
+   - [4.22 Processi con l’assistente](#422-processi-con-lassistente)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -157,23 +159,23 @@ dispositivi altrui o condivisi.
   es. *Trasferimento di magazzino*), compaiono come schede aggiuntive quando puoi usare quelle funzioni. **Informazioni su SAFT XT** mostra il logo SAFT e indica la
   versione con il suo stato (ad es. *pre-release*), rimanda alla pagina *Releases* su GitHub per gli aggiornamenti e
   mostra le condizioni di licenza (con un link al sito del PolyForm Project) e i componenti di terze parti con le relative licenze.
-- **Assistente di aiuto:** se è configurato e hai il diritto, il pulsante **?** in alto a destra apre una finestra in
-  cui fai domande sull’uso, ad es. «Come esporto questa tabella?». La risposta si basa sui manuali che puoi vedere e
+- **Assistente di aiuto:** se è configurato e hai il diritto, il pulsante **?** in alto a destra apre una finestra
+  laterale in cui fai domande sull’uso, ad es. «Come esporto questa tabella?». La risposta si basa sui manuali che puoi vedere e
   rimanda alle sezioni corrispondenti; l’assistente sa in quale pagina ti trovi. All’apertura nel campo c’è già «Descrivi la schermata attuale» – basta
-  inviare, oppure scriverci sopra. Le stesse conversazioni si trovano in
-  **Documentazione** nella scheda **Assistente IA**, dove riapri, prosegui o elimini le conversazioni precedenti. Le
+  inviare, oppure scriverci sopra. Con **Conversazioni** in alto nella
+  finestra riapri, prosegui o elimini le conversazioni precedenti. Le
   conversazioni che non prosegui per molto tempo vengono eliminate da SAFT dopo un termine fissato
   dall’amministrazione (predefinito 180 giorni); il termine è indicato sotto l’elenco. Le risposte dell’IA possono
   contenere errori – fanno fede i manuali.
-- **Assistente · Dati:** se nell’app attuale ne hai il diritto, la finestra dietro **?** mostra una seconda scheda
-  **Assistente · Dati**. Lì fai domande sui dati dell’app, p. es. «Come trovo le registrazioni senza giustificativo?».
+- **Assistente · Dati:** se nell’app attuale ne hai il diritto, un pulsante separato con una **stella** accanto a **?**
+  in alto a destra apre la finestra laterale **Assistente · Dati**. Lì fai domande sui dati dell’app, p. es. «Come trovo le registrazioni senza giustificativo?».
   L’assistente conosce le tabelle e i campi che puoi vedere e il tuo menu; risponde con una spiegazione, una guida con
   link alle pagine corrispondenti o una domanda con pulsanti di risposta; per una domanda senza pulsanti di risposta
   confermi con **Sì, procedi** oppure con **Rispondi** e il campo vuoto. Sopra la risposta vedi che cosa ha consultato.
   Conta anche i record e determina indicatori, p. es. «Quante fatture aperte hanno più di 30 giorni?», e mostra il
   risultato come **scheda** con il numero e il pulsante **Apri nella vista dati**, che apre l’elenco già filtrato. Non
-  vede i record stessi. Modifica dati solo tramite un’**elaborazione** che ti propone e che approvi
-  ([4.14](#414-elaborazioni-dellassistente)). Determina anche la somma e la media di un campo
+  vede i record stessi. Modifica dati solo tramite un’**elaborazione** o un **processo** che ti propone
+  e che approvi ([4.14](#414-elaborazioni-dellassistente), [4.22](#422-processi-con-lassistente)). Determina anche la somma e la media di un campo
   numerico, p. es. «A quanto sono ammontati gli acquisti di merce nel 2026 in totale?»; la scheda ne mostra i valori
   esatti. Per le tabelle con dati personali indica i piccoli conteggi solo in modo approssimativo («meno di 5») e non
   indica somme, medie, valori minimi o massimi; i numeri esatti sono sulla scheda. Le sessioni precedenti si riaprono sotto **Sessioni**;
@@ -1059,7 +1061,7 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
 
 ### 4.14 Elaborazioni dell’assistente
 
-Nella scheda **Assistente · Dati** ([capitolo 3](#3-interfaccia-e-dashboard)) potete chiedere all’assistente di
+Nella finestra **Assistente · Dati** ([capitolo 3](#3-interfaccia-e-dashboard)) potete chiedere all’assistente di
 modificare molti record in una volta, ad es. «Aumenta di 1 il livello di sollecito di tutte le fatture aperte scadute
 da 30 giorni». Prepara allora un’**elaborazione** e ve la presenta come **proposta**. Finché non la approvate, nulla è
 modificato.
@@ -1105,9 +1107,11 @@ elaborazione»** esiste solo sulla prima elaborazione della sequenza e revoca tu
 un’elaborazione successiva mostra invece **«Alla prima elaborazione della sequenza»**.
 
 **Trovare le elaborazioni dell’assistente:** In **Automazione › Elaborazioni** ci sono le schede **«Elaborazioni»** e
-**«Elaborazioni dell’assistente»**. La seconda appare non appena esistono elaborazioni di questo tipo per voi e indica
-con un numero quante proposte attendono la vostra approvazione (ad es. «1 proposta»). Lì filtrate per app; un clic su
-una riga apre l’elaborazione, e **«Elaborazioni dell’assistente»** sulla sua pagina riporta all’elenco. Vedete la voce
+**«Dall’assistente»**. La seconda appare non appena esistono elaborazioni di questo tipo per voi e indica
+con un numero quante proposte attendono la vostra approvazione (ad es. «1 proposta»). L’elenco mostra allora solo
+elaborazioni (filtro **«Tipo»**); senza il filtro mostra anche i processi ([4.22](#422-processi-con-lassistente)), con
+la colonna «Tipo». Lì filtrate per app; un clic su una riga apre l’elaborazione, e **«Dall’assistente»** sulla sua
+pagina riporta all’elenco. Vedete la voce
 di menu «Elaborazioni» anche se non potete avviare altre elaborazioni, purché abbiate elaborazioni dell’assistente
 vostre.
 
@@ -1320,6 +1324,38 @@ compiti»** della dashboard mostra quelli aperti, la scadenza più vicina per pr
   resta aperto, a meno che il processo preveda altro per questo caso (allora è «Scaduto»).
 - **Non più aperto:** se il processo viene annullato, il compito è «Annullato». Un compito per un record che non
   potete vedere non vi compare.
+
+### 4.22 Processi con l’assistente
+
+Se la vostra richiesta riguarda **più tardi**, l’assistente costruisce un **processo** invece di un’elaborazione, ad es.
+«Ricordami questa fattura fra due settimane e chiedimi allora se sollecitare», «Avvisami appena la fattura è pagata; se
+fra tre settimane è ancora aperta, creami un compito». Se intendete un record preciso, sceglietelo prima sulla scheda di
+scelta ([4.14](#414-elaborazioni-dellassistente)). Come per un’elaborazione, nulla cambia prima della vostra
+approvazione.
+
+- **Che cosa può fare un tale processo:** attendere (per un certo tempo, fino a una data o finché un record soddisfa
+  una condizione, con un termine), chiedervi (sì/no o inserimento, in **I miei compiti**, [4.21](#421-i-miei-compiti)),
+  crearvi un compito, inviarvi una notifica, modificare record e avviare un processo che potete avviare voi stessi.
+  Notifiche e compiti vanno solo a voi.
+- **Esaminare:** La pagina mostra che cosa fa il processo e una **prova** fino al primo punto di attesa («La prova è
+  arrivata fino al primo punto di attesa …»); non è stato salvato nulla.
+- **Approvare:** Nella sezione «Approvazione» scegliete **«In esecuzione fino al»**, preimpostato a 30 giorni da oggi,
+  al massimo 30 giorni. Se il processo in seguito elimina record o modifica tutti quelli che una condizione individua,
+  ve lo chiede di nuovo prima; senza questa domanda SAFT non accetta la proposta. **«Approva ed esegui»** lo avvia.
+- **Durante l’esecuzione:** Anche dopo ogni attesa il processo agisce **a nome vostro**, con i vostri diritti in quel
+  momento. La pagina indica che cosa attende e **«In esecuzione al più tardi fino al …»**. Con **«Prolunga la
+  durata»** fissate una nuova fine, di nuovo al massimo 30 giorni da oggi.
+- **Sospeso:** Se la durata è scaduta, il vostro account è disattivato o vi manca il diritto *Assistente IA: lavorare con i dati*, SAFT
+  trattiene il processo (**«Sospeso: durata o diritto»**) e lo segnala a voi e alla gestione dell’app nella campanella.
+  Con **«Prosegui»** scegliete una nuova fine e il processo continua; se manca un diritto, dovete prima riottenerlo.
+  **«Interrompi»** è sempre possibile.
+- **Trovare:** in **Automazione › Processi** nella scheda **«Dall’assistente»** (filtro «Tipo» su «Processo»), e
+  tramite la scheda nella chat (**«Apri processo»**). Chiedete lo stato all’assistente nella stessa conversazione
+  («Che cosa attende il mio processo?»).
+
+Un processo dell’assistente non si può «salvare per me»; è possibile solo per le elaborazioni
+([4.15](#415-salvare-elaborazioni-e-richiederle-per-tutti)). Le proposte di un modello di IA possono contenere errori:
+verificate il riepilogo e la prova prima di approvare.
 
 ---
 

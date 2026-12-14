@@ -23,12 +23,14 @@ final class DraftStepTool extends DraftTool
 
     public function description(): string
     {
-        return 'Add, replace or remove one block of the run by its id. Replace and remove find the block anywhere. Add puts '
-            .'it at the end of "parent" (or before "before"): without "parent" into the first foreach block, i.e. a step '
-            .'for each hit; otherwise into the foreach or if block with that id ("branch": "then" or "else") or "top" for '
-            .'the top level. A step is a block "command" (with "command" and its inputs, e.g. record.update with "values") '
-            .'or "if" (with "condition", "then", "else" as lists of blocks with their own ids). Returns the check result '
-            .'of the whole draft with path and code for each error, and the outline of all blocks.';
+        return 'Add, replace or remove one block of the run or process by its id. Replace and remove find the block anywhere. '
+            .'Add puts it at the end of "parent" (or before "before"): without "parent" into the first foreach block of a '
+            .'run, i.e. a step for each hit, and to the top level of a process; otherwise into the block with that id '
+            .'("branch": "then" or "else" of an if, "steps" or "on_max" of a repeat, "on_timeout" of a wait or human block) '
+            .'or "top" for the top level. A step is a block "command" (with "command" and its inputs, e.g. record.update '
+            .'with "values") or "if" (with "condition", "then", "else" as lists of blocks with their own ids); a process '
+            .'also has "wait", "human", "repeat", "call", "fail" and "end". Returns the check result of the whole draft '
+            .'with path and code for each error, and the outline of all blocks.';
     }
 
     public function inputSchema(): array
@@ -43,7 +45,7 @@ final class DraftStepTool extends DraftTool
                 'block' => ['type' => 'object', 'description' => 'the block for add and replace, without id'],
                 'before' => ['type' => 'string', 'description' => 'add before the step with this id; default at the end'],
                 'parent' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'description' => 'for add: id of a foreach or if block, or "top"; default the first foreach'],
-                'branch' => ['type' => 'string', 'enum' => ['then', 'else'], 'description' => 'for add into an if block; default then'],
+                'branch' => ['type' => 'string', 'enum' => ['then', 'else', 'steps', 'on_max', 'on_timeout'], 'description' => 'for add into a block with several lists; default the first (then, steps, do, on_timeout)'],
             ],
         ];
     }
@@ -54,11 +56,13 @@ final class DraftStepTool extends DraftTool
         $definition = RunProposal::withStep(RunProposal::draft($session), $input);
         RunProposal::store($session, $definition);
 
+        $process = ($definition['kind'] ?? null) === ProcessFormat::PROCESS;
+
         return new ToolOutcome([
             ...$this->checked($definition, $context),
-            'steps' => array_column((array) ($definition['steps'][1]['do'] ?? []), 'id'),
+            ...($process ? [] : ['steps' => array_column((array) ($definition['steps'][1]['do'] ?? []), 'id')]),
             'outline' => RunProposal::outline($definition),
-            'blocks' => ProcessFormat::BLOCKS,
+            'blocks' => $process ? ProcessFormat::PROCESS_BLOCKS : ProcessFormat::BLOCKS,
         ]);
     }
 }

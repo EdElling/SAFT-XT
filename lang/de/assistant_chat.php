@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'panel_title' => 'Hilfe und Assistent',
-    'tab_help' => 'Hilfe',
     'tab_data' => 'Assistent · Daten',
-    'intro' => 'Fragen Sie zu den Daten dieser App, z. B. „Wie finde ich Buchungen ohne Beleg?“. Der Assistent kennt das Datenmodell und Ihr Menü, aber keine Datensätze. Er erklärt, prüft Bedingungen und gibt Schritte mit Links.',
+    'button_data' => 'Fragen zu den Daten dieser App; der Assistent schlägt auch Läufe und Prozesse vor, die Sie freigeben.',
+    'intro' => 'Fragen Sie zu den Daten dieser App, z. B. „Wie viele Rechnungen sind überfällig?“, oder lassen Sie sich einen Lauf oder Prozess vorschlagen, z. B. „Erinnere mich in zwei Wochen an diese Rechnung“. Der Assistent liest mit Ihren Rechten; geändert wird erst, was Sie freigeben.',
     'placeholder' => 'Ihre Frage zu den Daten …',
     'send' => 'Fragen',
     'new' => 'Neue Sitzung',
@@ -22,6 +21,7 @@ return [
         'record_count' => 'Datensätze gezählt',
         'record_statistics' => 'Kennzahlen ermittelt',
         'draft_select' => 'Auswahl gesetzt',
+        'draft_process' => 'Prozess begonnen',
         'draft_step' => 'Schritt gesetzt',
         'draft_params' => 'Parameter gesetzt',
         'draft_check' => 'Entwurf geprüft',
@@ -74,6 +74,7 @@ return [
         'no_link' => 'Diese Bedingung lässt sich nicht als Filter öffnen.',
         'review' => 'Ansehen und freigeben',
         'open_run' => 'Lauf öffnen',
+        'open_process' => 'Prozess öffnen',
         'sum' => ':field · Summe',
         'avg' => ':field · Durchschnitt',
     ],

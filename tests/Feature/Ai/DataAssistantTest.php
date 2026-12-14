@@ -15,6 +15,7 @@ use App\Ai\Tools\AskUserTool;
 use App\Ai\Tools\ChooseRecordTool;
 use App\Ai\Tools\ToolRegistry;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\Dashboard;
 use App\Livewire\AssistantChat;
 use App\Models\App;
 use App\Models\AssistantMessage;
@@ -114,6 +115,16 @@ class DataAssistantTest extends DynamicDataTestCase
         }
     }
 
+    /** Eigener Knopf in der Kopfzeile neben „?“ (P6a.2a, Nachtrag zu Nr. 53). */
+    public function test_the_header_has_its_own_button_for_the_data_assistant(): void
+    {
+        $this->actingAs($this->person());
+        $this->get(Dashboard::getUrl())->assertOk()->assertSee('data-assistant-button', false)->assertSee('saft-data-assistant', false);
+
+        $this->actingAs($this->person(['data.buchungen.view']));
+        $this->get(Dashboard::getUrl())->assertOk()->assertDontSee('data-assistant-button', false);
+    }
+
     public function test_available_with_the_permission_of_a_role_of_the_current_app(): void
     {
         $this->assertTrue($this->assistant()->availableFor($this->person()));
@@ -147,7 +158,7 @@ class DataAssistantTest extends DynamicDataTestCase
 
         $session = $this->ask($user, 'Welche Buchungen haben keinen Beleg?');
 
-        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'choose_record', 'draft_select', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
+        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'choose_record', 'draft_select', 'draft_process', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
         $this->assertTrue($this->fake->calls[0]['system'][0]['cache'] ?? false, 'Anweisungen werden zwischengespeichert.');
         // Abnahme v0.16.0, Befund B11: Das Modell weiss, dass ein Lauf zurückgenommen werden kann, auch das Löschen.
         $this->assertStringContainsString('Never call deleting irreversible.', implode("\n", array_column($this->fake->calls[0]['system'], 'text')));

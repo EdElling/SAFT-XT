@@ -129,7 +129,12 @@ final class ProcessNotices
     {
         $definition = $instance->process_definition;
 
+        // Flüchtige Instanz (B-051 P6a.2a, Frage 31): ohne KI an die Person und die Verwaltung der App.
         if ($definition === null) {
+            if ($instance->isAdHoc()) {
+                self::adHocStopped($instance);
+            }
+
             return;
         }
 
@@ -141,6 +146,28 @@ final class ProcessNotices
         foreach ($recipients->filter(static fn (User $user): bool => $user->is_active)->unique('id') as $user) {
             self::send($user, static fn (): Notification => Notification::make()
                 ->title(__('processes.notifications.'.($failed ? 'process_failed' : 'process_paused'), ['name' => $definition->displayName()]))
+                ->body((string) $instance->message)
+                ->{$failed ? 'danger' : 'warning'}()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open'))
+                        ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+                ]));
+        }
+    }
+
+    /**
+     * Flüchtige Instanz nach einem Wartepunkt stehen geblieben (B-051 P6a.2a, Frage 31): Die Person (falls aktiv) und die
+     * Verwaltung der App erfahren es ohne KI; der Assistent fasst erst zusammen, wenn die Person im Gespräch fragt.
+     */
+    private static function adHocStopped(ProcessInstance $instance): void
+    {
+        $failed = $instance->status === ProcessInstance::FAILED;
+        $recipients = collect([$instance->user])->merge(User::query()->where('is_active', true)->get()
+            ->filter(static fn (User $user): bool => ProcessPermissions::canManage($user, $instance->app_id)));
+
+        foreach ($recipients->filter(static fn (?User $user): bool => $user !== null && $user->is_active)->unique('id') as $user) {
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(__('processes.notifications.'.($failed ? 'process_failed' : 'process_paused'), ['name' => $instance->displayName()]))
                 ->body((string) $instance->message)
                 ->{$failed ? 'danger' : 'warning'}()
                 ->actions([

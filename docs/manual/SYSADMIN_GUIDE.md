@@ -435,6 +435,10 @@ browser and the scheduler drive them. If an instance waits for a job, it continu
 instance waits with it. SAFT copies the file of an awaited export into the instance folder
 (`storage/app/private/processes/<uuid>/works`); it is cleaned up with the instance's other files. No `.env` variable.
 
+**Processes of the assistant:** Migration 166 adds `process_instances.run_until` ("run until"). The system task
+"Continue processes" holds instances whose run time is over; without cron this happens when the pages that also wake
+are opened. No `.env` variable, no new permission.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

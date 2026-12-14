@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'panel_title' => 'Aide et assistant',
-    'tab_help' => 'Aide',
     'tab_data' => 'Assistant · Données',
-    'intro' => 'Posez une question sur les données de cette app, p. ex. « Comment trouver les écritures sans justificatif ? ». L’assistant connaît le modèle de données et votre menu, mais aucun enregistrement. Il explique, vérifie des conditions et donne des étapes avec liens.',
+    'button_data' => 'Questions sur les données de cette app ; l’assistant propose aussi des traitements et des processus que vous approuvez.',
+    'intro' => 'Posez une question sur les données de cette app, p. ex. « Combien de factures sont en retard ? », ou faites-vous proposer un traitement ou un processus, p. ex. « Rappelle-moi cette facture dans deux semaines ». L’assistant lit avec vos droits ; rien n’est modifié avant votre approbation.',
     'placeholder' => 'Votre question sur les données …',
     'send' => 'Demander',
     'new' => 'Nouvelle session',
@@ -22,6 +21,7 @@ return [
         'record_count' => 'Enregistrements comptés',
         'record_statistics' => 'Indicateurs déterminés',
         'draft_select' => 'Sélection définie',
+        'draft_process' => 'Processus commencé',
         'draft_step' => 'Étape définie',
         'draft_params' => 'Paramètre défini',
         'draft_check' => 'Brouillon vérifié',
@@ -74,6 +74,7 @@ return [
         'no_link' => 'Cette condition ne peut pas être ouverte comme filtre.',
         'review' => 'Examiner et approuver',
         'open_run' => 'Ouvrir le traitement',
+        'open_process' => 'Ouvrir le processus',
         'sum' => ':field · somme',
         'avg' => ':field · moyenne',
     ],

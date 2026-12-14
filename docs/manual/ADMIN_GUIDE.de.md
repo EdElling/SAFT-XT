@@ -1518,8 +1518,8 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 | **Läufe** | Lauf erstellen, neuer persönlicher Lauf und Lauf bearbeiten, Knopf **Assistent** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert den ganzen Lauf im Editor Schritt für Schritt (Auswahl, Schritte je Treffer, Entscheidungen, Vorschau, Parameter), prüft ihn nach jedem Schritt und macht einen Probelauf ohne Wirkung; die Person übernimmt ihn ins Formular und speichert ihn dort. Sieht keine Anzahlen und keine Werte ([Kapitel 17](#assistent-für-läufe)) |
 | **Regeln** | Regel erstellen und Regel bearbeiten, Knopf **Assistent** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert eine Regel aus Worten (Auslöser, Bedingung, Zeitpunkt, Aktionen), prüft sie nach jedem Schritt und erklärt sie auf Wunsch; die Person übernimmt sie ins Formular, speichert und gibt sie frei. Sieht keine Datensätze ([Kapitel 18](#assistent-für-regeln)) |
 | **Formeln** | In jedem Formeleditor: Zeile „Beschreiben Sie, was die Formel tun soll“ mit **Vorschlagen**, dazu **Formel erklären** | KI-Assistent: Formeln (App-Recht) | Schreibt aus einer Beschreibung eine Formel für genau diese Stelle (Funktionen und Schreibweise der Stelle, z. B. `[Bezeichnung]` in Auswertungen) und erklärt eine vorhandene Formel in Worten. Gezeigt wird nur eine Formel, die die Prüfung der Stelle besteht (eine Korrekturrunde); sonst erscheint der Grund oder eine Rückfrage, und die Formel bleibt. Das Modell sieht Namen, Beschriftungen, Datentypen und Beschreibungen der Felder, Auswahlwerte nur mit „Werte von Auswahlfeldern übertragen“, nie Datensätze und nie das Beispiel. Die KI speichert nichts; eine Anfrage zählt für das Tageslimit und steht im Änderungsprotokoll |
-| **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
-| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
+| **Hilfe** | Knopf **?** in der Kopfzeile | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
+| **Assistent · Daten** | Knopf mit **Stern** in der Kopfzeile | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe und Prozesse vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten), [Kapitel 19](#prozesse-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
 
 ### Einrichten
 
@@ -1641,7 +1641,7 @@ entfernt SAFT, ebenso Links nach aussen. Steht etwas nicht in den Handbüchern, 
 ### Assistent · Daten
 
 Der Assistent · Daten hilft beim Arbeiten mit den Datensätzen der aktuellen App, z. B. „Wie finde ich Buchungen ohne
-Beleg?“. Er steht im Fenster hinter dem Knopf **?** als Reiter neben der Hilfe, wenn die KI eingerichtet und der
+Beleg?“. Er hat in der Kopfzeile einen eigenen Knopf mit einem **Stern** neben **?** (Hilfe), wenn die KI eingerichtet und der
 Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *KI-Assistent: Daten bearbeiten* hat.
 
 - **Was er kann:** Er liest das Datenmodell der App, soweit die Person die Tabellen sehen darf (mit
@@ -2729,7 +2729,7 @@ bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv
 Mit dem App-Recht **KI-Assistent: Daten bearbeiten** stellt der [Assistent · Daten](#assistent--daten) im Gespräch
 Läufe zusammen ([Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten)). Ein solcher Lauf hat keine
 Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Definition selbst trägt, und steht unter
-**Automatisierung › Läufe** im Reiter **„Läufe des Assistenten“**.
+**Automatisierung › Läufe** im Reiter **„Vom Assistenten“**.
 
 - **Vorschlag:** Der Assistent setzt die Definition Schritt für Schritt (Auswahl, Schritte je Treffer). SAFT prüft
   jeden Schritt wie bei einem persönlichen Lauf (keine Wirkung, Mitteilungen nur an die Person) und verlangt
@@ -3562,7 +3562,7 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   („Geht nach aussen, lässt sich nicht zurücknehmen“). Die Prüfung warnt in einem Prozess, wenn vor einem heiklen
   Schritt niemand freigibt (Schritt für Menschen „Freigeben“), ausser bevor ein von Hand gestarteter Prozess zum
   ersten Mal wartet; bei einem Lauf, wenn er ohne Vorschau oder nach Zeitplan ohne Bestätigung versendet. Die Glocke
-  ist nicht heikel.
+  und „Aufgabe anlegen“ sind nicht heikel; sie bleiben in SAFT.
 - **Fehlschlag:** Scheitert der Versand (Mailserver), bleiben die gespeicherten Änderungen, und nichts wird nochmals
   versandt. Das Protokoll der Instanz markiert den Schritt, und die Glocke meldet es einmal der startenden Person
   und der Überwachung; bei einer Regel der Person, die gespeichert hat.
@@ -3658,6 +3658,34 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   Ändern und Löschen lassen sich nicht zurücknehmen; die Prüfung warnt davor, und die Zusammenfassung sagt es. Was
   bleibt, nennt die Nachfrage.
 
+### Prozesse des Assistenten
+
+Mit dem App-Recht **KI-Assistent: Daten bearbeiten** schlägt der [Assistent · Daten](#assistent--daten) auch
+**Prozesse** vor, wenn es um später geht („erinnere mich“, „wenn bezahlt“, „frag mich vorher“;
+[Anwenderhandbuch 4.22](USER_GUIDE.de.md#422-prozesse-mit-dem-assistenten)). Wie seine Läufe ist ein solcher Prozess
+eine einzelne Instanz ohne Definition in der Liste; sie steht unter **Automatisierung › Prozesse** im Reiter **„Vom
+Assistenten“** und in der **Überwachung** mit der Art *Vom Assistenten*.
+
+- **Was erlaubt ist:** Warten (Zeit, Datum, Datensatz mit Frist), Schritte für Menschen und Aufgaben nur an die Person
+  selbst, Befehle auf Datensätze, Mitteilungen an die Person, Bedingungen, Wiederholen und das Starten eines Prozesses
+  für alle, den die Person starten darf. Kein Zeitplan, keine Auslösung beim Speichern, keine deklarierte Wirkung;
+  E-Mails, Auswertungen, Dateien und Arbeiten folgen in einer späteren Version.
+- **Haltepunkte Pflicht:** Ein heikler Schritt (Löschen, Ändern per Bedingung, alles, was nach aussen geht und sich
+  nicht zurücknehmen lässt) nach einem Wartepunkt braucht davor einen Schritt für Menschen „Freigeben“ an die Person;
+  sonst lehnt SAFT den Vorschlag ab. Aufgaben anlegen und Mitteilungen gelten nicht als heikel.
+- **Freigabe:** Nur die Person gibt frei. Pflicht ist **„Laufzeit bis“** (Spalte `run_until`), Vorgabe und Höchstwert
+  30 Tage ab heute. Der Probelauf geht bis zum ersten Wartepunkt.
+- **Wer handelt:** Nach jedem Wartepunkt handelt der Prozess als diese Person, mit ihren Tabellen- und Zeilenrechten zur
+  Zeit des Schritts, gleich wer ihn weckt („Jetzt fortsetzen“ der Verwaltung eingeschlossen).
+- **Festhalten:** Vor jedem Abschnitt prüft SAFT Konto, App-Recht und Laufzeit. Fehlt etwas, hält SAFT die Instanz fest
+  (**„Angehalten: Laufzeit oder Recht“**, Code `processes.adhoc_held` im Protokoll) und meldet es der Person und allen,
+  die **Prozesse: verwalten** haben, in der Glocke. Die Aufgabenart „Prozesse fortsetzen“ hält abgelaufene Instanzen
+  fest; ohne Cron geschieht das beim Öffnen der Seite. Fortführen bzw. verlängern (höchstens 30 Tage) darf nur die
+  Person, und nur mit gültigem Recht; die Verwaltung kann anhalten und abbrechen.
+- **Nutzungen:** Ein Feld oder eine Tabelle, die ein offener, freigegebener Prozess des Assistenten braucht, lässt sich
+  nicht löschen, solange er läuft; brechen Sie ihn zuerst ab.
+- **Nicht speicherbar:** „Für mich speichern“ gibt es für Prozesse des Assistenten nicht.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
@@ -3690,7 +3718,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Globale Einstellungen: anzeigen / bearbeiten | Name der Anwendung, Logo, Farbschema, KI-Assistenten (Anbieter, Modell, Schalter); Briefpapier der Installation (Administration › Anwendung › Briefpapier) |
 | Dokumente: verwalten | Briefpapier und Dokumentvorlagen einer App bearbeiten (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
 | KI-Assistent: Dokumente | KI-Assistent in den Dokumentvorlagen einer App (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
-| KI-Assistent: Daten bearbeiten | Assistent · Daten hinter dem Knopf **?** in einer App (App-Recht, siehe [Assistent · Daten](#assistent--daten)) |
+| KI-Assistent: Daten bearbeiten | Assistent · Daten (Knopf mit Stern) in einer App (App-Recht, siehe [Assistent · Daten](#assistent--daten)) |
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | E-Mails: versenden | E-Mails aus Läufen, Regeln und Prozessen versenden (Befehl „E-Mail an …“); wer einen Lauf, eine Regel oder einen Prozess mit E-Mails freigibt, braucht es (App-Recht, siehe [Kapitel 19](#19-prozesse-automatisierung), „E-Mails und heikle Schritte“) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |

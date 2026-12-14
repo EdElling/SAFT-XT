@@ -103,8 +103,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.file-preview')->render())
             // Warnung vor dem Abmelden nach Inaktivität (B-162), nur angemeldet und mit Leerlauf-Grenze.
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => auth()->check() && app(IdleTimeout::class)->limitMinutes() !== null ? view('filament.idle-timeout')->render() : '')
-            // Hilfe-Assistent (Knopf „?“), nur wenn eingerichtet, eingeschaltet und mit Recht.
-            // Knopf „?“: Hilfe-Assistent und – mit Recht in der aktuellen App – „Assistent · Daten“ als zweiter Reiter (B-051 A1a).
+            // Zwei Knöpfe (B-051 A1a, getrennt seit P6a.2a): „?“ für den Hilfe-Assistenten, nur wenn eingerichtet, eingeschaltet
+            // und mit Recht; der Stern für „Assistent · Daten“ mit Recht in der aktuellen App.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, static function (): string {
                 $user = auth()->user();
                 $user = $user instanceof User ? $user : null;

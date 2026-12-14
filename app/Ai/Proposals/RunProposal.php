@@ -19,7 +19,7 @@ use App\Processes\ProcessValidator;
 
 /**
  * Vorschlagstyp „Lauf“ (B-051 P6a.1a, ARCHITECTURE Nr. 54, 65, PROCESSES.md §11): eine Definition `saft-process/1` der
- * Art `run` ohne Vorschau, Parameter, Wirkung und Grenzen, entstanden als **Entwurf in Schritten** in der Sitzung
+ * Art `run` (seit P6a.2a auch `process`, begonnen mit `draft_process`) ohne Vorschau, Parameter, Wirkung und Grenzen, entstanden als **Entwurf in Schritten** in der Sitzung
  * (AI_AGENTS.md §13.5). Der Entwurf steht in `assistant_sessions.draft`: eine Auswahl (Block `select` „auswahl“) und ein
  * Block `foreach` („je_treffer“), dessen Schritte das Modell einzeln setzt. Vorgeschlagen wird über
  * ProcessService::propose(): eine Instanz im Zustand „vorgeschlagen“, die die Person freigibt.
@@ -40,6 +40,9 @@ final readonly class RunProposal implements ProposalType
     /** Name der Treffermenge im Entwurf. */
     public const string HITS = 'treffer';
 
+    /** Zweige, die die Gliederung mit Namen nennt (`<id>.else`); die übrigen heissen nur `<id>`. */
+    private const array SIDE_BRANCHES = ['else', 'on_max', 'on_timeout'];
+
     public function __construct(private ProcessValidator $validator, private ProcessService $service) {}
 
     public function key(): string
@@ -59,7 +62,7 @@ final readonly class RunProposal implements ProposalType
             'required' => ['format', 'kind', 'steps'],
             'properties' => [
                 'format' => ['type' => 'string', 'enum' => [ProcessFormat::FORMAT]],
-                'kind' => ['type' => 'string', 'enum' => [ProcessFormat::RUN]],
+                'kind' => ['type' => 'string', 'enum' => [ProcessFormat::RUN, ProcessFormat::PROCESS]],
                 'name' => ['type' => 'object'],
                 'description' => ['type' => 'object'],
                 'steps' => ['type' => 'array'],
@@ -272,6 +275,12 @@ final readonly class RunProposal implements ProposalType
     public static function withStep(array $definition, array $input): array
     {
         $id = (string) $input['id'];
+
+        // Ein Prozess (B-051 P6a.2a) hat kein „Je Treffer“ vorne: ohne `parent` auf die oberste Ebene.
+        if (($definition['kind'] ?? null) === ProcessFormat::PROCESS && ! isset($input['parent'])) {
+            $input['parent'] = 'top';
+        }
+
         $all = self::blocksWithPaths((array) ($definition['steps'] ?? []), ['steps']);
         $found = collect($all)->first(static fn (array $entry): bool => ($entry['block']['id'] ?? null) === $id);
         $block = isset($input['block']) ? [...(array) $input['block'], 'id' => $id] : null;
@@ -331,7 +340,8 @@ final readonly class RunProposal implements ProposalType
 
             if (count($parent) > 1) {
                 $owner = (array) data_get($definition, array_slice($parent, 0, -1));
-                $in = (string) ($owner['id'] ?? '?').(end($parent) === 'else' ? '.else' : '');
+                $branch = (string) end($parent);
+                $in = (string) ($owner['id'] ?? '?').(in_array($branch, self::SIDE_BRANCHES, true) ? '.'.$branch : '');
             }
 
             $outline[] = ['id' => (string) ($entry['block']['id'] ?? ''), 'block' => (string) ($entry['block']['block'] ?? ''), 'in' => $in];
@@ -397,10 +407,34 @@ final readonly class RunProposal implements ProposalType
                 : new BusinessRuleException('There is no block "'.$parent.'" to add to.', 'assistant.parent_unknown');
         }
 
-        return match ($owner['block']['block'] ?? null) {
-            ProcessFormat::FOREACH => [...$owner['path'], 'do'],
-            ProcessFormat::IF => [...$owner['path'], ($input['branch'] ?? 'then') === 'else' ? 'else' : 'then'],
-            default => throw new BusinessRuleException('Blocks can only be added to a foreach block, an if block or "top".', 'assistant.parent_invalid'),
+        $branch = (string) ($input['branch'] ?? '');
+        $branches = self::branches((string) ($owner['block']['block'] ?? ''));
+
+        if ($branches === []) {
+            throw new BusinessRuleException('Blocks can only be added to a foreach, if, repeat, wait or human block, or "top".', 'assistant.parent_invalid');
+        }
+
+        if ($branch !== '' && ! in_array($branch, $branches, true)) {
+            throw new BusinessRuleException('This block has the branches '.implode(', ', $branches).'.', 'assistant.branch_invalid');
+        }
+
+        return [...$owner['path'], $branch === '' ? $branches[0] : $branch];
+    }
+
+    /**
+     * Listen von Blöcken in einem Block, die erste ist die Vorgabe beim Hinzufügen (B-051 P6a.2a: auch `repeat` mit
+     * `on_max`, `wait` und `human` mit `on_timeout`).
+     *
+     * @return list<string>
+     */
+    private static function branches(string $block): array
+    {
+        return match ($block) {
+            ProcessFormat::FOREACH => ['do'],
+            ProcessFormat::IF => ['then', 'else'],
+            ProcessFormat::REPEAT => ['steps', 'on_max'],
+            ProcessFormat::WAIT, ProcessFormat::HUMAN => ['on_timeout'],
+            default => [],
         };
     }
 
@@ -422,11 +456,7 @@ final readonly class RunProposal implements ProposalType
 
             $path = [...$prefix, $i];
             $all[] = ['path' => $path, 'block' => $block];
-            $children = match ($block['block'] ?? null) {
-                ProcessFormat::FOREACH => ['do'],
-                ProcessFormat::IF => ['then', 'else'],
-                default => [],
-            };
+            $children = self::branches((string) ($block['block'] ?? ''));
 
             foreach ($children as $key) {
                 if (is_array($block[$key] ?? null)) {

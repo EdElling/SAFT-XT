@@ -1615,8 +1615,8 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
   permissions of the person (`DataAccess::current`, `PersonSchema`, `PersonMenu`); `ArchitectureTest` forbids bypassing
   the permissions under `app/Ai`.
 - **Answer:** `DataAssistant::html()` replaces links `[text](page:KEY)` with the person's menu entries; unknown keys
-  and links to the outside become text. The interface is `App\Livewire\AssistantChat` as the second tab in the window
-  behind **?**.
+  and links to the outside become text. The interface is `App\Livewire\AssistantChat` in the window
+  `saft-data-assistant` behind its own button with a star (since P6a.2a; before, the second tab behind **?**).
 - **Tests:** `tests/Feature/Ai/DataAssistantTest.php`, `tests/Unit/Ai/AnthropicAgentClientTest.php`.
 
 **Assistant · Data: numbers, cards, budget (B-051 A1b, no. 53, 55, 57, 62).**
@@ -2191,6 +2191,31 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Forms:** `ReportCreatePart`, `ReportUpdatePart`, `ReportDeletePart`, `MenuCreatePart`, `MenuUpdatePart` with
   `StructureFields`, only in `RunDocumentForm::first()`; `RunFormulaContexts::createdReports()`.
 - **Tests:** `StructureCommandsTest`, `RunDocumentFormTest`, `RunStepsFormTest`, `PluginApiContractTest`.
+
+**Processes from words (B-051 P6a.2a, no. 95).**
+
+- **Tools:** `App\Ai\Tools\DraftProcessTool` (`draft_process`) starts a draft of kind `process` in data mode
+  (parameters from references `r1` via `RecordReference`); without steps the draft is not yet an error. `draft_step`
+  knows the branches `then`, `else`, `steps`, `on_max`, `on_timeout` (`RunProposal::branches()`), `draft_check`
+  returns `waiting` in the trial, `propose_process` returns `kind` and `max_days`. The prompt is in `DataProfile`.
+- **Validator:** `ProcessValidator` in `proposal` mode checks processes like assistant runs (`proposalKeys()`: no
+  schedule, no effect, no limits; only `trigger.on: manual`; recipients only `starter`, code `proposal_to`);
+  `heldCommand()` turns the hold point after a wait point into the error `proposal_hold_point`. `CommandRisk::INSIDE`
+  exempts `notify` and `task.create`.
+- **Runtime:** for processes `ProcessService::propose()` sets the position `path [0]`, freezes nothing and checks
+  `call` (`assertCallable()`); `approve(…, runUntil:)` requires `AdHocActor::allowed()`; `extend()` extends or lifts a
+  hold. `App\Processes\AdHocActor` checks before every piece (`problem()`: account, `canActAdHoc()`, `run_until`),
+  holds via `approval_hold` (`hold()`, `holdExpired()` in `ProcessResumeTask`) and notifies via `Bell`.
+  `ProcessService::reopen()` wakes an ad-hoc instance as its person; `ProcessRunner::holdWithoutApproval()` stops before
+  the piece. Without a declared effect `ProcessCalls` requires the person's start permission.
+- **Usages:** `ProcessVersionUsages::usingAdHoc()` (return key `adhoc`), error `tables.errors.used_by_adhoc_instance`
+  in `DynamicSchemaService`.
+- **Interface:** `ProcessInstanceMonitor` (`runUntil`, `extendAction()`, hold on opening), `ProcessInstance::HELD_ADHOC`,
+  `ListAssistantRuns` with filter `kind` and `?from=runs|processes`, `RunListTabs::assistantKind()` also above
+  `ListProcesses`; `SaveForMeAction` not for processes. Header: `filament.help-assistant-button` with two buttons
+  (`data-help-button`, `data-assistant-button`) and two windows (`saft-help-assistant`, `saft-data-assistant`).
+- **Migration 166:** `process_instances.run_until`.
+- **Tests:** `AssistantProcessProposalTest`, `DataAssistantRunTest`, `AssistantProposalTest`, `DataAssistantTest`.
 
 ## Appendix A – Step-by-step guides
 
