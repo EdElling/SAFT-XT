@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 15.12.2026 (B-142 P5.1 Regeln, Läufe und Prozesse im App-Paket, nur die freigegebene Version: Nr. 97), 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 15.12.2026 (B-051 P6b.2a Assistent für Prozesse, gemeinsamer Unterbau der Formular-Assistenten, „Mit Assistent erstellen“: Nr. 100, Nachtrag zu Nr. 69, 81 und 99), 15.12.2026 (B-142 P5.1 Regeln, Läufe und Prozesse im App-Paket, nur die freigegebene Version: Nr. 97), 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -3308,7 +3308,7 @@ durch Nr. n“ markiert.
     EndPart, DocumentPart, Deadline, ParamRows, TriggerForm}`; `App\Filament\Support\ProcessBlocks\{FlowHost, FlowFields,
     DeadlineFields, DocumentFields, TriggerFields, StepPlace}`; `ProcessBlockHost`, `ProcessFormulaContexts`,
     `ProcessStepsForm`; `ProcessScope::describe()`; Host-Methoden mit `?Component $at`. Texte
-    `processes.ui.flow_form.*` mit Rückfall auf `run_form`. Kein Assistent auf der Prozess-Seite (P6b.2). Ein Text ohne
+    `processes.ui.flow_form.*` mit Rückfall auf `run_form`. Kein Assistent auf der Prozess-Seite (P6b.2; seit Nr. 100 gibt es ihn). Ein Text ohne
     Sprache wird beim Schreiben aus dem Formular zum Text der Vorgabesprache (wie seit Nr. 84). Nebenbei: Der Prüfer
     meldet eine deaktivierte Tabelle der App als `processes.inactive_table` statt als fremd. Keine Migration, kein
     neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.
@@ -3328,3 +3328,53 @@ durch Nr. n“ markiert.
     Klartext. „Wird von Hand gestartet.“ entfällt im Startdialog und beim Vorschlag des Assistenten (`lines(...,
     manualStart: false)`). Der Rückfall nimmt die Bezeichnung des Befehls aus dem Register. Keine Migration, kein
     neues Recht, Plugin-API unverändert.
+100. **Der Assistent für Prozesse arbeitet im Formular des Prozesses wie die für Läufe und Regeln; die drei teilen
+    einen Unterbau, und die Listen haben „Mit Assistent erstellen“** (15.12.2026, B-051 P6b.2a,
+    EdElling/SAFT-XT-planung#282, PROCESSES.md §12, §15; WORKFLOWS.md §9 Leitplanken 1, 6, 8, 10;
+    CONFIG_PERSPECTIVE.md §8 Leitplanken 3 und 5; Nachtrag zu Nr. 69, 81 und 99). Entschieden (Go am 15.12.2026, alle
+    Fragen wie empfohlen) und umgesetzt am 15.12.2026; P6b.2 ist geteilt in P6b.2a (dies) und P6b.2b (Anträge im
+    Gespräch prüfen, Erklären bei Läufen):
+    1. **Knopf und Recht:** Auf „Prozess erstellen“ und „Prozess bearbeiten“ steht der Knopf **Assistent** mit dem
+       Fenster aus Nr. 67. Er braucht `processes.assistant` (**KI-Assistent: Automatisierung**), das Recht der Seite
+       und den Hauptschalter; kein neues Recht, Modell und Verbrauch unter `AiPurpose::Processes`.
+    2. **Ein Unterbau für drei Assistenten:** Fragen, Warten auf „Übernehmen“ und Übernehmen stehen einmal in
+       `LoopFormAssistant` (`ask()`, `pending()`, `apply()`); ein Assistent liefert nur noch, wo sein Entwurf liegt und
+       wie er als Dokument aussieht (`draft()`, `store()`, `meta()`, `document()`, `lines()`). Ebenso die Seite:
+       `AssistsWithAgentLoop` hat `askLoop()`, `fillApplied()` und den Schnappschuss fürs Rückgängig; die Seite nennt,
+       was nach dem Füllen folgt (`loopDocumentChanged()`). Das Profil wählt `AssistantTurnWork` über
+       `LoopFormAssistant::PROFILES` (`processes`, `rules`, `flows`). Die Assistenten für Läufe und Regeln verhalten
+       sich unverändert.
+    3. **Runde und Werkzeuge:** Profil `FlowFormProfile` (Kontext `{assistant: flows, subject}`, Datenstufe 0).
+       Werkzeuge: `draft_trigger` (neu; Arten aus `TriggerForm`, WORKFLOWS §9 Nr. 1), `draft_params`, `draft_step`
+       (alle Blöcke von P3 und die Befehle aus `ProcessFormat::PROCESS_COMMANDS`, Nr. 8), `draft_check`, `app_objects`
+       (Auswertungen, Vorlagen, Arbeiten der App; damit die Befehle aus P4), dazu `schema`, `validate`, `ask_user`.
+       Kein `draft_select`: Die Auswahl ist in Prozessen ein Schritt. Jedes Werkzeug gibt das Ergebnis des
+       `ProcessValidator` zurück (Nr. 6); der Fehler „keine Schritte“ entfällt, solange der Prozess leer ist. Der
+       Systemtext nennt die Rollen der App und die Schlüssel ihrer anderen Prozesse.
+    4. **Probelauf:** `draft_check` probiert bis zum ersten Wartepunkt oder bis zum Ende, ohne zu speichern und ohne
+       zu benachrichtigen. Er entfällt (`trial_skipped`) bei einem Auslöser „Datensatz“ und bei einem Pflichtparameter
+       ohne Vorgabe: Einen Datensatz wählt das Modell nicht. Das Modell erfährt nur Fehlercodes.
+    5. **Ein Prozess je Seite:** Der Entwurf (`assistant_sessions.draft`, gehalten wie ein Lauf über `RunProposal`)
+       beginnt mit dem Prozess im Formular. Einen zweiten Prozess beschreibt der Assistent; einen vorhandenen ruft er
+       als `call` auf. Die unveränderte Vorlage von „Prozess erstellen“ gilt als leerer Prozess, damit ihr
+       Beispielschritt nicht stehen bleibt.
+    6. **Übernehmen:** setzt den Prozess ins JSON, mit abgeleiteter Wirkung; der Blockeditor folgt daraus (Nr. 99,
+       ein Zustand, CONFIG §8 Nr. 5) und Verweise meldet weiter der Prüfer (Nr. 98, CONFIG §8 Nr. 3). Beim Anlegen
+       füllt es leere Felder Name und Beschreibung. **Rückgängig** stellt JSON, Formular, Name und Beschreibung
+       wieder her. Unter dem Entwurf zeigt SAFT Prüfung, Warnungen, Probelauf und die Zusammenfassung in Sätzen ohne
+       KI (`SummaryText::inline()`, WORKFLOWS §9 Nr. 10). Die KI speichert und gibt nie frei.
+    7. **Erklären:** Auf Wunsch erklärt der Assistent den Prozess und ändert nichts.
+    8. **Zeitplan:** steht nicht im Dokument (Nr. 99, Nachtrag). Der Assistent baut einen Start von Hand und weist
+       auf die Aufgabenart „Prozess starten“ nach der Freigabe hin.
+    9. **„Mit Assistent erstellen“:** Die Listen Regeln, Läufe und Prozesse haben neben „Erstellen“ einen zweiten
+       Knopf (`CreateWithAssistantAction`), der „Erstellen“ mit offenem Fenster öffnet (`?assistant=1`). Sichtbar, wer
+       für alle anlegen darf, das Recht in einer App hat und eine eingerichtete KI vorfindet.
+    *Warum:* Prozesse sind die anspruchsvollste Art; wer sie nicht als Blöcke denken will, beschreibt sie. Der
+    Unterbau zuerst, weil ein dritter Assistent sonst die dritte Kopie von Fragen und Übernehmen gewesen wäre. Der
+    zweite Knopf macht den Weg „aus Worten“ sichtbar, ohne „Erstellen“ zu verändern.
+    *Folge:* Neue Klassen `FlowFormAssistant`, `FlowFormProfile`, `DraftTriggerTool`, `CreateWithAssistantAction`, Trait
+    `AssistsProcess`; `AgentContext::isFlowForm()`; `DraftTool::checkedWhileBuilding()`; Texte
+    `processes.ui.flow_form_assistant.*`, `assistant.chat.create_with`, `assistant_chat.tools.draft_trigger`. Aus der
+    KI-Probe: Das Format liest Felder nur eine Verknüpfung weit; der Assistent sagt es und hält an, statt zu raten.
+    Eine Regel als Antrag aus dem Assistenten · Daten ist B-286 (EdElling/SAFT-XT-planung#283, später). Keine
+    Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.

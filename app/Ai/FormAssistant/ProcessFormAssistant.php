@@ -9,9 +9,7 @@ use App\Ai\AiConfig;
 use App\Ai\Proposals\RunProposal;
 use App\Commands\CommandContext;
 use App\Commands\CommandExecutor;
-use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
-use App\Models\User;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessSummary;
 use App\Processes\SummaryText;
@@ -37,40 +35,25 @@ final class ProcessFormAssistant extends LoopFormAssistant
         return ProcessFormProfile::ASSISTANT;
     }
 
-    /**
-     * Frage stellen; ohne Sitzung beginnt eine neue. Hat sich der Lauf im Editor seit dem letzten Stand geändert, wird er
-     * der Entwurf (Änderungen von Hand zählen). Startet die Runde als Arbeit.
-     *
-     * @param  array<string, mixed>|null  $editor  Lauf im Editor (null = kein gültiges JSON)
-     * @param  array<string, string>  $name  Name aus dem Formular {Sprache: Text}
-     *
-     * @throws BusinessRuleException mit einer Meldung für die Anzeige
-     */
-    public function ask(User $user, ?AssistantSession $session, int $appId, bool $personal, ?int $subject, string $prompt, ?array $editor, array $name = []): AssistantSession
+    protected function draft(?AssistantSession $session): array
     {
-        $session = $this->begin($user, $session, $appId, $prompt, ['subject' => $subject === null ? null : (string) $subject, 'personal' => $personal]);
-
-        if ($editor !== null && RunProposal::hash($editor) !== RunProposal::meta($session, 'editor')) {
-            $names = array_filter($name, static fn (mixed $text): bool => is_string($text) && trim($text) !== '');
-            $seeded = [...$editor, ...($names === [] ? [] : ['name' => $names])];
-            RunProposal::store($session, $seeded, [], ['editor' => RunProposal::hash($editor), 'seeded' => RunProposal::hash($seeded), 'applied' => null]);
-        }
-
-        return $this->startTurn($user, $session, $appId, $prompt);
+        return RunProposal::draft($session);
     }
 
-    /** Wartet ein Entwurf auf „Übernehmen“: vorhanden, nicht übernommen und anders als der Lauf im Editor? */
-    public function pending(?AssistantSession $session): bool
+    protected function store(AssistantSession $session, array $definition, array $extra): void
     {
-        $definition = RunProposal::draft($session);
+        RunProposal::store($session, $definition, extra: $extra);
+    }
 
-        if ($definition === []) {
-            return false;
-        }
+    protected function meta(?AssistantSession $session, string $key): mixed
+    {
+        return RunProposal::meta($session, $key);
+    }
 
-        $hash = RunProposal::hash($definition);
-
-        return $hash !== RunProposal::meta($session, 'applied') && $hash !== RunProposal::meta($session, 'seeded');
+    /** Ein persönlicher Lauf ohne Wirkung, ein Lauf für alle mit der abgeleiteten (Nr. 49). */
+    protected function document(AssistantSession $session, array $definition): array
+    {
+        return $this->proposal->formDocument($definition, (int) $session->app_id, (bool) (((array) $session->context)['personal'] ?? false));
     }
 
     /**
@@ -111,29 +94,5 @@ final class ProcessFormAssistant extends LoopFormAssistant
         }
 
         return $lines;
-    }
-
-    /**
-     * „Übernehmen“: der Entwurf als Dokument für den Editor (ohne Name und Beschreibung; Wirkung abgeleitet bzw. ohne beim
-     * persönlichen Lauf), dazu Name und Beschreibung des Entwurfs. Merkt sich den Stand, damit er nicht noch einmal wartet.
-     *
-     * @return array{document: array<string, mixed>, name: array<string, string>, description: array<string, string>}|null
-     */
-    public function apply(AssistantSession $session): ?array
-    {
-        $definition = RunProposal::draft($session);
-
-        if ($definition === [] || ! $this->pending($session)) {
-            return null;
-        }
-
-        $document = $this->proposal->formDocument($definition, (int) $session->app_id, (bool) (((array) $session->context)['personal'] ?? false));
-        RunProposal::store($session, $definition, extra: ['applied' => RunProposal::hash($definition), 'seeded' => null, 'editor' => RunProposal::hash($document)]);
-
-        return [
-            'document' => $document,
-            'name' => array_map('strval', array_filter((array) ($definition['name'] ?? []), 'is_string')),
-            'description' => array_map('strval', array_filter((array) ($definition['description'] ?? []), 'is_string')),
-        ];
     }
 }

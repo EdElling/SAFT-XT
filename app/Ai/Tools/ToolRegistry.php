@@ -24,6 +24,7 @@ final class ToolRegistry
         AppObjectsTool::class,
         DraftSelectTool::class,
         DraftProcessTool::class,
+        DraftTriggerTool::class,
         FormDraftSelectTool::class,
         DraftParamsTool::class,
         DraftStepTool::class,

@@ -23,6 +23,7 @@ return [
         'record_statistics' => 'Figures determined',
         'draft_select' => 'Selection set',
         'draft_process' => 'Process started',
+        'draft_trigger' => 'Trigger set',
         'draft_step' => 'Step set',
         'draft_params' => 'Parameter set',
         'draft_check' => 'Draft checked',

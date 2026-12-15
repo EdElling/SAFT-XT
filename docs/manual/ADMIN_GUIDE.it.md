@@ -1552,6 +1552,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 | **Progettare l’app** | pagina **Progettare l’app** (App › «Progettare una nuova app» o azione di riga «Progettare») | Assistente IA: Progettista di app (nuova app) o Assistente IA: progettare l’app (diritto dell’app) | elabora il modello dati di una nuova app tabella per tabella o completa un’app esistente con tabelle e campi, con il concetto funzionale dell’app; verifica dopo ogni passo; la persona crea l’app o applica le aggiunte. Nei passi successivi report, menu, nuovi ruoli (senza membri) e modelli di documento inattivi con contenuto scritto dall’assistente dei modelli; nel passo Dati di test record inventati per tabelle vuote. Non vede record ([capitolo 15](#15-app-applicazioni-specialistiche)) |
 | **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
 | **Regole** | crea regola e modifica regola, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica una regola a partire da parole (attivazione, condizione, momento, azioni), la verifica dopo ogni passo e la spiega su richiesta; la persona la applica al modulo, la salva e la approva. Non vede alcun record ([capitolo 18](#assistente-per-le-regole)) |
+| **Processi** | crea processo e modifica processo, pulsante **Assistente**; negli elenchi di regole, elaborazioni e processi **Crea con l’assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica un processo a partire da parole (parametri, attivazione, attesa, compiti per persone, condizioni, comandi), lo verifica dopo ogni passo, lo prova fino al primo punto di attesa e lo spiega su richiesta; la persona lo applica al modulo, lo salva e lo approva. Non vede alcun record ([capitolo 19](#assistente-per-i-processi)) |
 | **Formule** | in ogni editor di formule: riga «Descriva che cosa deve fare la formula» con **Proponi**, oltre a **Spiega la formula** | Assistente IA: Formule (diritto dell’app) | scrive da una descrizione una formula per questo punto preciso (funzioni e notazione del punto, ad es. `[Etichetta]` nei report) e spiega in parole una formula esistente. Viene mostrata solo una formula che supera la verifica del punto (un giro di correzione); altrimenti compare il motivo o una domanda e la formula resta. Il modello vede nomi, etichette, tipi di dati e descrizioni dei campi, i valori di selezione solo con «Trasmettere i valori dei campi di selezione», mai record né l’esempio. L’IA non salva nulla; una richiesta conta per il limite giornaliero ed è nel registro delle modifiche |
 | **Aiuto** | pulsante **?** nell’intestazione | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
 | **Assistente · Dati** | pulsante con una **stella** nell’intestazione | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
@@ -1612,6 +1613,10 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 - **Assistente per le regole:** la richiesta, gli ultimi turni della conversazione, la regola nell’editor (definizione
   senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può vedere e i
   risultati della verifica. Né record né conteggi.
+- **Assistente per i processi:** la richiesta, gli ultimi turni della conversazione, il processo nel modulo
+  (definizione senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può
+  vedere, i nomi dei ruoli, dei processi, dei report e dei modelli di documento dell’app, nonché i risultati della
+  verifica e i codici d’errore della prova. Né record né conteggi.
 - **Assistente di aiuto:** la domanda, gli ultimi sei messaggi della conversazione, titolo e indirizzo della pagina in
   cui si trova la persona e i manuali che vede nell’aiuto in linea (guida utente, domande frequenti, con un diritto di
   amministrazione la guida per amministratori), i suoi **ruoli e diritti** (così l’assistente può dire quale diritto
@@ -3345,8 +3350,9 @@ Modulo «Svolgimento» di un processo più sotto). Sotto il JSON si trovano, com
   tratto in corso, non l’avvio.
 - **Un tratto, tutto o niente:** I passaggi da un punto di attesa al successivo vengono eseguiti in un’unica
   transazione. Se uno non riesce, l’intero tratto è annullato e l’istanza non è riuscita.
-- **Non ancora possibile:** `preview` e i processi personali; il controllo li rifiuta con un’indicazione. Gli
-  assistenti non costruiscono processi.
+- **Non ancora possibile:** `preview` e i processi personali; il controllo li rifiuta con un’indicazione.
+- **A partire da parole:** su richiesta l’[assistente per i processi](#assistente-per-i-processi) costruisce il
+  processo.
 
 ### Modulo «Svolgimento» di un processo
 
@@ -3740,6 +3746,48 @@ diritti.
   modifiche e le eliminazioni non si possono annullare; la verifica lo segnala e il riepilogo lo dice. La conferma
   nomina ciò che resta.
 
+### Assistente per i processi
+
+Con il diritto dell’app **Assistente IA: Automazione**, il pulsante **Assistente** su **«Crea processo»** e
+**«Modifica processo»** apre un pannello accanto al modulo, come per le
+[elaborazioni](#assistente-per-le-elaborazioni) e le [regole](#assistente-per-le-regole). La persona ha bisogno anche
+di *Processi: gestire* nell’app, dell’interruttore principale e di un fornitore configurato
+([capitolo 13](#13-funzioni-ia)). Descriva il processo con parole sue: che cosa lo avvia, che cosa attende, chi decide
+e che cosa accade poi, p. es. «Promemoria: all’avvio scelgo un allievo e un numero di giorni. Trascorso questo tempo il
+ruolo Musikschule deve ricevere un compito per chiamare l’allievo.»
+
+- **Crea con l’assistente:** negli elenchi **Regole**, **Elaborazioni** e **Processi** il pulsante **«Crea con
+  l’assistente»** si trova accanto a «Crea». Apre la pagina «Crea» con il pannello dell’assistente aperto. È visibile
+  alle stesse condizioni del pulsante «Assistente».
+- **Bozza:** l’assistente lavora sul processo così come si trova nel modulo (anche dopo modifiche nel modulo
+  «Svolgimento» o nel JSON). Imposta parametri e attivazione («a mano» o «per un record» con tabella, eventi, campi e
+  condizione) e modifica i passi tramite il loro identificativo; gli altri restano. Costruisce tutti i passi del
+  modulo: attendere, compito per persone, condizione, ripetere, sottoprocesso, selezione e «per ogni risultato»,
+  interrompere, terminare e i comandi, compresi e-mail, documenti, report, esportazioni e lavori. Dopo ogni passo SAFT
+  verifica come nella pagina; l’assistente corregge un errore una volta e, se rimane, lo segnala.
+- **Nuovo processo:** il modello con cui inizia «Crea processo» vale per l’assistente come processo vuoto; il suo
+  passo d’esempio non rimane. Se ha già modificato il modello, l’assistente prosegue dal Suo stato.
+- **Un processo per pagina:** se la richiesta necessita di un secondo processo, l’assistente costruisce solo questo e
+  descrive l’altro. Richiama un processo esistente dell’app come **sottoprocesso**.
+- **Sotto la risposta:** **«Verifica»** (senza errori o con quanti), gli avvisi, la **prova** e il **riepilogo** in
+  frasi, senza IA. La prova arriva fino al primo punto di attesa o fino alla fine, non salva nulla e non notifica
+  nessuno. Non ha luogo se il processo parte per un record o se un parametro obbligatorio non ha un valore
+  predefinito; in tal caso mancano il record o il valore.
+- **Applica:** **«Applica»** inserisce il processo nel JSON, con l’effetto che SAFT ne deriva; il modulo
+  «Svolgimento» ne consegue. Alla creazione l’assistente compila i campi vuoti nome e descrizione. **«Annulla»**
+  ripristina lo stato precedente. Si salva con **«Crea»** o **«Salva»**; il processo viene eseguito solo dopo
+  l’[approvazione](#approvare-e-avviare). L’IA non salva e non approva mai.
+- **Spiegare:** su richiesta («Spiegami questo processo») l’assistente spiega il processo più in dettaglio e non
+  modifica nulla.
+- **Pianificazione:** la pianificazione non fa parte della definizione. Per «ogni mese» l’assistente costruisce un
+  processo avviato a mano e segnala che la pianificazione si imposta dopo l’approvazione.
+- **Livello dati 0:** il modello vede tabelle, campi, formule, il processo, gli errori di verifica e i codici d’errore
+  della prova, oltre ai nomi dei ruoli, degli altri processi, dei report e dei modelli di documento dell’app. Né record
+  né conteggi. La conversazione è una sessione per persona e processo; alla creazione passa al nuovo processo con
+  «Crea».
+- **Modello:** voce «Automazione» in **Modello per assistente** ([Configurazione](#configurazione)), in comune con
+  elaborazioni e regole.
+
 ### Processi dell’assistente
 
 Con il diritto dell’app **Assistente IA: lavorare con i dati**, l’[Assistente · Dati](#assistente--dati) propone anche
@@ -3816,7 +3864,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
 | Processi: monitorare | vedere, sospendere, riprendere e interrompere le istanze delle elaborazioni e dei processi per tutti di un’app, ripetere un passo e revocarle; definizioni in sola lettura; elenco *Automazione › Monitoraggio* (diritto dell’app, vedi [capitolo 19](#19-processi-automazione), «Monitorare, ripetere e revocare») |
 | Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti; regole personali con «Allora: messaggio a me» (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [Regole personali](#regole-personali)) |
-| Assistente IA: Automazione | assistente sulle pagine di un’elaborazione e di una regola (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni) e [Assistente per le regole](#assistente-per-le-regole)) |
+| Assistente IA: Automazione | assistente sulle pagine di un’elaborazione, di una regola e di un processo e pulsante «Crea con l’assistente» nei loro elenchi (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni), [Assistente per le regole](#assistente-per-le-regole) e [Assistente per i processi](#assistente-per-i-processi)) |
 | Assistente IA: Formule | aiuto IA nell’editor di formule: «Proponi» da una descrizione e «Spiega la formula» (diritto dell’app; vale nell’app della tabella, per report e diritti sulle righe nell’app attuale) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Avviare il processo: <nome> | avviare questo [processo](#19-processi-automazione) e gestire le proprie istanze (diritto dell’app, creato con il processo) |

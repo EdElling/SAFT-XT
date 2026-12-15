@@ -38,6 +38,10 @@ class ProcessForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
+            // Assistent als Andockfenster (B-051 P6b.2a; Zustand in der Seite, AssistsProcess). Fest positioniert.
+            View::make('filament.assistant.dock')
+                ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView'))
+                ->viewData(static fn (mixed $livewire): array => ['assistant' => $livewire->assistantView()]),
             ApprovalProblemSection::make(),
             Section::make(__('processes.flow.model'))->columns(2)->schema([
                 AppSelect::make(permission: ProcessPermissions::MANAGE)

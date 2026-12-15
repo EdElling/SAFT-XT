@@ -1473,6 +1473,7 @@ conversations and assistant sessions”.
 | **Design app** | Page **Design app** (Apps › "Design a new app" or row action "Design") | AI assistant: App designer (new app) or AI assistant: design the app (app permission) | Drafts the data model of a new app table by table or extends an existing one with tables and fields, using the app's business concept; checks after each step; the person creates the app or applies the additions. In the further steps reports, menus, new roles (without members) and inactive document templates with content from the template assistant; in the step Test data invented records for empty tables. Sees no records ([chapter 15](#15-apps-business-applications)) |
 | **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
 | **Rules** | Create rule and edit rule, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes a rule from words (trigger, condition, timing, actions), checks it after each step and explains it on request; the person applies it to the form, saves and approves it. Sees no records ([chapter 18](#assistant-for-rules)) |
+| **Processes** | Create process and edit process, **Assistant** button; in the lists of rules, runs and processes **Create with assistant** | AI assistant: Automation (app permission) | Builds or changes a process from words (parameters, trigger, waiting, tasks for people, conditions, commands), checks it after each step, tries it up to the first wait point and explains it on request; the person applies it to the form, saves and approves it. Sees no records ([chapter 19](#assistant-for-processes)) |
 | **Formulas** | In every formula editor: line “Describe what the formula should do” with **Suggest**, plus **Explain formula** | AI assistant: Formulas (app permission) | Writes a formula for exactly this place from a description (functions and notation of the place, e.g. `[Label]` in reports) and explains an existing formula in words. Only a formula that passes the check of the place is shown (one correction round); otherwise the reason or a question appears and the formula stays. The model sees names, labels, data types and descriptions of the fields, choice values only with “Send the values of selection fields”, never records and never the example. The AI saves nothing; a request counts towards the daily limit and is in the change log |
 | **Help** | **?** button in the header | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
 | **Assistant · Data** | button with a **star** in the header | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
@@ -1531,6 +1532,10 @@ conversations and assistant sessions”.
 - **Assistant for rules:** the request, the last rounds of the conversation, the rule in the editor (definition without
   records), the app's business concept (if there is one), the tables and fields the person may see, and the check
   results. No records and no counts.
+- **Assistant for processes:** the request, the last rounds of the conversation, the process in the form (definition
+  without records), the app's business concept (if there is one), the tables and fields the person may see, the names
+  of the roles, processes, reports and document templates of the app, and the check results and error codes of the
+  trial run. No records and no counts.
 - **Help assistant:** the question, the last six messages of the conversation, title and address of the page the
   person is on, and the manuals they see in the online help (user guide, frequently asked questions, with an
   administration permission the administrator guide), their **own roles and permissions** (so the assistant can say
@@ -3189,8 +3194,8 @@ with `"kind": "process"`. Above it is the "Steps" form (see the section
   piece, not the start.
 - **One piece, all or nothing:** The steps from one wait point to the next run in one transaction. If one fails, the
   whole piece is rolled back and the instance has failed.
-- **Not possible yet:** `preview` and personal processes; the check rejects them with a hint. The assistants do not
-  build processes.
+- **Not possible yet:** `preview` and personal processes; the check rejects them with a hint.
+- **From words:** On request the [assistant for processes](#assistant-for-processes) builds the process.
 
 ### "Steps" form of a process
 
@@ -3557,6 +3562,47 @@ and holds these rights personally may approve.
 - **Undo:** Created reports and menu entries are deleted as long as they have not been changed since. Changes and
   deletions cannot be undone; the check warns about this and the summary says so. The confirmation names what remains.
 
+### Assistant for processes
+
+With the app permission **AI assistant: Automation** the **Assistant** button on **"Create process"** and **"Edit
+process"** opens a window next to the form, as for [runs](#assistant-for-runs) and [rules](#assistant-for-rules). The
+person also needs *Processes: manage* in the app, the main switch and a configured provider
+([chapter 13](#13-ai-functions)). Describe the process in your own words: what starts it, what it waits for, who
+decides and what happens then, e.g. "Follow-up: at the start I choose a student and a number of days. After that time
+the role Musikschule should get a task to call the student."
+
+- **Create with assistant:** In the lists **Rules**, **Runs** and **Processes** the button **"Create with assistant"**
+  stands next to "Create". It opens the "Create" page with the assistant's window open. It is visible under the same
+  conditions as the "Assistant" button.
+- **Draft:** The assistant works on the process as it is in the form (also after changes in the "Steps" form or the
+  JSON). It sets parameters and the trigger ("by hand" or "for a record" with table, events, fields and condition) and
+  changes steps by their identifier; the others stay. It builds all steps of the form: wait, task for people,
+  condition, repeat, subprocess, selection and "for each match", abort, end, and the commands, including e-mails,
+  documents, reports, exports and work items. After each step SAFT checks as on the page; the assistant corrects an
+  error once, and names it if it remains.
+- **New process:** The template that "Create process" starts with counts as an empty process for the assistant; its
+  example step does not stay. If you have already changed the template, it continues from your state.
+- **One process per page:** If the request needs a second process, the assistant builds only this one and describes
+  the other. It calls an existing process of the app as a **subprocess**.
+- **Below the answer:** **"Check"** (without errors or with how many), warnings, the **trial run** and the **summary**
+  in sentences, without AI. The trial run goes to the first wait point or to the end, saves nothing and notifies
+  nobody. There is none when the process starts for a record or a required parameter has no default; the record or the
+  value is missing then.
+- **Apply:** **"Apply"** puts the process into the JSON, with the effect SAFT derives; the "Steps" form follows from
+  it. When creating, the assistant fills the empty fields name and description. **"Undo"** restores the state before
+  applying. Saving is done with **"Create"** or **"Save"**; the process only runs after
+  [approval](#approving-and-starting). The AI never saves and never approves.
+- **Explain:** On request ("Explain this process to me") the assistant explains the process in more detail and
+  changes nothing.
+- **Schedule:** The schedule is not part of the definition. For "every month" the assistant builds a process started
+  by hand and points out that the schedule is set up after approval.
+- **Data level 0:** The model sees tables, fields, formulas, the process, check errors and error codes of the trial
+  run, plus the names of the roles, the other processes, the reports and the document templates of the app. No records
+  and no counts. The conversation is one session per person and process; when creating, it moves to the new process
+  with "Create".
+- **Model:** Entry "Automation" under **Model per assistant** ([Setup](#setup)), shared with runs and
+  rules.
+
 ### Processes of the assistant
 
 With the app permission **AI assistant: work with data**, the [Assistant · Data](#assistant--data) also proposes
@@ -3633,7 +3679,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
 | Processes: monitor | see, pause, resume and cancel the instances of an app's runs and processes for everyone, retry a step and undo them; read definitions only; list *Automation › Monitoring* (app permission, see [chapter 19](#19-processes-automation), "Monitoring, retrying and undoing") |
 | Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions; personal rules with "Then: message to me" (app permission, see [chapter 17](#17-runs-automation) and [Personal rules](#personal-rules)) |
-| AI assistant: Automation | assistant on the pages of a run and of a rule (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs) and [Assistant for rules](#assistant-for-rules)) |
+| AI assistant: Automation | assistant on the pages of a run, a rule and a process, and the button "Create with assistant" in their lists (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs), [Assistant for rules](#assistant-for-rules) and [Assistant for processes](#assistant-for-processes)) |
 | AI assistant: Formulas | AI help in the formula editor: “Suggest” from a description and “Explain formula” (app permission; applies in the app of the table, for reports and row restrictions in the current app) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Start process: <name> | start this [process](#19-processes-automation) and control one's own instances (app permission, created with the process) |

@@ -129,6 +129,9 @@ Notes:
 - **Assistant for rules (from 0.18):** no migration. It uses the permission `processes.assistant`, now called **AI
   assistant: Automation** (runs and rules), and the purpose “Automation” (previously “Runs”) for model and usage; each
   question is a job “Assistant answers”. There are no new `.env` variables.
+- **Assistant for processes (from 0.18):** no migration, no new permission. The **Assistant** button on the pages of
+  a process and **Create with assistant** in the lists of rules, runs and processes use `processes.assistant` and the
+  purpose “Automation”; each question is a job “Assistant answers”. There are no new `.env` variables.
 - **AI help in the formula editor (from 0.18):** migration 149 creates the permission `assistant.formulas` (**AI
   assistant: Formulas**, granted per app in the roles; not granted to any role in advance). A request runs within the
   request, not as a job, with the time limit `AI_TIMEOUT`; model and usage run under the purpose “Formulas”, every

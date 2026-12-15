@@ -789,6 +789,17 @@ un cas, le plus souvent un enregistrement, et peut **attendre** : il se repose j
 de lui-même, par exemple « Rechnung nachfassen » (relancer une facture). Un processus peut tourner plusieurs fois en
 même temps et n’a pas d’aperçu (voir [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus)).
 
+### L’assistant peut-il me construire un processus ?
+
+Oui. Sur **« Créer un processus »** et **« Modifier le processus »**, le bouton **« Assistant »** ouvre un panneau
+lorsque l’IA est configurée et activée et que vous avez dans l’app **« Assistant IA : Automatisation »** et
+**« Processus: gérer »** ; dans les listes des règles, traitements et processus, **« Créer avec l’assistant »** y mène
+directement. Décrivez ce qui lance le processus, ce qu’il attend, qui décide et ce qui se passe ensuite.
+**« Appliquer »** le place dans le formulaire, l’enregistrement se fait avec « Créer » ou « Enregistrer », et il ne
+s’exécute qu’après l’approbation. Sur demande, l’assistant explique un processus sans le modifier. Il ne configure pas
+de planification ; vous la créez après l’approbation (voir
+[Manuel d’administration, chapitre 19](ADMIN_GUIDE.fr.md#assistant-pour-les-processus)).
+
 ### Mon processus indique « En attente ». Dois-je faire quelque chose ?
 
 Non. La page de l’instance indique le moment (« En attente jusqu’au … ») ; ensuite, le processus continue de lui-même

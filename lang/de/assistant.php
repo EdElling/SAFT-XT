@@ -13,6 +13,7 @@ return [
     'question' => 'Rückfrage:',
     'chat' => [
         'toggle' => 'Assistent',
+        'create_with' => 'Mit Assistent erstellen',
         'close' => 'Schliessen',
         'confirm' => 'Ja, so machen',
         'confirm_text' => 'Ja, so machen.',

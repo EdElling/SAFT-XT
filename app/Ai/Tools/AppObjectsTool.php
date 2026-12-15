@@ -52,12 +52,13 @@ final readonly class AppObjectsTool implements AgentTool
 
     public function modes(): array
     {
-        return [AgentMode::Data];
+        return [AgentMode::Data, AgentMode::Design];
     }
 
+    /** Im Modus Daten und auf der Seite eines Prozesses (B-051 P6b.2a). */
     public function available(AgentContext $context): bool
     {
-        return $context->appId !== null && $context->sessionId !== null;
+        return $context->appId !== null && $context->sessionId !== null && ($context->mode === AgentMode::Data || $context->isFlowForm());
     }
 
     public function run(array $input, AgentContext $context): ToolOutcome

@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Processes\Pages;
 use App\Apps\AppPermissions;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Processes\Concerns\AssistsProcess;
 use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\Processes\Schemas\ProcessForm;
@@ -21,10 +22,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Prozess anlegen (B-142 P3.1): Definition und Version 1 in einer Transaktion. Die App prüft der Server gegen
- * *Prozesse: verwalten* (Nr. 60), nicht nur die Auswahl im Formular.
+ * *Prozesse: verwalten* (Nr. 60), nicht nur die Auswahl im Formular. Assistent im Andockfenster (B-051 P6b.2a, Nr. 100).
  */
 class CreateProcess extends CreateRecord
 {
+    use AssistsProcess;
     use LimitsFormWidth;
     use SyncsProcessDocument;
 
@@ -34,6 +36,17 @@ class CreateProcess extends CreateRecord
     {
         $document = ProcessForm::template();
         $this->form->fill([...$this->form->getRawState(), 'document' => $document, ...ProcessForm::formState($document)]);
+        $this->loadAssistant();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->assistantToggleAction()];
+    }
+
+    protected function afterCreate(): void
+    {
+        $this->attachAssistantSession((int) $this->getRecord()->getKey());
     }
 
     protected function processFormRecord(): ?ProcessDefinition

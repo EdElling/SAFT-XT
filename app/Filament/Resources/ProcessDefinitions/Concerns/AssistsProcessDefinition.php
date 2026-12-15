@@ -7,16 +7,12 @@ namespace App\Filament\Resources\ProcessDefinitions\Concerns;
 use App\Ai\FormAssistant\LoopFormAssistant;
 use App\Ai\FormAssistant\ProcessFormAssistant;
 use App\Filament\Concerns\AssistsWithAgentLoop;
-use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
-use App\Models\AssistantSession;
 use App\Models\ProcessDefinition;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Assistent im Andockfenster der Seiten eines Laufs (B-233, ARCHITECTURE Nr. 69): anlegen und bearbeiten, für alle und
- * persönlich. Fenster, Runden als Arbeit und Rückgängig aus AssistsWithAgentLoop; hier der Lauf im Editor und das
- * Füllen beim „Übernehmen“.
+ * persönlich. Fenster, Runden als Arbeit, Übernehmen und Rückgängig aus AssistsWithAgentLoop.
  */
 trait AssistsProcessDefinition
 {
@@ -49,45 +45,14 @@ trait AssistsProcessDefinition
         return 'processes.ui.form_assistant';
     }
 
-    /** @return array<string, mixed> */
-    protected function assistantSnapshot(): array
+    protected function loopContext(): array
     {
-        $state = $this->form->getRawState();
-
-        return ['document' => $state['document'] ?? null, 'name' => $state['name'] ?? null, 'description' => $state['description'] ?? null];
+        return ['personal' => $this->processPersonal()];
     }
 
-    protected function askLoop(User $user, ?AssistantSession $session, int $appId, string $prompt): AssistantSession
+    /** Formular „Ablauf“ aus dem JSON (gesperrt, wenn es den Lauf nicht darstellen kann). */
+    protected function loopDocumentChanged(): void
     {
-        $state = $this->form->getRawState();
-
-        return app(ProcessFormAssistant::class)->ask(
-            $user,
-            $session,
-            $appId,
-            $this->processPersonal(),
-            $this->assistantSubject(),
-            $prompt,
-            ProcessDefinitionForm::decode($state['document'] ?? null)['document'],
-            array_filter((array) ($state['name'] ?? []), 'is_string'),
-        );
-    }
-
-    protected function fillApplied(array $applied): void
-    {
-        $state = $this->form->getRawState();
-        $fill = ['document' => ProcessDefinitionForm::encode($applied['document'])];
-
-        // Beim Anlegen setzt der Assistent Name und Beschreibung, wenn sie noch leer sind; beim Bearbeiten bleiben sie.
-        foreach (['name', 'description'] as $field) {
-            if ($this->processRecord() === null && $applied[$field] !== [] && array_filter((array) ($state[$field] ?? []), 'filled') === []) {
-                $fill[$field] = [...(array) ($state[$field] ?? []), ...$applied[$field]];
-            }
-        }
-
-        $this->form->fill([...$state, ...$fill]);
-
-        // Formular „Ablauf“ aus dem JSON (B-261; gesperrt, wenn es den Lauf nicht darstellen kann).
         $this->runJsonChanged();
     }
 }

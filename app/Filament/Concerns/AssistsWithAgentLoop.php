@@ -9,6 +9,7 @@ use App\Ai\AiUsage;
 use App\Ai\FormAssistant\FormAssistantTurn;
 use App\Ai\FormAssistant\LoopFormAssistant;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Livewire\WorkProgress;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
@@ -19,10 +20,11 @@ use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
- * Formular-Assistent mit Werkzeugschleife im Andockfenster (Läufe B-233, Nr. 69; Regeln B-258, Nr. 81): Fenster und
+ * Formular-Assistent mit Werkzeugschleife im Andockfenster (Läufe B-233, Nr. 69; Regeln B-258, Nr. 81; Prozesse
+ * B-051 P6b.2a, Nr. 100) für Definitionen `saft-process/1` mit JSON im Feld `document`: Fenster und
  * Rückgängig wie bei den übrigen Formular-Assistenten (ChatsWithAssistant, Nr. 67), die Runde ist aber Arbeit
  * (LoopFormAssistant), das Fenster fragt alle 2 s nach. „Übernehmen“ setzt den Entwurf in den Editor; gespeichert wird
- * wie immer über das Formular. Die Seite liefert Assistent, Gegenstand, Sprachschlüssel, Frage und das Füllen.
+ * wie immer über das Formular. Die Seite liefert Assistent, Gegenstand, Sprachschlüssel und das Formular über dem JSON.
  */
 trait AssistsWithAgentLoop
 {
@@ -30,6 +32,9 @@ trait AssistsWithAgentLoop
 
     /** Seit dem letzten Laden übernommen bzw. rückgängig gemacht: Hinweis unter der Antwort (nicht im Verlauf des Modells). */
     public ?string $assistantNote = null;
+
+    /** Aus der Liste mit „Mit Assistent erstellen“ geöffnet (`?assistant=1`): das Fenster steht offen. */
+    public bool $assistantForced = false;
 
     abstract protected function loopAssistant(): LoopFormAssistant;
 
@@ -39,19 +44,108 @@ trait AssistsWithAgentLoop
     /** Sprachschlüssel der Texte, z. B. `processes.ui.form_assistant`. */
     abstract protected function loopLang(): string;
 
+    /** Das JSON im Editor hat sich geändert: das Formular darüber neu füllen. */
+    abstract protected function loopDocumentChanged(): void;
+
+    /**
+     * Felder des Formulars, die „Rückgängig“ wiederherstellt.
+     *
+     * @return list<string>
+     */
+    protected function loopSnapshotKeys(): array
+    {
+        return ['document', 'name', 'description'];
+    }
+
+    /**
+     * Weiterer Kontext einer neuen Sitzung (z. B. `personal`).
+     *
+     * @return array<string, mixed>
+     */
+    protected function loopContext(): array
+    {
+        return [];
+    }
+
+    /**
+     * Weitere Felder, die „Übernehmen“ beim Anlegen setzt (z. B. der Schlüssel einer Regel).
+     *
+     * @param  array{document: array<string, mixed>, name: array<string, string>, description: array<string, string>}  $applied
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function loopCreateFill(array $applied, array $state): array
+    {
+        return [];
+    }
+
+    /**
+     * Die Definition im Editor, wie der Assistent sie als Entwurf bekommt; null = kein gültiges JSON.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function loopEditorDocument(): ?array
+    {
+        return $this->decodeLoopDocument($this->form->getRawState()['document'] ?? null);
+    }
+
+    /** @return array<string, mixed>|null */
+    protected function decodeLoopDocument(mixed $json): ?array
+    {
+        return ProcessDefinitionForm::decode($json)['document'];
+    }
+
+    /** @return array<string, mixed> */
+    protected function assistantSnapshot(): array
+    {
+        return array_intersect_key($this->form->getRawState(), array_flip($this->loopSnapshotKeys()));
+    }
+
     /**
      * Frage an den Assistenten der Seite mit dem Stand des Editors.
      *
      * @throws BusinessRuleException mit einer Meldung für die Anzeige
      */
-    abstract protected function askLoop(User $user, ?AssistantSession $session, int $appId, string $prompt): AssistantSession;
+    protected function askLoop(User $user, ?AssistantSession $session, int $appId, string $prompt): AssistantSession
+    {
+        $state = $this->form->getRawState();
+
+        return $this->loopAssistant()->ask(
+            $user,
+            $session,
+            $appId,
+            $this->assistantSubject(),
+            $prompt,
+            $this->loopEditorDocument(),
+            array_filter((array) ($state['name'] ?? []), 'is_string'),
+            $this->loopContext(),
+        );
+    }
 
     /**
-     * „Übernehmen“ ins Formular.
+     * „Übernehmen“ ins Formular: der Entwurf ins JSON; beim Anlegen setzt der Assistent Name und Beschreibung, wenn sie
+     * noch leer sind, beim Bearbeiten bleiben sie. Das Formular über dem JSON folgt.
      *
      * @param  array{document: array<string, mixed>, name: array<string, string>, description: array<string, string>}  $applied
      */
-    abstract protected function fillApplied(array $applied): void;
+    protected function fillApplied(array $applied): void
+    {
+        $state = $this->form->getRawState();
+        $fill = ['document' => ProcessDefinitionForm::encode($applied['document'])];
+
+        if ($this->loopRecord() === null) {
+            foreach (['name', 'description'] as $field) {
+                if ($applied[$field] !== [] && array_filter((array) ($state[$field] ?? []), 'filled') === []) {
+                    $fill[$field] = [...(array) ($state[$field] ?? []), ...$applied[$field]];
+                }
+            }
+
+            $fill = [...$fill, ...$this->loopCreateFill($applied, $state)];
+        }
+
+        $this->form->fill([...$state, ...$fill]);
+        $this->loopDocumentChanged();
+    }
 
     protected function assistantSubject(): ?int
     {
@@ -106,6 +200,7 @@ trait AssistsWithAgentLoop
             return;
         }
 
+        $this->assistantForced = request()->boolean('assistant');
         $this->assistantSessionId = $this->loopAssistant()->latest($user, $this->assistantSubject())?->id;
         $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
     }
@@ -220,6 +315,7 @@ trait AssistsWithAgentLoop
                 default => __('assistant.submit_followup'),
             },
             'open' => $this->assistantSubject() === null,
+            'force' => $this->assistantForced,
         ];
     }
 

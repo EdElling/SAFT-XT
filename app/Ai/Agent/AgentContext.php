@@ -49,6 +49,12 @@ final readonly class AgentContext
         return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === RuleFormProfile::ASSISTANT;
     }
 
+    /** Formular-Assistent der Prozesse (B-051 P6b.2a): Sitzung im Modus Gestalten auf der Seite eines Prozesses. */
+    public function isFlowForm(): bool
+    {
+        return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === FlowFormProfile::ASSISTANT;
+    }
+
     /** Assistent · Gestalten, Schritt Datenmodell (B-051 P6b.1a): neue App (ohne App) oder eine bestehende ergänzen. */
     public function isAppModel(): bool
     {

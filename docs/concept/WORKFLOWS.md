@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -59,7 +59,7 @@ Engine.
 | Parameter (`PARAM_TYPES`: `date`, `number`, `text`, `boolean`, `record`; `ParamInputs`) | Startdialog aus der Beschreibung (MASKS Leitplanke 4) | Art „Person“, Auswahlliste (B-236, #210) |
 | `human` (P3.3) | `approve`, `input`, an Person, Rolle, Personenfeld; wer zuerst erledigt, erledigt für alle | alle bzw. nacheinander, Vertretung, Weiterleiten |
 | Instanz am Datensatz (`record_table_id`, `record_key`) | Spalte „Datensatz“ in der Liste der Instanzen | Abschnitt am Datensatz selbst |
-| Bearbeiten eines Prozesses | JSON mit Prüfergebnis; Blockeditor mit P5, aus Worten mit P6a.2 und P6b.2 | Muster statt leerem Editor, Ablaufbild |
+| Bearbeiten eines Prozesses | JSON mit Prüfergebnis; Blockeditor (P5.3a, Nr. 99); aus Worten im Assistenten · Daten (P6a.2) und im Formular (P6b.2a, Nr. 100) | Muster statt leerem Editor, Ablaufbild |
 | Flüchtige Definition (§8.7, Nr. 65) | nur Vorschlag des Assistenten, nur Art `run` | einmalig ohne KI, Aufbewahrung |
 | Listen „Läufe“, „Prozesse“, „Regeln“ | je Art eine Liste, Rechte je Definition (`processes.run.<key>`) | Ordnung nach Fachthema, Startseite, Rechte in Gruppen |
 | Auslöser | Schreibvorgang an einer Tabelle, Bedingung über den Datensatz und eine Ebene darüber | Kriterien über mehrere Tabellen, Übergang „wird wahr“, Zeit |
@@ -309,7 +309,9 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    und P6b.2, `saft-app/1`) behandeln den Auslöser als eigenen Baustein mit Arten, nicht als feste Fallunterscheidung
    an vielen Orten. Später kommen `event` und der Start von Hand am Datensatz dazu. *Stand 15.12.2026 (P5.3a, #279,
    ARCHITECTURE Nr. 99):* Im Blockeditor ist der Auslöser der Baustein `TriggerForm` mit `TriggerFields`; eine neue
-   Art ist ein weiterer Fall an diesen zwei Orten.
+   Art ist ein weiterer Fall an diesen zwei Orten. *Stand 15.12.2026 (P6b.2a, #282, ARCHITECTURE Nr. 100):* Das
+   Entwurfswerkzeug `draft_trigger` des Assistenten für Prozesse liest und schreibt den Auslöser über `TriggerForm`;
+   eine neue Art braucht dort nur ihre Beschreibung im Werkzeug.
 2. **Kein Start von Hand über Hilfsobjekte verfestigen.** Der Regel-Knopf mit `process.start` bleibt, wird aber nicht
    zum einzigen vorgesehenen Weg ausgebaut (kein Dialog am Regel-Knopf als Ersatz für W1).
 3. **Parameterarten bleiben eine offene Liste an einer Stelle** (`ProcessFormat::PARAM_TYPES`, `ParamInputs`; MASKS

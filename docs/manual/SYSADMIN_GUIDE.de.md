@@ -130,6 +130,10 @@ Hinweise:
 - **Assistent für Regeln (ab 0.18):** keine Migration. Er nutzt das Recht `processes.assistant`, das jetzt
   **KI-Assistent: Automatisierung** heisst (Läufe und Regeln), und den Zweck „Automatisierung“ (bisher „Läufe“) für
   Modell und Verbrauch; jede Frage ist eine Arbeit „Assistent antwortet“. Neue `.env`-Variablen gibt es nicht.
+- **Assistent für Prozesse (ab 0.18):** keine Migration, kein neues Recht. Der Knopf **Assistent** auf den Seiten
+  eines Prozesses und **Mit Assistent erstellen** in den Listen der Regeln, Läufe und Prozesse nutzen
+  `processes.assistant` und den Zweck „Automatisierung“; jede Frage ist eine Arbeit „Assistent antwortet“. Neue
+  `.env`-Variablen gibt es nicht.
 - **KI-Hilfe im Formeleditor (ab 0.18):** Migration 149 legt das Recht `assistant.formulas` an (**KI-Assistent:
   Formeln**, je App in den Rollen zu vergeben; keiner Rolle vorab vergeben). Eine Anfrage läuft im Request, nicht als
   Arbeit, mit der Zeitgrenze `AI_TIMEOUT`; Modell und Verbrauch laufen unter dem Zweck „Formeln“, jede Anfrage zählt für

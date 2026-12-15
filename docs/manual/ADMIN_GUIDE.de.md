@@ -1529,6 +1529,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 | **App gestalten** | Seite **App gestalten** (Apps › „Neue App gestalten“ bzw. Zeilenaktion „Gestalten“) | KI-Assistent: App-Designer (neue App) bzw. KI-Assistent: App gestalten (App-Recht) | Entwirft das Datenmodell einer neuen App Tabelle für Tabelle oder ergänzt eine bestehende um Tabellen und Felder, mit Fachkonzept der App; prüft nach jedem Schritt; die Person erzeugt die App bzw. wendet die Ergänzungen an. In den weiteren Schritten Auswertungen, Menüs, neue Rollen (ohne Mitglieder) und inaktive Dokumentvorlagen mit Inhalt vom Vorlagen-Assistenten; im Schritt Testdaten erfundene Datensätze für leere Tabellen. Sieht keine Datensätze ([Kapitel 15](#15-apps-fachanwendungen)) |
 | **Läufe** | Lauf erstellen, neuer persönlicher Lauf und Lauf bearbeiten, Knopf **Assistent** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert den ganzen Lauf im Editor Schritt für Schritt (Auswahl, Schritte je Treffer, Entscheidungen, Vorschau, Parameter), prüft ihn nach jedem Schritt und macht einen Probelauf ohne Wirkung; die Person übernimmt ihn ins Formular und speichert ihn dort. Sieht keine Anzahlen und keine Werte ([Kapitel 17](#assistent-für-läufe)) |
 | **Regeln** | Regel erstellen und Regel bearbeiten, Knopf **Assistent** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert eine Regel aus Worten (Auslöser, Bedingung, Zeitpunkt, Aktionen), prüft sie nach jedem Schritt und erklärt sie auf Wunsch; die Person übernimmt sie ins Formular, speichert und gibt sie frei. Sieht keine Datensätze ([Kapitel 18](#assistent-für-regeln)) |
+| **Prozesse** | Prozess erstellen und Prozess bearbeiten, Knopf **Assistent**; in den Listen Regeln, Läufe und Prozesse **Mit Assistent erstellen** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert einen Prozess aus Worten (Parameter, Auslöser, Warten, Aufgaben für Menschen, Bedingungen, Befehle), prüft ihn nach jedem Schritt, probiert bis zum ersten Wartepunkt und erklärt ihn auf Wunsch; die Person übernimmt ihn ins Formular, speichert und gibt ihn frei. Sieht keine Datensätze ([Kapitel 19](#assistent-für-prozesse)) |
 | **Formeln** | In jedem Formeleditor: Zeile „Beschreiben Sie, was die Formel tun soll“ mit **Vorschlagen**, dazu **Formel erklären** | KI-Assistent: Formeln (App-Recht) | Schreibt aus einer Beschreibung eine Formel für genau diese Stelle (Funktionen und Schreibweise der Stelle, z. B. `[Bezeichnung]` in Auswertungen) und erklärt eine vorhandene Formel in Worten. Gezeigt wird nur eine Formel, die die Prüfung der Stelle besteht (eine Korrekturrunde); sonst erscheint der Grund oder eine Rückfrage, und die Formel bleibt. Das Modell sieht Namen, Beschriftungen, Datentypen und Beschreibungen der Felder, Auswahlwerte nur mit „Werte von Auswahlfeldern übertragen“, nie Datensätze und nie das Beispiel. Die KI speichert nichts; eine Anfrage zählt für das Tageslimit und steht im Änderungsprotokoll |
 | **Hilfe** | Knopf **?** in der Kopfzeile | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
 | **Assistent · Daten** | Knopf mit **Stern** in der Kopfzeile | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe und Prozesse vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten), [Kapitel 19](#prozesse-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
@@ -1589,6 +1590,10 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 - **Assistent für Regeln:** die Anfrage, die letzten Gesprächsrunden, die Regel im Editor (Definition ohne
   Datensätze), das Fachkonzept der App (falls hinterlegt), die Tabellen und Felder, die die Person sehen darf, und die
   Prüfergebnisse. Keine Datensätze und keine Anzahlen.
+- **Assistent für Prozesse:** die Anfrage, die letzten Gesprächsrunden, der Prozess im Formular (Definition ohne
+  Datensätze), das Fachkonzept der App (falls hinterlegt), die Tabellen und Felder, die die Person sehen darf, die
+  Namen der Rollen, Prozesse, Auswertungen und Dokumentvorlagen der App sowie Prüfergebnisse und Fehlercodes des
+  Probelaufs. Keine Datensätze und keine Anzahlen.
 - **Hilfe-Assistent:** die Frage, die letzten sechs Nachrichten der Unterhaltung, Titel und Adresse der Seite, auf
   der die Person gerade ist, und die Handbücher, die sie in der Online-Hilfe sieht (Anwenderhandbuch, Häufige Fragen,
   mit einem Administrationsrecht das Administratorhandbuch), ihre **eigenen Rollen und Rechte** (damit der Assistent
@@ -3316,8 +3321,8 @@ und die App.
   Zeitpunkt des jeweiligen Stücks, nicht den Start.
 - **Ein Stück, alles oder nichts:** Die Schritte von einem Wartepunkt bis zum nächsten laufen in einer Transaktion.
   Scheitert einer, ist das ganze Stück zurückgenommen und die Instanz fehlgeschlagen.
-- **Noch nicht möglich:** `preview` und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die
-  Assistenten bauen keine Prozesse.
+- **Noch nicht möglich:** `preview` und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab.
+- **Aus Worten:** Den Prozess baut auf Wunsch der [Assistent für Prozesse](#assistent-für-prozesse).
 
 ### Formular „Ablauf“ eines Prozesses
 
@@ -3711,6 +3716,47 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   Ändern und Löschen lassen sich nicht zurücknehmen; die Prüfung warnt davor, und die Zusammenfassung sagt es. Was
   bleibt, nennt die Nachfrage.
 
+### Assistent für Prozesse
+
+Mit dem App-Recht **KI-Assistent: Automatisierung** öffnet der Knopf **Assistent** auf **„Prozess erstellen“** und
+**„Prozess bearbeiten“** ein Fenster neben dem Formular, wie bei den [Läufen](#assistent-für-läufe) und
+[Regeln](#assistent-für-regeln). Dazu braucht die Person *Prozesse: verwalten* in der App, den Hauptschalter und einen
+eingerichteten Anbieter ([Kapitel 13](#13-ki-funktionen)). Beschreiben Sie den Prozess in eigenen Worten: wodurch er
+startet, worauf er wartet, wer entscheidet und was dann geschieht, z. B. „Wiedervorlage: Beim Start wähle ich einen
+Schüler und eine Anzahl Tage. Nach dieser Zeit soll die Rolle Musikschule eine Aufgabe bekommen, den Schüler anzurufen.“
+
+- **Mit Assistent erstellen:** In den Listen **Regeln**, **Läufe** und **Prozesse** steht neben „Erstellen“ der Knopf
+  **„Mit Assistent erstellen“**. Er öffnet die Seite „Erstellen“ mit offenem Fenster des Assistenten. Sichtbar ist er
+  mit denselben Voraussetzungen wie der Knopf „Assistent“.
+- **Entwurf:** Der Assistent arbeitet am Prozess, wie er im Formular steht (auch nach Änderungen im Formular „Ablauf“
+  oder im JSON). Er setzt Parameter und Auslöser („von Hand“ oder „für einen Datensatz“ mit Tabelle, Ereignissen,
+  Feldern und Bedingung) und ändert Schritte über ihre Kennung; die übrigen bleiben. Er baut alle Schritte des
+  Formulars: Warten, Aufgabe für Menschen, Bedingung, Wiederholen, Unterprozess, Auswahl und „Je Treffer“, Abbrechen,
+  Beenden und die Befehle, auch E-Mails, Dokumente, Auswertungen, Exporte und Arbeiten. Nach jedem Schritt prüft SAFT
+  wie auf der Seite; einen Fehler korrigiert er einmal, bleibt einer, nennt er ihn.
+- **Neuer Prozess:** Die Vorlage, mit der „Prozess erstellen“ beginnt, gilt für den Assistenten als leerer Prozess;
+  ihr Beispielschritt bleibt nicht stehen. Haben Sie die Vorlage schon geändert, arbeitet er an Ihrem Stand weiter.
+- **Ein Prozess je Seite:** Braucht der Wunsch einen zweiten Prozess, baut der Assistent nur diesen einen und
+  beschreibt den anderen. Einen vorhandenen Prozess der App ruft er als **Unterprozess** auf.
+- **Unter der Antwort:** **„Prüfung“** (ohne Fehler oder mit wie vielen), Warnungen, der **Probelauf** und die
+  **Zusammenfassung** in Sätzen, ohne KI. Der Probelauf geht bis zum ersten Wartepunkt oder bis zum Ende, speichert
+  nichts und benachrichtigt niemanden. Er entfällt, wenn der Prozess für einen Datensatz startet oder ein
+  Pflichtparameter keine Vorgabe hat; dann fehlt ihm der Datensatz bzw. der Wert.
+- **Übernehmen:** **„Übernehmen“** setzt den Prozess ins JSON, mit der Wirkung, die SAFT ableitet; das Formular
+  „Ablauf“ folgt daraus. Beim Anlegen füllt der Assistent die leeren Felder Name und Beschreibung. **„Rückgängig“**
+  stellt den Stand vor dem Übernehmen wieder her. Gespeichert wird mit **„Erstellen“** bzw. **„Speichern“**; der
+  Prozess läuft erst nach der [Freigabe](#freigeben-und-starten). Die KI speichert und gibt nie frei.
+- **Erklären:** Auf Wunsch („Erkläre mir diesen Prozess“) erklärt der Assistent den Prozess ausführlicher und ändert
+  nichts.
+- **Zeitplan:** Der Zeitplan steht nicht in der Definition. Bei „jeden Monat“ baut der Assistent einen Prozess mit
+  Start von Hand und weist darauf hin, dass der Zeitplan nach der Freigabe eingerichtet wird.
+- **Datenstufe 0:** Das Modell sieht Tabellen, Felder, Formeln, den Prozess, Prüffehler und Fehlercodes des
+  Probelaufs, dazu die Namen der Rollen, der anderen Prozesse, der Auswertungen und der Dokumentvorlagen der App. Keine
+  Datensätze und keine Anzahlen. Das Gespräch ist eine Sitzung je Person und Prozess; beim Anlegen geht es mit
+  „Erstellen“ auf den neuen Prozess über.
+- **Modell:** Eintrag „Automatisierung“ unter **Modell je Assistent** ([Einrichten](#einrichten)), gemeinsam mit
+  Läufen und Regeln.
+
 ### Prozesse des Assistenten
 
 Mit dem App-Recht **KI-Assistent: Daten bearbeiten** schlägt der [Assistent · Daten](#assistent--daten) auch
@@ -3788,7 +3834,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Prozesse: verwalten | Läufe und Regeln einer App anlegen, ändern, freigeben, löschen, Läufe starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Kapitel 18](#18-regeln-automatisierung)) |
 | Prozesse: überwachen | Instanzen der Läufe und Prozesse für alle einer App sehen, anhalten, fortsetzen, abbrechen, Schritt wiederholen und zurücknehmen; Definitionen nur lesen; Liste *Automatisierung › Überwachung* (App-Recht, siehe [Kapitel 19](#19-prozesse-automatisierung), „Überwachen, wiederholen und zurücknehmen“) |
 | Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten; persönliche Regeln mit „Nachricht an mich“ (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Persönliche Regeln](#persönliche-regeln)) |
-| KI-Assistent: Automatisierung | Assistent auf den Seiten eines Laufs und einer Regel (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe) und [Assistent für Regeln](#assistent-für-regeln)) |
+| KI-Assistent: Automatisierung | Assistent auf den Seiten eines Laufs, einer Regel und eines Prozesses und Knopf „Mit Assistent erstellen“ in deren Listen (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe), [Assistent für Regeln](#assistent-für-regeln) und [Assistent für Prozesse](#assistent-für-prozesse)) |
 | KI-Assistent: Formeln | KI-Hilfe im Formeleditor: „Vorschlagen“ aus einer Beschreibung und „Formel erklären“ (App-Recht; gilt in der App der Tabelle, bei Auswertungen und Zeilenrechten in der aktuellen App) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
 | Prozess starten: <Name> | diesen [Prozess](#19-prozesse-automatisierung) starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Prozess) |

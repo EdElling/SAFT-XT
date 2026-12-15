@@ -23,7 +23,7 @@ final class DraftProcessTool extends DraftTool
         return 'draft_process';
     }
 
-    /** Nur Assistent · Daten; Prozesse für alle aus Worten folgen mit P6b.2. */
+    /** Nur Assistent · Daten; auf der Seite eines Prozesses setzt `draft_trigger` den Rahmen (B-051 P6b.2a). */
     public function modes(): array
     {
         return [AgentMode::Data];

@@ -764,6 +764,16 @@ solito un record, e può **attendere**: resta fermo fino a un momento preciso e 
 «Rechnung nachfassen» (sollecitare una fattura). Un processo può essere in corso più volte contemporaneamente e non ha
 anteprima (vedi [Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi)).
 
+### L’assistente può costruirmi un processo?
+
+Sì. Su **«Crea processo»** e **«Modifica processo»** il pulsante **«Assistente»** apre un pannello quando l’IA è
+configurata e attivata e lei ha nell’app **«Assistente IA: Automazione»** e **«Processi: gestire»**; negli elenchi di
+regole, elaborazioni e processi **«Crea con l’assistente»** porta direttamente lì. Descriva che cosa avvia il processo,
+che cosa attende, chi decide e che cosa accade poi. **«Applica»** lo inserisce nel modulo, si salva con «Crea» o
+«Salva» e viene eseguito solo dopo l’approvazione. Su richiesta l’assistente spiega un processo senza modificarlo. Non
+imposta una pianificazione; la crea lei dopo l’approvazione (vedi
+[Manuale di amministrazione, capitolo 19](ADMIN_GUIDE.it.md#assistente-per-i-processi)).
+
 ### Il mio processo indica «In attesa». Devo fare qualcosa?
 
 No. La pagina dell’istanza indica il momento («In attesa fino al …»); poi il processo prosegue da solo entro pochi

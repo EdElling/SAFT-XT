@@ -1814,6 +1814,34 @@ two building blocks:
 - **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, cases in `RuleValidatorTest`, in the browser REG-14 in
   `tests/Browser/RulesTest.php`.
 
+**Assistant for processes and shared base (B-051 P6b.2a, no. 100).** The third form assistant of automation; asking,
+waiting for "Apply" and applying now live once in the base:
+
+- **Base:** `LoopFormAssistant` implements `ask()`, `pending()` and `apply()`; an assistant only provides
+  `assistant()`, `draft()`, `store()`, `meta()`, `document()` and `lines()`. `LoopFormAssistant::PROFILES` maps the
+  name in the session context (`processes`, `rules`, `flows`) to the profile; `AssistantTurnWork` picks by it. The
+  trait `AssistsWithAgentLoop` implements `askLoop()`, `fillApplied()` and `assistantSnapshot()`; the page provides
+  `loopAssistant()`, `loopRecord()`, `loopLang()` and `loopDocumentChanged()`, and where needed `loopSnapshotKeys()`,
+  `loopContext()`, `loopCreateFill()` and `loopEditorDocument()`. A further form assistant is thus a profile, a
+  service with six methods, a thin trait and an entry in `PROFILES`.
+- **Profile:** `App\Ai\Agent\FlowFormProfile` (`ASSISTANT` = `flows`, purpose `AiPurpose::Processes`, level 0),
+  `AgentContext::isFlowForm()`. The system text names the blocks, the commands from
+  `ProcessFormat::PROCESS_COMMANDS`, the roles of the app and the keys of its other processes.
+- **Tools:** `draft_trigger` (`DraftTriggerTool`, kinds from `TriggerForm`) only in `isFlowForm()`; `draft_step`,
+  `draft_params`, `draft_check` and `app_objects` there too, `draft_select` not (in processes the selection is a
+  step). `DraftTool::checkedWhileBuilding()` suppresses the error "no steps" while the process is empty.
+  `draft_check` tries up to the first wait point and reports `trial_skipped` for `trigger.on = record` or a required
+  parameter without a default.
+- **Service and draft:** `App\Ai\FormAssistant\FlowFormAssistant` keeps the draft like a run (`RunProposal`, type
+  `process.run`) and returns it for the JSON with `formDocument(…, false)`.
+- **Pages:** trait `App\Filament\Resources\Processes\Concerns\AssistsProcess` on `CreateProcess` and
+  `EditProcess`; the unchanged template (`ProcessForm::template()`) goes to the assistant as a process without steps.
+  `App\Filament\Actions\CreateWithAssistantAction` is the button of the three lists (`?assistant=1` opens the dock,
+  `assistantForced`).
+- **Plugin API:** unchanged. No migration, no new permission.
+- **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, in the browser PRZ-46 and PRZ-47 in
+  `tests/Browser/ProcessFlowsTest.php`.
+
 **Forms from building blocks per block type (B-261, no. 84).**
 
 - **Document:** `App\Processes\Forms` – interface `BlockPart` (`matches()`, `state()`, `block()`), one class per block

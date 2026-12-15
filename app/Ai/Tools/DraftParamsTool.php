@@ -61,7 +61,7 @@ final class DraftParamsTool extends DraftTool
         $definition = RunProposal::draft($session);
 
         if ($definition === []) {
-            throw new BusinessRuleException('There is no draft; start it with draft_select.', 'assistant.draft_missing');
+            throw new BusinessRuleException('There is no draft; start it with draft_select (a run) or draft_trigger (a process).', 'assistant.draft_missing');
         }
 
         $name = (string) $input['name'];
@@ -113,6 +113,6 @@ final class DraftParamsTool extends DraftTool
 
         RunProposal::store($session, $definition);
 
-        return new ToolOutcome([...$this->checked($definition, $context), 'params' => array_column($params, 'name')]);
+        return new ToolOutcome([...$this->checkedWhileBuilding($definition, $context), 'params' => array_column($params, 'name')]);
     }
 }

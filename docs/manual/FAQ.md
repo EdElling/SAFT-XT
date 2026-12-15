@@ -738,6 +738,15 @@ one record, and can **wait**: it rests until a point in time and then continues 
 nachfassen" (follow up an invoice). A process may run several times at once and has no preview (see
 [User guide 4.20](USER_GUIDE.md#420-starting-processes)).
 
+### Can the assistant build a process for me?
+
+Yes. On **"Create process"** and **"Edit process"** the **"Assistant"** button opens a window when AI is set up and
+switched on and you have **"AI assistant: Automation"** and **"Processes: manage"** in the app; in the lists of rules,
+runs and processes **"Create with assistant"** leads straight there. Describe what starts the process, what it waits
+for, who decides and what happens then. **"Apply"** puts it into the form, saving is done with "Create" or "Save", and
+it only runs after approval. On request the assistant explains a process without changing it. It does not set up a
+schedule; you create that after approval (see [Administrator guide, chapter 19](ADMIN_GUIDE.md#assistant-for-processes)).
+
 ### My process says "Waiting". Do I have to do anything?
 
 No. The page of the instance names the time ("Waiting until …"); after that the process continues by itself within a

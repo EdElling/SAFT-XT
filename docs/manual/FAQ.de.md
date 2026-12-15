@@ -764,6 +764,16 @@ meist einem Datensatz, und kann **warten**: Er ruht bis zu einem Zeitpunkt und m
 „Rechnung nachfassen“. Ein Prozess darf mehrmals gleichzeitig laufen und hat keine Vorschau (siehe
 [Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten)).
 
+### Kann mir der Assistent einen Prozess bauen?
+
+Ja. Auf **„Prozess erstellen“** und **„Prozess bearbeiten“** öffnet der Knopf **„Assistent“** ein Fenster, wenn die KI
+eingerichtet und eingeschaltet ist und Sie in der App **„KI-Assistent: Automatisierung“** und **„Prozesse: verwalten“**
+haben; in den Listen der Regeln, Läufe und Prozesse führt **„Mit Assistent erstellen“** direkt dorthin. Beschreiben Sie,
+wodurch der Prozess startet, worauf er wartet, wer entscheidet und was dann geschieht. **„Übernehmen“** setzt ihn ins
+Formular, gespeichert wird mit „Erstellen“ bzw. „Speichern“, und er läuft erst nach der Freigabe. Auf Wunsch erklärt
+der Assistent einen Prozess, ohne ihn zu ändern. Einen Zeitplan richtet er nicht ein; den legen Sie nach der Freigabe
+an (siehe [Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#assistent-für-prozesse)).
+
 ### Mein Prozess steht auf „Wartet“. Muss ich etwas tun?
 
 Nein. Die Seite der Instanz nennt den Zeitpunkt („Wartet bis …“); danach läuft der Prozess innert weniger Minuten von

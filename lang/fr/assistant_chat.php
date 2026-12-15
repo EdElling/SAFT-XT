@@ -23,6 +23,7 @@ return [
         'record_statistics' => 'Indicateurs déterminés',
         'draft_select' => 'Sélection définie',
         'draft_process' => 'Processus commencé',
+        'draft_trigger' => 'Déclencheur défini',
         'draft_step' => 'Étape définie',
         'draft_params' => 'Paramètre défini',
         'draft_check' => 'Brouillon vérifié',

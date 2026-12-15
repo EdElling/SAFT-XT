@@ -7,10 +7,7 @@ namespace App\Filament\Resources\Rules\Concerns;
 use App\Ai\FormAssistant\LoopFormAssistant;
 use App\Ai\FormAssistant\RuleFormAssistant;
 use App\Filament\Concerns\AssistsWithAgentLoop;
-use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
-use App\Models\AssistantSession;
 use App\Models\ProcessDefinition;
-use App\Models\User;
 use App\Processes\ProcessFormat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -55,47 +52,20 @@ trait AssistsRule
         return 'rules.ui.form_assistant';
     }
 
-    /** @return array<string, mixed> */
-    protected function assistantSnapshot(): array
+    protected function loopSnapshotKeys(): array
     {
-        $state = $this->form->getRawState();
-
-        return array_intersect_key($state, array_flip(['document', 'rule', 'rule_locked', 'name', 'description', 'key']));
+        return ['document', 'rule', 'rule_locked', 'name', 'description', 'key'];
     }
 
-    protected function askLoop(User $user, ?AssistantSession $session, int $appId, string $prompt): AssistantSession
+    /** Beim Anlegen ein freier Schlüssel aus dem Namen, wenn noch keiner gesetzt ist. */
+    protected function loopCreateFill(array $applied, array $state): array
     {
-        $state = $this->form->getRawState();
-
-        return app(RuleFormAssistant::class)->ask(
-            $user,
-            $session,
-            $appId,
-            $this->assistantSubject(),
-            $prompt,
-            ProcessDefinitionForm::decode($state['document'] ?? null)['document'],
-            array_filter((array) ($state['name'] ?? []), 'is_string'),
-        );
+        return blank($state['key'] ?? null) && ($name = reset($applied['name'])) !== false ? ['key' => self::ruleKey($name)] : [];
     }
 
-    protected function fillApplied(array $applied): void
+    /** Formular „Wenn … dann“ aus dem JSON (gesperrt, wenn es die Regel nicht darstellen kann). */
+    protected function loopDocumentChanged(): void
     {
-        $state = $this->form->getRawState();
-        $fill = ['document' => ProcessDefinitionForm::encode($applied['document'])];
-        $creating = $this->ruleRecord() === null;
-
-        foreach (['name', 'description'] as $field) {
-            if ($creating && $applied[$field] !== [] && array_filter((array) ($state[$field] ?? []), 'filled') === []) {
-                $fill[$field] = [...(array) ($state[$field] ?? []), ...$applied[$field]];
-            }
-        }
-
-        if ($creating && blank($state['key'] ?? null) && ($name = reset($applied['name'])) !== false) {
-            $fill['key'] = self::ruleKey($name);
-        }
-
-        $this->form->fill([...$state, ...$fill]);
-        // Formular „Wenn … dann“ aus dem JSON (gesperrt, wenn es die Regel nicht darstellen kann).
         $this->ruleJsonChanged();
     }
 

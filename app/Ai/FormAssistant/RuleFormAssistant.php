@@ -7,9 +7,7 @@ namespace App\Ai\FormAssistant;
 use App\Ai\Agent\RuleFormProfile;
 use App\Ai\AiConfig;
 use App\Ai\Proposals\RuleDraft;
-use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
-use App\Models\User;
 use App\Processes\Rules\RuleSummary;
 use App\Processes\SummaryText;
 use App\Settings\AppSettings;
@@ -32,40 +30,24 @@ final class RuleFormAssistant extends LoopFormAssistant
         return RuleFormProfile::ASSISTANT;
     }
 
-    /**
-     * Frage stellen; ohne Sitzung beginnt eine neue. Hat sich die Regel im Editor seit dem letzten Stand geändert, wird
-     * sie der Entwurf (Änderungen von Hand und im Formular „Wenn … dann“ zählen). Startet die Runde als Arbeit.
-     *
-     * @param  array<string, mixed>|null  $editor  Regel im Editor (null = kein gültiges JSON)
-     * @param  array<string, string>  $name  Name aus dem Formular {Sprache: Text}
-     *
-     * @throws BusinessRuleException mit einer Meldung für die Anzeige
-     */
-    public function ask(User $user, ?AssistantSession $session, int $appId, ?int $subject, string $prompt, ?array $editor, array $name = []): AssistantSession
+    protected function draft(?AssistantSession $session): array
     {
-        $session = $this->begin($user, $session, $appId, $prompt, ['subject' => $subject === null ? null : (string) $subject]);
-
-        if ($editor !== null && RuleDraft::hash($editor) !== RuleDraft::meta($session, 'editor')) {
-            $names = array_filter($name, static fn (mixed $text): bool => is_string($text) && trim($text) !== '');
-            $seeded = [...$editor, ...($names === [] ? [] : ['name' => $names])];
-            RuleDraft::store($session, $seeded, ['editor' => RuleDraft::hash($editor), 'seeded' => RuleDraft::hash($seeded), 'applied' => null]);
-        }
-
-        return $this->startTurn($user, $session, $appId, $prompt);
+        return RuleDraft::draft($session);
     }
 
-    /** Wartet ein Entwurf auf „Übernehmen“: vorhanden, nicht übernommen und anders als die Regel im Editor? */
-    public function pending(?AssistantSession $session): bool
+    protected function store(AssistantSession $session, array $definition, array $extra): void
     {
-        $definition = RuleDraft::draft($session);
+        RuleDraft::store($session, $definition, $extra);
+    }
 
-        if ($definition === []) {
-            return false;
-        }
+    protected function meta(?AssistantSession $session, string $key): mixed
+    {
+        return RuleDraft::meta($session, $key);
+    }
 
-        $hash = RuleDraft::hash($definition);
-
-        return $hash !== RuleDraft::meta($session, 'applied') && $hash !== RuleDraft::meta($session, 'seeded');
+    protected function document(AssistantSession $session, array $definition): array
+    {
+        return $this->rules->formDocument($definition, (int) $session->app_id);
     }
 
     /**
@@ -90,29 +72,5 @@ final class RuleFormAssistant extends LoopFormAssistant
         }
 
         return $lines;
-    }
-
-    /**
-     * „Übernehmen“: der Entwurf als Dokument fürs JSON (ohne Name und Beschreibung, Wirkung abgeleitet), dazu Name und
-     * Beschreibung des Entwurfs. Merkt sich den Stand, damit er nicht noch einmal wartet.
-     *
-     * @return array{document: array<string, mixed>, name: array<string, string>, description: array<string, string>}|null
-     */
-    public function apply(AssistantSession $session): ?array
-    {
-        $definition = RuleDraft::draft($session);
-
-        if ($definition === [] || ! $this->pending($session)) {
-            return null;
-        }
-
-        $document = $this->rules->formDocument($definition, (int) $session->app_id);
-        RuleDraft::store($session, $definition, ['applied' => RuleDraft::hash($definition), 'seeded' => null, 'editor' => RuleDraft::hash($document)]);
-
-        return [
-            'document' => $document,
-            'name' => array_map('strval', array_filter((array) ($definition['name'] ?? []), 'is_string')),
-            'description' => array_map('strval', array_filter((array) ($definition['description'] ?? []), 'is_string')),
-        ];
     }
 }

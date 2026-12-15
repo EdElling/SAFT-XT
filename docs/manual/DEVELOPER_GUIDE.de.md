@@ -1848,6 +1848,34 @@ steht in zwei Bausteinen:
 - **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, Fälle in `RuleValidatorTest`, im Browser REG-14 in
   `tests/Browser/RulesTest.php`.
 
+**Assistent für Prozesse und gemeinsamer Unterbau (B-051 P6b.2a, Nr. 100).** Der dritte Formular-Assistent der
+Automatisierung; Fragen, Warten auf „Übernehmen“ und Übernehmen stehen seither einmal im Unterbau:
+
+- **Unterbau:** `LoopFormAssistant` hat `ask()`, `pending()` und `apply()` konkret; ein Assistent liefert nur
+  `assistant()`, `draft()`, `store()`, `meta()`, `document()` und `lines()`. `LoopFormAssistant::PROFILES` ordnet dem
+  Namen im Kontext der Sitzung (`processes`, `rules`, `flows`) das Profil zu; `AssistantTurnWork` wählt danach. Der
+  Trait `AssistsWithAgentLoop` hat `askLoop()`, `fillApplied()` und `assistantSnapshot()` konkret; die Seite liefert
+  `loopAssistant()`, `loopRecord()`, `loopLang()` und `loopDocumentChanged()`, bei Bedarf `loopSnapshotKeys()`,
+  `loopContext()`, `loopCreateFill()` und `loopEditorDocument()`. Ein weiterer Formular-Assistent ist damit ein
+  Profil, ein Dienst mit sechs Methoden, ein dünner Trait und ein Eintrag in `PROFILES`.
+- **Profil:** `App\Ai\Agent\FlowFormProfile` (`ASSISTANT` = `flows`, Zweck `AiPurpose::Processes`, Stufe 0),
+  `AgentContext::isFlowForm()`. Der Systemtext nennt die Blöcke, die Befehle aus `ProcessFormat::PROCESS_COMMANDS`,
+  die Rollen der App und die Schlüssel ihrer anderen Prozesse.
+- **Werkzeuge:** `draft_trigger` (`DraftTriggerTool`, Arten aus `TriggerForm`) nur in `isFlowForm()`; `draft_step`,
+  `draft_params`, `draft_check` und `app_objects` auch dort, `draft_select` nicht (die Auswahl ist in Prozessen ein
+  Schritt). `DraftTool::checkedWhileBuilding()` unterdrückt den Fehler „keine Schritte“, solange der Prozess leer ist.
+  `draft_check` probiert bis zum ersten Wartepunkt und meldet `trial_skipped` bei `trigger.on = record` oder einem
+  Pflichtparameter ohne Vorgabe.
+- **Dienst und Entwurf:** `App\Ai\FormAssistant\FlowFormAssistant` hält den Entwurf wie ein Lauf (`RunProposal`,
+  Typ `process.run`) und gibt ihn mit `formDocument(…, false)` fürs JSON zurück.
+- **Seiten:** Trait `App\Filament\Resources\Processes\Concerns\AssistsProcess` auf `CreateProcess` und
+  `EditProcess`; die unveränderte Vorlage (`ProcessForm::template()`) geht als Prozess ohne Schritte an den
+  Assistenten. `App\Filament\Actions\CreateWithAssistantAction` ist der Knopf der drei Listen (`?assistant=1`
+  öffnet das Andockfenster, `assistantForced`).
+- **Plugin-API:** unverändert. Keine Migration, kein neues Recht.
+- **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, im Browser PRZ-46 und PRZ-47 in
+  `tests/Browser/ProcessFlowsTest.php`.
+
 **Formulare aus Bausteinen je Blockart (B-261, Nr. 84).**
 
 - **Dokument:** `App\Processes\Forms` – Interface `BlockPart` (`matches()`, `state()`, `block()`), je Blockart eine

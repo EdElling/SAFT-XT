@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Processes\Pages;
 
+use App\Filament\Actions\CreateWithAssistantAction;
 use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Concerns\HeaderActionsInTable;
 use App\Filament\Concerns\RunListTabs;
@@ -57,6 +58,7 @@ class ListProcesses extends ListRecords
     {
         return [
             CreateAction::make()->visible(static fn (): bool => auth()->user()?->can('create', ProcessDefinition::class) ?? false),
+            CreateWithAssistantAction::make(ProcessResource::class),
         ];
     }
 }

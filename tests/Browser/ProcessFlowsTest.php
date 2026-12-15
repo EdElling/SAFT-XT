@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Browser;
 
+use App\Ai\Agent\AgentMessage;
+use App\Ai\Agent\AgentMode;
+use App\Ai\Agent\FlowFormProfile;
+use App\Ai\Proposals\RunProposal;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionInfolist;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\HumanTask;
@@ -22,6 +28,7 @@ use App\Processes\ProcessApproval;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessService;
 use App\Services\DynamicSchemaService;
+use App\Settings\AppSettings;
 use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
 use Laravel\Dusk\Browser;
@@ -38,6 +45,8 @@ use Tests\DuskTestCase;
  * Zeitplan auf der Seite des Prozesses.
  * P3.4b (Nr. 90): Liste „Überwachung“ mit dem Recht „Prozesse: überwachen“, „Schritt wiederholen“ nach behobener
  * Ursache mit „Versuch 2“ im Protokoll, Rücknahme eines Prozesses samt Unterprozess nur an der obersten Instanz.
+ * P6b.2a (Nr. 100): Assistent auf der Seite eines Prozesses (Übernehmen ins JSON, Blockeditor folgt, Rückgängig) und
+ * „Mit Assistent erstellen“ in den Listen der Regeln, Läufe und Prozesse.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -573,6 +582,104 @@ class ProcessFlowsTest extends DuskTestCase
         $this->assertSame(['warten', 'mahnen', 'deckel', 'end'], array_column($saved['steps'], 'id'));
         $this->assertEquals($foreign, $saved['steps'][2]);
         $this->assertSame(['days' => 3], $saved['steps'][0]['for']);
+    }
+
+    /**
+     * PRZ-46: Assistent auf der Seite eines Prozesses (B-051 P6b.2a, Nr. 100); der Entwurf kommt mit „Übernehmen“ ins JSON,
+     * der Blockeditor folgt, „Rückgängig“ stellt beides wieder her, gespeichert ist nichts.
+     */
+    public function test_the_process_assistant_puts_its_draft_into_json_and_block_editor_and_undo_restores_it(): void
+    {
+        $definition = $this->define(approve: false);
+        $this->enableAssistant();
+        // Gespräch wie nach einer Runde gespeichert (FlowFormAssistant): fünf statt drei Tage warten.
+        $session = AssistantSession::query()->create(['user_id' => $this->admin->id, 'app_id' => $this->table()->app_id, 'mode' => AgentMode::Design->value,
+            'context' => ['assistant' => FlowFormProfile::ASSISTANT, 'subject' => (string) $definition->id],
+            'title' => 'Fünf Tage warten', 'language' => 'de']);
+        $session->assistant_messages()->create(['role' => AgentMessage::USER, 'kind' => null, 'blocks' => [['type' => 'text', 'text' => 'Fünf Tage warten']]]);
+        $session->assistant_messages()->create(['role' => AgentMessage::ASSISTANT, 'kind' => AssistantMessage::ANSWER, 'blocks' => [['type' => 'text', 'text' => 'Der Prozess wartet jetzt fünf Tage, bevor er mahnt.']]]);
+        $draft = (array) $definition->latestVersion()?->document();
+        unset($draft['effect']);
+        $draft['steps'][0]['for'] = ['days' => 5];
+        RunProposal::store($session, [...$draft, 'name' => ['de' => 'Rechnung nachfassen']]);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-flow-form-section')
+                ->waitForTextIn('[data-flow-form-part="steps"]', '2 Schritte', 15);
+            $this->expandSection($browser, 'data-flow-form-part="steps"')
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Warten: 3 Tage', 15);
+            $browser->script('window.scrollTo(0, 0);');
+            $browser->press('Assistent')
+                ->waitFor('[data-assistant-dock-panel]', 5)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Assistent für Prozesse')
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Der Prozess wartet jetzt fünf Tage, bevor er mahnt.')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Prüfung: ohne Fehler')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Wartet 5 Tage.')
+                ->click('[data-assistant-apply]')
+                ->waitForTextIn('[data-assistant-dock-panel]', 'Übernommen: Der Prozess steht im Formular.', 15)
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Warten: 5 Tage', 15)
+                ->assertMissing('[data-assistant-apply]');
+            $this->assertStringContainsString('"days": 5', $this->editorJson($browser));
+            $browser->click('[data-assistant-dock-undo]')
+                ->waitForTextIn('[data-assistant-dock-panel]', 'Rückgängig gemacht', 15)
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Warten: 3 Tage', 15);
+            $this->assertStringContainsString('"days": 3', $this->editorJson($browser));
+        });
+
+        // Übernehmen schreibt nur ins Formular; gespeichert wird erst mit „Speichern“.
+        $this->assertSame(1, $definition->refresh()->versions()->count());
+        $this->assertSame(['days' => 3], ((array) $definition->latestVersion()?->document())['steps'][0]['for']);
+    }
+
+    /**
+     * PRZ-47: „Mit Assistent erstellen“ in den Listen der Regeln, Läufe und Prozesse öffnet die Seite zum Erstellen mit
+     * offenem Andockfenster; ohne KI fehlt der Knopf (B-051 P6b.2a, Nr. 100).
+     */
+    public function test_create_with_assistant_opens_the_create_page_with_the_dock_open(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/processes')
+                ->waitForText('Prozesse', 15)
+                ->assertDontSee('Mit Assistent erstellen');
+        });
+
+        $this->enableAssistant();
+
+        $this->browse(function (Browser $browser): void {
+            foreach (['/admin/rules', '/admin/process-definitions'] as $list) {
+                $browser->visit($list)
+                    ->waitForText('Mit Assistent erstellen', 15);
+            }
+
+            $browser->visit('/admin/processes')
+                ->waitForText('Mit Assistent erstellen', 15);
+            // Der Knopf ist ein Link auf die Seite zum Erstellen.
+            $browser->clickLink('Mit Assistent erstellen')
+                ->waitForLocation('/admin/processes/create', 15)
+                ->waitFor('[data-assistant-dock-panel]', 15)
+                ->assertVisible('[data-assistant-dock-panel]')
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Assistent für Prozesse')
+                ->assertSeeIn('[data-assistant-dock-intro]', 'Beschreiben Sie, was der Prozess tun soll')
+                ->assertQueryStringHas('assistant', '1');
+        });
+    }
+
+    private function enableAssistant(): void
+    {
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+    }
+
+    /** JSON im Feld „Definition“ des Formulars, wie Livewire es hält. */
+    private function editorJson(Browser $browser): string
+    {
+        return (string) $browser->driver->executeScript("return window.Livewire.all().map(c => { try { return c.\$wire.get('data.document'); } catch (e) { return null; } }).find(v => typeof v === 'string') ?? '';");
     }
 
     /** Eingeklappten Abschnitt öffnen (Filament: Ereignis expand-section mit der id des Abschnitts). */

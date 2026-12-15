@@ -24,6 +24,12 @@ final class FormDraftSelectTool extends DraftTool
         return [AgentMode::Design];
     }
 
+    /** Nur auf der Seite eines Laufs; ein Prozess hat keine Auswahl vorne (`draft_trigger`). */
+    public function available(AgentContext $context): bool
+    {
+        return $context->sessionId !== null && $context->isProcessForm();
+    }
+
     public function description(): string
     {
         return 'Set the selection of the run: the table, the selection condition (formula language, as for "validate"), '

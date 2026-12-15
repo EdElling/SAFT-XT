@@ -1598,6 +1598,7 @@ l’assistant » supprime les anciennes conversations.
 | **Concevoir l’app** | page **Concevoir l’app** (Apps › « Concevoir une nouvelle app » ou action de ligne « Concevoir ») | Assistant IA : Concepteur d’apps (nouvelle app) ou Assistant IA : concevoir l’app (droit d’app) | élabore le modèle de données d’une nouvelle app table par table ou complète une app existante par des tables et des champs, avec le concept métier de l’app ; vérifie après chaque étape ; la personne crée l’app ou applique les ajouts. Dans les étapes suivantes, rapports, menus, nouveaux rôles (sans membres) et modèles de documents inactifs avec un contenu rédigé par l’assistant de modèles ; à l’étape Données de test, des enregistrements inventés pour des tables vides. Ne voit aucun enregistrement ([chapitre 15](#15-apps-applications-métier)) |
 | **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
 | **Règles** | créer une règle et modifier une règle, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie une règle à partir de mots (déclencheur, condition, moment, actions), la vérifie après chaque étape et l’explique sur demande ; la personne l’applique au formulaire, l’enregistre et l’approuve. Ne voit aucun enregistrement ([chapitre 18](#assistant-pour-les-règles)) |
+| **Processus** | créer un processus et modifier un processus, bouton **Assistant** ; dans les listes des règles, traitements et processus **Créer avec l’assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie un processus à partir de mots (paramètres, déclencheur, attente, tâches pour des personnes, conditions, commandes), le vérifie après chaque étape, l’essaie jusqu’au premier point d’attente et l’explique sur demande ; la personne l’applique au formulaire, l’enregistre et l’approuve. Ne voit aucun enregistrement ([chapitre 19](#assistant-pour-les-processus)) |
 | **Formules** | dans chaque éditeur de formules : ligne « Décrivez ce que la formule doit faire » avec **Proposer**, ainsi que **Expliquer la formule** | Assistant IA : Formules (droit d’app) | écrit à partir d’une description une formule pour cet endroit précis (fonctions et notation de l’endroit, p. ex. `[Libellé]` dans les rapports) et explique en mots une formule existante. Seule une formule qui passe la vérification de l’endroit est affichée (un tour de correction) ; sinon la raison ou une question apparaît et la formule reste. Le modèle voit les noms, libellés, types de données et descriptions des champs, les valeurs de sélection uniquement avec « Transmettre les valeurs des champs de sélection », jamais d’enregistrements ni l’exemple. L’IA n’enregistre rien ; une demande compte dans la limite quotidienne et figure dans le journal des modifications |
 | **Aide** | bouton **?** dans l’en-tête | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
 | **Assistant · Données** | bouton avec une **étoile** dans l’en-tête | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
@@ -1660,6 +1661,10 @@ l’assistant » supprime les anciennes conversations.
 - **Assistant pour les règles :** la demande, les derniers tours de la conversation, la règle dans l’éditeur
   (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la personne
   peut voir, et les résultats de vérification. Ni enregistrements ni nombres.
+- **Assistant pour les processus :** la demande, les derniers tours de la conversation, le processus dans le
+  formulaire (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la
+  personne peut voir, les noms des rôles, processus, rapports et modèles de documents de l’app, ainsi que les
+  résultats de vérification et les codes d’erreur de l’essai. Ni enregistrements ni nombres.
 - **Assistant d’aide :** la question, les six derniers messages de la conversation, le titre et l’adresse de la page
   où se trouve la personne et les manuels qu’elle voit dans l’aide en ligne (guide utilisateur, questions fréquentes,
   avec un droit d’administration le guide d’administration), ses **propres rôles et droits** (pour que l’assistant puisse
@@ -3471,8 +3476,9 @@ Formulaire « Déroulement » d’un processus ci-dessous). Sous le JSON figuren
   tronçon concerné, pas le lancement.
 - **Un tronçon, tout ou rien :** Les étapes d’un point d’attente au suivant s’exécutent dans une seule transaction. Si
   l’une échoue, tout le tronçon est annulé et l’instance a échoué.
-- **Pas encore possible :** `preview` et les processus personnels ; le contrôle les refuse avec une indication. Les
-  assistants ne construisent pas de processus.
+- **Pas encore possible :** `preview` et les processus personnels ; le contrôle les refuse avec une indication.
+- **À partir de mots :** sur demande, l’[assistant pour les processus](#assistant-pour-les-processus) construit le
+  processus.
 
 ### Formulaire « Déroulement » d’un processus
 
@@ -3885,6 +3891,50 @@ droits peut approuver.
   modifications et suppressions ne peuvent pas être annulées ; la vérification en avertit et le résumé le dit. La
   confirmation mentionne ce qui reste.
 
+### Assistant pour les processus
+
+Avec le droit d’app **Assistant IA : Automatisation**, le bouton **Assistant** sur **« Créer un processus »** et
+**« Modifier le processus »** ouvre un panneau à côté du formulaire, comme pour les
+[traitements](#assistant-pour-les-traitements) et les [règles](#assistant-pour-les-règles). La personne a aussi besoin
+de *Processus: gérer* dans l’app, de l’interrupteur principal et d’un fournisseur configuré
+([chapitre 13](#13-fonctions-ia)). Décrivez le processus avec vos mots : ce qui le lance, ce qu’il attend, qui décide
+et ce qui se passe ensuite, p. ex. « Relance : au lancement, je choisis un élève et un nombre de jours. Passé ce délai,
+le rôle Musikschule doit recevoir une tâche pour appeler l’élève. »
+
+- **Créer avec l’assistant :** dans les listes **Règles**, **Traitements** et **Processus**, le bouton **« Créer avec
+  l’assistant »** se trouve à côté de « Créer ». Il ouvre la page « Créer » avec le panneau de l’assistant ouvert. Il
+  est visible aux mêmes conditions que le bouton « Assistant ».
+- **Brouillon :** l’assistant travaille sur le processus tel qu’il figure dans le formulaire (aussi après des
+  modifications dans le formulaire « Déroulement » ou dans le JSON). Il définit les paramètres et le déclencheur
+  (« à la main » ou « pour un enregistrement » avec table, événements, champs et condition) et modifie les étapes par
+  leur identifiant ; les autres restent. Il construit toutes les étapes du formulaire : attendre, tâche pour des
+  personnes, condition, répéter, sous-processus, sélection et « pour chaque résultat », interrompre, terminer, et les
+  commandes, y compris e-mails, documents, rapports, exports et travaux. Après chaque étape, SAFT vérifie comme sur la
+  page ; l’assistant corrige une erreur une fois, et la signale si elle demeure.
+- **Nouveau processus :** le modèle avec lequel commence « Créer un processus » compte pour l’assistant comme un
+  processus vide ; son étape d’exemple ne reste pas. Si vous avez déjà modifié le modèle, il poursuit à partir de
+  votre état.
+- **Un processus par page :** si la demande nécessite un second processus, l’assistant ne construit que celui-ci et
+  décrit l’autre. Il appelle un processus existant de l’app comme **sous-processus**.
+- **Sous la réponse :** **« Vérification »** (sans erreur ou avec combien), les avertissements, l’**essai** et le
+  **résumé** en phrases, sans IA. L’essai va jusqu’au premier point d’attente ou jusqu’à la fin, n’enregistre rien et
+  ne notifie personne. Il n’a pas lieu lorsque le processus démarre pour un enregistrement ou qu’un paramètre
+  obligatoire n’a pas de valeur par défaut ; il lui manque alors l’enregistrement ou la valeur.
+- **Appliquer :** **« Appliquer »** place le processus dans le JSON, avec l’effet que SAFT en déduit ; le formulaire
+  « Déroulement » en découle. À la création, l’assistant remplit les champs vides nom et description.
+  **« Annuler »** rétablit l’état d’avant. L’enregistrement se fait avec **« Créer »** ou **« Enregistrer »** ; le
+  processus ne s’exécute qu’après l’[approbation](#approuver-et-lancer). L’IA n’enregistre et n’approuve jamais.
+- **Expliquer :** sur demande (« Explique-moi ce processus »), l’assistant explique le processus plus en détail et ne
+  modifie rien.
+- **Planification :** la planification ne fait pas partie de la définition. Pour « chaque mois », l’assistant
+  construit un processus lancé à la main et signale que la planification se configure après l’approbation.
+- **Niveau de données 0 :** le modèle voit les tables, les champs, les formules, le processus, les erreurs de
+  vérification et les codes d’erreur de l’essai, ainsi que les noms des rôles, des autres processus, des rapports et
+  des modèles de documents de l’app. Ni enregistrements ni nombres. La conversation est une session par personne et
+  par processus ; à la création, elle passe au nouveau processus avec « Créer ».
+- **Modèle :** entrée « Automatisation » sous **Modèle par assistant** ([Configuration](#configuration)), commune
+  aux traitements et aux règles.
+
 ### Processus de l’assistant
 
 Avec le droit d’app **Assistant IA : travailler avec les données**, l’[Assistant · Données](#assistant--données)
@@ -3965,7 +4015,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
 | Processus: surveiller | voir, suspendre, reprendre et annuler les instances des traitements et processus pour tous d’une app, répéter une étape et les révoquer ; définitions en lecture seule ; liste *Automatisation › Surveillance* (droit d’app, voir [chapitre 19](#19-processus-automatisation), « Surveiller, répéter et révoquer ») |
 | Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits ; règles personnelles avec « Alors : message à moi » (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [Règles personnelles](#règles-personnelles)) |
-| Assistant IA : Automatisation | assistant sur les pages d’un traitement et d’une règle (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements) et [Assistant pour les règles](#assistant-pour-les-règles)) |
+| Assistant IA : Automatisation | assistant sur les pages d’un traitement, d’une règle et d’un processus, et bouton « Créer avec l’assistant » dans leurs listes (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements), [Assistant pour les règles](#assistant-pour-les-règles) et [Assistant pour les processus](#assistant-pour-les-processus)) |
 | Assistant IA : Formules | aide IA dans l’éditeur de formules : « Proposer » à partir d’une description et « Expliquer la formule » (droit d’app ; vaut dans l’app de la table, pour les rapports et les droits sur les lignes dans l’app actuelle) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Lancer le processus : <nom> | lancer ce [processus](#19-processus-automatisation) et piloter ses propres instances (droit d’app, créé avec le processus) |
