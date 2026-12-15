@@ -16,6 +16,7 @@ use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Processes\ProcessFormat;
+use App\Processes\References\ProcessReferences;
 use App\Support\Translations;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -111,9 +112,16 @@ final class RuleExpressions
      */
     public function interpolate(string|array|null $text, RuleScope $scope, CarbonImmutable $moment): string
     {
+        $references = self::references();
+
+        // Jede Sprache melden: Umbenennen führt alle Fassungen nach, nicht nur die angezeigte.
+        foreach (is_array($text) ? $text : [(string) $text] as $one) {
+            $references->text((string) $one, $scope->table);
+        }
+
         $text = is_array($text) ? Translations::pick($text) : (string) $text;
 
-        return (string) preg_replace_callback('/\{\{\s*(.+?)\s*\}\}/u', function (array $m) use ($scope, $moment): string {
+        return $references->quietly(fn (): string => (string) preg_replace_callback('/\{\{\s*(.+?)\s*\}\}/u', function (array $m) use ($scope, $moment): string {
             try {
                 $value = $this->plain($m[1], $scope);
             } catch (FormulaException) {
@@ -123,7 +131,7 @@ final class RuleExpressions
             }
 
             return is_scalar($value) ? (string) $value : '';
-        }, $text);
+        }, $text));
     }
 
     /**
@@ -187,6 +195,7 @@ final class RuleExpressions
      */
     private function plain(string $expression, RuleScope $scope): mixed
     {
+        self::references()->formula($expression, $scope->table);
         $node = $scope->bind($this->parser->parse($expression));
         $pos = (int) ($node['pos'] ?? 1);
 
@@ -246,6 +255,7 @@ final class RuleExpressions
      */
     private function compile(string $formula, RuleScope $scope, CarbonImmutable $moment): array
     {
+        self::references()->formula($formula, $scope->table);
         $bound = Printer::print($scope->bind($this->parser->parse($formula)));
         $key = $scope->table->name.'|'.$moment->format('Y-m-d H:i:s').'|'.$bound;
 
@@ -262,6 +272,12 @@ final class RuleExpressions
             'now' => ['str' => $now, 'type' => FormulaAnalyzer::DATETIME],
             default => $node,
         }), 'type' => (string) $compiled['type']];
+    }
+
+    /** Sammler der Verweise (B-142 P5.2, Nr. 98); meldet nur während einer Prüfung mit collect(). */
+    private static function references(): ProcessReferences
+    {
+        return app(ProcessReferences::class);
     }
 
     /**

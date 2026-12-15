@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Apps\AppInterfaces;
 use App\Apps\AppLock;
 use App\Apps\CurrentApp;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\DetailRelations;
@@ -40,7 +41,7 @@ use App\Models\RecordFile;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Plugins\PluginDependencies;
-use App\Processes\ProcessVersionUsages;
+use App\Processes\ProcessUsages;
 use App\Support\AppLocale;
 use App\Support\Translations;
 use App\Work\Types\RecomputeWork;
@@ -439,6 +440,10 @@ final class DynamicSchemaService
                 $this->dropConstraints($table, $field);
             }
 
+            // Regeln, Läufe und Prozesse (B-142 P5.2, Nr. 98): Verweise mit dem alten Namen erheben, nach dem Speichern
+            // nachführen.
+            $processRenames = $renamed ? app(ProcessUsages::class)->renamePlan($table, $field->name, $new['name']) : [];
+
             if ($renamed) {
                 $this->schema()->table($qualified, fn (Blueprint $b) => $b->renameColumn($field->name, $new['name']));
                 $this->renameDisplayFieldReferences($table, $field->name, $new['name']);
@@ -466,6 +471,11 @@ final class DynamicSchemaService
             }
 
             $field->fill($new)->save();
+
+            if ($processRenames !== []) {
+                app(CustomTableLookup::class)->forget($table->name);
+                app(ProcessUsages::class)->applyRename($processRenames);
+            }
 
             if ($field->type === FieldType::Select) {
                 $this->syncNumberGroupCodes($table, $field);
@@ -956,11 +966,9 @@ final class DynamicSchemaService
 
             $this->assertNotInRowRestriction($field);
 
-            // Version mit offenen Instanzen (B-142 P3.4b, Nr. 90, PROCESSES.md §7.5): Sie laufen mit ihr zu Ende.
-            if (($usage = app(ProcessVersionUsages::class)->usingField($field)) !== null) {
-                $this->fail($usage['adhoc']
-                    ? __('tables.errors.used_by_adhoc_instance', ['name' => $field->name, 'process' => $usage['name']])
-                    : trans_choice('tables.errors.used_by_open_instances', $usage['instances'], ['name' => $field->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
+            // Regeln, Läufe und Prozesse (B-142 P5.2, Nr. 98; Versionen mit offenen Instanzen P3.4b, Nr. 90).
+            if (($blocked = app(ProcessUsages::class)->blockingField($field)) !== null) {
+                $this->fail($blocked);
             }
 
             if (($formula = $this->formulasUsing($table, $field->name)->first()) !== null) {
@@ -1036,11 +1044,9 @@ final class DynamicSchemaService
                 $this->fail(__('tables.errors.table_used_in_row_restriction', ['name' => $table->name, 'restriction' => RowRestrictionUsages::describe($restriction)]));
             }
 
-            // Version mit offenen Instanzen (B-142 P3.4b, Nr. 90, PROCESSES.md §7.5).
-            if (($usage = app(ProcessVersionUsages::class)->usingTable($table)) !== null) {
-                $this->fail($usage['adhoc']
-                    ? __('tables.errors.table_used_by_adhoc_instance', ['name' => $table->name, 'process' => $usage['name']])
-                    : trans_choice('tables.errors.table_used_by_open_instances', $usage['instances'], ['name' => $table->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
+            // Regeln, Läufe und Prozesse (B-142 P5.2, Nr. 98; Versionen mit offenen Instanzen P3.4b, Nr. 90).
+            if (($blocked = app(ProcessUsages::class)->blockingTable($table)) !== null) {
+                $this->fail($blocked);
             }
 
             $this->schema()->dropIfExists($this->namespace->qualify($table->name));

@@ -13,9 +13,13 @@ use App\DynamicData\Schema\FieldType;
 use App\Filament\Pages\PluginsPage;
 use App\Filament\Resources\CustomTables\CustomTableResource;
 use App\Filament\Resources\Menus\MenuResource;
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\Processes\ProcessResource;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Resources\ReportLinks\ReportLinkResource;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\ScheduledTasks\ScheduledTaskResource;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -28,13 +32,16 @@ use App\Models\ScheduledTask;
 use App\Plugins\Api\DataAction;
 use App\Plugins\Api\RecordListener;
 use App\Plugins\PluginRegistry;
+use App\Processes\ProcessUsage;
+use App\Processes\ProcessUsages;
 use App\Tasks\Types\SnapshotRefreshTask;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
- * Wo eine Tabelle verwendet wird: Plugins, Auswertungen, Verknüpfungen von Auswertungen, Menüs, Verknüpfungen,
+ * Wo eine Tabelle verwendet wird: Plugins, Auswertungen, Verknüpfungen von Auswertungen, Menüs, Regeln, Läufe und
+ * Prozesse (B-142 P5.2), Verknüpfungen,
  * Formeln und Übernahmen anderer Tabellen, Rollen, Einschränkungen der Zeilenrechte und geplante Aufgaben. Nur zur Information (Reiter „Verwendet in“,
  * Warnung beim Löschen); Links nur, wo die angemeldete Person das Ziel öffnen darf.
  */
@@ -50,6 +57,7 @@ final readonly class TableUsages
             ...$this->reports($table),
             ...$this->reportLinks($table),
             ...$this->menus($table),
+            ...$this->automations($table),
             ...$this->relations($table),
             ...$this->formulas($table),
             ...$this->copies($table),
@@ -172,6 +180,67 @@ final readonly class TableUsages
         }
 
         return implode(' › ', $labels);
+    }
+
+    /**
+     * Regeln, Läufe und Prozesse der App und offene flüchtige Instanzen (B-142 P5.2, Nr. 98): Art, Versionen und die
+     * Felder dieser Tabelle, die sie nutzen.
+     *
+     * @return list<TableUsage>
+     */
+    private function automations(CustomTable $table): array
+    {
+        return array_map(function (ProcessUsage $usage) use ($table): TableUsage {
+            $definition = $usage->definition;
+            $kind = $usage->instance !== null ? 'adhoc' : match (true) {
+                $definition?->isRule() => 'rule',
+                $definition?->isProcess() => 'process',
+                default => 'run',
+            };
+            $parts = [__('tables.usages.automation_kinds.'.$kind)];
+
+            if ($definition?->isPersonal()) {
+                $parts[] = __('tables.usages.automation_personal', ['owner' => (string) $definition->owner?->name]);
+            } elseif ($definition !== null && ! $definition->is_active) {
+                $parts[] = __('tables.usages.automation_inactive');
+            }
+
+            foreach ($usage->roles[ProcessUsages::CURRENT] ?? [] as $version) {
+                $parts[] = __('tables.usages.automation_current', ['version' => $version]);
+            }
+
+            foreach ($usage->roles[ProcessUsages::DRAFT] ?? [] as $version) {
+                $parts[] = __('tables.usages.automation_draft', ['version' => $version]);
+            }
+
+            foreach ($usage->open as $version => $count) {
+                $parts[] = trans_choice('tables.usages.automation_open', $count, ['version' => $version, 'count' => $count]);
+            }
+
+            if ($usage->fields !== []) {
+                // In der Reihenfolge der Tabelle.
+                $labels = $table->fields->sortBy('sort_order')->whereIn('name', $usage->fields)->map(static fn (CustomField $f): string => (string) $f->label)->values()->all();
+                $parts[] = __('tables.usages.automation_fields', ['fields' => implode(', ', $labels)]);
+            }
+
+            return new TableUsage(TableUsage::AUTOMATION, $usage->displayName(), implode(' · ', $parts), $this->automationLink($usage));
+        }, app(ProcessUsages::class)->of($table->loadMissing('fields')));
+    }
+
+    private function automationLink(ProcessUsage $usage): ?string
+    {
+        if ($usage->instance !== null) {
+            return $this->link($usage->instance, ProcessInstanceResource::class, 'view');
+        }
+
+        $definition = $usage->definition;
+
+        return match (true) {
+            $definition === null => null,
+            $definition->isRule() => $this->link($definition, RuleResource::class),
+            $definition->isProcess() => $this->link($definition, ProcessResource::class, 'view'),
+            default => $this->link($definition, ProcessDefinitionResource::class, 'view'),
+        };
     }
 
     /** @return list<TableUsage> Felder anderer Tabellen, die auf diese Tabelle verweisen */

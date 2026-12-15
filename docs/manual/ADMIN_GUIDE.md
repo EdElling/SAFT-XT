@@ -613,7 +613,7 @@ further entry if the table should appear in a second place in the menu.
 
 | Change | Rule |
 |---|---|
-| Rename a field | at any time, data is kept |
+| Rename a field | at any time, data is kept; SAFT updates rules, runs and processes (see [Used in](#used-in)) |
 | Change the type | at any time if lossless (e.g. integer → decimal, text → multi-line text, date → date and time); multi-line → single-line text if all values fit the length; otherwise only if the column is empty |
 | Change the type to or from number sequence | from text, multi-line text, integer and choice also with values, if they are unique; back to text always; otherwise only if no record has a value in the field (including the recycle bin); see [Number sequences](#number-sequences) |
 | Change the type to or from user | never, not even with an empty column; create a new field instead |
@@ -776,6 +776,7 @@ the count. It is for information only, e.g. before renaming or deleting:
 | Report | reports with the table as base table or through a relation |
 | Link (report) | links between reports with the table as source or target |
 | Menu | menu entries opening the data view (with the path in the menu) |
+| Rule, run, process | rules, runs and processes of the app naming the table or its fields, with kind, version (current, newer draft, older with open instances), “personal” or “inactive” and the fields used; also open processes of the assistant |
 | Relation | fields of other tables referring to this table |
 | Formula | computed fields of other tables summarising over this table, e.g. `sum(orders.amount)` |
 | Copy | fields of other tables copying a value from this table |
@@ -783,6 +784,14 @@ the count. It is for information only, e.g. before renaming or deleting:
 | Scheduled task | "Refresh snapshot" tasks for the table |
 
 The name is a link if you may open its page; the filter **Area** narrows the list.
+
+**Rules, runs and processes** name fields by their name. If you rename a field, SAFT writes the new name into their
+definitions: in the current version, in a newer draft, in older versions with open instances and in open processes of
+the assistant. No new version is created, the approval stays valid, and waiting instances continue with the new name;
+the change appears in the activity log of the version. Fields of the same name in other tables and parameters with
+the same name stay untouched. SAFT rewrites formulas in the process; the notation may change, the content does not.
+If a definition would break, it stays unchanged and, as with other changes to the data model, loses its approval
+([chapter 17](#17-runs-automation)).
 
 ### Delete a table or field permanently
 
@@ -799,7 +808,11 @@ happening by accident, it takes two steps; until then the **"Delete permanently"
 When a table is deleted, SAFT also removes its data permissions and menu entries; the activity log is kept. The
 permission **Table designer: delete** is required. If another table refers to it through a relation field, the
 message names that field – it must be removed first. If the table is used elsewhere (reports, menus, roles …), the
-dialog shows a warning with the count per area; deleting remains possible, details are in the **Used in** tab. If the table or field
+dialog shows a warning with the count per area; deleting remains possible, details are in the **Used in** tab. Rules,
+runs and processes are the exception: if the current version of a definition for everyone uses the table or field,
+SAFT refuses the deletion and names it, even if it has lost its approval in the meantime; likewise for versions with
+open instances. If only a draft, a deliberately deactivated or a personal definition names the field, the dialog warns
+and deleting is possible. If the table or field
 contains files (type *File*), the dialog names their number and size; they are deleted too, including those of records
 in the trash.
 
@@ -2567,8 +2580,8 @@ dunning run can set the reminder level even if accounting may not otherwise edit
 person starting it only what they may see; further hits appear as a number.
 
 SAFT checks the approval **right after every change** that can make it invalid: a permission or role removed, a role
-deleted, an account deactivated or deleted, the app deactivated, a table or field deactivated, renamed, changed in
-type or deleted. In addition SAFT checks at every start and before every piece of a running instance. If the approval
+deleted, an account deactivated or deleted, the app deactivated, a table or field deactivated, changed in
+type or deleted (SAFT updates a renamed field in the definitions, see [Used in](#used-in)). In addition SAFT checks at every start and before every piece of a running instance. If the approval
 is invalid, the run becomes inactive and the managers receive the notification “Run … is no longer approved” with the
 reason and a link to the run. The list of runs shows a warning sign in the column **“Active”** (reason in the
 tooltip), the page of the run shows the section **“Approval invalid”** at the top.
@@ -3402,7 +3415,9 @@ and holds these rights personally may approve.
   via "process.start".
 - **Deleting fields and tables:** A deactivated field or table cannot be deleted in the table designer while a
   version with open instances uses it, even an older version. The message names the run or process, the version and
-  the number of instances. Wait for them to end or cancel them.
+  the number of instances. Wait for them to end or cancel them. The current version of a process for everyone that is
+  active or has lost its approval blocks as well; first change the process or deactivate it. SAFT updates a renamed
+  field in the processes ([Used in](#used-in)).
 
 
 ### Emails and sensitive steps

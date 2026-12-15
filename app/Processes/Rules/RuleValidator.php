@@ -17,6 +17,7 @@ use App\Processes\DeclaredEffect;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessTriggers;
 use App\Processes\ProcessValidation;
+use App\Processes\References\ProcessReferences;
 use App\Support\Translations;
 use Carbon\CarbonImmutable;
 
@@ -217,6 +218,8 @@ final class RuleValidator
                 foreach ($fields as $i => $field) {
                     if (! is_string($field) || ! $table->fields->contains(static fn (CustomField $f): bool => $f->name === $field && $f->is_active)) {
                         $this->error("trigger.fields[{$i}]", 'unknown_field', ['field' => is_scalar($field) ? (string) $field : '?', 'table' => $table->name], 'processes');
+                    } else {
+                        self::references()->name("trigger.fields[{$i}]", $table, $field);
                     }
                 }
             }
@@ -345,6 +348,8 @@ final class RuleValidator
 
                 continue;
             }
+
+            self::references()->name($at.'.values', $table, (string) $name, key: true);
 
             // Pflichtfeld (P2.3, Nr. 80): Beim Anlegen verlangt es niemand vorab, SAFT prüft es nach den Regeln. Beim
             // Ändern verlangt es das Formular weiter; mit Bedingung kann es leer bleiben, dann wird abgelehnt.
@@ -496,6 +501,10 @@ final class RuleValidator
 
         $field = is_string($relation) ? $scope->field($relation) : null;
 
+        if ($field !== null) {
+            self::references()->name($at.'.record', $scope->table, (string) $relation);
+        }
+
         if ($field === null || $field->valueType() !== FieldType::Relation || ($field->optionsArray()['table'] ?? null) !== $target->name) {
             $this->error($at.'.record', 'record_relation', ['table' => $target->name, 'base' => $base->name]);
         }
@@ -602,6 +611,10 @@ final class RuleValidator
 
             if (isset($to['user'])) {
                 $field = is_string($to['user']) ? $scope->field($to['user']) : null;
+
+                if ($field !== null) {
+                    self::references()->name($at.'.to.user', $scope->table, (string) $to['user']);
+                }
 
                 if ($field === null || $field->valueType() !== FieldType::User) {
                     $this->error($at.'.to.user', 'to_user', ['table' => $base->name]);
@@ -721,6 +734,8 @@ final class RuleValidator
                 continue;
             }
 
+            self::references()->name($at, $target, (string) $name, key: true);
+
             if ($name === $link) {
                 $this->error("{$at}.{$name}", 'unless_linked_value', ['field' => (string) $name]);
 
@@ -832,5 +847,11 @@ final class RuleValidator
     private function error(string $path, string $code, array $parameters, string $file = 'rules'): void
     {
         $this->result->error($path, $file.'.'.$code, __($file.'.validation.'.$code, $parameters));
+    }
+
+    /** Sammler der Verweise (B-142 P5.2, Nr. 98); meldet nur während ProcessReferences::collect(). */
+    private static function references(): ProcessReferences
+    {
+        return app(ProcessReferences::class);
     }
 }

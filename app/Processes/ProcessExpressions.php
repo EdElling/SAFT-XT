@@ -18,6 +18,7 @@ use App\DynamicData\Selection\SelectionAnalyzer;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Processes\References\ProcessReferences;
 use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeInterface;
@@ -58,6 +59,7 @@ final class ProcessExpressions
      */
     public function selection(CustomTable $table, string $where, ProcessScope $scope, CarbonImmutable $moment, bool $asPerson = false): Selection
     {
+        self::references()->formula($where, $table, $scope);
         $selection = $this->selections->analyze($table, $where, $asPerson, $moment, $scope->bind(...));
 
         // Im Nachfilter einer Auswahl bleiben Felder des Haupt-Datensatzes abgelehnt; Pfade übersetzt die Auswahlsprache.
@@ -273,6 +275,7 @@ final class ProcessExpressions
      */
     public function recordOf(string $expression, ProcessScope $scope): array
     {
+        self::references()->formula($expression, null, $scope);
         $node = $this->parser->parse($expression);
         $table = $scope->recordTableOf($node);
 
@@ -292,6 +295,7 @@ final class ProcessExpressions
      */
     public function simple(string $expression, ?CustomTable $hitTable, ProcessScope $scope, ?DynamicRecord $hit = null): mixed
     {
+        self::references()->formula($expression, $hitTable, $scope);
         $node = $this->parser->parse($expression);
         $pos = (int) ($node['pos'] ?? 1);
 
@@ -349,11 +353,14 @@ final class ProcessExpressions
      */
     public function interpolate(string $text, ?CustomTable $hitTable, ProcessScope $scope, ?DynamicRecord $hit = null): string
     {
-        return (string) preg_replace_callback('/\{\{\s*(.+?)\s*\}\}/u', function (array $m) use ($hitTable, $scope, $hit): string {
+        $references = self::references();
+        $references->text($text, $hitTable, $scope);
+
+        return $references->quietly(fn (): string => (string) preg_replace_callback('/\{\{\s*(.+?)\s*\}\}/u', function (array $m) use ($hitTable, $scope, $hit): string {
             $value = $this->simple($m[1], $hitTable, $scope, $hit);
 
             return is_scalar($value) ? (string) $value : '';
-        }, $text);
+        }, $text));
     }
 
     /**
@@ -363,6 +370,7 @@ final class ProcessExpressions
      */
     private function compile(string $formula, ?CustomTable $hitTable, ProcessScope $scope, CarbonImmutable $moment): array
     {
+        self::references()->formula($formula, $hitTable, $scope);
         $bound = Printer::print($scope->bind($this->parser->parse($formula)));
         $key = ($hitTable === null ? '' : $hitTable->name).'|'.$moment->format('Y-m-d H:i:s').'|'.$bound;
 
@@ -381,6 +389,12 @@ final class ProcessExpressions
             'now' => ['str' => $now, 'type' => FormulaAnalyzer::DATETIME],
             default => $node,
         }), 'type' => (string) $compiled['type']];
+    }
+
+    /** Sammler der Verweise (B-142 P5.2, Nr. 98); meldet nur während einer Prüfung mit collect(). */
+    private static function references(): ProcessReferences
+    {
+        return app(ProcessReferences::class);
     }
 
     /**

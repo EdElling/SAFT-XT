@@ -221,6 +221,12 @@ final class ProcessScope
         return $this->variables[$name]['table'] ?? null;
     }
 
+    /** Tabelle (Name) eines Parameters „Datensatz“, sonst null (Verweise, B-142 P5.2). */
+    public function paramTable(string $name): ?string
+    {
+        return $this->params[$name]['table'] ?? null;
+    }
+
     /**
      * Tabelle (Name) des Datensatzes hinter `@name` bzw. `param(x)` (Parameter „Datensatz“), sonst null: für
      * `wait when` mit `record` (B-142 P3.2).

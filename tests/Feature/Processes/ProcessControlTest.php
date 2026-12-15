@@ -232,8 +232,18 @@ class ProcessControlTest extends ProcessTestCase
 
         $this->assertNotNull($this->field('gebuehr'));
 
-        // Ist die Instanz zu Ende, hält nichts mehr das Feld.
+        // Ist die Instanz zu Ende, hält die aktuelle Version das Feld weiter (B-142 P5.2), bis die Definition bewusst
+        // deaktiviert ist.
         app(ProcessService::class)->cancel($instance->refresh(), $this->admin);
+
+        try {
+            $this->service()->dropField($this->field('gebuehr'), 'gebuehr');
+            $this->fail('Das Löschen hätte abgelehnt werden müssen.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame(__('tables.errors.used_by_definition', ['name' => 'gebuehr', 'process' => 'nachfassen', 'version' => 1]), $e->getMessage());
+        }
+
+        $definition->refresh()->forceFill(['is_active' => false, 'approval_problem' => null])->save();
         $this->service()->dropField($this->field('gebuehr'), 'gebuehr');
         $this->assertNull($this->field('gebuehr'));
     }

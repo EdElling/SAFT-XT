@@ -57,6 +57,7 @@ use App\Processes\ApprovalWatch;
 use App\Processes\HumanTasks;
 use App\Processes\ProcessTriggers;
 use App\Processes\ProcessWaits;
+use App\Processes\References\ProcessReferences;
 use App\Processes\Rules\PersonalRuleNotifier;
 use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
@@ -140,6 +141,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(RuleTrace::class);
         // Sofortige Prüfung der Freigabe (B-225): betroffene Personen und Apps je Anfrage bzw. Arbeit, geprüft danach.
         $this->app->scoped(ApprovalWatch::class);
+        // Verweise der Prüfer (B-142 P5.2, Nr. 98): ein Sammler, an den ProcessExpressions und RuleExpressions melden.
+        $this->app->scoped(ProcessReferences::class);
         // Prozesse mit Datensatz (B-142 P3.2): Auslöser je Tabelle, Starttiefe und Abonnements je Anfrage bzw. Arbeit.
         $this->app->scoped(ProcessTriggers::class);
         $this->app->scoped(ProcessWaits::class);

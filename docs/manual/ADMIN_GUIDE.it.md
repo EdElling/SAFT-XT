@@ -647,7 +647,7 @@ crea anche una voce aggiuntiva se la tabella deve comparire in un secondo punto 
 
 | Modifica | Regola |
 |---|---|
-| Rinominare un campo | in qualsiasi momento, i dati restano |
+| Rinominare un campo | in qualsiasi momento, i dati restano; SAFT aggiorna regole, elaborazioni e processi (vedi [Usata in](#usata-in)) |
 | Cambiare il tipo | senza perdita di dati in qualsiasi momento (ad es. numero intero → numero decimale, testo → testo su più righe, data → data e ora); testo su più righe → su una riga se tutti i valori stanno nella lunghezza; altrimenti solo se la colonna è vuota |
 | Cambiare il tipo verso o da intervallo di numerazione | da testo, testo su più righe, numero intero e scelta anche con valori, se sono univoci; ritorno a testo sempre; altrimenti solo se nessun record ha un valore nel campo (cestino compreso); vedere [Intervalli di numerazione](#intervalli-di-numerazione) |
 | Cambiare il tipo verso o da utente | mai, nemmeno con la colonna vuota; create un nuovo campo |
@@ -816,6 +816,7 @@ scheda indica quante volte. Serve solo da informazione, p. es. prima di rinomina
 | Analisi | analisi con la tabella come tabella di base o tramite un collegamento |
 | Collegamento (analisi) | collegamenti tra analisi con la tabella come origine o destinazione |
 | Menu | voci di menu che aprono la vista dei dati (con il percorso nel menu) |
+| Regola, elaborazione, processo | regole, elaborazioni e processi dell’app che nominano la tabella o i suoi campi, con tipo, versione (attuale, bozza più recente, precedente con istanze aperte), «personale» o «inattivo» e i campi usati; inoltre i processi aperti dell’assistente |
 | Collegamento | campi di altre tabelle che fanno riferimento a questa tabella |
 | Formula | campi calcolati di altre tabelle che riepilogano su questa tabella, p. es. `sum(bestellungen.betrag)` |
 | Ripresa | campi di altre tabelle che riprendono un valore da questa tabella |
@@ -823,6 +824,14 @@ scheda indica quante volte. Serve solo da informazione, p. es. prima di rinomina
 | Attività pianificata | attività «Aggiornare lo stato dei dati» per la tabella |
 
 Il nome è un link se potete aprire la pagina relativa; il filtro **Ambito** restringe l’elenco.
+
+**Regole, elaborazioni e processi** nominano i campi per nome. Se rinominate un campo, SAFT scrive il nuovo nome
+nelle loro definizioni: nella versione attuale, in una bozza più recente, nelle versioni precedenti con istanze aperte
+e nei processi aperti dell’assistente. Non nasce una nuova versione, l’approvazione resta valida e le istanze in attesa
+proseguono con il nuovo nome; la modifica compare nel registro modifiche della versione. I campi con lo stesso nome di
+altre tabelle e i parametri con lo stesso nome restano invariati. SAFT riscrive le formule; la scrittura può cambiare,
+il contenuto no. Se una definizione si rompesse, resta invariata e perde l’approvazione come per altre modifiche al
+modello di dati ([capitolo 17](#17-elaborazioni-automazione)).
 
 ### Eliminare definitivamente una tabella o un campo
 
@@ -840,7 +849,11 @@ Eliminando una tabella, SAFT rimuove anche i suoi diritti sui dati e le sue voci
 Serve il diritto **Designer di tabelle: eliminare**. Se un’altra tabella fa riferimento alla tabella con un campo di
 collegamento, il messaggio nomina quel campo – va rimosso prima. Se la tabella è usata altrove (analisi, menu,
 ruoli …), la finestra mostra un avviso con il numero per ambito; l’eliminazione resta possibile, i dettagli sono nella
-scheda **Usata in**. Se la tabella o il campo contiene file (tipo *File*), la finestra ne indica numero e dimensione;
+scheda **Usata in**. Fanno eccezione regole, elaborazioni e processi: se la versione attuale di una definizione per
+tutti usa la tabella o il campo, SAFT rifiuta l’eliminazione e la nomina, anche se nel frattempo ha perso
+l’approvazione; lo stesso per le versioni con istanze aperte. Se il campo è nominato solo da una bozza, da una
+definizione disattivata di proposito o da una definizione personale, la finestra avvisa e l’eliminazione è possibile.
+Se la tabella o il campo contiene file (tipo *File*), la finestra ne indica numero e dimensione;
 vengono eliminati anch’essi, compresi quelli dei record nel cestino.
 
 ### Importare una tabella da un file
@@ -2690,7 +2703,7 @@ L’anteprima mostra comunque a chi avvia solo ciò che può vedere; gli altri r
 
 SAFT verifica l’approvazione **subito dopo ogni modifica** che può renderla non valida: un diritto o un ruolo
 revocato, un ruolo eliminato, un account disattivato o eliminato, l’app disattivata, una tabella o un campo
-disattivato, rinominato, cambiato di tipo o eliminato. Inoltre SAFT verifica a ogni avvio e prima di ogni parte di
+disattivato, cambiato di tipo o eliminato (SAFT aggiorna un campo rinominato nelle definizioni, vedi [Usata in](#usata-in)). Inoltre SAFT verifica a ogni avvio e prima di ogni parte di
 un’istanza in corso. Se l’approvazione non è valida, l’elaborazione diventa inattiva e chi gestisce riceve la notifica
 «L’elaborazione … non è più approvata» con il motivo e un link all’elaborazione. L’elenco delle elaborazioni mostra un
 segnale di avvertimento nella colonna **«Attiva»** (motivo nel suggerimento), la pagina dell’elaborazione la sezione
@@ -3570,7 +3583,8 @@ diritti.
 - **Eliminare campi e tabelle:** Un campo disattivato o una tabella disattivata non può essere eliminato nel
   designer delle tabelle finché una versione con istanze aperte lo utilizza, anche una versione precedente. Il
   messaggio indica l’elaborazione o il processo, la versione e il numero di istanze. Attendete la loro fine o
-  interrompetele.
+  interrompetele. Blocca anche la versione attuale di un processo per tutti che è attivo o ha perso l’approvazione;
+  modificate prima il processo o disattivatelo. SAFT aggiorna un campo rinominato nei processi ([Usata in](#usata-in)).
 
 ### E-mail e passi delicati
 

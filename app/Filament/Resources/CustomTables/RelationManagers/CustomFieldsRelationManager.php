@@ -19,6 +19,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\WorkItem;
+use App\Processes\ProcessUsages;
 use App\Services\DynamicSchemaService;
 use App\Support\Translations;
 use App\Work\Types\NumberBackfillWork;
@@ -187,6 +188,10 @@ class CustomFieldsRelationManager extends RelationManager
                         Callout::make(fn (CustomField $record): ?string => RecordFiles::dropWarning($record->custom_table, $record->name))
                             ->danger()
                             ->visible(fn (CustomField $record): bool => $record->type === FieldType::File && RecordFiles::dropWarning($record->custom_table, $record->name) !== null),
+                        // Entwürfe, bewusst deaktivierte und persönliche Definitionen sperren nicht, warnen aber (B-142 P5.2).
+                        Callout::make(fn (CustomField $record): string => __('tables.fields.drop_automation_warning', ['list' => implode(', ', app(ProcessUsages::class)->warningsForField($record))]))
+                            ->warning()
+                            ->visible(fn (CustomField $record): bool => app(ProcessUsages::class)->warningsForField($record) !== []),
                         TextInput::make('confirmation')
                             ->label(fn (CustomField $record): string => __('tables.confirm_name', ['name' => $record->name]))
                             ->required(),

@@ -65,7 +65,7 @@ final class CustomTableLookup
 
     /**
      * Für die Dauer von $work gilt $table als der Stand der Tabelle dieses Namens, ohne dass etwas gespeichert wird
-     * (B-142 P3.4b, ProcessVersionUsages: „wäre die Definition gültig, wenn das Feld aktiv wäre?“). Danach gilt wieder,
+     * (B-142 P3.4b und P5.2, ProcessUsages: „was nutzt die Definition, wenn Tabelle und Felder aktiv wären?“). Danach gilt wieder,
      * was vorher gemerkt war.
      *
      * @template T

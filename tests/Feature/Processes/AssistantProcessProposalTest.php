@@ -296,6 +296,22 @@ class AssistantProcessProposalTest extends ProcessTestCase
         $this->assertNull($this->table()->fields->firstWhere('name', 'gebuehr'));
     }
 
+    public function test_renaming_a_field_rewrites_the_definition_of_an_open_process_of_the_assistant(): void
+    {
+        $user = $this->assistantUser();
+        $instance = $this->approve($this->propose($user, $this->reminder([
+            ['id' => 'warten', 'block' => 'wait', 'for' => ['days' => 2]],
+            ['id' => 'stufe', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => 'param(rechnung).mahnstufe + 1']],
+        ])), $user);
+        $this->actingAs($this->admin);
+
+        // B-142 P5.2 (Nr. 98): Die eingefrorene Definition der Instanz führt SAFT nach, wie die Versionen.
+        $this->service()->updateField($this->table()->fields->firstWhere('name', 'mahnstufe'), ['name' => 'stufe']);
+
+        $this->assertSame(['stufe' => 'param(rechnung).stufe + 1'], $instance->refresh()->document()['steps'][1]['values']);
+        $this->assertSame(ProcessInstance::WAITING, $instance->status);
+    }
+
     /**
      * Prozess „Erinnern“: wartet zwei Tage und erhöht dann die Mahnstufe der gewählten Rechnung.
      *

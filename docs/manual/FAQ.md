@@ -816,6 +816,16 @@ A run or process that is still running or waiting needs the field in the version
 current version no longer uses it. The message names it. Wait for the instances to end or cancel them
 (**Automation › Monitoring**), then delete the field.
 
+If the message reads "… version N of "…" uses it", the current version of a rule, run or process needs the field, even
+if the definition has already lost its approval. Change the definition so that it no longer names the field and
+approve it, or deactivate it. The **Used in** tab of the table shows which definitions name a field.
+
+### What happens to rules, runs and processes when I rename a field?
+
+SAFT writes the new name into their definitions, including drafts and versions of open instances. The approval stays
+valid, waiting instances continue, and no new version is created. Fields of the same name in other tables stay
+untouched. See [Administrator guide, Used in](ADMIN_GUIDE.md#used-in).
+
 ### How do I send an email to the invoice recipient with a run?
 
 In the "Steps" form, add the step **"Email to …"** under "Per hit". Invoice recipients usually have no login in SAFT;

@@ -2801,7 +2801,7 @@ durch Nr. n“ markiert.
        Schreibens. Angeboten nur an der obersten Instanz. Akteur ist die deklarierte Wirkung. Stehen bleiben und
        werden gemeldet: Mitteilungen, Dokumente, vergebene Nummern, Aufgaben und To-dos, über `process.start`
        gestartete Prozesse (eigene Instanzen, selbst zurücknehmbar).
-    7. **Schutz laufender Versionen** (PROCESSES.md §7.5, `ProcessVersionUsages`): Ein Feld oder eine Tabelle lässt
+    7. **Schutz laufender Versionen** (PROCESSES.md §7.5, `ProcessVersionUsages`, seit Nr. 98 `ProcessUsages`): Ein Feld oder eine Tabelle lässt
        sich nicht löschen, solange eine Version mit offenen Instanzen sie nutzt, auch eine ältere als die aktuelle
        (`tables.errors.used_by_open_instances`). Gelöscht wird nur Deaktiviertes, und das Deaktivieren macht die
        Freigabe schon ungültig (Nr. 83). Darum fragt die Prüfung den `ProcessValidator`: Die Version ist jetzt
@@ -2818,7 +2818,7 @@ durch Nr. n“ markiert.
     sperrt nur das Löschen.
     *Folge:* `ProcessPermissions::MONITOR`, `ProcessService::retry()`, `ProcessInstance::retryProblem()`,
     `attempt()`, `awaitedByCaller()`, `treeIds()`, `ProcessFormat::blockKind()`, `ProcessUndo::runs()`,
-    `App\Processes\ProcessVersionUsages`, `ListProcessInstances`; Migrationen 160–162; das Recht im
+    `App\Processes\ProcessVersionUsages` (seit Nr. 98 `ProcessUsages`), `ListProcessInstances`; Migrationen 160–162; das Recht im
     `RolesAndPermissionsSeeder`, der Eintrag im `MenuSeeder`. Die Rücknahme liest die App je Instanz (Leitplanke 11),
     Ausnahmen für flüchtige Instanzen hängen an `isAdHoc()` (Leitplanke 10). Keine neue Lesestelle, kein neues
     Modell, keine neue `.env`-Variable; Plugin-API unverändert. Offen: die allgemeinen Nutzungen im Table-Designer
@@ -3115,7 +3115,7 @@ durch Nr. n“ markiert.
        aussen“. Häkchen anderer heikler Befehle nennen die Bezeichnung des Befehls
        (`processes.ui.proposal.risky_step_command`).
     9. **Nutzungen** (Nachtrag zu Nr. 90): Ein Feld oder eine Tabelle, die eine offene, freigegebene flüchtige
-       Instanz braucht, lässt sich nicht löschen (`ProcessVersionUsages::usingAdHoc()`,
+       Instanz braucht, lässt sich nicht löschen (`ProcessVersionUsages::usingAdHoc()`, seit Nr. 98 `ProcessUsages`,
        `tables.errors.used_by_adhoc_instance`).
     10. **Oberfläche** (Nachtrag zu Nr. 65 und 66): Instanzseite mit Probelauf bis zum Wartepunkt, Feld „Laufzeit
         bis“ in der Freigabe, Zeile „Läuft längstens bis …“, Knopf „Laufzeit verlängern“ bzw. „Fortführen“ (nur die
@@ -3230,4 +3230,42 @@ durch Nr. n“ markiert.
     `ChangePlanner`, `ChangeExecutor`, `ChangeStep::EXECUTABLE`. Keine Migration, kein neues Recht, keine neue
     Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert. Abweichungen vom Plan: Verglichen wird mit der
     neuesten statt der freigegebenen Version (Punkt 6); die Rollennamen stehen auch im Ausgangsstand mit den Namen
-    dieser Installation (Punkt 3). Offen: Nutzungen im Table-Designer (P5.2), Blockeditor (P5.3).
+    dieser Installation (Punkt 3). Offen: Blockeditor (P5.3); Nutzungen im Table-Designer siehe Nr. 98.
+98. **Nutzungen von Regeln, Läufen und Prozessen im Table-Designer** (15.12.2026, B-142 P5.2,
+    EdElling/SAFT-XT-planung#277, PROCESSES.md §7.5, §15; CONFIG_PERSPECTIVE.md §8 Leitplanken 3 und 4; WORKFLOWS.md §9
+    Leitplanken 1, 6, 8, 10, 11; MASKS.md §11 Leitplanken 1, 7; ergänzt Nr. 90). Entschieden (Go 15.12.2026, alle
+    Fragen wie empfohlen) und umgesetzt am 15.12.2026:
+    1. **Der Prüfer meldet die Verweise** (CONFIG_PERSPECTIVE Leitplanke 3), nichts wird im Text gesucht. Während
+       `ProcessReferences::collect()` melden `ProcessExpressions` und `RuleExpressions` jede Formel und jeden Text mit
+       Platzhaltern samt Grundtabelle und `ProcessScope`; `FormulaReferences` liest den ungebundenen Baum (eigene Felder,
+       Pfade über Verknüpfungen, Kind-Tabellen in Summen und `exists()`, `@name.feld`, `param(x).feld…`,
+       `me('t').feld`). Feldnamen ausserhalb von Formeln meldet der Prüfer an seinem Pfad (`trigger.fields[0]`,
+       `steps[2].values`). Tabellen kommen dazu aus Auslöser und abgeleiteter Wirkung.
+    2. **Was zählt:** je Definition der App die aktuelle Version, eine neuere Entwurfsversion und ältere Versionen mit
+       offenen Instanzen, dazu offene, freigegebene flüchtige Instanzen. Persönliche Definitionen zählen; Definitionen
+       anderer Apps nicht (sie nennen nur Tabellen ihrer App, Schnittstellenfelder sperrt B-107). Geprüft wird mit
+       der Tabelle und allen Feldern als aktiv, so erscheinen auch Nutzungen deaktivierter Felder.
+    3. **Reiter „Verwendet in“:** ein Bereich „Regel, Lauf, Prozess“ (nicht nach Art gegliedert, WORKFLOWS Leitplanke
+       8) mit Art, Versionen, „persönlich“ bzw. „inaktiv“ und den Bezeichnungen der genutzten Felder in der Reihenfolge
+       der Tabelle; Link auf Regel, Lauf, Prozess bzw. Instanz nur mit dem Recht, sie zu sehen.
+    4. **Umbenennen in place:** Ein umbenanntes Feld schreibt SAFT in alle unter Punkt 2 genannten Dokumente, ohne neue
+       Version (Nachtrag zu PROCESSES §7.5: Umbenennen ist keine inhaltliche Änderung; eine Instanz läuft mit ihrer
+       Version zu Ende und braucht den neuen Namen). Die Freigabe bleibt, weil die Wirkung (Befehl und Tabelle) gleich
+       bleibt und Tabellennamen fest sind; das Activity-Log der Version hält die Änderung fest. Werte unter
+       Strukturschlüsseln (`id`, `as`, `name` …) bleiben, gleichnamige Felder anderer Tabellen und Parameter auch.
+       Formeln werden über den Baum neu gedruckt. Wäre ein gültiges Dokument danach ungültig, bleibt es unverändert und
+       Nr. 83 greift.
+    5. **Löschen:** gesperrt durch die aktuelle Version einer Definition für alle, die aktiv ist oder nur durch SAFT
+       inaktiv wurde (`approvalInvalid()`), durch Versionen mit offenen Instanzen und durch flüchtige Instanzen (Nr. 90).
+       Entwürfe, bewusst deaktivierte und persönliche Definitionen warnen nur (Dialog „Feld endgültig löschen“), damit
+       eine private Definition das Löschen nicht dauerhaft blockiert.
+    6. **Bei Bedarf erhoben, nichts gespeichert:** Ein gespeicherter Verweis veraltete bei jeder Schemaänderung.
+    *Warum:* Wer ein Feld umbenennt oder löscht, soll vorher sehen und danach nicht entdecken, dass Abläufe daran
+    hängen; bisher machte ein Umbenennen jede Definition ungültig (Nr. 83) und hielt wartende Instanzen fest.
+    *Folge:* `App\Processes\References\ProcessReferences`, `FormulaReferences`, `ReferenceSet`, `ProcessReference`;
+    `ProcessUsages` und `ProcessUsage` (ersetzen `ProcessVersionUsages`); `ProcessScope::paramTable()`;
+    `TableUsage::AUTOMATION`; Fehler `tables.errors.used_by_definition`/`table_used_by_definition`. Neue Blöcke und
+    Befehle melden ihre Feldnamen (Entwicklerhandbuch). Keine Migration, kein neues Recht, keine neue Lesestelle, keine
+    neue `.env`-Variable, Plugin-API unverändert. Abweichung vom Plan: Die Rücknahme nach einem Umbenennen übergeht das
+    Feld stillschweigend; das betrifft das Rücknahme-Protokoll allgemein und ist B-284 (EdElling/SAFT-XT-planung#278).
+    Gemessen mit den Demodaten: rund 0,4 s je Aufruf des Reiters (Zahl und Liste je einmal).

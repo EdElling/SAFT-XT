@@ -2699,7 +2699,7 @@ no. n".
        only at the topmost instance. The actor is the declared effect. What stays and is reported: notifications,
        documents, assigned numbers, tasks and to-dos, processes started via `process.start` (instances of their own,
        undoable on their own).
-    7. **Protection of running versions** (PROCESSES.md §7.5, `ProcessVersionUsages`): a field or table cannot be
+    7. **Protection of running versions** (PROCESSES.md §7.5, `ProcessVersionUsages`, since no. 98 `ProcessUsages`): a field or table cannot be
        deleted while a version with open instances uses it, even an older one than the current
        (`tables.errors.used_by_open_instances`). Only deactivated things are deleted, and deactivating already
        invalidates the approval (no. 83). So the check asks the `ProcessValidator`: the version is invalid now and
@@ -2715,7 +2715,7 @@ no. n".
     between caller and subprocess. Deleting is not reversible, deactivating is; so only deleting is blocked.
     *Consequence:* `ProcessPermissions::MONITOR`, `ProcessService::retry()`, `ProcessInstance::retryProblem()`,
     `attempt()`, `awaitedByCaller()`, `treeIds()`, `ProcessFormat::blockKind()`, `ProcessUndo::runs()`,
-    `App\Processes\ProcessVersionUsages`, `ListProcessInstances`; migrations 160–162; the permission in the
+    `App\Processes\ProcessVersionUsages` (since no. 98 `ProcessUsages`), `ListProcessInstances`; migrations 160–162; the permission in the
     `RolesAndPermissionsSeeder`, the entry in the `MenuSeeder`. The undo reads the app per instance (guardrail 11),
     exceptions for ad-hoc instances hang on `isAdHoc()` (guardrail 10). No new read site, no new model, no new
     `.env` variable; plugin API unchanged. Open: the general usages in the table designer (renaming follows, tab
@@ -3003,7 +3003,7 @@ no. n".
        not sensitive (`CommandRisk::INSIDE`): no checkbox, no hold point, no sentence "Goes outside". Checkboxes of
        other sensitive commands name the label of the command (`processes.ui.proposal.risky_step_command`).
     9. **Usages** (addendum to no. 90): A field or table needed by an open, approved ad-hoc instance cannot be deleted
-       (`ProcessVersionUsages::usingAdHoc()`, `tables.errors.used_by_adhoc_instance`).
+       (`ProcessVersionUsages::usingAdHoc()`, since no. 98 `ProcessUsages`, `tables.errors.used_by_adhoc_instance`).
     10. **User interface** (addendum to no. 65 and 66): Instance page with the trial up to the wait point, field "Run
         until" in the approval, line "Runs until … at the latest", button "Extend run time" or "Continue" (only the
         person). The list of the assistant's instances is called "From the assistant", has a column and filter "Kind"
@@ -3113,4 +3113,41 @@ no. n".
     `automation` in `ChangePlanner`, `ChangeExecutor`, `ChangeStep::EXECUTABLE`. No migration, no new permission, no new
     read site, no new `.env` variable, plugin API unchanged. Deviations from the plan: the comparison uses the latest
     instead of the approved version (point 6); role names are stored with this installation's names also in the
-    baseline (point 3). Open: usages in the table designer (P5.2), block editor (P5.3).
+    baseline (point 3). Open: block editor (P5.3); usages in the table designer see no. 98.
+98. **Usages of rules, runs and processes in the table designer** (15 December 2026, B-142 P5.2,
+    EdElling/SAFT-XT-planung#277, PROCESSES.md §7.5, §15; CONFIG_PERSPECTIVE.md §8 guardrails 3 and 4; WORKFLOWS.md §9
+    guardrails 1, 6, 8, 10, 11; MASKS.md §11 guardrails 1, 7; extends no. 90). Decided (go on 15 December 2026, all
+    questions as recommended) and implemented on 15 December 2026:
+    1. **The validator reports the references** (CONFIG_PERSPECTIVE guardrail 3); nothing is searched for in the text.
+       During `ProcessReferences::collect()`, `ProcessExpressions` and `RuleExpressions` report every formula and every
+       text with placeholders together with base table and `ProcessScope`; `FormulaReferences` reads the unbound tree
+       (own fields, paths over links, child tables in sums and `exists()`, `@name.field`, `param(x).field…`,
+       `me('t').field`). The validator reports field names outside formulas at its path (`trigger.fields[0]`,
+       `steps[2].values`). Tables are added from the trigger and the derived effect.
+    2. **What counts:** per definition of the app the current version, a newer draft version and older versions with
+       open instances, plus open, approved transient instances. Personal definitions count; definitions of other apps
+       do not (they only name tables of their app; B-107 blocks interface fields). The check treats the table and all
+       its fields as active, so usages of deactivated fields appear too.
+    3. **"Used in" tab:** one area "Rule, run, process" (not divided by kind, WORKFLOWS guardrail 8) with kind,
+       versions, "personal" or "inactive" and the labels of the fields used in the order of the table; link to the
+       rule, run, process or instance only with the right to view it.
+    4. **Renaming in place:** SAFT writes a renamed field into all documents named in point 2, without a new version
+       (addendum to PROCESSES §7.5: renaming is not a change of content; an instance runs to the end with its version and
+       needs the new name). The approval stays because the effect (command and table) stays the same and table names
+       are fixed; the activity log of the version records the change. Values under structure keys (`id`, `as`, `name` …)
+       stay, as do fields of the same name in other tables and parameters. Formulas are printed anew from the tree. If a
+       valid document became invalid, it stays unchanged and no. 83 applies.
+    5. **Deleting:** blocked by the current version of a definition for everyone that is active or became inactive only
+       through SAFT (`approvalInvalid()`), by versions with open instances and by transient instances (no. 90). Drafts,
+       deliberately deactivated and personal definitions only warn (dialog "Delete field permanently"), so that a
+       private definition cannot block deletion permanently.
+    6. **Computed on demand, nothing stored:** a stored reference would become stale with every schema change.
+    *Why:* whoever renames or deletes a field should see beforehand, not discover afterwards, that processes depend on
+    it; until now renaming made every definition invalid (no. 83) and held waiting instances.
+    *Consequence:* `App\Processes\References\ProcessReferences`, `FormulaReferences`, `ReferenceSet`,
+    `ProcessReference`; `ProcessUsages` and `ProcessUsage` (replacing `ProcessVersionUsages`); `ProcessScope::paramTable()`;
+    `TableUsage::AUTOMATION`; errors `tables.errors.used_by_definition`/`table_used_by_definition`. New blocks and
+    commands report their field names (developer guide). No migration, no new permission, no new read site, no new
+    `.env` variable, plugin API unchanged. Deviation from the plan: undo after renaming skips the field silently; this
+    concerns the undo log in general and is B-284 (EdElling/SAFT-XT-planung#278). Measured with the demo data: about
+    0.4 s per call of the tab (count and list once each).

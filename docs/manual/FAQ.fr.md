@@ -870,6 +870,17 @@ Un traitement ou un processus qui tourne ou attend encore a besoin du champ dans
 démarré, même si la version actuelle ne l’utilise plus. Le message le nomme. Attendez la fin des instances ou
 annulez-les (**Automatisation › Surveillance**), puis supprimez le champ.
 
+Si le message indique « … la version N de « … » l’utilise », la version actuelle d’une règle, d’un traitement ou d’un
+processus a besoin du champ, même si la définition a déjà perdu son approbation. Modifiez la définition pour qu’elle ne
+nomme plus le champ et approuvez-la, ou désactivez-la. L’onglet **Utilisée dans** de la table montre quelles
+définitions nomment un champ.
+
+### Que deviennent les règles, traitements et processus quand je renomme un champ ?
+
+SAFT écrit le nouveau nom dans leurs définitions, y compris dans les brouillons et les versions d’instances ouvertes.
+L’approbation reste valable, les instances en attente continuent et aucune nouvelle version n’est créée. Les champs du
+même nom d’autres tables restent inchangés. Voir [Guide d’administration, Utilisée dans](ADMIN_GUIDE.fr.md#utilisée-dans).
+
 ### Comment envoyer un e-mail au destinataire de la facture avec un traitement ?
 
 Dans le formulaire « Déroulement », ajoutez sous « Par résultat » l’étape **« E-mail à … »**. Les

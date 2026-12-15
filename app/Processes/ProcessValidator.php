@@ -25,6 +25,7 @@ use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Models\Role;
 use App\Navigation\SystemMenus;
+use App\Processes\References\ProcessReferences;
 use App\Processes\Rules\RuleExpressions;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleScope;
@@ -390,7 +391,7 @@ final class ProcessValidator
                 $this->error('trigger.fields', 'trigger_fields', []);
             } else {
                 foreach ($fields as $i => $field) {
-                    if (! is_string($field) || $this->field($table, $field) === null) {
+                    if (! is_string($field) || $this->field($table, $field, "trigger.fields[{$i}]") === null) {
                         $this->error("trigger.fields[{$i}]", 'unknown_field', ['field' => is_scalar($field) ? (string) $field : '?', 'table' => $table->name]);
                     }
                 }
@@ -621,8 +622,8 @@ final class ProcessValidator
                     $this->error($path.'.default', 'param_record_default', []);
                 }
 
-                foreach ($table === null ? [] : (array) ($param['display'] ?? []) as $field) {
-                    if (! is_string($field) || $this->field($table, $field) === null) {
+                foreach ($table === null ? [] : (array) ($param['display'] ?? []) as $k => $field) {
+                    if (! is_string($field) || $this->field($table, $field, "{$path}.display[{$k}]") === null) {
                         $this->error($path.'.display', 'unknown_field', ['field' => is_scalar($field) ? (string) $field : '?', 'table' => $table->name]);
                     }
                 }
@@ -804,7 +805,7 @@ final class ProcessValidator
 
         if (isset($block['order'])) {
             foreach ((array) $block['order'] as $j => $order) {
-                if (! is_string($order) || $this->field($table, ltrim($order, '-')) === null) {
+                if (! is_string($order) || $this->field($table, ltrim($order, '-'), "{$at}.order[{$j}]") === null) {
                     $this->error("{$at}.order[{$j}]", 'unknown_field', ['field' => is_string($order) ? $order : '?', 'table' => $table->name]);
                 }
             }
@@ -837,7 +838,7 @@ final class ProcessValidator
         }
 
         foreach ((array) ($block['show'] ?? []) as $j => $field) {
-            if (! is_string($field) || $this->field($this->selectTable, $field) === null) {
+            if (! is_string($field) || $this->field($this->selectTable, $field, "{$at}.show[{$j}]") === null) {
                 $this->error("{$at}.show[{$j}]", 'unknown_field', ['field' => is_string($field) ? $field : '?', 'table' => $this->selectTable->name]);
             }
         }
@@ -1830,7 +1831,7 @@ final class ProcessValidator
                 $this->error($at.'.fields', 'export_fields', []);
             } else {
                 foreach ($block['fields'] as $i => $name) {
-                    if (! is_string($name) || $this->field($table, $name) === null) {
+                    if (! is_string($name) || $this->field($table, $name, "{$at}.fields[{$i}]") === null) {
                         $this->error("{$at}.fields[{$i}]", 'unknown_field', ['field' => is_scalar($name) ? (string) $name : '?', 'table' => $table->name]);
                     }
                 }
@@ -1976,7 +1977,7 @@ final class ProcessValidator
         }
 
         $name = $block['field'] ?? null;
-        $field = is_string($name) ? $this->field($table, $name) : null;
+        $field = is_string($name) ? $this->field($table, $name, $at.'.field') : null;
 
         if ($field === null || $field->type !== FieldType::File) {
             $this->error($at.'.field', 'not_a_file_field', ['field' => is_scalar($name) ? (string) $name : '?', 'table' => $table->name]);
@@ -2041,6 +2042,8 @@ final class ProcessValidator
 
                 continue;
             }
+
+            $this->references()->name($at, $table, (string) $name, key: true);
 
             try {
                 $this->expressions->value((string) $expression, $field, $hit, $scope, $this->moment);
@@ -2512,6 +2515,8 @@ final class ProcessValidator
             return null;
         }
 
+        $this->references()->table((string) $table->name);
+
         if ($write && $table->isExternal()) {
             $this->error($path, 'external_table', ['table' => $table->name]);
 
@@ -2521,9 +2526,24 @@ final class ProcessValidator
         return $table->loadMissing('fields');
     }
 
-    private function field(CustomTable $table, string $name): ?CustomField
+    /** Sammler der Verweise (B-142 P5.2, Nr. 98); meldet nur während ProcessReferences::collect(). */
+    private function references(): ProcessReferences
     {
-        return $table->fields->first(static fn (CustomField $f): bool => $f->name === $name && $f->is_active);
+        return app(ProcessReferences::class);
+    }
+
+    /**
+     * Aktives Feld; mit $path meldet SAFT den Namen dort als Verweis (B-142 P5.2, Nr. 98).
+     */
+    private function field(CustomTable $table, string $name, ?string $path = null): ?CustomField
+    {
+        $field = $table->fields->first(static fn (CustomField $f): bool => $f->name === $name && $f->is_active);
+
+        if ($field !== null && $path !== null) {
+            $this->references()->name($path, $table, $name);
+        }
+
+        return $field;
     }
 
     private function known(string $key): bool

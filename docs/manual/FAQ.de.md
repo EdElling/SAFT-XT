@@ -847,6 +847,17 @@ Ein Lauf oder Prozess, der noch läuft oder wartet, braucht das Feld in der Vers
 wenn die aktuelle Version es nicht mehr nutzt. Die Meldung nennt ihn. Warten Sie das Ende der Instanzen ab oder
 brechen Sie sie ab (**Automatisierung › Überwachung**), dann löschen Sie das Feld.
 
+Lautet die Meldung „… Version N von „…“ nutzt es“, braucht die aktuelle Version einer Regel, eines Laufs oder eines
+Prozesses das Feld, auch wenn die Definition ihre Freigabe schon verloren hat. Ändern Sie die Definition so, dass sie
+das Feld nicht mehr nennt, und geben Sie sie frei, oder deaktivieren Sie sie. Welche Definitionen ein Feld nennen,
+zeigt der Reiter **Verwendet in** der Tabelle.
+
+### Was geschieht mit Regeln, Läufen und Prozessen, wenn ich ein Feld umbenenne?
+
+SAFT schreibt den neuen Namen in ihre Definitionen, auch in Entwürfe und in Versionen offener Instanzen. Die Freigabe
+bleibt gültig, wartende Instanzen laufen weiter, und es entsteht keine neue Version. Gleichnamige Felder anderer
+Tabellen bleiben unberührt. Siehe [Administratorhandbuch, Verwendet in](ADMIN_GUIDE.de.md#verwendet-in).
+
 ### Wie schicke ich mit einem Lauf eine E-Mail an den Rechnungsempfänger?
 
 Fügen Sie im Formular „Ablauf“ unter „Je Treffer“ den Schritt **„E-Mail an …“** hinzu. Rechnungsempfänger haben meist

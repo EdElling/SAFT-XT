@@ -642,7 +642,7 @@ Gruppe und legt auch einen weiteren Eintrag an, wenn die Tabelle an einer zweite
 
 | Änderung | Regel |
 |---|---|
-| Feld umbenennen | jederzeit, Daten bleiben erhalten |
+| Feld umbenennen | jederzeit, Daten bleiben erhalten; Regeln, Läufe und Prozesse führt SAFT nach (siehe [Verwendet in](#verwendet-in)) |
 | Typ ändern | verlustfrei jederzeit (z. B. Ganzzahl → Dezimalzahl, Text → mehrzeiliger Text, Datum → Datum und Uhrzeit); mehrzeiliger → einzeiliger Text, wenn alle Werte in die Länge passen; sonst nur, wenn die Spalte leer ist |
 | Typ ändern zu oder von Nummernkreis | von Text, mehrzeiligem Text, Ganzzahl und Auswahl auch mit Werten, wenn sie eindeutig sind; zurück zu Text immer; sonst nur, wenn das Feld in keinem Datensatz einen Wert hat (auch nicht im Papierkorb); siehe [Nummernkreise](#nummernkreise) |
 | Typ ändern zu oder von Benutzer | nie, auch nicht bei leerer Spalte; legen Sie ein neues Feld an |
@@ -812,6 +812,7 @@ Reiter nennt die Anzahl. Er dient nur der Information, z. B. vor dem Umbenennen 
 | Auswertung | Auswertungen mit der Tabelle als Grundtabelle oder über eine Verknüpfung |
 | Verknüpfung (Auswertung) | Verknüpfungen zwischen Auswertungen mit der Tabelle als Quelle oder Ziel |
 | Menü | Menüeinträge, die die Datenansicht öffnen (mit Pfad im Menü) |
+| Regel, Lauf, Prozess | Regeln, Läufe und Prozesse der App, die die Tabelle oder Felder davon nennen, mit Art, Version (aktuelle, neuerer Entwurf, ältere mit offenen Instanzen), „persönlich“ bzw. „inaktiv“ und den genutzten Feldern; dazu offene Prozesse des Assistenten |
 | Verknüpfung | Felder anderer Tabellen, die auf diese Tabelle verweisen |
 | Formel | berechnete Felder anderer Tabellen, die über diese Tabelle zusammenfassen, z. B. `sum(bestellungen.betrag)` |
 | Übernahme | Felder anderer Tabellen, die einen Wert aus dieser Tabelle übernehmen |
@@ -819,6 +820,14 @@ Reiter nennt die Anzahl. Er dient nur der Information, z. B. vor dem Umbenennen 
 | Geplante Aufgabe | Aufgaben „Datenstand aktualisieren“ für die Tabelle |
 
 Der Name ist ein Link, wenn Sie die Seite dazu öffnen dürfen; der Filter **Bereich** schränkt die Liste ein.
+
+**Regeln, Läufe und Prozesse** nennen Felder beim Namen. Benennen Sie ein Feld um, schreibt SAFT den neuen Namen in
+ihre Definitionen: in der aktuellen Version, in einem neueren Entwurf, in älteren Versionen mit offenen Instanzen und
+in offenen Prozessen des Assistenten. Es entsteht keine neue Version, die Freigabe bleibt gültig, und wartende
+Instanzen laufen mit dem neuen Namen weiter; die Änderung steht im Änderungsprotokoll der Version. Gleichnamige Felder
+anderer Tabellen und Parameter mit demselben Namen bleiben unberührt. Formeln schreibt SAFT dabei neu aus; die
+Schreibweise kann sich ändern, der Inhalt nicht. Ginge eine Definition dabei kaputt, bleibt sie unverändert und
+verliert wie bei anderen Änderungen am Datenmodell ihre Freigabe ([Kapitel 17](#17-läufe-automatisierung)).
 
 ### Tabelle oder Feld endgültig löschen
 
@@ -836,7 +845,10 @@ Beim Löschen einer Tabelle entfernt SAFT auch ihre Datenrechte und Menüeinträ
 erhalten. Nötig ist das Recht **Table-Designer: löschen**. Verweist eine andere Tabelle über ein
 Verknüpfungsfeld auf die Tabelle, nennt die Meldung dieses Feld – es muss zuerst entfernt werden. Wird die Tabelle
 anderswo verwendet (Auswertungen, Menüs, Rollen …), zeigt der Dialog eine Warnung mit der Anzahl je Bereich; das Löschen
-bleibt möglich, Einzelheiten stehen im Reiter **Verwendet in**. Enthält die Tabelle bzw. das Feld Dateien (Typ
+bleibt möglich, Einzelheiten stehen im Reiter **Verwendet in**. Ausnahme sind Regeln, Läufe und Prozesse: Nutzt die
+aktuelle Version einer Definition für alle die Tabelle oder das Feld, lehnt SAFT das Löschen ab und nennt sie, auch
+wenn sie inzwischen ihre Freigabe verloren hat; ebenso bei Versionen mit offenen Instanzen. Nennen nur ein Entwurf,
+eine bewusst deaktivierte oder eine persönliche Definition das Feld, warnt der Dialog und das Löschen geht. Enthält die Tabelle bzw. das Feld Dateien (Typ
 *Datei*), nennt der Dialog ihre Anzahl und Grösse; sie werden mitgelöscht, auch die von Datensätzen im Papierkorb.
 
 ### Tabelle aus Datei importieren
@@ -2661,7 +2673,8 @@ zeigt der startenden Person trotzdem nur, was sie sehen darf; weitere Treffer er
 
 Die Freigabe prüft SAFT **gleich nach jeder Änderung**, die sie ungültig machen kann: ein Recht oder eine Rolle
 entzogen, eine Rolle gelöscht, ein Konto deaktiviert oder gelöscht, die App deaktiviert, eine Tabelle oder ein Feld
-deaktiviert, umbenannt, im Typ geändert oder gelöscht. Zusätzlich prüft SAFT bei jedem Start und vor jedem Stück einer
+deaktiviert, im Typ geändert oder gelöscht (ein umbenanntes Feld führt SAFT in den Definitionen nach, siehe
+[Verwendet in](#verwendet-in)). Zusätzlich prüft SAFT bei jedem Start und vor jedem Stück einer
 laufenden Instanz. Ist die Freigabe ungültig, wird der Lauf inaktiv, und die Verwalter erhalten die Mitteilung „Lauf …
 ist nicht mehr freigegeben“ mit dem Grund und einem Link auf den Lauf. Die Liste der Läufe zeigt in der Spalte
 **„Aktiv“** ein Warnzeichen (Grund im Tooltip), die Seite des Laufs oben den Abschnitt **„Freigabe ungültig“**.
@@ -3538,6 +3551,9 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
 - **Felder und Tabellen löschen:** Ein deaktiviertes Feld oder eine deaktivierte Tabelle lässt sich im
   Table-Designer nicht löschen, solange eine Version mit offenen Instanzen sie nutzt, auch eine ältere Version. Die
   Meldung nennt Lauf bzw. Prozess, Version und Zahl der Instanzen. Warten Sie ihr Ende ab oder brechen Sie sie ab.
+  Ebenso sperrt die aktuelle Version eines Prozesses für alle, der aktiv ist oder seine Freigabe verloren hat; ändern
+  Sie zuerst den Prozess oder deaktivieren Sie ihn. Ein umbenanntes Feld führt SAFT in den Prozessen nach ([Verwendet
+  in](#verwendet-in)).
 
 
 ### E-Mails und heikle Schritte

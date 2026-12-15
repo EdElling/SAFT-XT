@@ -45,6 +45,7 @@ use Tests\DuskTestCase;
  * P3.2 (Nr. 87): Aktion „Prozess starten“ in Zusammenfassung und Formular, Start beim Speichern in der Datenansicht;
  * der Knopf einer Regel nennt den Grund, wenn er für keinen Datensatz lief.
  * P4.1 (Nr. 91): Aktion „E-Mail an …“ mit Adresse aus Feld; „Wenn … und … dann“ in eingeklappten Teilen.
+ * P5.2 (Nr. 98): Reiter „Verwendet in“ nennt die Regel, Umbenennen eines Felds schreibt sie um, Freigabe bleibt.
  */
 class RulesTest extends DuskTestCase
 {
@@ -664,6 +665,39 @@ class RulesTest extends DuskTestCase
         $this->assertContains(__('rules.personal.deactivated', ['name' => 'Grosse Spesen']), $this->titles($owner));
         app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 800], WriteOptions::ui());
         $this->assertNotContains('Spese Flug', $this->titles($owner), 'Abgeschaltet meldet sie nichts.');
+    }
+
+    /** REG-21 */
+    public function test_the_usages_tab_names_the_rule_and_renaming_a_field_rewrites_it(): void
+    {
+        $rule = $this->receiptRule();
+        $table = $this->table();
+
+        $this->browse(function (Browser $browser) use ($table): void {
+            $this->openFieldList($this->login($browser, self::ADMIN)->visit("/admin/table-designer/{$table->id}/edit"));
+            $browser->clickAtXPath("//*[contains(@class, 'fi-tabs-item')][contains(., 'Verwendet in')]")
+                ->waitForText('Beleg ab 1000', 15)
+                ->assertSee('Regel, Lauf, Prozess')
+                ->assertSee('Version 1')
+                ->assertSee('Felder: Betrag, Bemerkung');
+
+            $browser->clickAtXPath("//*[contains(@class, 'fi-tabs-item')][contains(., 'Felder')]")->waitForText('Feld hinzufügen', 15);
+            $this->rowAction($browser, 'bemerkung', 'Bearbeiten')->waitFor('[id="'.self::MODAL.'name"]', 15);
+            $browser->clear('[id="'.self::MODAL.'name"]')->type('[id="'.self::MODAL.'name"]', 'notiz');
+            $this->clickVisibleButton($browser, 'Speichern')->waitUntilMissing('[id="'.self::MODAL.'name"]', 15);
+        });
+
+        $version = $rule->refresh()->currentVersion();
+        $this->assertNotNull($version);
+        $this->assertSame('betrag > 1000 and isblank(notiz)', $version->definition['trigger']['when']);
+        $this->assertNotNull($version->approved_at, 'Umbenennen lässt die Freigabe stehen.');
+
+        try {
+            app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 1500], WriteOptions::ui());
+            $this->fail('Die umbenannte Regel lehnt weiter ab.');
+        } catch (BusinessRuleException) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     /** Eingeklappten Abschnitt (Attribut $marker) aufklappen, wie ein Klick auf seine Überschrift. */

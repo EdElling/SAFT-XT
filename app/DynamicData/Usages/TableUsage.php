@@ -25,11 +25,14 @@ final readonly class TableUsage
 
     public const string TASK = 'task';
 
+    /** Regel, Lauf, Prozess oder flüchtige Instanz (B-142 P5.2, Nr. 98). */
+    public const string AUTOMATION = 'automation';
+
     /** Einschränkung der Zeilenrechte einer Rolle (B-020). */
     public const string ROW_RESTRICTION = 'row_restriction';
 
     /** Reihenfolge der Bereiche in Liste und Warnung. */
-    public const array AREAS = [self::PLUGIN, self::REPORT, self::REPORT_LINK, self::MENU, self::RELATION, self::FORMULA, self::COPY, self::ROLE, self::ROW_RESTRICTION, self::TASK];
+    public const array AREAS = [self::PLUGIN, self::REPORT, self::REPORT_LINK, self::MENU, self::AUTOMATION, self::RELATION, self::FORMULA, self::COPY, self::ROLE, self::ROW_RESTRICTION, self::TASK];
 
     public function __construct(
         public string $area,

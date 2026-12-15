@@ -670,7 +670,7 @@ le groupe et crée aussi une entrée supplémentaire si la table doit apparaîtr
 
 | Modification | Règle |
 |---|---|
-| Renommer un champ | à tout moment, les données sont conservées |
+| Renommer un champ | à tout moment, les données sont conservées ; SAFT met à jour les règles, traitements et processus (voir [Utilisée dans](#utilisée-dans)) |
 | Changer le type | sans perte à tout moment (p. ex. nombre entier → nombre décimal, texte → texte sur plusieurs lignes, date → date et heure) ; texte sur plusieurs lignes → sur une ligne si toutes les valeurs tiennent dans la longueur ; sinon uniquement si la colonne est vide |
 | Changer le type vers ou depuis une plage de numéros | depuis texte, texte multiligne, nombre entier et choix même avec des valeurs, si elles sont uniques ; retour au texte toujours ; sinon uniquement si aucun enregistrement n’a de valeur dans le champ (corbeille comprise) ; voir [Plages de numéros](#plages-de-numéros) |
 | Changer le type vers ou depuis utilisateur | jamais, même avec une colonne vide ; créez un nouveau champ |
@@ -844,6 +844,7 @@ supprimer :
 | Analyse | analyses avec la table comme table de base ou via une liaison |
 | Lien (analyse) | liens entre analyses avec la table comme source ou cible |
 | Menu | entrées de menu qui ouvrent la vue des données (avec le chemin dans le menu) |
+| Règle, traitement, processus | règles, traitements et processus de l’app qui nomment la table ou ses champs, avec le type, la version (actuelle, brouillon plus récent, plus ancienne avec des instances ouvertes), « personnel » ou « inactif » et les champs utilisés ; en outre les processus ouverts de l’assistant |
 | Liaison | champs d’autres tables qui font référence à cette table |
 | Formule | champs calculés d’autres tables qui agrègent sur cette table, p. ex. `sum(bestellungen.betrag)` |
 | Reprise | champs d’autres tables qui reprennent une valeur de cette table |
@@ -851,6 +852,15 @@ supprimer :
 | Tâche planifiée | tâches « Actualiser l’état des données » pour la table |
 
 Le nom est un lien si vous pouvez ouvrir la page correspondante ; le filtre **Domaine** restreint la liste.
+
+**Les règles, traitements et processus** nomment les champs par leur nom. Si vous renommez un champ, SAFT écrit le
+nouveau nom dans leurs définitions : dans la version actuelle, dans un brouillon plus récent, dans les versions plus
+anciennes ayant des instances ouvertes et dans les processus ouverts de l’assistant. Aucune nouvelle version n’est
+créée, l’approbation reste valable et les instances en attente continuent avec le nouveau nom ; la modification figure
+dans le journal des modifications de la version. Les champs du même nom d’autres tables et les paramètres du même nom
+restent inchangés. SAFT réécrit alors les formules ; l’écriture peut changer, le contenu non. Si une définition devait
+en être cassée, elle reste inchangée et perd son approbation comme lors d’autres modifications du modèle de données
+([chapitre 17](#17-traitements-automatisation)).
 
 ### Supprimer définitivement une table ou un champ
 
@@ -868,7 +878,11 @@ Lors de la suppression d’une table, SAFT supprime aussi ses droits sur les don
 journal des modifications est conservé. Le droit **Concepteur de tables : supprimer** est nécessaire. Si une autre
 table fait référence à la table par un champ de liaison, le message nomme ce champ – il doit d’abord être retiré. Si
 la table est utilisée ailleurs (analyses, menus, rôles …), la boîte de dialogue affiche un avertissement avec le nombre
-par domaine ; la suppression reste possible, les détails figurent dans l’onglet **Utilisée dans**.
+par domaine ; la suppression reste possible, les détails figurent dans l’onglet **Utilisée dans**. Les règles,
+traitements et processus font exception : si la version actuelle d’une définition pour tous utilise la table ou le
+champ, SAFT refuse la suppression et la nomme, même si elle a entre-temps perdu son approbation ; de même pour les
+versions ayant des instances ouvertes. Si seuls un brouillon, une définition désactivée volontairement ou une
+définition personnelle nomment le champ, la boîte de dialogue avertit et la suppression est possible.
 Si la table ou le champ contient des fichiers (type *Fichier*), la boîte de dialogue indique leur nombre et leur
 taille ; ils sont également supprimés, y compris ceux des enregistrements dans la corbeille.
 
@@ -2779,8 +2793,8 @@ factures autrement. L’aperçu ne montre toutefois à la personne qui lance que
 résultats apparaissent comme un nombre.
 
 SAFT vérifie l’approbation **juste après chaque modification** qui peut la rendre invalide : un droit ou un rôle
-retiré, un rôle supprimé, un compte désactivé ou supprimé, l’app désactivée, une table ou un champ désactivé, renommé,
-changé de type ou supprimé. En outre, SAFT vérifie à chaque lancement et avant chaque étape d’une instance en cours.
+retiré, un rôle supprimé, un compte désactivé ou supprimé, l’app désactivée, une table ou un champ désactivé,
+changé de type ou supprimé (SAFT met à jour un champ renommé dans les définitions, voir [Utilisée dans](#utilisée-dans)). En outre, SAFT vérifie à chaque lancement et avant chaque étape d’une instance en cours.
 Si l’approbation est invalide, le traitement devient inactif et les gestionnaires reçoivent la notification « Le
 traitement … n’est plus approuvé » avec le motif et un lien vers le traitement. La liste des traitements affiche un
 signe d’avertissement dans la colonne **« Actif »** (motif dans l’infobulle), la page du traitement la section
@@ -3702,7 +3716,9 @@ droits peut approuver.
 - **Supprimer des champs et des tables :** Un champ désactivé ou une table désactivée ne peut pas être supprimé dans
   le concepteur de tables tant qu’une version ayant des instances ouvertes l’utilise, même une version plus
   ancienne. Le message indique le traitement ou le processus, la version et le nombre d’instances. Attendez leur fin
-  ou annulez-les.
+  ou annulez-les. La version actuelle d’un processus pour tous qui est actif ou a perdu son approbation bloque
+  également ; modifiez d’abord le processus ou désactivez-le. SAFT met à jour un champ renommé dans les processus
+  ([Utilisée dans](#utilisée-dans)).
 
 
 ### E-mails et étapes sensibles

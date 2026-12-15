@@ -1509,6 +1509,18 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
   the path as `param_path` on the `param` call, `ProcessScope` reads every record along it once per run (with row
   access for `ProcessScope(asPerson: true)`, as the runner sets it for proposals and personal runs, otherwise without),
   and `readTables()` names the tables read, from which `ProcessValidator` derives reading for the effect.
+- **References (B-142 P5.2, ARCHITECTURE no. 98):** During `ProcessReferences::collect($check, $rename)` the validators
+  report which tables and fields a document names. `ProcessExpressions` and `RuleExpressions` report formulas and texts
+  themselves (`compile()`, `simple()`, `selection()`, `interpolate()` per language); `FormulaReferences` reads the
+  unbound tree with base table and `ProcessScope` for this (own fields, paths, child tables, `@name.field`,
+  `param(x).field…`, `me('t').field`). The validator reports field names outside formulas at their path:
+  `field($table, $name, $path)` or `references()->name($path, $table, $name, key: true)` for keys of `values`/`set`.
+  **Whoever adds a block or command that names fields by name reports them this way**, otherwise they are missing from
+  the "Used in" tab and are not updated on renaming (CONFIG_PERSPECTIVE §8 no. 3). With `$rename` the changes are
+  produced at the same time (`ReferenceSet::apply()`); values under the keys `ReferenceSet::STRUCTURE` (`id`, `as`,
+  `name` …) are never changed. `ProcessUsages` uses this for the tab (`of()`), blocking deletion (`blockingField()`,
+  `blockingTable()`, `warningsForField()`) and renaming (`renamePlan()` before, `applyRename()` after renaming the
+  column in `DynamicSchemaService::updateField()`).
 - **`ProcessApproval`**: `approve($version, $person)` requires *Processes: manage* and every permission of the effect
   (`missingRights()`); `problem($version)` re-checks (person active, permissions, effect, data model), `invalidate()`
   switches the definition off only on the change from active to inactive (reason in `approval_problem`), holds its
@@ -2076,10 +2088,10 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Undo:** `UndoSource::runs()` returns several identifiers (formerly `run()`), `UndoLog::logged()` and
   `ruleFollowUps()` take a list. `ProcessUndo` works over `ProcessInstance::treeIds()` (instance including
   subprocesses via `caller_id`) and additionally reports `tasks`, `started` and `subprocesses` in `undo_result`.
-- **Usages of versions:** `ProcessVersionUsages::usingField()`/`usingTable()` name the first version with open
-  instances that needs the field or table: invalid now and valid if it were active
-  (`CustomTableLookup::pretending()`). `DynamicSchemaService::dropField()` and `dropTable()` then refuse with
-  `tables.errors.used_by_open_instances` or `table_used_by_open_instances`.
+- **Usages of versions:** since P5.2 in `ProcessUsages::blockingField()`/`blockingTable()` (references with the table
+  and all fields as active, `CustomTableLookup::pretending()`); a version with open instances refuses with
+  `tables.errors.used_by_open_instances` or `table_used_by_open_instances`, the current version with
+  `used_by_definition`.
 - **Notification:** `ProcessNotices::stoppedUnattended()` goes to `ProcessPermissions::overseers()` and to the
   starting person if their account is active.
 - **User interface:** `ListProcessInstances` (system menu `automation.monitoring`, `HasAppTabs`), button and hints in
@@ -2209,8 +2221,8 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   holds via `approval_hold` (`hold()`, `holdExpired()` in `ProcessResumeTask`) and notifies via `Bell`.
   `ProcessService::reopen()` wakes an ad-hoc instance as its person; `ProcessRunner::holdWithoutApproval()` stops before
   the piece. Without a declared effect `ProcessCalls` requires the person's start permission.
-- **Usages:** `ProcessVersionUsages::usingAdHoc()` (return key `adhoc`), error `tables.errors.used_by_adhoc_instance`
-  in `DynamicSchemaService`.
+- **Usages:** `ProcessUsages` (role `adhoc`), error `tables.errors.used_by_adhoc_instance` in `DynamicSchemaService`;
+  on renaming SAFT updates the definition of the instance (P5.2).
 - **Interface:** `ProcessInstanceMonitor` (`runUntil`, `extendAction()`, hold on opening), `ProcessInstance::HELD_ADHOC`,
   `ListAssistantRuns` with filter `kind` and `?from=runs|processes`, `RunListTabs::assistantKind()` also above
   `ListProcesses`; `SaveForMeAction` not for processes. Header: `filament.help-assistant-button` with two buttons

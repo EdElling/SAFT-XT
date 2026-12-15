@@ -844,6 +844,17 @@ Un’elaborazione o un processo ancora in corso o in attesa ha bisogno del campo
 anche se la versione attuale non lo utilizza più. Il messaggio lo indica. Attendete la fine delle istanze o
 interrompetele (**Automazione › Monitoraggio**), poi eliminate il campo.
 
+Se il messaggio dice «… la versione N di «…» lo utilizza», la versione attuale di una regola, di un’elaborazione o di
+un processo ha bisogno del campo, anche se la definizione ha già perso l’approvazione. Modificate la definizione in
+modo che non nomini più il campo e approvatela, oppure disattivatela. La scheda **Usata in** della tabella mostra
+quali definizioni nominano un campo.
+
+### Che cosa succede a regole, elaborazioni e processi quando rinomino un campo?
+
+SAFT scrive il nuovo nome nelle loro definizioni, anche nelle bozze e nelle versioni di istanze aperte.
+L’approvazione resta valida, le istanze in attesa proseguono e non nasce una nuova versione. I campi con lo stesso
+nome di altre tabelle restano invariati. Vedi [Manuale dell’amministratore, Usata in](ADMIN_GUIDE.it.md#usata-in).
+
 ### Come invio un’e-mail al destinatario della fattura con un’elaborazione?
 
 Nel modulo «Svolgimento» aggiungete sotto «Per risultato» il passo **«E-mail a …»**. I destinatari delle fatture
