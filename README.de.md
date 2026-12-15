@@ -5,6 +5,10 @@
 Modulares, metadatenbasiertes Datenbank-Applikations-Framework auf Basis von Laravel 13, FilamentPHP v5 und
 PostgreSQL, MySQL oder MariaDB.
 
+Fachanwendungen werden konfiguriert statt programmiert: Tabellen, Auswertungen, Rechte, Dokumente und
+Automatisierung (Läufe, Regeln, Prozesse) entstehen in der Oberfläche, auf Wunsch mit Hilfe von KI-Assistenten, und
+gehen als App von einer Installation zur nächsten. Was sich nicht konfigurieren lässt, ergänzen Plugins.
+
 **Handbücher:** 
 - [Übersicht](docs/manual/README.de.md)
 - [Anwenderhandbuch](docs/manual/USER_GUIDE.de.md)
@@ -19,28 +23,84 @@ PostgreSQL, MySQL oder MariaDB.
 
 ### Tabellen und Daten
 - **Table-Designer:** eigene Tabellen und Felder per Oberfläche anlegen (Schema `app_data`), mit sicheren
-  Strukturänderungen; Feldtypen von Text über Zahl, Datum und Auswahlliste bis zur Verknüpfung; Pflicht- und
-  Eindeutigkeitsprüfung, Prüfregeln je Feld und Tabelle; **berechnete Felder** mit Formeln, auch Summen über
-  Kind-Datensätze; fortlaufende Nummern und „Übernehmen aus“ dem übergeordneten Datensatz; Datenmodell als Diagramm;
-  Reiter **„Verwendet in“** zeigt, wo eine Tabelle in Auswertungen, Menüs, Rollen, Plugins und anderen Tabellen vorkommt
-- **KI-Assistent im Table-Designer** (optional): neue Tabelle in eigenen Worten beschreiben oder bestehende anpassen –
-  mit Feldern, Typen, Verknüpfungen und Bezeichnungen in vier Sprachen
-- **Datenpflege:** Listen mit Suche, Filter, Sortierung, Paging und Spaltenauswahl; Master-Detail-Kaskade über mehrere
-  Ebenen; Vorschau verknüpfter Datensätze; Papierkorb mit Wiederherstellen; Verlauf je Datensatz
+  Strukturänderungen; Feldtypen von Text über Zahl, Datum und Auswahlliste bis zu Verknüpfung, Datei und **Benutzer**;
+  Pflicht- und Eindeutigkeitsprüfung, Prüfregeln je Feld und Tabelle; **berechnete Felder** mit Formeln, auch Summen
+  über Kind-Datensätze und Felder des Haupt-Datensatzes; „Übernehmen aus“ dem übergeordneten Datensatz;
+  Feldbeschreibung je Sprache als Hilfetext; Datenmodell als Diagramm; Reiter **„Verwendet in“** zeigt, wo eine Tabelle
+  in Auswertungen, Menüs, Rollen, Plugins und anderen Tabellen vorkommt
+- **Nummernkreise:** formatierte Belegnummern wie `R-2026-0042` mit Muster, Neubeginn je Jahr oder Monat,
+  Geschäftsjahr und Zähler je Gruppe (z. B. je Belegart) – nie doppelt, nie wiederverwendet
+- **Datenpflege:** Listen mit Suche, Filter (auch „leer / gefüllt“ und „ich“), Sortierung, Paging und Spaltenauswahl,
+  inkl. der Systemspalten erstellt/geändert am und von; Master-Detail-Kaskade über mehrere Ebenen; Vorschau
+  verknüpfter Datensätze; Papierkorb mit Wiederherstellen
+- **Ein Schreibweg:** jeder Datensatz wird in einer Transaktion gespeichert, mit allen Prüfungen, Nummern, berechneten
+  Feldern und dem Protokolleintrag; hat jemand anderes den Datensatz inzwischen gespeichert, meldet SAFT das, statt zu
+  überschreiben (optimistische Sperre)
+- **Sammeländerung:** viele ausgewählte Datensätze auf einmal ändern – setzen, leeren, rechnen (± × ÷, Prozent,
+  Runden), Text ersetzen oder Formel anwenden – mit Vorschau, „Nur prüfen“, alles oder nichts und **Rücknahme** einer
+  ganzen Sammeländerung; Auswahl löschen, wiederherstellen und exportieren
+- **Verlauf je Datensatz** mit Feldbezeichnungen und lesbaren Werten; **einzelne Änderung zurücknehmen**, Feld für Feld
 - **Import:** neue Tabelle aus einer Excel- oder CSV-Datei anlegen; **Daten je Tabelle importieren** (leere Vorlage,
   Prüfung wie bei der Erfassung, alles oder nichts), je Tabelle freischaltbar und mit eigenem Recht
-- **Export** der aktuellen Ansicht als Excel oder CSV, je Tabelle freischaltbar und mit eigenem Recht
+- **Export** der aktuellen Ansicht oder der Auswahl als Excel oder CSV, je Tabelle freischaltbar und mit eigenem Recht
 - **Zahlenformat je Person:** wie die Sprache, automatisch nach Browser oder Schweiz (1'234.50)
+
+### Formeln
+- **Eine Formelsprache** für berechnete Felder, Sammeländerung, Auswertungen, Zeilenrechte, Nummernkreise und
+  Automatisierung – beschrieben in `FORMULA_SPEC.md` und auf gleiche Ergebnisse in PHP und in SQL auf PostgreSQL,
+  MySQL und MariaDB getestet
+- **Formeleditor** an jeder Formeleingabe: Bausteine (Felder, Funktionen, Erklärungen) und laufende Prüfung mit
+  Ergebnistyp; Datumsfunktionen, Runden und Felder verknüpfter Datensätze
+- **KI-Hilfe im Formeleditor** (optional): „Formel aus Worten“ und „Formel erklären“
 
 ### Auswertungen
 - **Auswertungs-Editor** per Drag & Drop: Listen, Gruppierungen, Kreuztabellen und Kennzahlen über verknüpfte
-  Tabellen hinweg, mit Filtern und Sortierung; Vorschau während der Bearbeitung
-- **Grafiken:** Balken-, Linien- und Kreisdiagramm
+  Tabellen hinweg, mit Filtern und mehrstufiger Sortierung; Werte der Kind-Datensätze als Liste in einer Spalte;
+  Vorschau während der Bearbeitung
+- **Grafiken:** Balken-, Linien- und Kreisdiagramm sowie **Zeitstrahl (Gantt)** für Listen
 - **Formeln:** berechnete Werte, berechnete Spalten und Kennzahlen aus Werten (z. B. Budget je Publikation)
-- **KI-Assistent für Auswertungen** (optional): Auswertung in eigenen Worten beschreiben, Vorschlag wird wie jede Eingabe
-  geprüft; übertragen wird nur das Datenmodell, nie Datensätze (Anthropic, Amazon Bedrock oder Google Vertex AI)
 - Auswertungen teilen, ins Menü und aufs Dashboard bringen; **Tabellenverknüpfungen** verbinden Tabellen ohne
   Fremdschlüssel, auch über Datenbanken hinweg; **Datenstände** externer Tabellen für schnelle Auswertungen
+
+### Automatisierung
+- **Läufe:** eine Menge von Datensätzen in einem Zug verarbeiten, z. B. Mahn- oder Rechnungslauf – Auswahl über eine
+  Formelbedingung, Startdialog mit Parametern, Vorschau mit Abwählen, Fortschrittsseite, Abbrechen und Fortsetzen; ein
+  beendeter Lauf lässt sich als Ganzes **zurücknehmen**; Start von Hand oder nach **Zeitplan**
+- **Regeln:** „Wenn … und … dann“ beim Speichern eines Datensatzes – vor dem Speichern ablehnen oder Werte setzen,
+  nach dem Speichern Datensätze anlegen oder ändern und Personen benachrichtigen, in derselben Transaktion; Regeln als
+  **Knöpfe** in der Datenansicht; Ketten mit Höchsttiefe und Kreiserkennung; Protokoll der letzten Ausführungen
+- **Prozesse:** Abläufe, die länger dauern als ein Schritt – warten auf einen Zeitpunkt, auf einen Datensatz oder auf
+  eine Person; **„Meine Aufgaben“** für Freigaben und Eingaben; Wiederholen, Unterprozesse, Start von Hand, aus einer
+  Regel oder nach Zeitplan; Überwachung mit Anhalten, Fortsetzen, Abbrechen und „Schritt wiederholen“
+- **Befehle** als Bausteine von Läufen, Regeln und Prozessen: Datensätze anlegen, ändern und löschen (auch ganze
+  Mengen), Dokumente erstellen und versenden, E-Mails senden, Auswertungen als Datei ausführen, Dateien anhängen, Daten
+  exportieren und importieren, Arbeiten starten, Auswertungen und Menüeinträge anlegen – auch aus Plugins
+- **Sicher gebaut:** Definitionen werden geprüft, versioniert und **freigegeben**, bevor sie laufen; Probelauf ohne
+  Wirkung; jeder Lauf handelt mit den Rechten und Zeilenrechten der Person; die Freigabe wird neu geprüft, wenn sich
+  Rollen, Rechte oder das Datenmodell ändern; Grenzen wie „höchstens so viele E-Mails“
+- **Formulare statt JSON:** Läufe und Regeln werden in einem Formular aus Bausteinen bearbeitet; die Definition
+  (`saft-process/1`) bleibt als JSON sichtbar
+- **Persönliche Automatisierungen:** Personen mit dem Recht speichern eigene Läufe für sich, ohne Freigabe, und können
+  sie „für alle“ beantragen; eine persönliche Regel benachrichtigt sie, wenn ein Datensatz angelegt oder geändert wird
+- **Teil des App-Pakets:** Regeln, Läufe und Prozesse gehen mit der App-Definition mit (Export, Installieren,
+  Aktualisieren); die Musikschul-Demo bringt Mahnlauf, Rechnungslauf und Prozesse zum Nachfassen von Rechnungen mit
+
+### KI-Unterstützung (optional)
+- **Hilfe-Assistent:** Fragen zur Bedienung von SAFT, beantwortet aus den Handbüchern mit Verweis auf die passenden
+  Abschnitte
+- **Assistent · Daten:** Chat, der Fragen zu den Daten einer App mit Anzahlen und Kennzahlen beantwortet, mit den
+  Rechten und Zeilenrechten der Person; Ergebniskarten führen zu den passenden Datensätzen; er **schlägt Läufe und
+  Prozesse vor**, prüft sie mit einem Probelauf und wartet auf die Freigabe der Person mit Grenzen
+- **App gestalten:** eine App in Schritten – Fachkonzept, Datenmodell, Auswertungen, Menüs, Rollen, Dokumentvorlagen
+  und Testdaten; jeder Vorschlag wird geprüft und als App-Aktualisierung mit vorheriger Sicherung übernommen
+- **Assistenten in den Editoren:** Table-Designer, Auswertungs-Editor, Dokumentvorlagen, Läufe und Regeln – ein Chat
+  im Andockfenster neben dem Formular; Rückfragen werden mit Knöpfen beantwortet, Vorschläge wie jede Eingabe geprüft
+  und mit *Übernehmen* angewendet
+- **Datenschutz:** die Modelle sehen das Datenmodell, nicht die Datensätze; bei Tabellen mit **Personendaten** erhalten
+  sie keine Feldwerte und kleine Anzahlen nur als „weniger als n“; jede Anfrage und jeder Werkzeugaufruf steht im
+  Änderungsprotokoll; Token-Budget je Sitzung und Tageslimit
+- **Anbieter:** Anthropic, Amazon Bedrock oder Google Vertex AI; Modell je Assistent, verschlüsselter API-Schlüssel,
+  Verbindungstest; ohne eingerichtetes Modell arbeitet SAFT vollständig ohne KI
 
 ### Externe Datenbanken
 - **Datenbankverbindungen** zu PostgreSQL, MySQL, MariaDB und **Microsoft SQL Server** – mit Verbindungstest,
@@ -49,63 +109,76 @@ PostgreSQL, MySQL oder MariaDB.
   Designer-Tabellen nutzen (Menü, Rechte, Liste, Details, Export, Auswertungen); Fremdschlüssel werden zu
   Verknüpfungen, CHECK-Regeln zu Prüfregeln; Schreiben je Tabelle freischaltbar; Abgleich mit dem Datenbankschema
 
-### Rechte, Anmeldung und Betrieb
-- **Rechte:** Rollen mit Funktionsrechten und Datenrechten je Tabelle (spatie/laravel-permission); „Ansicht als Rolle“
-  zum Prüfen der Rechte
+### Rechte und Anmeldung
+- **Rechte:** Rollen mit Funktionsrechten und Tabellenrechten (spatie/laravel-permission); „Ansicht als Rolle“, auch
+  als bestimmte Person, zum Prüfen der Rechte
+- **Zeilenrechte:** je Rolle und Tabelle entscheidet eine Formel, welche Datensätze eine Rolle sieht und welche sie
+  ändern darf, z. B. `lehrperson = user()` – überall, wo Datensätze gelesen oder geschrieben werden: Listen,
+  Auswertungen, Export, Dokumente, Import, Sammeländerung, Automatisierung und Plugins
+- **Delegierte Verwaltung je App:** Rollen gehören zu einer App und vergeben nur deren Rechte; App-Administratoren
+  verwalten Rollen und Mitglieder ihrer App; **Profile** tragen die Rechte, die an keine App gebunden sind
 - **Anmeldung:** lokal, Single Sign-On (Microsoft Entra ID, SAML 2.0) oder beides; Rollen-Mapping, Single Logout,
-  Notfall-Anmeldung
+  Notfall-Anmeldung; Zwei-Faktor-Authentifizierung; Abmeldung nach Inaktivität mit Vorwarnung
 - **Dynamisches Menü** aus der Datenbank, gefiltert nach Rechten, inkl. Menüeinträgen für Datentabellen mit eigener
   Spaltenauswahl
-- **Änderungsprotokoll** für alle Änderungen, An- und Abmeldungen, Exporte, Importe und KI-Anfragen
+- **Änderungsprotokoll** für alle Änderungen, An- und Abmeldungen, Exporte, Importe, Automatisierungen und KI-Anfragen
   (spatie/laravel-activitylog)
-- **Geplante Aufgaben:** Datenstände aktualisieren und Protokolle bereinigen nach Zeitplan, mit Laufprotokoll und
-  Benachrichtigung bei Fehlern
+
+### Betrieb
+- **Arbeiten:** alles, was länger dauert als ein Request – Export, Import, Dokumentstapel, Sammeländerungen,
+  Datenstände, Läufe – läuft in wiederaufnehmbaren Schritten mit Fortschrittsseite, „Meine Arbeiten“ und Mitteilung
+  beim Abschluss; ohne Queue-Worker (angetrieben vom Browser, vom Scheduler oder wahlweise von einer Queue)
+- **Geplante Aufgaben:** Datenstände aktualisieren, Apps sichern, Läufe und Prozesse starten, Protokolle und Sitzungen
+  bereinigen – mit Laufprotokoll und Benachrichtigung bei Fehlern; **Web-Cron** für Hosting ohne Cron-Dienst
+- **Sicherung und Wiederherstellung je App:** Sicherungen der Daten einer App nach Zeitplan und vor jeder
+  Aktualisierung; eine App auf eine Sicherung zurücksetzen, mit Vorschau und ohne die anderen Apps zu berühren;
+  Gesamtsicherung der Datenbank per Befehl (`php artisan db:backup`)
 - **Dashboard** mit rollenabhängigen Widgets, z. B. eigene Auswertungen, letzte Änderungen und Zustand der geplanten
-  Aufgaben (Hintergrundaufgaben)
+  Aufgaben
+- **Globale Einstellungen:** Anzeigename und Farbschema (Branding), Sprachen, KI-Modelle, Mailserver mit „Verbindung
+  prüfen“, Web-Cron; persönliche Einstellungen wie Sprache, Zahlenformat und Kontrastmodus unter „Meine Einstellungen“
+- **Zentrales Fehler-Handling:** Datenbank-, Prüf- und Regelfehler erscheinen als verständliche Meldung statt als
+  technischer Fehler (bzw. als einheitliche JSON-Struktur)
 - **Datenbanken für SAFT selbst:** PostgreSQL, MySQL oder MariaDB
 
-### Sprachen und Handbücher
-- **Oberfläche** auf Deutsch, Englisch, Französisch und Italienisch, je Person wählbar – auch Menüs, Tabellen- und
-  Feldnamen (weitere Sprachen über `config/locales.php`); deutsche Texte in Schweizer Rechtschreibung
-- **Online-Handbücher in vier Sprachen:** Anwenderhandbuch, Häufige Fragen und Administratorhandbuch mit Abbildungen,
-  direkt in der Anwendung; Systemadministration und Entwicklerhandbuch auf Deutsch und Englisch
-
-### Erweiterbarkeit
-- **Plugins:** eigene Seiten und Fachfunktionen als Composer-Pakete, ohne den Kern zu ändern – mit Rechten,
-  Menüvorschlägen, stabiler Schnittstelle (Datenzugriff mit Rechten und Prüfregeln, Ereignisse beim Speichern,
-  Knöpfe in Datenansichten) und Schutz der benötigten Tabellen und Felder; Verwaltung unter **Administration › Anwendung ›
-  Plugins**, Beispiel-Plugins „Lager-Umbuchung“, „Lager-Tafel“, „CH-Prüfungen“ und „Musikschule: Planung“ ([Entwicklerhandbuch](docs/manual/DEVELOPER_GUIDE.de.md))
-- **Plugins erweitern auch Dashboard und Table-Designer:** eigene Kacheln, Formelfunktionen für berechnete Felder
-  (z. B. Rundung auf 5 Rappen) und Prüfregeln für Felder (z. B. AHV-Nummer, IBAN)
-- **Für Entwicklerinnen, Entwickler und KI-Agenten:** Plugin-Gerüst (`saft:make-plugin`), Prüfung vor der Auslieferung
-  (`saft:plugins --check`), Test-Basis und **Entwickler-Kontext** (Regeln, API-Referenz und Schema der Fachtabellen als
-  Dateien, z. B. für Claude Code oder Cursor)
-
-### Sonstiges
-- **Apps übertragen:** eine App (Tabellen, Auswertungen, Menüs, Rollen, Aufgaben, Handbuch) als Datei exportieren und in
-  einer anderen Installation installieren, z. B. von Test nach Produktion – mit Vorschau und Diagramm, auch als Kopie
-  mit neuem Präfix
+### Apps und Dokumente
+- **Apps:** Tabellen, Auswertungen, Menüs, Rollen, Aufgaben, Dokumentvorlagen, Automatisierungen und ein Handbuch
+  bilden eine App; als Datei exportieren und in einer anderen Installation installieren, z. B. von Test nach
+  Produktion – mit Vorschau und Diagramm, auch als Kopie mit neuem Präfix; Aktualisieren vergleicht mit dem Vorhandenen
+  und zeigt einen Plan
 - **Briefpapier für PDF-Dokumente:** Briefpapier als PDF-Hintergrund (erste und Folgeseiten) oder Kopf mit Logo,
   Hausschrift, Hausfarben, Ränder, Adressfeld für Fensterkuverts (links oder rechts) und Absender – für die
   Installation und je App; PDF/A-3b für die Archivierung
 - **Dokumentvorlagen:** HTML mit Platzhaltern je App und Grundtabelle (Felder, Verknüpfungen, Kind-Tabellen als
   Positionen, Formatierungen), mit Code-Editor, Feldauswahl, Live-Vorschau als PDF und Prüfung; Grundgerüste Brief,
-  Rechnung und Datenblatt; Demo-Rechnungen im Gitarrenshop und in der Musikschule; gehen mit der App-Definition mit
-  (Export, Installieren auch als Kopie, Aktualisieren), das Briefpapier nicht
-- **KI-Assistent für Dokumentvorlagen** (optional): Vorlage in eigenen Worten beschreiben oder ändern lassen –
-  Empfänger, Inhalt und Dateiname, geprüft wie jede Vorlage; übertragen wird nur die Struktur der Tabelle, nie Datensätze
+  Rechnung und Datenblatt; sie gehen mit der App-Definition mit, das Briefpapier nicht
 - **Dokumente erstellen:** Symbol in der Zeile eines Datensatzes – PDF herunterladen und schreibgeschützt als neue
   Fassung im Dateifeld ablegen, mit Prüfwert (SHA-256) im Änderungsprotokoll; für mehrere ausgewählte Datensätze auf
   einmal als ein PDF zum Drucken oder als ZIP; **per E-Mail senden** (einzeln mit änderbarem Text oder je Datensatz,
-  eigenes Recht); Mailserver in den globalen Einstellungen mit „Verbindung prüfen“; **QR-Rechnung** (Zahlteil mit
-  Empfangsschein nach SIX-Standard, RF- oder QR-Referenz, Zahlungsempfänger aus dem Briefpapier); auf Wunsch auch als
-  **Word-Datei** (DOCX) zum Nachbearbeiten
-- **Globale Einstellungen:** Anzeigename und Farbschema der Anwendung (Branding); Anbindung externer KI-Modelle für die
-  Assistenten (Anbieter, Modell, verschlüsselter API-Schlüssel, Tageslimit, Verbindungstest); persönliche Einstellungen
-  wie Sprache, Zahlenformat und Kontrastmodus unter „Meine Einstellungen“
-- **Zentrales Fehler-Handling:** Datenbank-, Prüf- und Regelfehler erscheinen als verständliche Meldung statt als
-  technischer Fehler (bzw. als einheitliche JSON-Struktur)
-- **Datensicherung** per Befehl (`php artisan db:backup`) für PostgreSQL, MySQL und MariaDB
+  eigenes Recht); **QR-Rechnung** (Zahlteil mit Empfangsschein nach SIX-Standard, RF- oder QR-Referenz,
+  Zahlungsempfänger aus dem Briefpapier); auf Wunsch auch als **Word-Datei** (DOCX) zum Nachbearbeiten; in Läufen und
+  Prozessen als Befehl
+
+### Sprachen und Handbücher
+- **Oberfläche** auf Deutsch, Englisch, Französisch und Italienisch, je Person wählbar – auch Menüs, Tabellen- und
+  Feldnamen; aktive Sprachen und Standardsprache je Installation, eine Rückfallkette für fehlende Übersetzungen
+  (weitere Sprachen über `config/locales.php`); deutsche Texte in Schweizer Rechtschreibung
+- **Online-Handbücher in vier Sprachen:** Anwenderhandbuch, Häufige Fragen und Administratorhandbuch mit Abbildungen,
+  direkt in der Anwendung; Systemadministration und Entwicklerhandbuch auf Deutsch und Englisch; eine App kann ihr
+  eigenes Handbuch mitbringen
+
+### Erweiterbarkeit
+- **Plugins:** eigene Seiten und Fachfunktionen als Composer-Pakete, ohne den Kern zu ändern – mit Rechten,
+  Menüvorschlägen und stabiler, versionierter Schnittstelle: Datenzugriff mit Rechten, Zeilenrechten und Prüfregeln,
+  Ereignisse beim Speichern, Knöpfe und Sammelaktionen in Datenansichten, eigene Arbeiten und eigene **Befehle** für
+  die Automatisierung; Schutz der benötigten Tabellen und Felder; Verwaltung unter **Administration › Anwendung ›
+  Plugins**, Beispiel-Plugins „Lager-Umbuchung“, „Lager-Tafel“, „CH-Prüfungen“ und „Musikschule: Planung“
+  ([Entwicklerhandbuch](docs/manual/DEVELOPER_GUIDE.de.md))
+- **Plugins erweitern auch Dashboard und Table-Designer:** eigene Kacheln, Formelfunktionen für berechnete Felder
+  (z. B. Rundung auf 5 Rappen) und Prüfregeln für Felder (z. B. AHV-Nummer, IBAN)
+- **Für Entwicklerinnen, Entwickler und KI-Agenten:** Plugin-Gerüst (`saft:make-plugin`), Prüfung vor der Auslieferung
+  (`saft:plugins --check`), Test-Basis und **Entwickler-Kontext** (Regeln, API-Referenz und Schema der Fachtabellen als
+  Dateien, z. B. für Claude Code oder Cursor)
 
 ## Voraussetzungen
 
@@ -180,10 +253,13 @@ Tests laufen nur mit einer vollständigen Installation.
 | Anmeldemodus per Konsole setzen | `php artisan auth:mode local` |
 | Table-Designer mit Datenbank abgleichen | `php artisan app-data:verify` |
 | Datenbank sichern (nach `storage/backups`, Dateien aus Dateifeldern als ZIP daneben) | `php artisan db:backup` |
+| Daten einer App oder aller Apps sichern (nach `storage/backups/apps`) | `php artisan app:backup [app]` |
+| App aus einer Sicherung wiederherstellen (`--dry-run` zeigt nur die Vorschau) | `php artisan app:restore <app> <datei>` |
+| Offene Arbeiten vorantreiben und fällige Aufgaben ausführen (vom Scheduler aufgerufen) | `php artisan schedule:run` |
 | Verwaiste Dateien aus Dateifeldern aufräumen (`--dry-run` zählt nur) | `php artisan files:prune` |
 | Berechnete Felder neu berechnen | `php artisan computed:recompute` |
 | Angebundene Tabellen mit ihren externen Datenbanken abgleichen (`--apply` übernimmt Abweichungen) | `php artisan table-connector:verify` |
-| Höchstzahl der Datensätze je Export ändern (Vorgabe 50.000) | `APP_DATA_EXPORT_MAX_ROWS` in der `.env` |
+| Höchstzahl der Datensätze je Export ändern (Vorgabe 500.000, `0` = unbegrenzt) | `APP_DATA_EXPORT_MAX_ROWS` in der `.env` |
 | Zeitzone und Vorgabesprache | `APP_TIMEZONE`, `APP_LOCALE` in der `.env` |
 
 Eine Sicherung lässt sich in eine **neue, leere** Datenbank einspielen (Datenbankname und Datei anpassen):

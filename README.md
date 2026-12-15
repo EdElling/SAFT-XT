@@ -4,6 +4,10 @@
 
 Modular, metadata-driven database application framework built on Laravel 13, FilamentPHP v5 and PostgreSQL, MySQL or MariaDB.
 
+Business applications are configured instead of programmed: tables, reports, permissions, documents and automation
+(runs, rules, processes) are created in the interface, on request with the help of AI assistants, and travel as an app
+from one installation to the next. Plugins add what configuration cannot.
+
 **Manuals:**
 
 - [Overview](docs/manual/README.md) 
@@ -20,28 +24,78 @@ Modular, metadata-driven database application framework built on Laravel 13, Fil
 
 ### Tables and data
 - **Table designer:** create your own tables and fields in the interface (schema `app_data`), with safe structure
-  changes; field types from text, number, date and select list to relations; required and unique checks, validation
-  rules per field and table; **computed fields** with formulas, also sums over child records; sequences and “copy
-  from” the parent record; data model as a diagram; tab **“Used in”** shows where a table appears in reports, menus,
-  roles, plugins and other tables
-- **AI assistant in the table designer** (optional): describe a new table in your own words or adapt an existing one –
-  with fields, types, relations and labels in four languages
-- **Data maintenance:** lists with search, filter, sorting, paging and column selection; master-detail cascade across
-  several levels; preview of related records; recycle bin with restore; history per record
+  changes; field types from text, number, date and select list to relations, files and **users**; required and unique
+  checks, validation rules per field and table; **computed fields** with formulas, also sums over child records and
+  fields of the master record; “copy from” the parent record; field description per language as help text; data model
+  as a diagram; tab **“Used in”** shows where a table appears in reports, menus, roles, plugins and other tables
+- **Number sequences:** formatted document numbers such as `R-2026-0042` with a pattern, restart per year or month,
+  fiscal year and a counter per group (e.g. per document type) – never duplicated, never reused
+- **Data maintenance:** lists with search, filter (also “empty / filled” and “me”), sorting, paging and column
+  selection, including the system columns created/updated at and by; master-detail cascade across several levels;
+  preview of related records; recycle bin with restore
+- **One write path:** every record is saved in one transaction with all checks, numbers, computed fields and the log
+  entry; if someone else saved the record in the meantime, SAFT says so instead of overwriting (optimistic locking)
+- **Bulk edit:** change many selected records at once – set, clear, calculate (± × ÷, per cent, rounding), replace
+  text or apply a formula – with preview, “check only”, all or nothing, and **undo** of a whole bulk edit; delete,
+  restore and export the selection
+- **History per record** with field labels and readable values; **undo a single change** field by field
 - **Import:** create a new table from an Excel or CSV file; **import data per table** (empty template, checked like
   manual entry, all or nothing), enabled per table and with its own permission
-- **Export** of the current view as Excel or CSV, enabled per table and with its own permission
+- **Export** of the current view or the selection as Excel or CSV, enabled per table and with its own permission
 - **Number format per person:** as the language, automatic by browser, or Switzerland (1'234.50)
+
+### Formulas
+- **One formula language** for computed fields, bulk edit, reports, row access, number sequences and automation –
+  specified in `FORMULA_SPEC.md` and tested for identical results in PHP and in SQL on PostgreSQL, MySQL and MariaDB
+- **Formula editor** at every formula input: building blocks (fields, functions, explanations) and a live check that
+  shows the result type; date functions, rounding and fields of linked records
+- **AI help in the formula editor** (optional): “formula from words” and “explain formula”
 
 ### Reports
 - **Report editor** with drag and drop: lists, groupings, cross tables and key figures across linked tables, with
-  filters and sorting; live preview while editing
-- **Charts:** bar, line and pie chart
+  filters and multi-level sorting; values of child records as a list in one column; live preview while editing
+- **Charts:** bar, line and pie chart, and a **timeline (Gantt)** for lists
 - **Formulas:** calculated values, calculated columns and figures from values (e.g. budget per publication)
-- **AI assistant for reports** (optional): describe a report in your own words, the proposal is checked like any input;
-  only the data model is transmitted, never records (Anthropic, Amazon Bedrock or Google Vertex AI)
 - Share reports, add them to the menu and the dashboard; **table links** connect tables without foreign keys, also
   across databases; **data snapshots** of external tables for fast reports
+
+### Automation
+- **Runs:** process a set of records in one go, e.g. a dunning or invoice run – selection by a formula condition,
+  start dialog with parameters, preview with deselection, progress page, cancel and resume; a finished run can be
+  **undone** as a whole; start by hand or on a **schedule**
+- **Rules:** “when … and … then” on saving a record – before saving reject or set values, after saving create or
+  change records and notify people, in the same transaction; rules as **buttons** in the data view; chains with a depth
+  limit and cycle detection; log of the last executions
+- **Processes:** sequences that last longer than one step – wait for a point in time, for a record or for a person;
+  **“My tasks”** for approvals and inputs; repeat, sub-processes, start by hand, from a rule or on a schedule;
+  monitoring with pause, resume, cancel and “repeat step”
+- **Commands** as building blocks of runs, rules and processes: create, change and delete records (also whole sets),
+  create documents and send them, send e-mails, run reports as a file, attach files, export and import data, start
+  jobs, create reports and menu entries – also from plugins
+- **Safe by construction:** definitions are checked, versioned and **approved** before they run; trial run without
+  effects; each run acts with the permissions and row access of the person; approval is re-checked when roles,
+  permissions or the data model change; limits such as “at most this many e-mails”
+- **Forms instead of JSON:** runs and rules are edited in a form made of building blocks; the definition
+  (`saft-process/1`) stays visible as JSON
+- **Personal automations:** people with the right save their own runs for themselves, without approval, and can
+  request them “for everyone”; a personal rule notifies them when a record is created or changed
+- **Part of the app package:** rules, runs and processes travel with the app definition (export, install, update);
+  the music school demo ships with a dunning run, an invoice run and processes for following up invoices
+
+### AI assistance (optional)
+- **Help assistant:** questions about using SAFT, answered from the manuals with references to the matching sections
+- **Assistant · Data:** chat that answers questions about the data of an app with counts and statistics, with the
+  permissions and row access of the person; result cards link to the matching records; it **proposes runs and
+  processes** from the conversation, checks them with a trial run and waits for the person's approval with limits
+- **Design app:** an app in steps – business concept, data model, reports, menus, roles, document templates and test
+  data; each proposal is reviewed and applied as an app update with a backup beforehand
+- **Assistants in the editors:** table designer, report editor, document templates, runs and rules – a chat docked
+  beside the form; questions are answered with buttons, proposals are checked like any input and applied with *Apply*
+- **Data protection:** the models see the data model, not the records; for tables marked as **personal data** they
+  get no field values and small counts only as “fewer than n”; every request and tool call is in the activity log;
+  token budget per session and daily limit
+- **Providers:** Anthropic, Amazon Bedrock or Google Vertex AI; model per assistant, encrypted API key, connection
+  test; without a configured model, SAFT works completely without AI
 
 ### External databases
 - **Database connections** to PostgreSQL, MySQL, MariaDB and **Microsoft SQL Server** – with connection test,
@@ -50,60 +104,71 @@ Modular, metadata-driven database application framework built on Laravel 13, Fil
   tables (menu, permissions, list, details, export, reports); foreign keys become relations, CHECK constraints become
   validation rules; writing can be enabled per table; comparison with the database schema
 
-### Permissions, sign-in and operations
-- **Permissions:** roles with function permissions and data permissions per table (spatie/laravel-permission); “view as
-  role” to check permissions
+### Permissions and sign-in
+- **Permissions:** roles with function permissions and table permissions (spatie/laravel-permission); “view as role”,
+  also as a specific person, to check permissions
+- **Row access:** per role and table a formula decides which records a role sees and which it may change, e.g.
+  `teacher = user()` – applied everywhere records are read or written: lists, reports, export, documents, import,
+  bulk edit, automation and plugins
+- **Delegated administration per app:** roles belong to an app and grant only its rights; app administrators manage
+  roles and members of their app; **profiles** hold the rights that are not tied to an app
 - **Sign-in:** local, single sign-on (Microsoft Entra ID, SAML 2.0) or both; role mapping, single logout, emergency
-  sign-in
+  sign-in; two-factor authentication; logout after inactivity with a warning
 - **Dynamic menu** from the database, filtered by permissions, including menu entries for data tables with their own
   column selection
-- **Activity log** for all changes, sign-ins, sign-outs, exports, imports and AI requests (spatie/laravel-activitylog)
-- **Scheduled tasks:** refresh data snapshots and clean up logs on a schedule, with run log and notification on
-  failure
-- **Dashboard** with role-dependent widgets, e.g. own reports, recent changes and the state of the scheduled
-  (background) tasks
+- **Activity log** for all changes, sign-ins, sign-outs, exports, imports, automations and AI requests
+  (spatie/laravel-activitylog)
+
+### Operations
+- **Jobs:** everything that takes longer than a request – export, import, document batches, bulk edits, snapshots,
+  runs – works in resumable steps with a progress page, “My jobs” and a notification when finished; no queue worker
+  needed (driven by the browser, the scheduler or, optionally, a queue)
+- **Scheduled tasks:** refresh data snapshots, back up apps, start runs and processes, clean up logs and sessions –
+  with run log and notification on failure; **web cron** for hosting without a cron service
+- **Backup and restore per app:** backups of an app's data on a schedule and before every update; restore one app to
+  a backup with a preview, without touching the other apps; full database backup by command (`php artisan db:backup`)
+- **Dashboard** with role-dependent widgets, e.g. own reports, recent changes and the state of the scheduled tasks
+- **Global settings:** display name and colour scheme (branding), languages, AI models, mail server with “Check
+  connection”, web cron; personal settings such as language, number format and contrast mode under “My settings”
+- **Central error handling:** database, validation and rule errors appear as an understandable message instead of a
+  technical error (or as a uniform JSON structure)
 - **Databases for SAFT itself:** PostgreSQL, MySQL or MariaDB
 
-### Languages and manuals
-- **User interface** in German, English, French and Italian, selectable per person – including menus, table and field
-  names (more languages via `config/locales.php`); German texts in Swiss spelling
-- **Online manuals in four languages:** user guide, FAQ and administrator guide with screenshots, right in the
-  application; system administration and developer guide in German and English
-
-### Extensibility
-- **Plugins:** own pages and business functions as Composer packages, without changing the core – with permissions,
-  menu suggestions, a stable interface (data access with permissions and validation rules, events on saving, buttons in
-  data views) and protection of the tables and fields they need; managed under **Administration › Application › Plugins**, example
-  plugins “Lager-Umbuchung”, “Lager-Tafel”, “CH-Prüfungen” and “Musikschule: Planung” ([developer guide](docs/manual/DEVELOPER_GUIDE.md))
-- **Plugins also extend the dashboard and table designer:** own tiles, formula functions for computed fields (e.g.
-  rounding to 5 centimes) and validation rules for fields (e.g. AHV number, IBAN)
-- **For developers and AI agents:** plugin scaffold (`saft:make-plugin`), check before delivery
-  (`saft:plugins --check`), test base and **developer context** (rules, API reference and schema of the business tables
-  as files, e.g. for Claude Code or Cursor)
-
-### Other
-- **Transfer apps:** export an app (tables, reports, menus, roles, tasks, manual) as a file and install it in another
-  installation, e.g. from test to production – with preview and diagram, also as a copy with a new prefix
+### Apps and documents
+- **Apps:** tables, reports, menus, roles, tasks, document templates, automations and a manual form an app; export it
+  as a file and install it in another installation, e.g. from test to production – with preview and diagram, also as
+  a copy with a new prefix; updating compares with what is there and shows a plan
 - **Letterhead for PDF documents:** letterhead as a PDF background (first and following pages) or header with logo,
   house font, house colours, margins, address field for window envelopes (left or right) and sender – for the
   installation and per app; PDF/A-3b for archiving
 - **Document templates:** HTML with placeholders per app and base table (fields, relations, child tables as items,
   formats), with code editor, field picker, live PDF preview and check; starting points letter, invoice and data
-  sheet; demo invoices in the guitar shop and the music school; travel with the app definition (export, install also
-  as a copy, update), the letterhead does not
-- **AI assistant for document templates** (optional): describe a template in your own words or have it changed –
-  recipient, content and file name, checked like any template; only the structure of the table is sent, never records
+  sheet; they travel with the app definition, the letterhead does not
 - **Creating documents:** icon in a record's row – download the PDF and store it write-protected as a new version in
   the file field, with checksum (SHA-256) in the change log; for several selected records at once as one PDF for
-  printing or as a ZIP; **send by email** (individually with editable text or per record, own permission); mail server
-  in the global settings with “Check connection”; **QR bill** (payment part with receipt to the SIX standard, RF or QR
-  reference, creditor from the letterhead); optionally also as a **Word file** (DOCX) for editing
-- **Global settings:** display name and colour scheme of the application (branding); connection of external AI models for
-  the assistants (provider, model, encrypted API key, daily limit, connection test); personal settings such as language,
-  number format and contrast mode under “My settings”
-- **Central error handling:** database, validation and rule errors appear as an understandable message instead of a
-  technical error (or as a uniform JSON structure)
-- **Database backup** by command (`php artisan db:backup`) for PostgreSQL, MySQL and MariaDB
+  printing or as a ZIP; **send by email** (individually with editable text or per record, own permission); **QR bill**
+  (payment part with receipt to the SIX standard, RF or QR reference, creditor from the letterhead); optionally also
+  as a **Word file** (DOCX) for editing; in runs and processes as a command
+
+### Languages and manuals
+- **User interface** in German, English, French and Italian, selectable per person – including menus, table and field
+  names; active languages and default language per installation, one fallback chain for missing translations (more
+  languages via `config/locales.php`); German texts in Swiss spelling
+- **Online manuals in four languages:** user guide, FAQ and administrator guide with screenshots, right in the
+  application; system administration and developer guide in German and English; an app can bring its own manual
+
+### Extensibility
+- **Plugins:** own pages and business functions as Composer packages, without changing the core – with permissions,
+  menu suggestions and a stable, versioned interface: data access with permissions, row access and validation rules,
+  events on saving, buttons and bulk actions in data views, own jobs and own **commands** for automation; protection
+  of the tables and fields they need; managed under **Administration › Application › Plugins**, example plugins
+  “Lager-Umbuchung”, “Lager-Tafel”, “CH-Prüfungen” and “Musikschule: Planung”
+  ([developer guide](docs/manual/DEVELOPER_GUIDE.md))
+- **Plugins also extend the dashboard and table designer:** own tiles, formula functions for computed fields (e.g.
+  rounding to 5 centimes) and validation rules for fields (e.g. AHV number, IBAN)
+- **For developers and AI agents:** plugin scaffold (`saft:make-plugin`), check before delivery
+  (`saft:plugins --check`), test base and **developer context** (rules, API reference and schema of the business tables
+  as files, e.g. for Claude Code or Cursor)
 
 ## Requirements
 
@@ -178,10 +243,13 @@ only run with a full installation.
 | Set the sign-in mode from the console | `php artisan auth:mode local` |
 | Compare the table designer with the database | `php artisan app-data:verify` |
 | Back up the database (to `storage/backups`, files from file fields as a ZIP alongside) | `php artisan db:backup` |
+| Back up the data of one app or of all apps (to `storage/backups/apps`) | `php artisan app:backup [app]` |
+| Restore an app from a backup (`--dry-run` shows the preview only) | `php artisan app:restore <app> <file>` |
+| Advance open jobs and run due tasks (called by the scheduler) | `php artisan schedule:run` |
 | Clean up orphaned files from file fields (`--dry-run` only counts) | `php artisan files:prune` |
 | Recalculate computed fields | `php artisan computed:recompute` |
 | Compare linked tables with their external databases (`--apply` applies differences) | `php artisan table-connector:verify` |
-| Change the maximum number of records per export (default 50,000) | `APP_DATA_EXPORT_MAX_ROWS` in `.env` |
+| Change the maximum number of records per export (default 500,000, `0` = unlimited) | `APP_DATA_EXPORT_MAX_ROWS` in `.env` |
 | Time zone and default language | `APP_TIMEZONE`, `APP_LOCALE` in `.env` |
 
 A backup can be restored into a **new, empty** database (adjust the database name and file):
