@@ -90,7 +90,7 @@ interface UndoSource
     /**
      * Ende der Rücknahme festhalten (Kopf der Rücknahme, Vermerk an der Instanz).
      *
-     * @param  array<string, int>  $result  Zählungen
+     * @param  array<string, mixed>  $result  Zählungen, dazu `lost_fields` (Tabelle.Feld => Grund), wenn Felder nicht zurückgingen
      * @param  array<string, list<int|string>>  $reverted  zurückgenommene Schlüssel je Tabelle
      */
     public function complete(string $run, array $result, array $reverted): void;

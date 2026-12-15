@@ -22,29 +22,108 @@ final class UndoLog
     /**
      * @param  list<int|string>  $ids
      * @param  string|list<string>  $run  eine Kennung oder mehrere (Prozess samt Unterprozessen, B-142 P3.4b)
-     * @return array<string, array{old: array<string, mixed>, new: array<string, mixed>, events: list<string>}>
+     * @return array<string, array{old: array<string, mixed>, new: array<string, mixed>, events: list<string>, lost: array<string, string>}>
      */
     public static function logged(CustomTable $table, array $ids, string|array $run): array
     {
         $entries = Activity::query()
-            ->select(['id', 'subject_id', 'event', 'attribute_changes'])
+            ->select(['id', 'subject_id', 'event', 'attribute_changes', 'created_at'])
             ->where('subject_type', DynamicRecord::MORPH_PREFIX.$table->name)
             ->whereIn('subject_id', $ids)
             ->whereIn('properties->run', (array) $run)
             ->orderBy('id')
             ->get();
         $logged = [];
+        $history = $entries->isEmpty() ? null : FieldNameHistory::since($table, (int) $entries->first()->id);
 
         foreach ($entries as $entry) {
             $key = (string) $entry->subject_id;
             $changes = collect($entry->attribute_changes ?? []);
-            $logged[$key] ??= ['old' => [], 'new' => [], 'events' => []];
-            $logged[$key]['old'] += (array) $changes->get('old', []);
-            $logged[$key]['new'] = [...$logged[$key]['new'], ...(array) $changes->get('attributes', [])];
+            $logged[$key] ??= ['old' => [], 'new' => [], 'events' => [], 'lost' => []];
+            [$old, $new, $lost] = self::current($table, $history, $entry, (array) $changes->get('old', []), (array) $changes->get('attributes', []));
+            $logged[$key]['old'] += $old;
+            $logged[$key]['new'] = [...$logged[$key]['new'], ...$new];
+            $logged[$key]['lost'] = [...$logged[$key]['lost'], ...$lost];
             $logged[$key]['events'][] = (string) $entry->event;
         }
 
         return $logged;
+    }
+
+    /**
+     * Werte eines Eintrags unter den heutigen Feldnamen (B-284, ARCHITECTURE Nr. 102): Das Protokoll nennt Felder beim
+     * Namen von damals; zugeordnet wird über die Feldgeschichte. Was es nicht mehr gibt oder inaktiv ist, fällt heraus
+     * und steht in `lost` (Tabelle.Feld => Grund), damit die Rücknahme es nennt.
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: array<string, string>}
+     */
+    private static function current(CustomTable $table, ?FieldNameHistory $history, Activity $entry, array $old, array $new): array
+    {
+        $names = [];
+        $lost = [];
+
+        foreach (array_keys($old + $new) as $name) {
+            [$current, $reason] = $history?->resolve((string) $name, (int) $entry->id, $entry->created_at) ?? [(string) $name, null];
+
+            if ($reason !== null) {
+                $lost[$table->name.'.'.($current ?? $name)] = $reason;
+            } else {
+                $names[$name] = $current;
+            }
+        }
+
+        $rename = static function (array $values) use ($names): array {
+            $renamed = [];
+
+            foreach ($values as $name => $value) {
+                if (isset($names[$name])) {
+                    $renamed[$names[$name]] = $value;
+                }
+            }
+
+            return $renamed;
+        };
+
+        return [$rename($old), $rename($new), $lost];
+    }
+
+    /**
+     * Felder, die bei diesem Datensatz nicht zurückgehen, obwohl die Rücknahme ihn behandelt: wenn er geändert oder
+     * wiederhergestellt wird oder nur in solchen Feldern geändert war („nicht im Protokoll“). Ein angelegter Datensatz
+     * geht ganz in den Papierkorb, ein seither geänderter bleibt ganz; dort gibt es nichts zu nennen.
+     *
+     * @param  array{lost?: array<string, string>}|null  $logged
+     * @return array<string, string> Tabelle.Feld => Grund (FieldNameHistory::GONE, INACTIVE)
+     */
+    public static function lost(?array $logged, string $status, ?string $action): array
+    {
+        $applies = $status === UndoSource::NOT_LOGGED || ($status === UndoSource::REVERT && in_array($action, [UndoSource::UPDATE, UndoSource::RESTORE], true));
+
+        return $applies ? (array) ($logged['lost'] ?? []) : [];
+    }
+
+    /**
+     * Nicht zurückgenommene Felder als Sätze, je Grund einer.
+     *
+     * @param  array<string, string>  $lost  Tabelle.Feld => Grund
+     * @return list<string>
+     */
+    public static function lostNotes(array $lost): array
+    {
+        $notes = [];
+
+        foreach ([FieldNameHistory::GONE, FieldNameHistory::INACTIVE] as $reason) {
+            $fields = array_keys($lost, $reason, true);
+            sort($fields);
+
+            if ($fields !== []) {
+                $notes[] = __('work.bulk.undo.lost.'.$reason, ['fields' => implode(', ', $fields)]);
+            }
+        }
+
+        return $notes;
     }
 
     /**

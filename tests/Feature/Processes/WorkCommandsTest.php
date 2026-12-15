@@ -111,6 +111,25 @@ class WorkCommandsTest extends ProcessTestCase
         $this->assertSame(2, $this->imported()->onlyTrashed()->count());
     }
 
+    public function test_undo_trashes_imported_records_also_after_a_field_was_renamed(): void
+    {
+        $field = $this->table()->loadMissing('fields')->fields->firstWhere('name', 'beleg');
+        $file = app(RecordFiles::class)->store($this->table(), $field, UploadedFile::fake()->createWithContent('neu.csv', "Nummer;Mahnstufe\nR-10;0\nR-11;1\n"));
+        $record = DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($this->invoices['R-1']);
+        app(RecordWriter::class)->update($record, ['beleg' => [$file->toReference()]], WriteOptions::ui());
+        $instance = $this->start($this->define($this->importing()), []);
+        $this->assertSame(2, $this->imported()->count());
+
+        // Die Einträge des Imports nennen das Feld noch beim alten Namen (B-284).
+        $this->service()->updateField($this->table()->fields()->where('name', 'mahnstufe')->sole(), ['name' => 'stufe']);
+
+        $this->actingAs($this->admin);
+        $item = app(WorkService::class)->startAndDrive(UndoWork::KEY, ['source' => UndoWork::PROCESS, 'id' => $instance->id], $this->admin, $instance->app_id);
+
+        $this->assertSame(2, $this->imported()->onlyTrashed()->count(), (string) $item->message);
+        $this->assertArrayNotHasKey('lost_fields', (array) $item->result);
+    }
+
     public function test_an_import_larger_than_the_remaining_budget_fails(): void
     {
         $field = $this->table()->loadMissing('fields')->fields->firstWhere('name', 'beleg');

@@ -202,6 +202,12 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
     {
         $state = $step->state;
         [$table, $chunk] = $this->chunk($source, (int) $state['index']);
+
+        // Tabelle inzwischen gelöscht (B-284): Ihre Datensätze gibt es nicht mehr; die Schreibphase zählt sie.
+        if ($table === null) {
+            return $this->checked($step, $state, $chunk, [], (array) $state['errors'], (int) $state['failed']);
+        }
+
         $records = $source->load($table, $chunk);
         $logged = UndoLog::logged($table, $chunk, $source->runs());
         $options = $source->writeOptions((string) $state['run']);
@@ -254,13 +260,26 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
             }
         }, $options);
 
+        return $this->checked($step, $state, $chunk, $versions, $errors, $failed);
+    }
+
+    /**
+     * Block der Prüfphase abschliessen: Versionen ablegen, weiter oder in die Schreibphase.
+     *
+     * @param  array<string, mixed>  $state
+     * @param  list<int|string>  $chunk
+     * @param  array<string, string|false>  $versions
+     * @param  list<string>  $errors
+     */
+    private function checked(WorkStep $step, array $state, array $chunk, array $versions, array $errors, int $failed): StepOutcome
+    {
         self::writeJson($step, 'versions-'.self::block($state).'.json', $versions);
         $index = (int) $state['index'] + count($chunk);
         $state = [...$state, 'index' => $index, 'errors' => $errors, 'failed' => $failed, 'blocks' => self::block($state) + 1];
 
         return $index < (int) $state['count']
             ? StepOutcome::continue($state, count($chunk))
-            : StepOutcome::continue([...$state, 'phase' => self::WRITE, 'index' => 0, 'blocks' => 0, 'counts' => [], 'reverted' => []], count($chunk));
+            : StepOutcome::continue([...$state, 'phase' => self::WRITE, 'index' => 0, 'blocks' => 0, 'counts' => [], 'reverted' => [], 'lost' => []], count($chunk));
     }
 
     /** Schreibphase: erneut einordnen und mit der Version aus der Prüfphase zurückschreiben. */
@@ -269,23 +288,30 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
         $state = $step->state;
         $block = self::block($state);
         [$table, $chunk] = $this->chunk($source, (int) $state['index']);
-        $records = $source->load($table, $chunk);
-        $logged = UndoLog::logged($table, $chunk, $source->runs());
-        $versions = self::readJson($step, "versions-{$block}.json");
-        $options = $source->writeOptions((string) $state['run']);
         $counts = (array) ($state['counts'] ?? []);
         $errors = (array) $state['errors'];
         $failed = (int) $state['failed'];
         $reverted = (array) ($state['reverted'] ?? []);
+        $lost = (array) ($state['lost'] ?? []);
         $journal = [];
-        $fields = $source->undoFields($table);
+
+        // Tabelle inzwischen gelöscht (B-284): Ihre Datensätze gibt es nicht mehr, der Rest geht zurück.
+        if ($table === null) {
+            $counts[UndoSource::GONE] = (int) ($counts[UndoSource::GONE] ?? 0) + count($chunk);
+        }
+
+        $records = $table === null ? collect() : $source->load($table, $chunk);
+        $logged = $table === null ? [] : UndoLog::logged($table, $chunk, $source->runs());
+        $versions = self::readJson($step, "versions-{$block}.json");
+        $options = $source->writeOptions((string) $state['run']);
+        $fields = $table === null ? [] : $source->undoFields($table);
         $note = static function (string $message) use (&$errors): void {
             if (count($errors) < BulkRecordsWork::MAX_ERRORS) {
                 $errors[] = $message;
             }
         };
 
-        foreach ($chunk as $id) {
+        foreach ($table === null ? [] : $chunk as $id) {
             $version = $versions[self::entryKey($table, $id)] ?? null;
 
             // In der Prüfphase gescheitert: dort schon gezählt und gemeldet.
@@ -295,6 +321,7 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
 
             $record = $records->get($id);
             [$status, $action, $values] = $source->assess($table, $record, $logged[(string) $id] ?? null);
+            $lostHere = UndoLog::lost($logged[(string) $id] ?? null, $status, $action);
 
             // Zwischen Prüfung und Schreiben zurückzunehmen geworden oder geblieben, aber ohne geprüfte Version.
             if ($status === UndoSource::REVERT && $version === null) {
@@ -303,6 +330,7 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
 
             if ($status !== UndoSource::REVERT || $record === null || $action === null) {
                 $counts[$status] = (int) ($counts[$status] ?? 0) + 1;
+                $lost = [...$lost, ...$lostHere];
 
                 if ($status === UndoSource::CHANGED && $record !== null) {
                     $note(__('work.bulk.undo.changed_record', ['record' => $table->label.' '.BulkRecordsWork::title($table, $record)]));
@@ -333,11 +361,12 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
                 : ['table' => $table->name, 'id' => $record->getKey(), 'op' => $action];
             $reverted[$table->name][] = $record->getKey();
             $counts[UndoSource::REVERT] = (int) ($counts[UndoSource::REVERT] ?? 0) + 1;
+            $lost = [...$lost, ...$lostHere];
         }
 
         self::writeJson($step, "journal-{$block}.json", $journal);
         $index = (int) $state['index'] + count($chunk);
-        $state = [...$state, 'index' => $index, 'counts' => $counts, 'errors' => $errors, 'failed' => $failed, 'reverted' => $reverted, 'blocks' => $block + 1];
+        $state = [...$state, 'index' => $index, 'counts' => $counts, 'errors' => $errors, 'failed' => $failed, 'reverted' => $reverted, 'lost' => $lost, 'blocks' => $block + 1];
 
         if ($index < (int) $state['count']) {
             return StepOutcome::continue($state, count($chunk));
@@ -367,6 +396,14 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
             'gone' => (int) ($counts[UndoSource::GONE] ?? 0),
         ];
         $result['skipped'] = $result['changed'] + $failed + $result['not_logged'] + $result['gone'];
+        // Felder, die es nicht mehr gibt oder die inaktiv sind (B-284): bleiben, wie sie sind, und werden genannt.
+        $lost = [...(array) ($state['lost'] ?? []), ...($source instanceof BulkUndo ? $source->lostFields() : [])];
+        ksort($lost);
+
+        if ($lost !== []) {
+            $result['lost_fields'] = $lost;
+        }
+
         $source->complete((string) $state['run'], $result, $reverted);
 
         $message = trans_choice('work.bulk.undo.done', $done, ['count' => $done]);
@@ -377,7 +414,7 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
             }
         }
 
-        $message .= $source->notes();
+        $message .= implode('', array_map(static fn (string $note): string => ' '.$note, UndoLog::lostNotes($lost))).$source->notes();
 
         return StepOutcome::finished(
             $message.($errors === [] ? '' : "\n".implode("\n", $errors).($failed + $result['changed'] > count($errors) ? "\n…" : '')),
@@ -409,14 +446,13 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
     /**
      * Nächster Block ab $index: höchstens BLOCK Datensätze derselben Tabelle.
      *
-     * @return array{0: CustomTable, 1: list<int|string>}
+     * @return array{0: CustomTable|null, 1: list<int|string>} ohne Tabelle, wenn es sie nicht mehr gibt
      */
     private function chunk(UndoSource $source, int $index): array
     {
         $items = array_slice($source->items(), $index, self::BLOCK);
         $name = (string) ($items[0]['table'] ?? '');
-        $table = CustomTable::query()->with('fields')->where('name', $name)->first()
-            ?? throw new BusinessRuleException(__('commands.errors.unknown_table', ['table' => $name]), 'commands.unknown_table');
+        $table = CustomTable::query()->with('fields')->where('name', $name)->first();
         $ids = [];
 
         foreach ($items as $item) {

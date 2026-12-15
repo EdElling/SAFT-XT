@@ -337,9 +337,9 @@ final readonly class ProcessUndo implements UndoSource
 
     /**
      * Vorschau für die Bestätigung: die ersten SCAN Datensätze einordnen, ohne zu schreiben; Zählungen je Einordnung
-     * und je Tabelle.
+     * und je Tabelle; dazu die Felder, die nicht zurückgehen, weil es sie nicht mehr gibt oder sie inaktiv sind (B-284).
      *
-     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, mails: int, documents: int, files: int, tasks: int, started: int, works: int, subprocesses: int, structure: array{remove: int, changed: int, remain: int}}
+     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, lost: list<string>, total: int, partial: bool, notifications: int, mails: int, documents: int, files: int, tasks: int, started: int, works: int, subprocesses: int, structure: array{remove: int, changed: int, remain: int}}
      */
     public function preview(): array
     {
@@ -347,6 +347,7 @@ final readonly class ProcessUndo implements UndoSource
         $counts = array_fill_keys(UndoSource::STATUSES, 0);
         $tables = [];
         $byTable = [];
+        $lost = [];
 
         foreach (array_slice($items, 0, self::SCAN) as $item) {
             $byTable[$item['table']][] = $item['id'];
@@ -366,8 +367,9 @@ final readonly class ProcessUndo implements UndoSource
             $tables[$name] = ['label' => $table->label, 'count' => 0];
 
             foreach ($ids as $id) {
-                [$status] = $this->assess($table, $records->get($id), $logged[(string) $id] ?? null);
+                [$status, $action] = $this->assess($table, $records->get($id), $logged[(string) $id] ?? null);
                 $counts[$status]++;
+                $lost = [...$lost, ...UndoLog::lost($logged[(string) $id] ?? null, $status, $action)];
 
                 if ($status === UndoSource::REVERT) {
                     $tables[$name]['count']++;
@@ -375,7 +377,9 @@ final readonly class ProcessUndo implements UndoSource
             }
         }
 
-        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses(), 'structure' => StructureUndo::preview($this->instances())];
+        ksort($lost);
+
+        return ['counts' => $counts, 'tables' => $tables, 'lost' => UndoLog::lostNotes($lost), 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'files' => $this->files(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'works' => $this->works(), 'subprocesses' => $this->subprocesses(), 'structure' => StructureUndo::preview($this->instances())];
     }
 
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */

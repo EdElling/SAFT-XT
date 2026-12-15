@@ -861,7 +861,7 @@ and are counted in the message. With the filter “Deleted records”, **“Rest
 after*. The old values come from the activity log. If a changed field has a different value since, the whole record stays
 and the message names it; changes to other fields do not matter. Records that no longer pass a check also stay, e.g.
 because the old value of a unique field is now taken. If you changed the same records several times, undo the latest
-bulk edit first. An undo can itself be undone. Assigned numbers, effects via plugins and sent e-mails stay. You undo your
+bulk edit first. An undo can itself be undone. A field renamed since is undone under its new name; a field that no longer exists or is inactive stays as it is, and the preview and the message name it. Assigned numbers, effects via plugins and sent e-mails stay. You undo your
 own bulk edits with the *Edit* (or *Delete*) permission, those of other people only with the permission to view the
 activity log. When the activity log is trimmed, older bulk edits also disappear from the list.
 
@@ -960,7 +960,7 @@ Created documents stay in the collection file; one filed in a record is
 removed there. Files the run attached to records go; files it removed come back. Imported records go to the recycle
 bin; exports and other jobs remain as they are. Reports and menu entries the run created are deleted as long as they
 have not been changed since; reports or menu entries it changed or deleted stay that way, and the confirmation names
-them. The undo runs in the background; afterwards
+them. A field renamed since goes back under its new name; fields that no longer exist or are inactive stay as they are, and the confirmation and the message name them. The undo runs in the background; afterwards
 the run shows *Undone*, with time and person. If records stayed, it can be repeated. Whoever started the run or manages
 the app's runs may undo it; a personal run only the person who owns it. Without a change log there is no undo.
 

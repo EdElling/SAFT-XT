@@ -910,7 +910,7 @@ Datensätze zurückkommen, und bis zu zehn Beispiele mit *jetzt → danach*. Die
 Änderungsprotokoll. Hat ein geändertes Feld seither einen anderen Wert, bleibt der ganze Datensatz stehen und die
 Meldung nennt ihn; Änderungen an anderen Feldern spielen keine Rolle. Ebenso bleiben Datensätze, die eine Prüfung nicht
 mehr bestehen, z. B. weil der alte Wert eines eindeutigen Felds inzwischen vergeben ist. Haben Sie dieselben Datensätze
-mehrmals geändert, nehmen Sie zuerst die letzte Sammeländerung zurück. Auch eine Rücknahme lässt sich zurücknehmen.
+mehrmals geändert, nehmen Sie zuerst die letzte Sammeländerung zurück. Auch eine Rücknahme lässt sich zurücknehmen. Ein seither umbenanntes Feld geht unter seinem neuen Namen zurück; ein Feld, das es nicht mehr gibt oder das inaktiv ist, bleibt, wie es ist, und Vorschau und Meldung nennen es.
 Vergebene Nummern, Folgen über Plugins und versendete E-Mails bleiben. Eigene Sammeländerungen nehmen Sie mit dem Recht
 *Bearbeiten* (bzw. *Löschen*) zurück, die anderer Personen nur mit dem Recht, das Änderungsprotokoll zu sehen. Wird das
 Änderungsprotokoll gekürzt, verschwinden ältere Sammeländerungen auch aus der Liste.
@@ -1019,7 +1019,7 @@ E-Mails. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
 abgelegtes wird dort entfernt. Dateien, die der Lauf an Datensätze gehängt hat, gehen weg; Dateien, die er entfernt
 hat, kommen zurück. Importierte Datensätze kommen in den Papierkorb; Exporte und andere Arbeiten bleiben, wie sie
 sind. Auswertungen und Menüeinträge, die der Lauf angelegt hat, werden gelöscht, solange sie seither unverändert
-sind; was er an Auswertungen oder Menüeinträgen geändert oder gelöscht hat, bleibt so, und die Bestätigung nennt es. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
+sind; was er an Auswertungen oder Menüeinträgen geändert oder gelöscht hat, bleibt so, und die Bestätigung nennt es. Ein seither umbenanntes Feld geht unter seinem neuen Namen zurück; Felder, die es nicht mehr gibt oder die inaktiv sind, bleiben, wie sie sind, und Bestätigung und Meldung nennen sie. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
 *Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
 wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.
 Ohne Änderungsprotokoll gibt es keine Rücknahme.

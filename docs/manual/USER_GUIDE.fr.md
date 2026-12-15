@@ -958,7 +958,7 @@ Les anciennes valeurs proviennent du journal des modifications. Si un champ modi
 l’enregistrement entier reste et le message le nomme ; les modifications d’autres champs ne comptent pas. Les
 enregistrements qui ne passent plus un contrôle restent aussi, p. ex. parce que l’ancienne valeur d’un champ unique est
 désormais attribuée. Si vous avez modifié plusieurs fois les mêmes enregistrements, annulez d’abord la dernière
-modification groupée. Une annulation peut elle-même être annulée. Les numéros attribués, les effets des plugins et les
+modification groupée. Une annulation peut elle-même être annulée. Un champ renommé depuis est annulé sous son nouveau nom ; un champ qui n’existe plus ou qui est inactif reste tel quel, et l’aperçu comme le message le nomment. Les numéros attribués, les effets des plugins et les
 e-mails envoyés restent. Vous annulez vos propres modifications groupées avec le droit *Modifier* (ou *Supprimer*),
 celles d’autres personnes seulement avec le droit de voir le journal des modifications. Quand le journal des
 modifications est raccourci, les modifications groupées plus anciennes disparaissent aussi de la liste.
@@ -1076,7 +1076,7 @@ déposé dans un enregistrement en est retiré. Les fichiers que le traitement a
 disparaissent ; ceux qu’il a retirés reviennent. Les enregistrements importés vont dans la corbeille ; les exports et
 les autres travaux restent tels quels. Les rapports et entrées de menu créés par le traitement sont supprimés tant
 qu’ils n’ont pas été modifiés depuis ; les rapports ou entrées de menu qu’il a modifiés ou supprimés restent ainsi, et
-la confirmation les mentionne. La révocation s’exécute en
+la confirmation les mentionne. Un champ renommé depuis est rétabli sous son nouveau nom ; les champs qui n’existent plus ou sont inactifs restent tels quels, et la confirmation comme le message les nomment. La révocation s’exécute en
 arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
 être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,
 seulement la personne à qui il appartient. Sans journal des modifications, pas de révocation.

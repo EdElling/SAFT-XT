@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\DynamicData;
 
 use App\DynamicData\Bulk\BulkChangeAccess;
+use App\DynamicData\Bulk\BulkUndo;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\Activity;
@@ -168,6 +169,55 @@ class BulkUndoTest extends DynamicDataTestCase
         $this->assertSame(WorkItem::DONE, $redo->status, (string) $redo->message);
         $this->assertSame(['Aula', 'Aula'], array_values($this->column('raum')));
         $this->assertSame($back->id, $this->headOf($redo)->undo_of_id);
+    }
+
+    public function test_a_field_renamed_since_goes_back_under_its_new_name_also_a_second_time(): void
+    {
+        $table = $this->courses();
+        $ids = $this->seedCourses($table, 2);
+        $head = $this->headOf($this->bulk($table, ['raum' => ['op' => 'set', 'value' => 'Aula']], $ids));
+
+        $this->service()->updateField($table->fields()->where('name', 'raum')->sole(), ['name' => 'saal']);
+        // Ein neues Feld mit dem alten Namen ist nicht gemeint (B-284).
+        $this->service()->addField($table->refresh(), ['name' => 'raum', 'label' => 'Raum neu', 'type' => 'string']);
+
+        $undo = $this->undo($head);
+
+        $this->assertSame(WorkItem::DONE, $undo->status, (string) $undo->message);
+        $this->assertSame('2 Datensätze zurückgenommen.', (string) $undo->message);
+        $this->assertSame([['R1', 'R2'], [null, null]], [array_values($this->column('saal')), array_values($this->column('raum'))]);
+        $back = $this->headOf($undo);
+        $this->assertSame(['saal'], $back->fieldNames());
+
+        $redo = $this->undo($back);
+
+        $this->assertSame(WorkItem::DONE, $redo->status, (string) $redo->message);
+        $this->assertSame(['Aula', 'Aula'], array_values($this->column('saal')));
+    }
+
+    public function test_fields_deleted_or_inactive_since_are_named_with_the_reason_and_the_rest_goes_back(): void
+    {
+        $table = $this->courses();
+        $ids = $this->seedCourses($table, 2);
+        $head = $this->headOf($this->bulk($table, [
+            'raum' => ['op' => 'set', 'value' => 'Aula'], 'aktiv' => ['op' => 'set', 'value' => false], ...self::PERCENT,
+        ], $ids));
+
+        $this->service()->updateField($table->fields()->where('name', 'raum')->sole(), ['is_active' => false]);
+        $this->service()->dropField($table->fields()->where('name', 'raum')->sole(), 'raum');
+        $this->service()->updateField($table->fields()->where('name', 'aktiv')->sole(), ['is_active' => false]);
+
+        $source = new BulkUndo($head, $table->refresh()->load('fields'));
+        $this->assertSame(['tarif'], $source->fields());
+        $this->assertEqualsCanonicalizing(['kurse.raum' => 'gone', 'kurse.aktiv' => 'inactive'], $source->lostFields());
+
+        $undo = $this->undo($head);
+
+        $this->assertSame(WorkItem::DONE, $undo->status, (string) $undo->message);
+        $this->assertSame(['120.00', '120.00'], array_values($this->column('tarif')));
+        $this->assertStringContainsString(__('work.bulk.undo.lost.gone', ['fields' => 'kurse.raum']), (string) $undo->message);
+        $this->assertStringContainsString(__('work.bulk.undo.lost.inactive', ['fields' => 'kurse.aktiv']), (string) $undo->message);
+        $this->assertSame(['tarif'], $this->headOf($undo)->fieldNames());
     }
 
     public function test_an_old_value_that_is_no_longer_valid_is_skipped_with_the_reason(): void

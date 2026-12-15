@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 15 December 2026 (B-270 notice at the end of a piece follows the state of the instance, none at wait points: addendum to no. 86), 15 December 2026 (B-288 button "Create with assistant" removed: addendum to no. 100), 15 December 2026 (B-051 P6b.2b reviewing requests in a conversation, explaining runs, copy for everyone with derived effect: no. 101, addendum to no. 66, 69 and 83), 15 December 2026 (B-051 P6b.2a assistant for processes, shared base of the form assistants, "Create with assistant": no. 100, addendum to no. 69, 81 and 99), 15 December 2026 (B-142 P5.1 rules, runs and processes in the app package, only the approved version: no. 97), 14 December 2026 (B-051 P6a.2b P4 commands in proposals, e-mails with limit 0, rights per step: no. 96, addendum to no. 91 to 95), 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 15 December 2026 (B-284 undo after renaming a field, mapping via the field history: no. 102, addendum to no. 28, 50 and 98), 15 December 2026 (B-270 notice at the end of a piece follows the state of the instance, none at wait points: addendum to no. 86), 15 December 2026 (B-288 button "Create with assistant" removed: addendum to no. 100), 15 December 2026 (B-051 P6b.2b reviewing requests in a conversation, explaining runs, copy for everyone with derived effect: no. 101, addendum to no. 66, 69 and 83), 15 December 2026 (B-051 P6b.2a assistant for processes, shared base of the form assistants, "Create with assistant": no. 100, addendum to no. 69, 81 and 99), 15 December 2026 (B-142 P5.1 rules, runs and processes in the app package, only the approved version: no. 97), 14 December 2026 (B-051 P6a.2b P4 commands in proposals, e-mails with limit 0, rights per step: no. 96, addendum to no. 91 to 95), 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -430,6 +430,10 @@ no. n".
     an index and see failed runs; a copy of the old values would be a second truth. *Consequence:* without a change log
     (`ACTIVITYLOG_ENABLED=false`) there is no undo; entries from before 0.8.1 with UTC dates are converted to the
     application time zone by `LoggedValue` (requires an unchanged `APP_TIMEZONE`).
+
+    *Addendum (15 December 2026, B-284, EdElling/SAFT-XT-planung#278):* the header and the log name fields by their
+    name at the time. Undo maps them to today's field via the field history; a renamed field goes back, a deleted
+    or inactive one is named with the reason (no. 102).
 
 29. **Bulk actions from plugins without a header, connected tables without bulk edit** (27 November 2026, B-133 S4).
     `DataAction::BULK` (plugin API 1.11) is a Filament `BulkAction` receiving the selected records; SAFT only provides
@@ -1069,6 +1073,10 @@ no. n".
     `ProcessUndo` undoes all members together on the first run (`ProcessInstance::chainIds()`); a later member has no
     undo of its own. *Why:* Undoing one member alone would leave following steps that build on its values; the header
     per run ID is exactly the bracket for that.
+
+    *Addendum (15 December 2026, B-284, EdElling/SAFT-XT-planung#278):* fields renamed since the run go back under
+    their current name; what no longer exists or is inactive is named by the confirmation, the message and
+    `undo_result.lost_fields`. The records of a deleted table count as "no longer exists" (no. 102).
 
 51. **One assistant, two modes: data and design; personal objects belong to the person** (4 December 2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 and §11; implemented from P6). The AI agent has **one runtime**
@@ -3183,6 +3191,9 @@ no. n".
     `.env` variable, plugin API unchanged. Deviation from the plan: undo after renaming skips the field silently; this
     concerns the undo log in general and is B-284 (EdElling/SAFT-XT-planung#278). Measured with the demo data: about
     0.4 s per call of the tab (count and list once each).
+    *Addendum (15 December 2026, B-284, EdElling/SAFT-XT-planung#278):* the change log is deliberately not carried
+    along on rename (audit). Undo reads the rename from the log of the fields (no. 102).
+
 99. **Block editor for processes and lock per step** (15 December 2026, B-142 P5.3a,
     EdElling/SAFT-XT-planung#279, PROCESSES.md §12, §15; WORKFLOWS.md §9 guardrails 1, 3, 6, 8; CONFIG_PERSPECTIVE.md §8
     guardrails 3 and 5; MASKS.md §11 guardrail 4; extends no. 84). Decided (go on 15 December 2026, all questions as
@@ -3349,3 +3360,35 @@ no. n".
     `processes.ui.review_assistant.*`, `assistant_chat.tools.request_reply`. Plus the addenda: copy for everyone with
     derived effect (no. 66), explaining runs (no. 69), hint "reason no longer applies" (no. 83). No migration, no new
     permission, no new read site, no new `.env` variable, plugin API unchanged.
+102. **Field names in the change log are those at the time of the entry; undo maps them via the field history**
+    (15 December 2026, B-284, EdElling/SAFT-XT-planung#278; CONFIG_PERSPECTIVE.md §8 guard rails 3 and 7;
+    supplements no. 28, 50 and 98). Finding from no. 98: if a field was renamed after a run, process or bulk edit,
+    undo silently skipped it. Decided (go 15 December 2026) and implemented:
+    1. **Mapping by the identity of the field, derived from the log.** Creating, renaming and deleting a field are in
+       the change log (`CustomField`, `HasAuditLog`), and the running number of the entries orders them exactly
+       against the entries of the records. `FieldNameHistory::since()` rewinds these entries from today's state;
+       `resolve()` says which field (id) carried a name at the time of an entry and what it is called today.
+    2. **One place translates:** `UndoLog::logged()` returns old and new values under today's field names.
+       Classifying, comparing, journal and abort work unchanged. `BulkUndo` translates the field names of its header
+       the same way (relative to the first entry of the run) and records the header of the undo under today's names,
+       so that undoing the undo is right as well.
+    3. **Never silently:** a field that no longer exists (`gone`) or is inactive (`inactive`) drops out and is named,
+       as `table.field` with the reason: in the confirmation (bulk edit, instance), in the result message and in the
+       result under `lost_fields` (`undo_result` of the instance, `result` of the header and of the job). It is named
+       for records that are changed or restored or were changed only in such fields ("not in the log", still counted
+       as skipped). Computed fields drop out without a message as before (B-142 P1b.2).
+    4. **Never into the wrong field:** a new field with the old name (after renaming or deleting) is a different
+       field and is not written. If the entries of the fields are missing (log switched off or pruned), a safety net
+       applies: a field younger than the entry of the record is never the one meant.
+    5. **Neighbouring cases:** a changed field type keeps the previous behaviour (value still fits: goes back;
+       differs: "changed since"; invalid: check with reason). Tables cannot be renamed. The records of a table
+       deleted since count as "no longer exists"; the job no longer fails on it, the rest goes back.
+    *Why:* the log is an audit and is not rewritten; carrying names along on rename would mean exactly that and would
+    not help with "deleted and created again". Writing field ids into every entry would change the format and leave
+    existing entries behind. The field history is already in the log, applies retroactively and needs no second
+    bookkeeping (CONFIG_PERSPECTIVE guard rail 3: reported, not guessed).
+    *Consequence:* new class `App\DynamicData\Undo\FieldNameHistory`; `UndoLog::logged()` with `lost`, plus
+    `UndoLog::lost()` and `lostNotes()`; `BulkUndo::lostFields()` replaces `droppedFields()`; texts
+    `work.bulk.undo.lost.gone` and `.inactive` replace `work.bulk.undo.dropped`. Undo thus depends on the log entries
+    of the fields as on those of the records (same retention). No migration, no changed log format, no new read
+    site, no new permission, plugin API unchanged.

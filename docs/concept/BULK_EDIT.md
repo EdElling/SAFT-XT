@@ -1,6 +1,6 @@
 # Konzept: Datensätze auswählen und Sammeländerung in SAFT XT
 
-Stand: 04.12.2026 (Felder des Haupt-Datensatzes B-166 E2, §12 Frage 7; Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
+Stand: 15.12.2026 (B-284 Rücknahme nach Umbenennen eines Felds, §13 Frage 4) · 04.12.2026 (Felder des Haupt-Datensatzes B-166 E2, §12 Frage 7; Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
 (ersetzt B-024)
 
 > **Überarbeitung 27.11.2026:** Seit dem Entwurf vom 23.11.2026 gibt es Fundament 2 und die Nummernkreise. Der
@@ -476,6 +476,10 @@ keine Adresse mit „Str.“.
    verknüpfter Datensatz gelöscht, eindeutiger Wert inzwischen vergeben, Feld inzwischen Pflicht): Prüffehler, der
    Datensatz wird übersprungen und mit Grund gemeldet (Frage 3). **Feld inzwischen gelöscht oder inaktiv:** Es fällt aus
    der Rücknahme heraus, die übrigen Felder werden zurückgenommen, die Bestätigung sagt es vorher.
+   *Stand 15.12.2026 (B-284, #278, ARCHITECTURE Nr. 102):* Ein seither **umbenanntes** Feld geht unter seinem neuen
+   Namen zurück (Zuordnung über die Feldgeschichte im Änderungsprotokoll, nicht über den Namen); ein neues Feld mit
+   dem alten Namen wird nicht geschrieben. Bestätigung und Meldung nennen das Feld als `tabelle.feld` mit Grund
+   („gibt es nicht mehr“ bzw. „inaktiv“); der Kopf der Rücknahme trägt die heutigen Feldnamen.
 5. **Rücknahme einer Rücknahme; mehrere Sammeländerungen nacheinander.** *Empfehlung:* Die Rücknahme ist selbst ein
    Kopf in der Liste („Rücknahme vom 27.11., 14:02“) und lässt sich **zurücknehmen** (wieder herstellen), ohne
    Sonderfall, nach derselben Regel. Jede Sammeländerung der Liste lässt sich anstossen; Datensätze, die eine spätere

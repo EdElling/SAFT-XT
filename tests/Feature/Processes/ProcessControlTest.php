@@ -199,6 +199,27 @@ class ProcessControlTest extends ProcessTestCase
         $this->assertSame(1, $caller->undo_result['subprocesses'] ?? null);
     }
 
+    public function test_undo_of_a_tree_follows_a_field_renamed_since(): void
+    {
+        $this->process($this->manual('pruefen', [
+            ['id' => 'stufe', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '4']],
+        ]));
+        $caller = $this->start($this->process($this->manual('aufrufer', [
+            ['id' => 'gebuehr', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['gebuehr' => '7']],
+            ['id' => 'pruefen', 'block' => 'call', 'process' => 'pruefen', 'params' => ['rechnung' => 'param(rechnung)']],
+        ], ['pruefen'])), ['rechnung' => $this->invoices['R-1']]);
+        $this->assertSame(4, $this->value('R-1', 'mahnstufe'));
+
+        // Das Feld, das der Unterprozess unter seiner eigenen Kennung schrieb, heisst inzwischen anders (B-284).
+        $this->service()->updateField($this->field('mahnstufe'), ['name' => 'stufe']);
+
+        $item = app(WorkService::class)->startAndDrive(UndoWork::KEY, ['source' => UndoWork::PROCESS, 'id' => $caller->id], $this->admin, $caller->app_id);
+
+        $this->assertSame(WorkItem::DONE, $item->status, (string) $item->message);
+        $this->assertSame(['0.00', 0], [(string) $this->value('R-1', 'gebuehr'), $this->value('R-1', 'stufe')]);
+        $this->assertArrayNotHasKey('lost_fields', (array) $item->result);
+    }
+
     public function test_a_process_with_an_open_subprocess_cannot_be_undone(): void
     {
         $this->process($this->manual('pruefen', [['id' => 'warten', 'block' => 'wait', 'for' => ['hours' => 1]]]));

@@ -129,7 +129,10 @@ return [
             'failed' => '{1} 1 ne passe pas les contrôles, conservé.|[2,*] :count ne passent pas les contrôles, conservés.',
             'not_logged' => '{1} 1 absent du journal, conservé.|[2,*] :count absents du journal, conservés.',
             'gone' => '{1} 1 n’existe plus.|[2,*] :count n’existent plus.',
-            'dropped' => 'Non annulé, car le champ a été supprimé ou désactivé : :fields.',
+            'lost' => [
+                'gone' => 'Non annulé, car le champ n’existe plus : :fields.',
+                'inactive' => 'Non annulé, car le champ est inactif : :fields.',
+            ],
             'changed_record' => ':record : modifié depuis',
         ],
     ],

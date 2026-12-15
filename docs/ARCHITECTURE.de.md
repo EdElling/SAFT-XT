@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 15.12.2026 (B-270 Mitteilung zum Ende eines Stücks nach dem Zustand der Instanz, keine an Wartepunkten: Nachtrag zu Nr. 86), 15.12.2026 (B-288 Knopf „Mit Assistent erstellen“ entfällt: Nachtrag zu Nr. 100), 15.12.2026 (B-051 P6b.2b Anträge im Gespräch prüfen, Erklären bei Läufen, Kopie für alle mit abgeleiteter Wirkung: Nr. 101, Nachtrag zu Nr. 66, 69 und 83), 15.12.2026 (B-051 P6b.2a Assistent für Prozesse, gemeinsamer Unterbau der Formular-Assistenten, „Mit Assistent erstellen“: Nr. 100, Nachtrag zu Nr. 69, 81 und 99), 15.12.2026 (B-142 P5.1 Regeln, Läufe und Prozesse im App-Paket, nur die freigegebene Version: Nr. 97), 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 15.12.2026 (B-284 Rücknahme nach Umbenennen eines Felds, Zuordnung über die Feldgeschichte: Nr. 102, Nachtrag zu Nr. 28, 50 und 98), 15.12.2026 (B-270 Mitteilung zum Ende eines Stücks nach dem Zustand der Instanz, keine an Wartepunkten: Nachtrag zu Nr. 86), 15.12.2026 (B-288 Knopf „Mit Assistent erstellen“ entfällt: Nachtrag zu Nr. 100), 15.12.2026 (B-051 P6b.2b Anträge im Gespräch prüfen, Erklären bei Läufen, Kopie für alle mit abgeleiteter Wirkung: Nr. 101, Nachtrag zu Nr. 66, 69 und 83), 15.12.2026 (B-051 P6b.2a Assistent für Prozesse, gemeinsamer Unterbau der Formular-Assistenten, „Mit Assistent erstellen“: Nr. 100, Nachtrag zu Nr. 69, 81 und 99), 15.12.2026 (B-142 P5.1 Regeln, Läufe und Prozesse im App-Paket, nur die freigegebene Version: Nr. 97), 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -438,6 +438,10 @@ durch Nr. n“ markiert.
     Index und sähe gescheiterte Läufe; eine Kopie der alten Werte wäre eine zweite Wahrheit. *Folge:* Ohne
     Änderungsprotokoll (`ACTIVITYLOG_ENABLED=false`) gibt es keine Rücknahme; Einträge von vor 0.8.1 mit UTC-Datum
     rechnet `LoggedValue` in die Zeitzone der Anwendung um (Voraussetzung: `APP_TIMEZONE` unverändert).
+
+    *Nachtrag (15.12.2026, B-284, EdElling/SAFT-XT-planung#278):* Der Kopf und das Protokoll nennen Felder beim Namen
+    von damals. Die Rücknahme ordnet sie über die Feldgeschichte dem heutigen Feld zu; ein umbenanntes Feld geht
+    zurück, ein gelöschtes oder inaktives wird mit Grund genannt (Nr. 102).
 
 29. **Sammelaktionen aus Plugins ohne Kopf, angebundene Tabellen ohne Sammeländerung** (27.11.2026, B-133 S4).
     `DataAction::BULK` (Plugin-API 1.11) ist eine Filament-`BulkAction` mit den ausgewählten Datensätzen; SAFT gibt nur
@@ -1112,6 +1116,10 @@ durch Nr. n“ markiert.
     `ProcessUndo` nimmt am ersten Lauf alle Glieder zusammen zurück (`ProcessInstance::chainIds()`); ein späteres Glied
     hat keine eigene Rücknahme. *Warum:* Ein Glied allein zurückzunehmen liesse Folgeschritte stehen, die auf seinen
     Werten aufbauen; der Kopf je Kennung ist genau die Klammer dafür.
+
+    *Nachtrag (15.12.2026, B-284, EdElling/SAFT-XT-planung#278):* Felder, die seit dem Lauf umbenannt wurden, gehen
+    unter ihrem heutigen Namen zurück; was es nicht mehr gibt oder inaktiv ist, nennen Nachfrage, Meldung und
+    `undo_result.lost_fields`. Die Datensätze einer gelöschten Tabelle zählen als „gibt es nicht mehr“ (Nr. 102).
 
 51. **Ein Assistent, zwei Modi: Daten und Gestalten; persönliche Objekte gehören der Person** (04.12.2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 und §11; umgesetzt ab P6). Der KI-Agent hat **eine Laufzeit**
@@ -3301,6 +3309,9 @@ durch Nr. n“ markiert.
     neue `.env`-Variable, Plugin-API unverändert. Abweichung vom Plan: Die Rücknahme nach einem Umbenennen übergeht das
     Feld stillschweigend; das betrifft das Rücknahme-Protokoll allgemein und ist B-284 (EdElling/SAFT-XT-planung#278).
     Gemessen mit den Demodaten: rund 0,4 s je Aufruf des Reiters (Zahl und Liste je einmal).
+    *Nachtrag (15.12.2026, B-284, EdElling/SAFT-XT-planung#278):* Das Änderungsprotokoll wird beim Umbenennen
+    bewusst nicht nachgeführt (Audit). Die Rücknahme liest die Umbenennung aus dem Protokoll der Felder (Nr. 102).
+
 99. **Blockeditor für Prozesse und Sperre je Schritt** (15.12.2026, B-142 P5.3a,
     EdElling/SAFT-XT-planung#279, PROCESSES.md §12, §15; WORKFLOWS.md §9 Leitplanken 1, 3, 6, 8; CONFIG_PERSPECTIVE.md §8
     Leitplanken 3 und 5; MASKS.md §11 Leitplanke 4; erweitert Nr. 84). Entschieden (Go am 15.12.2026, alle Fragen
@@ -3471,3 +3482,38 @@ durch Nr. n“ markiert.
     `processes.ui.review_assistant.*`, `assistant_chat.tools.request_reply`. Dazu die Nachträge: Kopie für alle mit
     abgeleiteter Wirkung (Nr. 66), Erklären bei Läufen (Nr. 69), Hinweis „Grund besteht nicht mehr“ (Nr. 83). Keine
     Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.
+102. **Feldnamen im Änderungsprotokoll gelten zum Zeitpunkt des Eintrags; die Rücknahme ordnet über die
+    Feldgeschichte zu** (15.12.2026, B-284, EdElling/SAFT-XT-planung#278; CONFIG_PERSPECTIVE.md §8 Leitplanken 3
+    und 7; ergänzt Nr. 28, 50 und 98). Befund aus Nr. 98: Wurde ein Feld nach einem Lauf, Prozess oder einer
+    Sammeländerung umbenannt, überging die Rücknahme es stillschweigend. Entschieden (Go 15.12.2026) und umgesetzt:
+    1. **Zuordnung über die Identität des Felds, hergeleitet aus dem Protokoll.** Anlegen, Umbenennen und Löschen
+       eines Felds stehen im Änderungsprotokoll (`CustomField`, `HasAuditLog`), und die laufende Nummer der Einträge
+       ordnet sie genau gegen die Einträge der Datensätze. `FieldNameHistory::since()` spult diese Einträge vom
+       heutigen Stand rückwärts ab; `resolve()` sagt, welches Feld (ID) zum Zeitpunkt eines Eintrags einen Namen trug
+       und wie es heute heisst.
+    2. **Eine Stelle übersetzt:** `UndoLog::logged()` gibt alte und neue Werte unter den heutigen Feldnamen zurück.
+       Einordnen, Vergleichen, Journal und Abbruch arbeiten unverändert. `BulkUndo` übersetzt die Feldnamen seines
+       Kopfs auf demselben Weg (bezogen auf den ersten Eintrag des Laufs) und legt den Kopf der Rücknahme unter den
+       heutigen Namen an, damit auch die Rücknahme der Rücknahme stimmt.
+    3. **Nie stillschweigend:** Ein Feld, das es nicht mehr gibt (`gone`) oder das inaktiv ist (`inactive`), fällt
+       heraus und wird genannt, als `tabelle.feld` mit Grund: in der Nachfrage (Sammeländerung, Instanz), in der
+       Ergebnismeldung und im Ergebnis unter `lost_fields` (`undo_result` der Instanz, `result` des Kopfs und der
+       Arbeit). Genannt wird es bei Datensätzen, die geändert oder wiederhergestellt werden oder nur in solchen
+       Feldern geändert waren („nicht im Protokoll“, zählt weiter als übersprungen). Berechnete Felder fallen wie
+       bisher ohne Meldung heraus (B-142 P1b.2).
+    4. **Nie ins falsche Feld:** Ein neues Feld mit dem alten Namen (nach Umbenennen oder Löschen) ist ein anderes
+       Feld und wird nicht geschrieben. Fehlen die Einträge der Felder (Protokoll ausgeschaltet oder gekürzt), gilt
+       als Netz: Ein Feld, das jünger ist als der Eintrag des Datensatzes, ist nie das gemeinte.
+    5. **Nachbarfälle:** Ein geänderter Feldtyp bleibt beim bisherigen Verhalten (Wert passt noch: geht zurück; weicht
+       ab: „seither geändert“; ungültig: Prüfung mit Grund). Tabellen lassen sich nicht umbenennen. Die Datensätze
+       einer inzwischen gelöschten Tabelle zählen als „gibt es nicht mehr“; die Arbeit scheitert daran nicht mehr,
+       der Rest geht zurück.
+    *Warum:* Das Protokoll ist ein Audit und wird nicht umgeschrieben; Namen beim Umbenennen nachzuführen hiesse
+    genau das und hülfe nicht bei „gelöscht und neu angelegt“. Feld-IDs in jeden Eintrag zu schreiben änderte das
+    Format und liesse die vorhandenen Einträge zurück. Die Feldgeschichte steht schon im Protokoll, gilt rückwirkend
+    und braucht keine zweite Buchführung (CONFIG_PERSPECTIVE Leitplanke 3: gemeldet, nicht erraten).
+    *Folge:* Neue Klasse `App\DynamicData\Undo\FieldNameHistory`; `UndoLog::logged()` mit `lost`, dazu
+    `UndoLog::lost()` und `lostNotes()`; `BulkUndo::lostFields()` ersetzt `droppedFields()`; Texte
+    `work.bulk.undo.lost.gone` und `.inactive` ersetzen `work.bulk.undo.dropped`. Die Rücknahme hängt damit an den
+    Protokolleinträgen der Felder wie an denen der Datensätze (gleiche Aufbewahrung). Keine Migration, kein
+    geändertes Format des Protokolls, keine neue Lesestelle, kein neues Recht, Plugin-API unverändert.

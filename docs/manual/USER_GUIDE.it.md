@@ -907,7 +907,7 @@ record tornano indietro e fino a dieci esempi con *ora → dopo*. I valori prece
 modifiche. Se un campo modificato ha nel frattempo un altro valore, l’intero record resta e il messaggio lo indica; le
 modifiche ad altri campi non contano. Restano anche i record che non superano più un controllo, p. es. perché il valore
 precedente di un campo univoco è ormai assegnato. Se avete modificato più volte gli stessi record, annullate prima
-l’ultima modifica multipla. Anche un annullamento si può annullare. I numeri assegnati, gli effetti dei plugin e le
+l’ultima modifica multipla. Anche un annullamento si può annullare. Un campo rinominato nel frattempo viene annullato con il suo nuovo nome; un campo che non esiste più o è inattivo resta com’è, e l’anteprima e il messaggio lo indicano. I numeri assegnati, gli effetti dei plugin e le
 e-mail inviate restano. Annullate le vostre modifiche multiple con il diritto *Modificare* (o *Eliminare*), quelle di
 altre persone solo con il diritto di vedere il registro delle modifiche. Quando il registro delle modifiche viene
 ridotto, le modifiche multiple più vecchie scompaiono anche dall’elenco.
@@ -1016,7 +1016,7 @@ interessati. I record modificati nel frattempo o che non superano i controlli re
 le e-mail inviate e i numeri assegnati restano; la conferma indica il numero di e-mail inviate. I documenti creati restano nel file raccolto; uno depositato in un record ne
 viene tolto. I file che l’elaborazione ha allegato ai record vanno via; quelli che ha rimosso tornano. I record importati finiscono nel cestino; le esportazioni e gli altri lavori restano come
 sono. I report e le voci di menu creati dall’elaborazione vengono eliminati finché da allora non sono stati
-modificati; i report o le voci di menu che ha modificato o eliminato restano così, e la conferma li nomina. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
+modificati; i report o le voci di menu che ha modificato o eliminato restano così, e la conferma li nomina. Un campo rinominato nel frattempo torna indietro con il suo nuovo nome; i campi che non esistono più o sono inattivi restano come sono, e la conferma e il messaggio li indicano. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
 persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
 elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è
 revoca.

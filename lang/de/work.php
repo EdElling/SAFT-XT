@@ -129,7 +129,10 @@ return [
             'failed' => '{1} 1 besteht die Prüfung nicht, bleibt.|[2,*] :count bestehen die Prüfung nicht, bleiben.',
             'not_logged' => '{1} 1 nicht im Protokoll, bleibt.|[2,*] :count nicht im Protokoll, bleiben.',
             'gone' => '{1} 1 gibt es nicht mehr.|[2,*] :count gibt es nicht mehr.',
-            'dropped' => 'Nicht zurückgenommen, weil das Feld entfernt oder inaktiv ist: :fields.',
+            'lost' => [
+                'gone' => 'Nicht zurückgenommen, weil es das Feld nicht mehr gibt: :fields.',
+                'inactive' => 'Nicht zurückgenommen, weil das Feld inaktiv ist: :fields.',
+            ],
             'changed_record' => ':record: seither geändert',
         ],
     ],

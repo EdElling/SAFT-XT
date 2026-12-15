@@ -129,7 +129,10 @@ return [
             'failed' => '{1} 1 non supera i controlli, resta.|[2,*] :count non superano i controlli, restano.',
             'not_logged' => '{1} 1 non è nel registro, resta.|[2,*] :count non sono nel registro, restano.',
             'gone' => '{1} 1 non esiste più.|[2,*] :count non esistono più.',
-            'dropped' => 'Non annullato perché il campo è stato rimosso o disattivato: :fields.',
+            'lost' => [
+                'gone' => 'Non annullato perché il campo non esiste più: :fields.',
+                'inactive' => 'Non annullato perché il campo è inattivo: :fields.',
+            ],
             'changed_record' => ':record: modificato nel frattempo',
         ],
     ],

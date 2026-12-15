@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Bulk;
 
+use App\DynamicData\Undo\FieldNameHistory;
 use App\DynamicData\Undo\UndoLog;
 use App\DynamicData\Undo\UndoSource;
 use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
+use App\Models\Activity;
 use App\Models\BulkChange as BulkChangeHead;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -31,7 +33,7 @@ use Illuminate\Support\Str;
  * Quelle der gemeinsamen Arbeit „Rücknahme“ (UndoWork, Nr. 50): handelt als die Person, schreibt mit Herkunft „bulk“
  * und einer neuen Kennung und legt am Ende den Kopf der Rücknahme an.
  */
-final readonly class BulkUndo implements UndoSource
+final class BulkUndo implements UndoSource
 {
     public const string REVERT = UndoSource::REVERT;
 
@@ -49,7 +51,10 @@ final readonly class BulkUndo implements UndoSource
     /** So viele Beispiele zeigt die Vorschau. */
     public const int EXAMPLES = 10;
 
-    public function __construct(public BulkChangeHead $head, public CustomTable $table) {}
+    /** @var array<string, array{0: string|null, 1: string|null}>|null Felder des Kopfs: heutiger Name, Grund */
+    private ?array $resolved = null;
+
+    public function __construct(public readonly BulkChangeHead $head, public readonly CustomTable $table) {}
 
     /**
      * Vorschau für die Bestätigung (BULK_EDIT.md §13, Nachtrag): die ersten SCAN Datensätze einordnen, ohne zu
@@ -94,18 +99,62 @@ final readonly class BulkUndo implements UndoSource
         return new self($head, $table);
     }
 
-    /** @return list<string> Felder der Sammeländerung, die es noch gibt und die aktiv sind */
+    /** @return list<string> Felder der Sammeländerung unter ihrem heutigen Namen, soweit es sie noch gibt und sie aktiv sind */
     public function fields(): array
     {
-        $active = $this->table->fields->filter(static fn (CustomField $f): bool => $f->is_active)->pluck('name')->all();
-
-        return array_values(array_intersect($this->head->fieldNames(), $active));
+        return array_values(array_filter(array_map(static fn (array $field): ?string => $field[1] === null ? $field[0] : null, $this->resolved())));
     }
 
-    /** @return list<string> Felder der Sammeländerung, die gelöscht oder inaktiv sind (fallen aus der Rücknahme) */
-    public function droppedFields(): array
+    /**
+     * Felder der Sammeländerung, die nicht zurückgehen, weil es sie nicht mehr gibt oder sie inaktiv sind.
+     *
+     * @return array<string, string> Tabelle.Feld => Grund (FieldNameHistory::GONE, INACTIVE)
+     */
+    public function lostFields(): array
     {
-        return array_values(array_diff($this->head->fieldNames(), $this->fields()));
+        $lost = [];
+
+        foreach ($this->head->operation === BulkChangeHead::UPDATE ? $this->resolved() : [] as $name => [$current, $reason]) {
+            if ($reason !== null) {
+                $lost[$this->table->name.'.'.($current ?? $name)] = $reason;
+            }
+        }
+
+        return $lost;
+    }
+
+    /**
+     * Der Kopf nennt die Felder beim Namen zur Zeit der Sammeländerung; zugeordnet wird wie im Änderungsprotokoll über
+     * die Feldgeschichte (B-284, ARCHITECTURE Nr. 102), bezogen auf den ersten Eintrag des Laufs.
+     *
+     * @return array<string, array{0: string|null, 1: string|null}>
+     */
+    private function resolved(): array
+    {
+        if ($this->resolved !== null) {
+            return $this->resolved;
+        }
+
+        $first = Activity::query()
+            ->select(['id', 'created_at'])
+            ->where('subject_type', DynamicRecord::MORPH_PREFIX.$this->table->name)
+            ->whereIn('subject_id', array_slice($this->head->recordIds(), 0, 100))
+            ->where('properties->run', $this->head->run)
+            ->orderBy('id')
+            ->first();
+        $history = $first === null ? null : FieldNameHistory::since($this->table, (int) $first->id);
+        $resolved = [];
+
+        foreach ($this->head->fieldNames() as $name) {
+            $field = $this->table->fields->firstWhere('name', $name);
+            $resolved[$name] = $history?->resolve($name, (int) $first->id, $first->created_at)
+                ?? match (true) {
+                    ! $field instanceof CustomField => [null, FieldNameHistory::GONE],
+                    default => [$name, $field->is_active ? null : FieldNameHistory::INACTIVE],
+                };
+        }
+
+        return $this->resolved = $resolved;
     }
 
     /**
@@ -224,15 +273,25 @@ final readonly class BulkUndo implements UndoSource
             return;
         }
 
-        $head = BulkChangeHead::recordRun($run, $this->table, $this->head->inverseOperation(), $ids, (array) $this->head->field_changes, $result, $this->head);
+        // Unter den heutigen Feldnamen (B-284): So heissen die Felder in den Einträgen dieser Rücknahme.
+        $changes = [];
+
+        foreach ((array) $this->head->field_changes as $name => $change) {
+            [$current, $reason] = $this->resolved()[(string) $name] ?? [(string) $name, null];
+
+            if ($reason === null && $current !== null) {
+                $changes[$current] = $change;
+            }
+        }
+
+        $head = BulkChangeHead::recordRun($run, $this->table, $this->head->inverseOperation(), $ids, $changes, $result, $this->head);
         $this->head->forceFill(['undone_by_id' => $head->id])->save();
     }
 
     public function notes(): string
     {
-        return $this->droppedFields() !== [] && $this->head->operation === BulkChangeHead::UPDATE
-            ? ' '.__('work.bulk.undo.dropped', ['fields' => implode(', ', $this->droppedFields())])
-            : '';
+        // Felder, die nicht zurückgehen, nennt die Arbeit (UndoWork, lostFields()).
+        return '';
     }
 
     public function undoRun(): string

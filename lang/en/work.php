@@ -129,7 +129,10 @@ return [
             'failed' => '{1} 1 fails the checks, kept.|[2,*] :count fail the checks, kept.',
             'not_logged' => '{1} 1 not in the activity log, kept.|[2,*] :count not in the activity log, kept.',
             'gone' => '{1} 1 no longer exists.|[2,*] :count no longer exist.',
-            'dropped' => 'Not undone because the field was removed or deactivated: :fields.',
+            'lost' => [
+                'gone' => 'Not undone because the field no longer exists: :fields.',
+                'inactive' => 'Not undone because the field is inactive: :fields.',
+            ],
             'changed_record' => ':record: changed since',
         ],
     ],

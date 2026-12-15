@@ -1594,7 +1594,10 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
 - **Rücknahme:** eine gemeinsame Arbeit `UndoWork` mit Quellen (`UndoSource`): `BulkUndo` für die Sammeländerung,
   `ProcessUndo` für eine Instanz. `UndoLog` liest die alten Werte je Kennung aus dem Änderungsprotokoll; die Instanz
   ist der Kopf (`undone_at`, `undone_by`, `undo_result`, Zustand `undone`), keine eigene Instanz. `ProcessUndo::problem()`
-  nennt, warum nicht (Recht, offen, schon zurückgenommen, ohne Protokoll, Tabelle wiederhergestellt).
+  nennt, warum nicht (Recht, offen, schon zurückgenommen, ohne Protokoll, Tabelle wiederhergestellt). Das Protokoll
+  nennt Felder beim Namen von damals; `UndoLog::logged()` ordnet sie über `FieldNameHistory` dem heutigen Feld zu
+  (Umbenennen, Anlegen und Löschen von Feldern stehen selbst im Protokoll, B-284, Nr. 102). Was es nicht mehr gibt
+  oder inaktiv ist, steht in `lost` und im Ergebnis unter `lost_fields`.
 - **Persönliche Läufe:** `PersonalProcesses` (`create`, `save`, `copy`), `ProcessValidator::validate(…, personal: true)`
   (Grenze `max_records` Pflicht, `notify` nur an `starter`, keine Wirkung), `CommandContext::forPersonal()` – Runner und
   Rücknahme handeln mit den Rechten und Zeilenrechten der Eigentümerin. `ProcessNotices` meldet Eingriffe der Verwaltung.

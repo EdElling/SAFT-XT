@@ -10,6 +10,7 @@ use App\DynamicData\Bulk\BulkChange;
 use App\DynamicData\Bulk\BulkChangeAccess;
 use App\DynamicData\Bulk\BulkUndo;
 use App\DynamicData\Schema\FieldType;
+use App\DynamicData\Undo\UndoLog;
 use App\Filament\Pages\DynamicDataPage;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\BulkChange as BulkChangeHead;
@@ -282,11 +283,7 @@ final class BulkUndoActions
         }
 
         if ($head->operation === BulkChangeHead::UPDATE) {
-            $dropped = (new BulkUndo($head, $table))->droppedFields();
-
-            if ($dropped !== []) {
-                $hints[] = __('work.bulk.undo.dropped', ['fields' => implode(', ', $dropped)]);
-            }
+            $hints = [...$hints, ...UndoLog::lostNotes((new BulkUndo($head, $table))->lostFields())];
 
             $hints[] = __('data.bulk.undo.hint_changed');
 

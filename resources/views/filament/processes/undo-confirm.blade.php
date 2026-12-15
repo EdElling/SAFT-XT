@@ -33,6 +33,9 @@
     @endif
     <p>{{ __('processes.undo.explain') }}</p>
     <ul data-process-undo-hints>
+        @foreach ($preview['lost'] ?? [] as $note)
+            <li class="warn" data-process-undo-lost>{{ $note }}</li>
+        @endforeach
         @if ($preview['notifications'] > 0)
             <li data-process-undo-notifications>{{ trans_choice('processes.undo.notifications_remain', $preview['notifications'], ['count' => $preview['notifications']]) }}</li>
         @endif

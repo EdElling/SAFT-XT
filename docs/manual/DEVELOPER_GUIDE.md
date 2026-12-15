@@ -1565,7 +1565,10 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
 - **Undo:** one shared job `UndoWork` with sources (`UndoSource`): `BulkUndo` for the bulk edit, `ProcessUndo` for an
   instance. `UndoLog` reads the old values per run id from the change log; the instance is the head (`undone_at`,
   `undone_by`, `undo_result`, status `undone`), not an instance of its own. `ProcessUndo::problem()` says why not
-  (permission, open, already undone, no log, table restored).
+  (permission, open, already undone, no log, table restored). The log names fields by their name at the time;
+  `UndoLog::logged()` maps them to today's field via `FieldNameHistory` (renaming, creating and deleting fields are
+  in the log themselves, B-284, no. 102). What no longer exists or is inactive is in `lost` and in the result under
+  `lost_fields`.
 - **Personal runs:** `PersonalProcesses` (`create`, `save`, `copy`), `ProcessValidator::validate(…, personal: true)`
   (limit `max_records` required, `notify` only to `starter`, no effect), `CommandContext::forPersonal()` – runner and
   undo act with the owner's permissions and row permissions. `ProcessNotices` reports interventions by the management.
