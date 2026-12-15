@@ -621,9 +621,11 @@ See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-ever
 
 Whoever manages the runs of the app gets a notification and reviews your run. If the request is accepted, a copy is
 created as a run for everyone, first as an inactive draft; it is only available to everyone once the managers have
-added the effect and approved it. If it is declined, the reason is in the notification and in the section **“Origin
+checked and approved it. If it is declined, the reason is in the notification and in the section **“Origin
 and request”**. Your personal run stays unchanged in every case. As long as nobody has decided, you withdraw the
-request with **“Withdraw request”**. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
+request with **“Withdraw request”**. The managers may have an AI assistant explain your run to them: the requested
+version and your note then go to the AI provider, but not who made the request and no records; a person always
+decides. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
 
 ### How do I start a saved assistant run with other values?
 

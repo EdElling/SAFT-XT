@@ -1,6 +1,6 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+Stand: 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
 und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue

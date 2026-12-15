@@ -1610,6 +1610,11 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
   (definizione senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può vedere (valori dei campi di selezione solo con
   l’impostazione sopra), nonché i risultati della verifica e i codici di errore della prova. Né record né conteggi: SAFT
   mostra le cifre sotto la risposta solo alla persona.
+- **Assistente: esaminare la richiesta:** le domande di chi esamina, gli ultimi turni della conversazione, la
+  versione richiesta dell’elaborazione (definizione senza record) con nome e descrizione, la nota della richiesta, il
+  concetto funzionale dell’app (se presente) e le tabelle e i campi che chi esamina può vedere. Non viene trasmesso
+  chi ha presentato la richiesta; nessun record, nessun conteggio, nessuna istanza e nessun protocollo. La nota è
+  testo libero della richiedente: ciò che vi scrive viene trasmesso al fornitore.
 - **Assistente per le regole:** la richiesta, gli ultimi turni della conversazione, la regola nell’editor (definizione
   senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può vedere e i
   risultati della verifica. Né record né conteggi.
@@ -2724,7 +2729,9 @@ disattivato, cambiato di tipo o eliminato (SAFT aggiorna un campo rinominato nel
 un’istanza in corso. Se l’approvazione non è valida, l’elaborazione diventa inattiva e chi gestisce riceve la notifica
 «L’elaborazione … non è più approvata» con il motivo e un link all’elaborazione. L’elenco delle elaborazioni mostra un
 segnale di avvertimento nella colonna **«Attiva»** (motivo nel suggerimento), la pagina dell’elaborazione la sezione
-**«Approvazione non valida»** in alto.
+**«Approvazione non valida»** in alto. Se il motivo non sussiste più (per esempio perché il diritto è stato restituito o la
+tabella è di nuovo attiva), la sezione lo dice: basta allora **«Approva di nuovo la versione N»**; l’elaborazione non
+torna attiva da sola.
 
 Le **istanze aperte** vengono sospese fino a una nuova approvazione: un’istanza in corso mostra **«Sospeso:
 approvazione non valida»**, una in attesa **«In attesa (approvazione non valida)»**; confermare e riprendere non è
@@ -2785,7 +2792,7 @@ persona che l’ha avviata.
 
 Chi ha **Processi: gestire** vede le elaborazioni personali dell’app (elenco con «Personale · nome», JSON, istanze e
 protocollo), può **interromperle** e **disattivarle** – la proprietaria riceve allora un messaggio – e **copiarle**: come
-bozza per tutti (richiede effetto e approvazione) o come propria elaborazione personale. Solo la proprietaria può
+bozza per tutti (SAFT deduce l’effetto dai passi, richiede l’approvazione) o come propria elaborazione personale. Solo la proprietaria può
 modificare, avviare, confermare e revocare. Una copia è inattiva, senza pianificazione né istanze; il registro delle
 modifiche ne indica l’origine.
 
@@ -2838,6 +2845,8 @@ personali** per quelle personali – nonché dell’interruttore principale e di
 ([capitolo 13](#13-funzioni-ia)). Solo la proprietaria modifica un’elaborazione personale; gli altri lì non vedono il
 pulsante.
 
+- **Spiegare:** Su richiesta («Spiegami l’elaborazione») l’assistente descrive a parole l’elaborazione così com’è
+  nell’editor e non modifica nulla; nulla attende allora «Applica».
 - **Bozza:** L’assistente lavora sull’intera elaborazione così com’è nell’editor (anche dopo modifiche manuali) e
   modifica i blocchi tramite il loro identificativo in qualsiasi punto: selezione, passi in «per ogni risultato», rami
   di una decisione, anteprima e parametri di ogni tipo. Dopo ogni passo SAFT verifica come la pagina: personale con
@@ -2867,11 +2876,23 @@ anche se la proprietaria modifica l’elaborazione in seguito. Per ogni elaboraz
   all’elaborazione. L’elenco mostra «Richiesta aperta» accanto all’elaborazione; il filtro **«Richieste aperte»**
   mostra solo queste elaborazioni.
 - **Esaminare:** la sezione **«Origine e richiesta»** sulla pagina dell’elaborazione mostra origine, versione
-  richiesta, nota e stato. L’esame avviene a mano: definizione (JSON), riepilogo, istanze e protocollo.
+  richiesta, nota e stato. L’esame avviene a mano – definizione (JSON), riepilogo, istanze e protocollo – oppure in
+  una conversazione con l’assistente.
+- **Esaminare in una conversazione:** chi può decidere sulla richiesta e ha il diritto dell’app **Assistente IA:
+  Automazione** apre con **Assistente** la finestra **«Assistente: esaminare la richiesta»**. **«Spiegare la
+  richiesta»** pone la prima domanda; prima non viene trasmesso nulla. L’assistente dice cosa fa l’elaborazione
+  richiesta, quale effetto avrebbe come elaborazione per tutti e cosa salta all’occhio (eliminazione, invio, valori
+  fissi al posto di parametri, anteprima mancante, limite). Sotto la risposta stanno le righe di SAFT, che il modello
+  non vede: verifica come elaborazione per tutti, effetto dedotto, passi delicati, risultati attuali con i **vostri**
+  diritti (la richiedente può avere altri diritti di riga), il limite e il riepilogo in frasi. L’assistente non
+  modifica l’elaborazione e non decide. Se gli chiedete una motivazione per il rifiuto, compare **«Usare come
+  motivazione»**: il pulsante apre «Respingere la richiesta» con il testo, che modificate e confermate voi stessi.
+  Dopo la decisione la conversazione resta consultabile; nuove domande non sono più possibili. Ciò che viene
+  trasmesso è descritto nel [capitolo 13](#13-funzioni-ia).
 - **Accogliere:** **«Accogliere la richiesta»** crea una copia della versione richiesta come **bozza per tutti**,
-  inattiva e senza effetto, e la apre. Completate lì l’effetto dichiarato, approvate la versione e attivate
-  l’elaborazione; solo allora altri possono avviarla. L’elaborazione personale collega la copia sotto **«Elaborazione
-  per tutti»**.
+  inattiva, e la apre. SAFT deduce l’effetto dai passi; verificate la bozza, approvate la versione e attivate
+  l’elaborazione; solo allora altri possono avviarla. Un limite dell’elaborazione personale resta nella copia, ma lì
+  non è più obbligatorio. L’elaborazione personale collega la copia sotto **«Elaborazione per tutti»**.
 - **Respingere:** **«Respingere la richiesta»** richiede un **motivo**; la proprietaria lo vede nel messaggio e nella
   sezione «Origine e richiesta».
 - **Proprietaria:** riceve un messaggio per entrambe le decisioni e può ritirare la richiesta fino ad allora. La sua

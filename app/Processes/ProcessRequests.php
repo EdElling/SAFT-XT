@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\DB;
  * Antrag „für alle“ (B-051 P6a.1b, ARCHITECTURE Nr. 51, 66): Die Eigentümerin eines persönlichen Laufs beantragt, dass
  * er für alle gilt. Der Antrag friert die geltende Version ein; wer die Läufe der App verwaltet, erfährt es in der Glocke
  * und übernimmt ihn als Kopie für alle (inaktiv, ohne Wirkung; Wirkung und Freigabe folgen auf dem vorhandenen Weg,
- * Nr. 49) oder lehnt ihn mit Begründung ab. Der persönliche Lauf bleibt in jedem Fall unverändert. Bis zum Modus
- * Gestalten (P6b.2) wird von Hand im Formular geprüft.
+ * Nr. 49) oder lehnt ihn mit Begründung ab. Der persönliche Lauf bleibt in jedem Fall unverändert. Geprüft
+ * wird auf der Ansicht-Seite des Laufs, auf Wunsch im Gespräch mit dem Prüf-Assistenten (B-051 P6b.2b, Nr. 101); die
+ * Entscheidung trifft immer die Person.
  */
 final readonly class ProcessRequests
 {

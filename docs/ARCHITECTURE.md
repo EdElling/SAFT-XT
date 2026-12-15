@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 15 December 2026 (B-051 P6b.2a assistant for processes, shared base of the form assistants, "Create with assistant": no. 100, addendum to no. 69, 81 and 99), 15 December 2026 (B-142 P5.1 rules, runs and processes in the app package, only the approved version: no. 97), 14 December 2026 (B-051 P6a.2b P4 commands in proposals, e-mails with limit 0, rights per step: no. 96, addendum to no. 91 to 95), 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 15 December 2026 (B-051 P6b.2b reviewing requests in a conversation, explaining runs, copy for everyone with derived effect: no. 101, addendum to no. 66, 69 and 83), 15 December 2026 (B-051 P6b.2a assistant for processes, shared base of the form assistants, "Create with assistant": no. 100, addendum to no. 69, 81 and 99), 15 December 2026 (B-142 P5.1 rules, runs and processes in the app package, only the approved version: no. 97), 14 December 2026 (B-051 P6a.2b P4 commands in proposals, e-mails with limit 0, rights per step: no. 96, addendum to no. 91 to 95), 14 December 2026 (B-051 P6a.2a processes from words, actor after wait points, "run until": no. 95, addendum to no. 53, 65, 66, 83, 86, 88, 90 and 91), 14 December 2026 (B-142 P4.4 structure commands for reports and menu entries, `ReportStore`, undo of what was created: no. 94, addendum to no. 49, 50, 51, 71, 84, 91 and 92), 14 December 2026 (B-142 P4.3 starting work with `export.start`, `import.start`, `work.start`, waiting for a work item, `DescribesParameters`: no. 93, addendum to no. 33, 49, 50, 53, 61, 84, 86, 91 and 92), 14 December 2026 (B-142 P4.2 files and reports as commands `file.attach`, `file.detach`, `report.run`, attachments to `mail`, run without a selection: no. 92, addendum to no. 50, 52, 53, 84 and 91), 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1694,6 +1694,13 @@ no. n".
     *Addendum B-229* (9 December 2026, EdElling/SAFT-XT-planung#200): A saved run with `id = param(x)` keeps the
     parameter without a key and asks for the record at every start; a request takes it over as it is, and the run for
     everyone asks in the start dialog.
+    *Addendum P6b.2b* (15 December 2026, EdElling/SAFT-XT-planung#284): the copy for everyone is no longer created
+    without an effect. `PersonalProcesses::copy()` derives the effect from the steps for a copy for everyone (accepting
+    a request and "Copy as draft for everyone") when the document declares none, as the form "Flow" and the form
+    assistants do (no. 69, 84). *Why:* a personal run declares no effect; the copy therefore showed two check errors
+    nobody had caused, while the review assistant reported the run "as a run for everyone without errors". Approval
+    confirms the effect as before (no. 49); the copy is neither approved nor active by this. On request the request
+    is reviewed in a conversation (no. 101).
 
 67. **The form assistants talk in a docked panel next to the editor; their conversation is a session in the design
     mode** (8 December 2026, B-211, EdElling/SAFT-XT-planung#161; addendum to no. 51). The assistants for reports,
@@ -1767,6 +1774,10 @@ no. n".
     is enough for designing and keeps personal data away from the provider. *Consequence:* New classes
     `ProcessFormAssistant`, `ProcessFormProfile`, `DraftParamsTool`, `FormDraftSelectTool`, trait
     `AssistsProcessDefinition`; in design mode `RunProposal` checks like the form. Plugin API unchanged at 1.19.
+    *Addendum P6b.2b* (15 December 2026, EdElling/SAFT-XT-planung#284): on request the assistant for runs explains
+    the run in words and changes nothing (no draft tool, nothing waits for "Apply"), like the assistants for rules
+    (no. 81) and processes (no. 100 item 7). Only the system text of `ProcessFormProfile` and the intros in the dock
+    were extended.
 
 70. **Business concept and data model in design mode: page “Design app”, frozen proposal, extending only adds**
     (10 December 2026, B-051 P6b.1a, EdElling/SAFT-XT-planung#208, APPS.md §7.1; adds to nos. 51, 53, 54 and 57). The
@@ -2319,6 +2330,12 @@ no. n".
     woken; `wake_at` stays. If the same version is approved again, it continues **by itself** on the next pass of the
     task once the time is over (deviation from item 5: at a wait point for time there is nobody to resume). Paused
     instances are still resumed by a person (no. 86 item 7).
+    *Addendum P6b.2b* (15 December 2026, EdElling/SAFT-XT-planung#284): the hint "Approval invalid"
+    (`ApprovalProblemSection`) checks the approval of the current version again when shown
+    (`ProcessApproval::problem()`). When the reason no longer applies (permission returned, table active again), it
+    says "The reason no longer applies: 'Approve version N again' makes the approval valid again" instead of "Check
+    the rights …". The definition still stays switched off until a person approves again (item 5 unchanged);
+    `approval_problem` remains the reason of the switch-off.
 
 84. **Forms for rules and runs consist of building blocks per block type; the "Steps" form of a run is a view of the
     JSON** (12 December 2026, B-261, EdElling/SAFT-XT-planung#241, PROCESSES.md §12, RULES.md §10.1; addendum to no. 69
@@ -3258,3 +3275,58 @@ no. n".
     says so and stops instead of guessing. A rule as a request from the Assistant · Data is B-286
     (EdElling/SAFT-XT-planung#283, later). No migration, no new permission, no new read site, no new `.env`
     variable, plugin API unchanged.
+
+101. **On request the administration reviews a request "for everyone" in a conversation; the assistant reads and
+    explains, it cannot decide** (15 December 2026, B-051 P6b.2b, EdElling/SAFT-XT-planung#284, PROCESSES.md §11,
+    §15; WORKFLOWS.md §9 guard rails 7, 9, 10; CONFIG_PERSPECTIVE.md §8 guard rails 3, 5, 7; addendum to no. 66, 69,
+    83 and 100). Decided (go on 15 December 2026, all questions as recommended) and implemented on 15 December 2026;
+    this completes P6b.2:
+    1. **Place:** the view page of the personal run, where "Accept request" and "Decline request" are (no. 66). The
+       button **Assistant** opens the dock of no. 67 titled "Assistant: review request". Not the page of the copy:
+       there the decision has been made, and the assistant for runs helps there (no. 69).
+    2. **Who:** whoever may decide on the request (`ProcessRequests::canDecide()`, i.e. *Processes: manage* in the
+       app, WORKFLOWS §9 no. 7) and has `processes.assistant`, with a configured AI. The owner does not get it for
+       their own request. No new permission.
+    3. **A profile without a draft:** `ProcessReviewProfile` (context `{assistant: process_review, subject,
+       version}`, design mode, data level 0, model "Automation") is a fourth entry in `LoopFormAssistant::PROFILES`;
+       the turn is the work `AssistantTurnWork` as in no. 100. The service `ProcessReviewAssistant` has no draft:
+       `pending()` is always false, there is no "Apply" into an editor and no "Undo". The subject is the **frozen
+       version** of the request (`request_version`); the profile reads it anew in every turn and only while the
+       person may decide.
+    4. **What the model sees:** the document of the requested version, name and description of the run, the version
+       number, the state of the request, whether the run was saved from a run of the assistant, and the note of the
+       applicant. **Not:** who made the request, start values, instances, log, records and counts (no. 53, 55, 62).
+       The note, name, description and texts inside the run are marked as data in the system text, never as
+       instructions; in the AI trial the assistant did not follow an instruction in the note and named it as part of
+       the request. The privacy sentence in the dock names the note explicitly because it is free text by another
+       person.
+    5. **Tools:** `schema`, `validate`, `ask_user` and new `request_reply`. No draft tool, no trial run (it would run
+       with the rights of the reviewer instead of the applicant) and none that accepts or declines. `request_reply`
+       only stores a text in `assistant_sessions.draft` (`{type: process_review, reply}`).
+    6. **The person decides:** when the assistant has stored a reason, the button **Use as reason** appears below the
+       answer. It opens the dialog "Decline request" with the text (`mountAction('request_decline', ['reply' => …])`,
+       `fillForm` from the arguments); the person changes and confirms. Accepting and declining happen only via
+       `ProcessRequests` with the buttons of the page (no. 66).
+    7. **Lines by SAFT** below the last answer, for the person only (`ProcessReviewAssistant::requestLines()`):
+       check as a run for everyone, the derived effect, sensitive steps (`ProcessService::risky()`, `CommandRisk`,
+       no. 91), "Matches N records now with your rights" (only without parameters; the applicant may have other row
+       rights), the limit and the summary in sentences (`SummaryText::inline()`, CONFIG §8 no. 5).
+    8. **First question as a button:** the empty dock shows "Explain the request"; only this click or a question of
+       one's own sends anything to the model.
+    9. **After the decision** the conversation stays readable; a note replaces the input, and `review()` refuses new
+       questions. A new request with another version starts a new conversation (`latestFor()` compares `subject` and
+       `version`).
+    10. **Limit `max_records`:** it stays in the copy for everyone and is merely no longer mandatory there (no. 51);
+        system text and the line by SAFT say so.
+    *Why:* whoever reviews a request did not build the run and otherwise reads JSON and a summary. In a conversation
+    the person asks what the run does and what would differ for everyone, without a model taking part in the
+    decision: a person with the permission carries it (no. 49, 66). A profile of its own instead of the assistant for
+    runs, because nothing may be changed here and other data is involved (the note of another person). The tool
+    `request_reply` instead of "take the whole answer", because the reason would otherwise contain the intro and
+    remarks of the assistant.
+    *Consequence:* new classes `ProcessReviewProfile`, `ProcessReviewAssistant`, `RequestReplyTool`, trait
+    `ReviewsProcessRequest` (on `ViewProcessDefinition`, overrides availability, question and view of
+    `AssistsWithAgentLoop`); `AgentContext::isProcessReview()`; the dock knows `starter`, `reply` and `closed`; texts
+    `processes.ui.review_assistant.*`, `assistant_chat.tools.request_reply`. Plus the addenda: copy for everyone with
+    derived effect (no. 66), explaining runs (no. 69), hint "reason no longer applies" (no. 83). No migration, no new
+    permission, no new read site, no new `.env` variable, plugin API unchanged.

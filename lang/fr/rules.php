@@ -178,6 +178,7 @@ return [
         ],
         'permission' => 'Exécuter la règle : :name',
         'approval_invalid' => 'La règle est donc inactive et ne s’exécute pas à l’enregistrement. Vérifiez les droits de la personne qui l’a approuvée ou le modèle de données, puis approuvez à nouveau la version.',
+        'approval_resolved' => 'La règle est donc inactive et ne s’exécute pas à l’enregistrement. Le motif n’existe plus : avec « :action », l’approbation est de nouveau valable.',
         'model' => 'Règle',
         'plural' => 'Règles',
         'description' => 'Les règles vérifient et complètent les enregistrements lors de l’enregistrement, puis créent des enregistrements de suivi, modifient des enregistrements liés ou envoient des notifications, pour chaque personne et chaque voie (formulaire, import, traitements, plugins). Une règle ne s’applique qu’après approbation.',

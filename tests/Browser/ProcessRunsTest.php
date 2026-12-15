@@ -10,6 +10,8 @@ use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolResultBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\ProcessFormProfile;
+use App\Ai\Agent\ProcessReviewProfile;
+use App\Ai\FormAssistant\ProcessReviewAssistant;
 use App\Ai\Proposals\RunProposal;
 use App\Ai\Tools\ChooseRecordTool;
 use App\Commands\Card;
@@ -1178,6 +1180,107 @@ class ProcessRunsTest extends DuskTestCase
 
         // Übernehmen schreibt nur in den Editor; gespeichert wird erst mit „Speichern“.
         $this->assertSame(1, $definition->refresh()->versions()->count());
+    }
+
+    /**
+     * LAU-40: Antrag im Gespräch prüfen (B-051 P6b.2b, Nr. 101); das Gespräch aus gespeicherten Nachrichten. Unter der
+     * Antwort stehen die Zeilen von SAFT, „Als Begründung verwenden“ belegt den Dialog „Antrag ablehnen“ vor, die Person
+     * lehnt selbst ab; danach bleibt das Gespräch lesbar, ohne Eingabefeld.
+     */
+    public function test_the_administration_reviews_a_request_with_the_assistant_and_declines_with_its_reason(): void
+    {
+        [$user, $definition] = $this->saved();
+        app(ProcessRequests::class)->request($definition, $user, 'Bitte für alle');
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->press('Assistent')
+                ->waitFor('[data-assistant-dock-panel]', 5)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Assistent: Antrag prüfen')
+                ->assertPresent('[data-assistant-dock-starter]')
+                ->assertSeeIn('[data-assistant-dock-starter]', 'Antrag erklären');
+
+            // Gespräch wie nach zwei Runden gespeichert (ProcessReviewAssistant): erklärt und eine Begründung vorgeschlagen.
+            $session = AssistantSession::query()->create(['user_id' => $this->admin->id, 'app_id' => $this->table()->app_id, 'mode' => AgentMode::Design->value,
+                'context' => ['assistant' => ProcessReviewProfile::ASSISTANT, 'subject' => (string) $definition->id, 'version' => (string) $definition->refresh()->request_version],
+                'title' => 'Antrag erklären', 'language' => 'de']);
+            $session->assistant_messages()->create(['role' => AgentMessage::USER, 'kind' => null, 'blocks' => [['type' => 'text', 'text' => 'Formuliere eine Begründung für die Ablehnung']]]);
+            $session->assistant_messages()->create(['role' => AgentMessage::ASSISTANT, 'kind' => AssistantMessage::ANSWER, 'blocks' => [['type' => 'text', 'text' => 'Der Lauf erhöht die Mahnstufe offener Rechnungen. Vorschlag für die Begründung: Bitte den Status als Parameter führen.']]]);
+            ProcessReviewAssistant::storeReply($session, 'Bitte den Status als Parameter führen.');
+
+            $browser->refresh()
+                ->waitForText('Herkunft und Antrag', 15)
+                ->waitFor('[data-assistant-dock-panel]', 10)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Der Lauf erhöht die Mahnstufe offener Rechnungen.')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Prüfung als Lauf für alle: ohne Fehler')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Wirkung für alle: Datensätze lesen: Rechnungen (record.search); Datensätze ändern: Rechnungen (record.update)')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Trifft jetzt mit Ihren Rechten 3 Datensätze')
+                ->assertMissing('[data-assistant-apply]')
+                ->click('[data-assistant-dock-reply]')
+                ->waitFor('.fi-modal-window textarea[id$=".reply"]', 10)
+                ->pause(300)
+                ->assertInputValue('.fi-modal-window textarea[id$=".reply"]', 'Bitte den Status als Parameter führen.');
+            $this->assertSame(ProcessDefinition::REQUEST_OPEN, $definition->refresh()->request_status);
+
+            $this->clickVisibleButton($browser, 'Antrag ablehnen')
+                ->waitForText('Antrag abgelehnt', 15)
+                ->waitFor('[data-assistant-dock-closed]', 15)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Der Lauf erhöht die Mahnstufe offener Rechnungen.')
+                ->assertMissing('[data-assistant-dock-input]')
+                ->assertMissing('[data-assistant-dock-reply]');
+        });
+
+        $this->assertSame([ProcessDefinition::REQUEST_DECLINED, 'Bitte den Status als Parameter führen.'], [$definition->refresh()->request_status, $definition->request_reply]);
+    }
+
+    /**
+     * LAU-41: Ohne *KI-Assistent: Automatisierung* gibt es auf der Seite des Antrags keinen Assistenten; „Antrag
+     * übernehmen“ legt die Kopie mit der aus den Schritten abgeleiteten Wirkung an, ohne Prüffehler (B-051 P6b.2b).
+     */
+    public function test_without_the_ai_right_there_is_no_review_assistant_and_the_accepted_copy_has_its_derived_effect(): void
+    {
+        [$user, $definition] = $this->saved();
+        app(ProcessRequests::class)->request($definition, $user, null);
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        $role = Role::query()->create(['name' => 'Verwaltung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([ProcessPermissions::MANAGE, DataPermissions::name('rechnungen', 'view'), DataPermissions::name('rechnungen', 'update')]);
+        $this->activeUser('vera@example.com')->assignRole($role);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, 'vera@example.com')
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->pause(400)
+                ->assertMissing('[data-assistant-dock]');
+            $this->assertCount(0, $browser->driver->findElements(WebDriverBy::xpath("//button[normalize-space(.)='Assistent']")));
+
+            $this->clickVisibleButton($browser, 'Antrag übernehmen')
+                ->waitForText('Die Wirkung leitet SAFT aus den Schritten ab', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitUsing(20, 300, static fn (): bool => $definition->refresh()->request_result_id !== null);
+            $copy = ProcessDefinition::query()->findOrFail($definition->request_result_id);
+            $browser->waitForLocation('/admin/process-definitions/'.$copy->uuid.'/edit', 15)
+                ->waitForText('Prüfergebnis', 15)
+                ->waitFor('[data-process-check]', 15)
+                // Nur die Warnung zur Auswahl, kein Fehler zur Wirkung.
+                ->assertMissing('[data-check-error]')
+                ->assertDontSee('Die deklarierte Wirkung nennt')
+                ->assertSeeIn('[data-process-effect]', 'Datensätze lesen: Rechnungen (record.search)')
+                ->assertSeeIn('[data-process-effect]', 'Datensätze ändern: Rechnungen (record.update)');
+        });
+
+        $copy = ProcessDefinition::query()->findOrFail($definition->refresh()->request_result_id);
+        $this->assertSame([null, false, null], [$copy->owner_id, $copy->is_active, $copy->current_version]);
     }
 
     /** @return list<string> */

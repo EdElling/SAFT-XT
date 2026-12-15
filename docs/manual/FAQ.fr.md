@@ -662,9 +662,12 @@ Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-trait
 
 Qui gère les traitements de l’app reçoit un message et examine votre traitement. Si la demande est acceptée, une copie
 est créée comme traitement pour tous, d’abord comme brouillon inactif ; elle n’est à disposition de tous qu’une fois que
-les gestionnaires ont complété l’effet et l’ont approuvée. Si elle est refusée, le motif figure dans le message et dans
+les gestionnaires l’ont vérifiée et approuvée. Si elle est refusée, le motif figure dans le message et dans
 la section **« Origine et demande »**. Votre traitement personnel reste inchangé dans tous les cas. Tant que personne
-n’a décidé, vous retirez la demande avec **« Retirer la demande »**. Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
+n’a décidé, vous retirez la demande avec **« Retirer la demande »**. Les gestionnaires peuvent se faire expliquer
+votre traitement par un assistant IA : la version demandée et votre note sont alors transmises au fournisseur d’IA,
+mais pas l’identité de la personne qui a fait la demande ni aucun enregistrement ; c’est toujours une personne qui
+décide. Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
 
 ### Comment démarrer un traitement de l’assistant enregistré avec d’autres valeurs ?
 

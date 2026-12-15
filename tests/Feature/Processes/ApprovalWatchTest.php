@@ -278,6 +278,29 @@ class ApprovalWatchTest extends RuleTestCase
         $this->assertSame('approver_rights', $definition->refresh()->approval_problem);
     }
 
+    public function test_the_hint_says_when_the_reason_no_longer_applies_but_the_run_stays_inactive(): void
+    {
+        $definition = $this->approvedRun();
+        $this->revokeUpdate();
+        $this->flush();
+        $this->actingAs($this->admin);
+        $resolved = __('processes.ui.approval_invalid.resolved', ['action' => 'Version 1 neu freigeben']);
+
+        Livewire::test(EditProcessDefinition::class, ['record' => $definition->uuid])
+            ->assertSee(__('processes.ui.approval_invalid.text'))
+            ->assertDontSee($resolved);
+
+        // Das Recht ist zurück: Die Freigabe wäre wieder gültig, abgeschaltet bleibt der Lauf bis zur neuen Freigabe.
+        Role::query()->where('name', 'Buchhaltung')->sole()->givePermissionTo(self::dataRights('update'));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->flush();
+
+        Livewire::test(EditProcessDefinition::class, ['record' => $definition->uuid])
+            ->assertSee($resolved)
+            ->assertDontSee(__('processes.ui.approval_invalid.text'));
+        $this->assertSame([false, 'approver_rights'], [$definition->refresh()->is_active, $definition->approval_problem]);
+    }
+
     public function test_an_invalid_approval_offers_to_approve_the_same_version_again_beside_a_newer_draft(): void
     {
         $definition = $this->approvedRun();

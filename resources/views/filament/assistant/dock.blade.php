@@ -58,6 +58,14 @@
                  @if ($working) wire:poll.2s="pollAssistant" @endif>
                 @if ($entries === [])
                     <p class="saft-help-note" data-assistant-dock-intro>{{ $texts['intro'] }}</p>
+                    {{-- Erste Frage als Knopf (Antrag prüfen, B-051 P6b.2b): Erst der Klick schickt etwas an das Modell. --}}
+                    @if (($assistant['starter'] ?? null) !== null && ! $working)
+                        <div class="saft-help-options">
+                            <x-filament::button size="sm" icon="heroicon-m-sparkles" wire:click="explainRequest" wire:loading.attr="disabled" wire:target="explainRequest,askAssistant" data-assistant-dock-starter>
+                                {{ $assistant['starter'] }}
+                            </x-filament::button>
+                        </div>
+                    @endif
                 @endif
 
                 @foreach ($entries as $i => $entry)
@@ -109,6 +117,14 @@
                                     @endforeach
                                 </ul>
                             @endif
+                            {{-- Vorgeschlagene Begründung in den Dialog „Antrag ablehnen“ (B-051 P6b.2b); die Person bestätigt dort. --}}
+                            @if ($i === ($assistant['reply'] ?? null))
+                                <div class="saft-help-options">
+                                    <x-filament::button size="sm" color="gray" icon="heroicon-m-pencil-square" wire:click="useAssistantReply" wire:loading.attr="disabled" wire:target="useAssistantReply" data-assistant-dock-reply>
+                                        {{ __('processes.ui.review_assistant.use_reply') }}
+                                    </x-filament::button>
+                                </div>
+                            @endif
                             @if ($i === $assistant['pending'])
                                 <div class="saft-help-options">
                                     <x-filament::button size="sm" color="success" icon="heroicon-m-check" wire:click="applyAssistant" wire:loading.attr="disabled" wire:target="applyAssistant" data-assistant-apply>
@@ -138,6 +154,10 @@
                 @if ($assistant['error'])
                     <p style="color: var(--danger-600); font-size: .85rem" role="alert" data-assistant-dock-error>{{ $assistant['error'] }}</p>
                 @endif
+                {{-- Der Antrag ist entschieden: Das Gespräch bleibt lesbar, neue Fragen gehen nicht mehr. --}}
+                @if (($assistant['closed'] ?? null) !== null)
+                    <p class="saft-help-note" data-assistant-dock-closed>{{ $assistant['closed'] }}</p>
+                @else
                 <textarea wire:model="assistantPrompt" rows="3"
                           maxlength="2000"
                           placeholder="{{ $assistant['awaits'] ? __($openOptions ? 'assistant.chat.placeholder_option' : 'assistant.chat.placeholder_answer') : ($entries === [] ? $texts['placeholder'] : $texts['placeholder_followup']) }}"
@@ -155,6 +175,7 @@
                     @endif
                 </div>
                 <p class="saft-help-note">{{ __('assistant.remaining', ['count' => $texts['remaining']]) }} {{ $texts['privacy'] }}</p>
+                @endif
             </div>
         </aside>
     </div>

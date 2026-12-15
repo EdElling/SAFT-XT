@@ -86,6 +86,8 @@ final class ProcessRequestActions
             ->color('danger')
             ->visible(static fn (ProcessDefinition $record): bool => $record->hasOpenRequest() && ($user = auth()->user()) instanceof User && ProcessRequests::canDecide($user, $record))
             ->modalSubmitActionLabel(__('processes.ui.request.decline'))
+            // „Als Begründung verwenden“ im Prüf-Assistenten belegt den Text vor (B-051 P6b.2b); die Person ändert und bestätigt.
+            ->fillForm(static fn (array $arguments): array => ['reply' => is_string($arguments['reply'] ?? null) ? $arguments['reply'] : null])
             ->schema([Textarea::make('reply')->label(__('processes.ui.request.reply'))->rows(3)->required()->maxLength(ProcessRequests::MAX_TEXT)])
             ->action(static fn (array $data, ProcessDefinition $record) => self::run(
                 static fn (User $user) => app(ProcessRequests::class)->decline($record, $user, (string) ($data['reply'] ?? '')),

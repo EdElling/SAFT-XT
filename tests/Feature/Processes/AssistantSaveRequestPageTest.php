@@ -17,6 +17,7 @@ use App\Processes\PersonalProcesses;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessRequests;
 use App\Processes\ProcessService;
+use App\Processes\ProcessValidator;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
@@ -128,6 +129,11 @@ class AssistantSaveRequestPageTest extends ProcessTestCase
         $copy = ProcessDefinition::query()->whereKey($definition->refresh()->request_result_id)->sole();
         $page->assertRedirect(ProcessDefinitionResource::getUrl('edit', ['record' => $copy]));
         $this->assertNull($copy->owner_id);
+        // Die Kopie für alle trägt die aus den Schritten abgeleitete Wirkung und ist damit ohne Prüffehler (B-051 P6b.2b).
+        $document = $copy->latestVersion()?->document() ?? [];
+        $this->assertSame([['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen']], $document['effect']);
+        $this->assertSame([], app(ProcessValidator::class)->validate($document, $copy->app_id)->errors);
+        $this->assertNull($copy->current_version, 'Freigegeben ist damit nichts.');
     }
 
     private function owner(): User

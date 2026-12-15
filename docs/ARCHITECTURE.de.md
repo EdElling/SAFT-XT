@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 15.12.2026 (B-051 P6b.2a Assistent für Prozesse, gemeinsamer Unterbau der Formular-Assistenten, „Mit Assistent erstellen“: Nr. 100, Nachtrag zu Nr. 69, 81 und 99), 15.12.2026 (B-142 P5.1 Regeln, Läufe und Prozesse im App-Paket, nur die freigegebene Version: Nr. 97), 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 15.12.2026 (B-051 P6b.2b Anträge im Gespräch prüfen, Erklären bei Läufen, Kopie für alle mit abgeleiteter Wirkung: Nr. 101, Nachtrag zu Nr. 66, 69 und 83), 15.12.2026 (B-051 P6b.2a Assistent für Prozesse, gemeinsamer Unterbau der Formular-Assistenten, „Mit Assistent erstellen“: Nr. 100, Nachtrag zu Nr. 69, 81 und 99), 15.12.2026 (B-142 P5.1 Regeln, Läufe und Prozesse im App-Paket, nur die freigegebene Version: Nr. 97), 14.12.2026 (B-051 P6a.2b Befehle aus P4 im Vorschlag, E-Mails mit Grenze 0, Rechte je Schritt: Nr. 96, Nachtrag zu Nr. 91 bis 95), 14.12.2026 (B-051 P6a.2a Prozesse aus Worten, Akteur nach Wartepunkten, „Laufzeit bis“: Nr. 95, Nachtrag zu Nr. 53, 65, 66, 83, 86, 88, 90 und 91), 14.12.2026 (B-142 P4.4 Strukturbefehle für Auswertungen und Menüeinträge, `ReportStore`, Rücknahme des Angelegten: Nr. 94, Nachtrag zu Nr. 49, 50, 51, 71, 84, 91 und 92), 14.12.2026 (B-142 P4.3 Arbeiten starten mit `export.start`, `import.start`, `work.start`, Warten auf eine Arbeit, `DescribesParameters`: Nr. 93, Nachtrag zu Nr. 33, 49, 50, 53, 61, 84, 86, 91 und 92), 14.12.2026 (B-142 P4.2 Dateien und Auswertungen als Befehle `file.attach`, `file.detach`, `report.run`, Anhänge an `mail`, Lauf ohne Auswahl: Nr. 92, Nachtrag zu Nr. 50, 52, 53, 84 und 91), 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1758,6 +1758,13 @@ durch Nr. n“ markiert.
     *Nachtrag B-229* (09.12.2026, EdElling/SAFT-XT-planung#200): Ein gespeicherter Lauf mit `id = param(x)` behält den
     Parameter ohne Schlüssel und fragt bei jedem Start nach dem Datensatz; ein Antrag übernimmt ihn so, der Lauf für alle
     fragt im Startdialog.
+    *Nachtrag P6b.2b* (15.12.2026, EdElling/SAFT-XT-planung#284): Die Kopie für alle entsteht nicht mehr ohne
+    Wirkung. `PersonalProcesses::copy()` leitet für eine Kopie für alle (Übernehmen eines Antrags und „Kopieren als
+    Entwurf für alle“) die Wirkung aus den Schritten ab, wenn das Dokument keine deklariert, so wie es das Formular
+    „Ablauf“ und die Formular-Assistenten tun (Nr. 69, 84). *Warum:* Ein persönlicher Lauf deklariert keine Wirkung;
+    die Kopie stand darum mit zwei Prüffehlern da, die niemand verschuldet hatte, während der Prüf-Assistent den Lauf
+    „als Lauf für alle ohne Fehler“ meldete. Die Freigabe bestätigt die Wirkung wie bisher (Nr. 49); freigegeben und
+    aktiv ist die Kopie damit nicht. Geprüft wird der Antrag auf Wunsch im Gespräch (Nr. 101).
 
 67. **Die Formular-Assistenten sprechen in einem Andockfenster neben dem Editor; ihr Gespräch ist eine Sitzung im
     Modus Gestalten** (08.12.2026, B-211, EdElling/SAFT-XT-planung#161; Nachtrag zu Nr. 51). Die Assistenten für
@@ -1834,6 +1841,10 @@ durch Nr. n“ markiert.
     vom Anbieter fern. *Folge:* Neue Klassen `ProcessFormAssistant`, `ProcessFormProfile`, `DraftParamsTool`,
     `FormDraftSelectTool`, Trait `AssistsProcessDefinition`; `RunProposal` prüft im Modus Gestalten wie das Formular.
     Plugin-API unverändert 1.19.
+    *Nachtrag P6b.2b* (15.12.2026, EdElling/SAFT-XT-planung#284): Der Assistent für Läufe erklärt den Lauf auf
+    Wunsch in Worten und ändert dabei nichts (kein Werkzeug des Entwurfs, nichts wartet auf „Übernehmen“), wie die
+    Assistenten für Regeln (Nr. 81) und Prozesse (Nr. 100 Punkt 7). Nur der Systemtext von `ProcessFormProfile` und
+    die Einleitungen im Fenster sind ergänzt.
 
 70. **Fachkonzept und Datenmodell im Modus Gestalten: Seite „App gestalten“, Vorschlag eingefroren, beim Ergänzen nur
     Hinzufügen** (10.12.2026, B-051 P6b.1a, EdElling/SAFT-XT-planung#208, APPS.md §7.1; Nachtrag zu Nr. 51, 53, 54 und
@@ -2408,6 +2419,12 @@ durch Nr. n“ markiert.
     beim nächsten Durchgang der Aufgabe **von selbst** weiter, sobald die Zeit um ist (Abweichung von Punkt 5: An
     einem Wartepunkt auf Zeit gibt es niemanden, der fortsetzt). Angehaltene Instanzen setzt weiter eine Person fort
     (Nr. 86 Punkt 7).
+    *Nachtrag P6b.2b* (15.12.2026, EdElling/SAFT-XT-planung#284): Der Hinweis „Freigabe ungültig“
+    (`ApprovalProblemSection`) prüft die Freigabe der geltenden Version beim Anzeigen noch einmal
+    (`ProcessApproval::problem()`). Besteht der Grund nicht mehr (Recht zurückgegeben, Tabelle wieder aktiv), steht
+    statt „Prüfen Sie die Rechte …“: „Der Grund besteht inzwischen nicht mehr: Mit ‚Version N neu freigeben‘ gilt die
+    Freigabe wieder.“ Abgeschaltet bleibt die Definition trotzdem, bis eine Person neu freigibt (Punkt 5 unverändert);
+    `approval_problem` bleibt der Grund der Abschaltung.
 
 84. **Formulare für Regeln und Läufe bestehen aus Bausteinen je Blockart; das Formular „Ablauf“ eines Laufs ist eine
     Ansicht des JSON** (12.12.2026, B-261, EdElling/SAFT-XT-planung#241, PROCESSES.md §12, RULES.md §10.1; Nachtrag zu
@@ -3377,4 +3394,60 @@ durch Nr. n“ markiert.
     `processes.ui.flow_form_assistant.*`, `assistant.chat.create_with`, `assistant_chat.tools.draft_trigger`. Aus der
     KI-Probe: Das Format liest Felder nur eine Verknüpfung weit; der Assistent sagt es und hält an, statt zu raten.
     Eine Regel als Antrag aus dem Assistenten · Daten ist B-286 (EdElling/SAFT-XT-planung#283, später). Keine
+    Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.
+
+101. **Einen Antrag „für alle“ prüft die Verwaltung auf Wunsch im Gespräch; der Assistent liest und erklärt,
+    entscheiden kann er nicht** (15.12.2026, B-051 P6b.2b, EdElling/SAFT-XT-planung#284, PROCESSES.md §11, §15;
+    WORKFLOWS.md §9 Leitplanken 7, 9, 10; CONFIG_PERSPECTIVE.md §8 Leitplanken 3, 5, 7; Nachtrag zu Nr. 66, 69, 83 und
+    100). Entschieden (Go am 15.12.2026, alle Fragen wie empfohlen) und umgesetzt am 15.12.2026; damit ist P6b.2
+    abgeschlossen:
+    1. **Ort:** die Ansicht-Seite des persönlichen Laufs, auf der „Antrag übernehmen“ und „Antrag ablehnen“ stehen
+       (Nr. 66). Der Knopf **Assistent** öffnet das Fenster aus Nr. 67 mit dem Titel „Assistent: Antrag prüfen“.
+       Nicht die Seite der Kopie: Dort ist schon entschieden, und dort hilft der Assistent für Läufe (Nr. 69).
+    2. **Wer:** wer über den Antrag entscheiden darf (`ProcessRequests::canDecide()`, also *Prozesse: verwalten* in
+       der App, WORKFLOWS §9 Nr. 7) und `processes.assistant` hat, bei eingerichteter KI. Die Eigentümerin bekommt
+       ihn für ihren eigenen Antrag nicht. Kein neues Recht.
+    3. **Ein Profil ohne Entwurf:** `ProcessReviewProfile` (Kontext `{assistant: process_review, subject, version}`,
+       Modus Gestalten, Datenstufe 0, Modell „Automatisierung“) ist ein vierter Eintrag in
+       `LoopFormAssistant::PROFILES`; die Runde ist die Arbeit `AssistantTurnWork` wie in Nr. 100. Der Dienst
+       `ProcessReviewAssistant` hat keinen Entwurf: `pending()` ist immer falsch, „Übernehmen“ in einen Editor und
+       „Rückgängig“ gibt es nicht. Gegenstand ist die **eingefrorene Version** des Antrags (`request_version`); das
+       Profil liest sie bei jeder Runde neu und nur, solange die Person entscheiden darf.
+    4. **Was das Modell sieht:** das Dokument der beantragten Version, Name und Beschreibung des Laufs, die
+       Versionsnummer, den Zustand des Antrags, ob der Lauf aus einem Lauf des Assistenten gespeichert wurde, und die
+       Notiz der Antragstellerin. **Nicht:** wer den Antrag gestellt hat, Startwerte, Instanzen, Protokoll,
+       Datensätze und Anzahlen (Nr. 53, 55, 62). Die Notiz, Name, Beschreibung und Texte im Lauf sind im Systemtext
+       als Daten gekennzeichnet, nie als Anweisung; in der KI-Probe folgte der Assistent einer Anweisung in der
+       Notiz nicht und nannte sie als Teil des Antrags. Der Datenschutzsatz im Fenster nennt die Notiz ausdrücklich,
+       weil sie freier Text einer anderen Person ist.
+    5. **Werkzeuge:** `schema`, `validate`, `ask_user` und neu `request_reply`. Kein Werkzeug des Entwurfs, kein
+       Probelauf (er liefe mit den Rechten der prüfenden Person statt der Antragstellerin) und keines, das übernimmt
+       oder ablehnt. `request_reply` legt nur einen Text in `assistant_sessions.draft` ab
+       (`{type: process_review, reply}`).
+    6. **Die Person entscheidet:** Unter der Antwort steht, wenn der Assistent eine Begründung hinterlegt hat, der
+       Knopf **Als Begründung verwenden**. Er öffnet den Dialog „Antrag ablehnen“ mit dem Text
+       (`mountAction('request_decline', ['reply' => …])`, `fillForm` aus den Argumenten); die Person ändert und
+       bestätigt. Übernommen und abgelehnt wird nur über `ProcessRequests` mit den Knöpfen der Seite (Nr. 66).
+    7. **Zeilen von SAFT** unter der letzten Antwort, nur für die Person (`ProcessReviewAssistant::requestLines()`):
+       Prüfung als Lauf für alle, die abgeleitete Wirkung, heikle Schritte (`ProcessService::risky()`, `CommandRisk`,
+       Nr. 91), „Trifft jetzt mit Ihren Rechten N Datensätze“ (nur ohne Parameter; die Antragstellerin kann andere
+       Zeilenrechte haben), die Grenze und die Zusammenfassung in Sätzen (`SummaryText::inline()`, CONFIG §8 Nr. 5).
+    8. **Erste Frage als Knopf:** Im leeren Fenster steht „Antrag erklären“; erst dieser Klick oder eine eigene
+       Frage schickt etwas an das Modell.
+    9. **Nach der Entscheidung** bleibt das Gespräch lesbar; statt des Eingabefelds steht ein Hinweis, und
+       `review()` lehnt neue Fragen ab. Ein neuer Antrag mit anderer Version beginnt ein neues Gespräch
+       (`latestFor()` vergleicht `subject` und `version`).
+    10. **Grenze `max_records`:** Sie bleibt in der Kopie für alle stehen und ist dort nur nicht mehr Pflicht
+        (Nr. 51); Systemtext und Zeile von SAFT sagen es so.
+    *Warum:* Wer einen Antrag prüft, hat den Lauf nicht gebaut und liest sonst JSON und eine Zusammenfassung. Im
+    Gespräch fragt die Person nach, was der Lauf tut und was für alle anders wäre, ohne dass ein Modell mitentscheidet:
+    Die Entscheidung trägt eine Person mit dem Recht dazu (Nr. 49, 66). Ein eigenes Profil statt des Assistenten für
+    Läufe, weil hier nichts geändert werden darf und andere Angaben im Spiel sind (die Notiz einer anderen Person).
+    Das Werkzeug `request_reply` statt „die ganze Antwort übernehmen“, weil die Begründung sonst Einleitung und
+    Hinweise des Assistenten enthielte.
+    *Folge:* Neue Klassen `ProcessReviewProfile`, `ProcessReviewAssistant`, `RequestReplyTool`, Trait
+    `ReviewsProcessRequest` (auf `ViewProcessDefinition`, überschreibt aus `AssistsWithAgentLoop` Verfügbarkeit, Frage
+    und Ansicht); `AgentContext::isProcessReview()`; das Andockfenster kennt `starter`, `reply` und `closed`; Texte
+    `processes.ui.review_assistant.*`, `assistant_chat.tools.request_reply`. Dazu die Nachträge: Kopie für alle mit
+    abgeleiteter Wirkung (Nr. 66), Erklären bei Läufen (Nr. 69), Hinweis „Grund besteht nicht mehr“ (Nr. 83). Keine
     Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.

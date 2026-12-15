@@ -12,6 +12,7 @@ use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\FlowFormProfile;
 use App\Ai\Agent\ProcessFormProfile;
+use App\Ai\Agent\ProcessReviewProfile;
 use App\Ai\Agent\RuleFormProfile;
 use App\Ai\AiConfig;
 use App\Ai\AiConversation;
@@ -33,7 +34,7 @@ use Illuminate\Support\Str;
 
 /**
  * Gemeinsames der Formular-Assistenten mit Werkzeugschleife (Läufe B-233, Nr. 69; Regeln B-258, Nr. 81; Prozesse
- * B-051 P6b.2a, Nr. 100): eine Sitzung im Modus Gestalten mit dem Kontext `{assistant, subject, …}` in der App des
+ * B-051 P6b.2a, Nr. 100; Anträge prüfen B-051 P6b.2b, Nr. 101, ohne Entwurf): eine Sitzung im Modus Gestalten mit dem Kontext `{assistant, subject, …}` in der App des
  * Gegenstands, jede Runde als Arbeit AssistantTurnWork, die Seite fragt nach. Der Entwurf ist die ganze Definition aus
  * dem Editor; Fragen, Warten auf „Übernehmen“ und Übernehmen stehen hier einmal, die Unterklasse liefert Speicher,
  * Dokument für den Editor und die Zeilen von SAFT. Recht *KI-Assistent: Automatisierung* je App.
@@ -52,6 +53,7 @@ abstract class LoopFormAssistant
         ProcessFormProfile::ASSISTANT => ProcessFormProfile::class,
         RuleFormProfile::ASSISTANT => RuleFormProfile::class,
         FlowFormProfile::ASSISTANT => FlowFormProfile::class,
+        ProcessReviewProfile::ASSISTANT => ProcessReviewProfile::class,
     ];
 
     public function __construct(

@@ -1658,6 +1658,12 @@ l’assistant » supprime les anciennes conversations.
   (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la personne peut voir (valeurs des champs de sélection
   seulement avec le réglage ci-dessus), ainsi que les résultats de vérification et les codes d’erreur de l’essai. Ni
   enregistrements ni nombres : SAFT n’affiche les chiffres sous la réponse qu’à la personne.
+- **Assistant : examiner la demande :** les questions de la personne qui examine, les derniers tours de la
+  conversation, la version demandée du traitement (définition sans enregistrements) avec nom et description, la note
+  de la demande, le concept métier de l’app (s’il existe) ainsi que les tables et les champs que la personne qui
+  examine peut voir. L’identité de la personne qui a fait la demande n’est pas transmise ; aucun enregistrement, aucun
+  nombre, aucune instance et aucun protocole. La note est un texte libre de la demandeuse : ce qu’elle y écrit est
+  transmis au fournisseur.
 - **Assistant pour les règles :** la demande, les derniers tours de la conversation, la règle dans l’éditeur
   (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la personne
   peut voir, et les résultats de vérification. Ni enregistrements ni nombres.
@@ -2815,7 +2821,9 @@ changé de type ou supprimé (SAFT met à jour un champ renommé dans les défin
 Si l’approbation est invalide, le traitement devient inactif et les gestionnaires reçoivent la notification « Le
 traitement … n’est plus approuvé » avec le motif et un lien vers le traitement. La liste des traitements affiche un
 signe d’avertissement dans la colonne **« Actif »** (motif dans l’infobulle), la page du traitement la section
-**« Approbation invalide »** en haut.
+**« Approbation invalide »** en haut. Si le motif n’existe plus (par exemple parce que le droit a été rendu ou que la table
+est de nouveau active), la section le dit : **« Approuver à nouveau la version N »** suffit alors ; le traitement ne
+redevient pas actif de lui-même.
 
 Les **instances ouvertes** sont suspendues jusqu’à une nouvelle approbation : une instance en cours affiche
 **« Suspendu : approbation invalide »**, une instance en attente **« En attente (approbation invalide) »** ; confirmer
@@ -2877,7 +2885,7 @@ messages seulement à la personne qui l’a lancé.
 
 Qui a **Processus: gérer** voit les traitements personnels de l’app (liste avec « Personnel · nom », JSON, instances et
 protocole), peut les **interrompre** et les **désactiver** – la propriétaire reçoit alors un message – et les
-**copier** : comme brouillon pour tous (requiert effet et approbation) ou comme son propre traitement personnel. Seule
+**copier** : comme brouillon pour tous (SAFT déduit l’effet des étapes, il requiert l’approbation) ou comme son propre traitement personnel. Seule
 la propriétaire peut modifier, lancer, confirmer et révoquer. Une copie est inactive, sans planning ni instances ; le
 journal des modifications en nomme l’origine.
 
@@ -2931,6 +2939,8 @@ personnelles** pour les traitements personnels – ainsi que de l’interrupteur
 ([chapitre 13](#13-fonctions-ia)). Seule sa propriétaire modifie un traitement personnel ; les autres n’y voient pas le
 bouton.
 
+- **Expliquer :** Sur demande (« Explique-moi le traitement »), l’assistant décrit en mots le traitement tel qu’il
+  est dans l’éditeur et ne modifie rien ; rien n’attend alors « Appliquer ».
 - **Brouillon :** L’assistant travaille sur tout le traitement tel qu’il est dans l’éditeur (aussi après des
   modifications manuelles) et modifie les blocs par leur identifiant à n’importe quel endroit : sélection, étapes dans
   « pour chaque résultat », branches d’une décision, aperçu et paramètres de tous types. Après chaque étape, SAFT vérifie
@@ -2963,11 +2973,23 @@ peut être ouverte.
   lien vers le traitement. La liste indique « Demande ouverte » à côté du traitement ; le filtre **« Demandes
   ouvertes »** ne montre que ces traitements.
 - **Examiner :** la section **« Origine et demande »** sur la page du traitement montre l’origine, la version demandée,
-  la note et l’état. L’examen se fait à la main : définition (JSON), résumé, instances et protocole.
+  la note et l’état. L’examen se fait à la main – définition (JSON), résumé, instances et protocole – ou dans une
+  conversation avec l’assistant.
+- **Examiner dans une conversation :** qui peut décider de la demande et possède le droit d’app **Assistant IA :
+  Automatisation** ouvre avec **Assistant** la fenêtre **« Assistant : examiner la demande »**. **« Expliquer la
+  demande »** pose la première question ; rien n’est transmis avant. L’assistant dit ce que fait le traitement
+  demandé, quel effet il aurait comme traitement pour tous et ce qui attire l’attention (suppression, envoi, valeurs
+  fixes au lieu de paramètres, aperçu manquant, limite). Sous la réponse figurent les lignes de SAFT, que le modèle ne
+  voit pas : vérification comme traitement pour tous, effet déduit, étapes sensibles, résultats actuels avec **vos**
+  droits (la demandeuse peut avoir d’autres droits de ligne), la limite et le résumé en phrases. L’assistant ne
+  modifie pas le traitement et ne décide pas. Si vous lui demandez un motif de refus, **« Utiliser comme motif »**
+  apparaît : le bouton ouvre « Refuser la demande » avec le texte, que vous modifiez et confirmez vous-même. Après la
+  décision, la conversation reste consultable ; de nouvelles questions ne sont plus possibles. Ce qui est transmis
+  est décrit au [chapitre 13](#13-fonctions-ia).
 - **Accepter :** **« Accepter la demande »** crée une copie de la version demandée comme **brouillon pour tous**,
-  inactive et sans effet, et l’ouvre. Complétez-y l’effet déclaré, approuvez la version et activez le traitement ;
-  ce n’est qu’ensuite que d’autres peuvent le lancer. Le traitement personnel relie la copie sous **« Traitement pour
-  tous »**.
+  inactive, et l’ouvre. SAFT déduit l’effet des étapes ; vérifiez le brouillon, approuvez la version et activez le
+  traitement ; ce n’est qu’ensuite que d’autres peuvent le lancer. Une limite du traitement personnel reste dans la
+  copie, mais n’y est plus obligatoire. Le traitement personnel relie la copie sous **« Traitement pour tous »**.
 - **Refuser :** **« Refuser la demande »** exige un **motif** ; la propriétaire le voit dans le message et dans la
   section « Origine et demande ».
 - **Propriétaire :** elle reçoit un message pour les deux décisions et peut retirer la demande jusque-là. Son

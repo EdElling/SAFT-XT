@@ -30,6 +30,7 @@ return [
         'rule_trigger' => 'Trigger set',
         'rule_step' => 'Block set',
         'rule_check' => 'Rule checked',
+        'request_reply' => 'Reason suggested',
         'propose_process' => 'Run proposed',
         'process_status' => 'Read the state of the run',
         'process_pause' => 'Run paused',

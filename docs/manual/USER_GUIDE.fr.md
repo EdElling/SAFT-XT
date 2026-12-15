@@ -1235,6 +1235,8 @@ s’exécute ici : l’assistant écrit la définition, vous l’appliquez au fo
 - **Construire et modifier :** L’assistant travaille sur le traitement tel qu’il est dans l’éditeur, y compris vos
   modifications manuelles. Sur un traitement existant, il ne change que ce que vous demandez ; aperçu, paramètres et
   décisions restent. Pendant qu’il travaille, le panneau affiche « L’assistant travaille sur le traitement … ».
+- **Expliquer :** Demandez à l’assistant d’expliquer le traitement (« Explique-moi ce traitement ») : il décrit en
+  mots quels enregistrements le traitement sélectionne et ce qu’il fait de chacun, et ne modifie rien.
 - **Sous la réponse :** **« Vérification »** (sans erreur ou avec combien), **« Concerne actuellement …
   enregistrements »** (compté avec vos droits ; absent si le traitement a des paramètres), le résultat d’un **essai** sur
   les premiers résultats (rien n’est conservé) et le **résumé** en phrases. Vous seul voyez ces chiffres ; l’assistant ne

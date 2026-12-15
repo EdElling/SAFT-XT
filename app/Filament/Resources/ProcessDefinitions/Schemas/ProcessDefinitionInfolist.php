@@ -26,6 +26,10 @@ class ProcessDefinitionInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
+            // Prüf-Assistent für einen Antrag als Andockfenster (B-051 P6b.2b; Zustand in der Seite, ReviewsProcessRequest).
+            View::make('filament.assistant.dock')
+                ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView'))
+                ->viewData(static fn (mixed $livewire): array => ['assistant' => $livewire->assistantView()]),
             ApprovalProblemSection::make(),
             Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
                 TextEntry::make('name')->label(__('processes.ui.fields.name'))

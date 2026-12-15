@@ -30,6 +30,7 @@ return [
         'rule_trigger' => 'Auslöser gesetzt',
         'rule_step' => 'Block gesetzt',
         'rule_check' => 'Regel geprüft',
+        'request_reply' => 'Begründung vorgeschlagen',
         'propose_process' => 'Lauf vorgeschlagen',
         'process_status' => 'Zustand des Laufs gelesen',
         'process_pause' => 'Lauf angehalten',

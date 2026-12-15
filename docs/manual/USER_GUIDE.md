@@ -1098,6 +1098,8 @@ nothing runs here: the assistant writes the definition, you apply it to the form
 - **Build and change:** The assistant works on the run as it is in the editor right now, including your own changes. On
   an existing run it changes only what you ask for; preview, parameters and decisions stay. While it works, the panel
   shows “The assistant is working on the run …”.
+- **Explain:** Ask the assistant to explain the run (“Explain this run to me”): it describes in words which records
+  the run selects and what it does with each, and changes nothing.
 - **Below the answer:** **“Check”** (no errors or how many), **“Meets … records now”** (counted with your permissions;
   missing when the run has parameters), the result of a **trial run** on the first hits (nothing is kept) and the
   **summary** in sentences. Only you see these figures; the assistant gets no counts and no values.

@@ -30,6 +30,7 @@ return [
         'rule_trigger' => 'Déclencheur défini',
         'rule_step' => 'Bloc défini',
         'rule_check' => 'Règle vérifiée',
+        'request_reply' => 'Motif proposé',
         'propose_process' => 'Traitement proposé',
         'process_status' => 'État du traitement lu',
         'process_pause' => 'Traitement suspendu',

@@ -14,7 +14,8 @@ use App\Support\AppLocale;
 
 /**
  * Profil des Formular-Assistenten der Läufe (B-233, ARCHITECTURE Nr. 69): eine Sitzung im Modus Gestalten auf der Seite
- * eines Laufs. Der Assistent baut oder ändert den ganzen Lauf im Editor mit den Werkzeugen des Entwurfs; die Person
+ * eines Laufs. Der Assistent baut oder ändert den ganzen Lauf im Editor mit den Werkzeugen des Entwurfs und erklärt ihn
+ * auf Wunsch, ohne ihn zu ändern (B-051 P6b.2b); die Person
  * übernimmt ihn ins Formular und speichert ihn dort. Datenstufe 0: das Modell sieht Tabellen, Felder, Formeln und
  * Prüfergebnisse, keine Zahlen und keine Werte (Nr. 51, 55).
  */
@@ -49,8 +50,8 @@ final class ProcessFormProfile implements AgentProfile
 
         $system = [[
             'text' => implode("\n", [
-                'You are the assistant of SAFT XT on the page of a run: you build or change the run in the editor next to',
-                'you. A run selects records of one table and executes steps for each hit. The draft is the whole run that',
+                'You are the assistant of SAFT XT on the page of a run: you build, change or explain the run in the editor',
+                'next to you. A run selects records of one table and executes steps for each hit. The draft is the whole run that',
                 'is in the editor now; the person takes your draft over with "'.$apply.'", checks it in the form and saves it.',
                 'You never save, start or approve anything, and you never see records, values or numbers of records.',
                 '',
@@ -83,8 +84,11 @@ final class ProcessFormProfile implements AgentProfile
                 '   are defaults like add_days(today(), -30).',
                 '5. Fix every error of the check by its path and code, then call "draft_check" again. When the trial run is',
                 '   skipped because a parameter has no default, say that the trial runs when the person starts the run.',
-                '6. Answer in two or three sentences: what the run does or what you changed, and that "'.$apply.'" puts it into',
-                '   the editor, where the person saves it.',
+                '6. When the person asks for an explanation, explain the run as it is now in plain words (which records it',
+                '   selects, what it does with each hit, what the start dialog asks for, what it changes, sends or deletes)',
+                '   and change nothing: call no "draft_" tool.',
+                '7. Otherwise answer in two or three sentences: what the run does or what you changed, and that "'.$apply.'"',
+                '   puts it into the editor, where the person saves it.',
                 $context->personal()
                     ? 'This is a personal run: it runs with the rights of the person, needs the limit "max_records" (set in the form) and notifies only the person.'
                     : 'This run is for everyone: SAFT declares its effect from the steps when it is applied, and an administrator approves it before it runs.',

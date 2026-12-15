@@ -55,6 +55,12 @@ final readonly class AgentContext
         return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === FlowFormProfile::ASSISTANT;
     }
 
+    /** Prüf-Assistent für Anträge „für alle“ (B-051 P6b.2b): Sitzung auf der Ansicht-Seite des beantragten Laufs. */
+    public function isProcessReview(): bool
+    {
+        return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === ProcessReviewProfile::ASSISTANT;
+    }
+
     /** Assistent · Gestalten, Schritt Datenmodell (B-051 P6b.1a): neue App (ohne App) oder eine bestehende ergänzen. */
     public function isAppModel(): bool
     {

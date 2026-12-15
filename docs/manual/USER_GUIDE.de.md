@@ -1170,6 +1170,8 @@ schreibt die Definition, Sie übernehmen sie ins Formular und speichern sie dort
 - **Bauen und ändern:** Der Assistent arbeitet am Lauf, wie er gerade im Editor steht, auch mit Ihren Änderungen von
   Hand. An einem bestehenden Lauf ändert er nur, was Sie verlangen; Vorschau, Parameter und Entscheidungen bleiben.
   Solange er arbeitet, steht „Der Assistent arbeitet am Lauf …“ im Fenster.
+- **Erklären:** Bitten Sie den Assistenten, den Lauf zu erklären („Erkläre mir diesen Lauf“): Er beschreibt in Worten,
+  welche Datensätze der Lauf wählt und was er mit jedem tut, und ändert dabei nichts.
 - **Unter der Antwort:** **„Prüfung“** (ohne Fehler oder mit wie vielen), **„Trifft jetzt … Datensätze“** (mit Ihren
   Rechten gezählt; fehlt, wenn der Lauf Parameter hat), das Ergebnis eines **Probelaufs** über die ersten Treffer
   (gespeichert wird nichts) und die **Zusammenfassung** in Sätzen. Diese Zahlen sehen nur Sie; der Assistent bekommt

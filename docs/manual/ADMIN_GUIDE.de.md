@@ -1587,6 +1587,11 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
   die Tabellen und Felder, die die Person sehen darf (Werte von Auswahlfeldern nur mit der Einstellung oben), sowie
   Prüfergebnisse und Fehlercodes des Probelaufs. Keine Datensätze und keine Anzahlen: Die Zahlen unter der Antwort
   zeigt SAFT nur der Person.
+- **Assistent: Antrag prüfen:** die Fragen der prüfenden Person, die letzten Gesprächsrunden, die beantragte Version
+  des Laufs (Definition ohne Datensätze) mit Name und Beschreibung, die Notiz zum Antrag, das Fachkonzept der App
+  (falls hinterlegt) sowie die Tabellen und Felder, die die prüfende Person sehen darf. Nicht übermittelt wird, wer
+  den Antrag gestellt hat; keine Datensätze, keine Anzahlen, keine Instanzen und kein Protokoll. Die Notiz ist freier
+  Text der Antragstellerin: Was sie dort schreibt, geht an den Anbieter.
 - **Assistent für Regeln:** die Anfrage, die letzten Gesprächsrunden, die Regel im Editor (Definition ohne
   Datensätze), das Fachkonzept der App (falls hinterlegt), die Tabellen und Felder, die die Person sehen darf, und die
   Prüfergebnisse. Keine Datensätze und keine Anzahlen.
@@ -2694,7 +2699,9 @@ deaktiviert, im Typ geändert oder gelöscht (ein umbenanntes Feld führt SAFT i
 [Verwendet in](#verwendet-in)). Zusätzlich prüft SAFT bei jedem Start und vor jedem Stück einer
 laufenden Instanz. Ist die Freigabe ungültig, wird der Lauf inaktiv, und die Verwalter erhalten die Mitteilung „Lauf …
 ist nicht mehr freigegeben“ mit dem Grund und einem Link auf den Lauf. Die Liste der Läufe zeigt in der Spalte
-**„Aktiv“** ein Warnzeichen (Grund im Tooltip), die Seite des Laufs oben den Abschnitt **„Freigabe ungültig“**.
+**„Aktiv“** ein Warnzeichen (Grund im Tooltip), die Seite des Laufs oben den Abschnitt **„Freigabe ungültig“**. Besteht der
+Grund inzwischen nicht mehr (etwa weil das Recht zurückgegeben oder die Tabelle wieder aktiv ist), sagt der Abschnitt
+das: Dann genügt **„Version N neu freigeben“**; von selbst wird der Lauf nicht wieder aktiv.
 
 **Offene Instanzen** werden angehalten, bis der Lauf neu freigegeben ist: Eine laufende steht auf **„Angehalten:
 Freigabe ungültig“**, eine wartende auf **„Wartet (Freigabe ungültig)“**; bestätigen und fortsetzen geht nicht,
@@ -2752,7 +2759,7 @@ auch nach Zeitplan. Der Prüfer verlangt eine Grenze `limits.max_records` und Mi
 
 Wer **Prozesse: verwalten** hat, sieht die persönlichen Läufe der App (Liste mit „Persönlich · Name“, JSON, Instanzen
 und Protokoll), darf sie **abbrechen** und **abschalten** – die Eigentümerin bekommt dann eine Mitteilung – und
-**kopieren**: als Entwurf für alle (braucht Wirkung und Freigabe) oder als eigenen persönlichen Lauf. Ändern, starten,
+**kopieren**: als Entwurf für alle (die Wirkung leitet SAFT aus den Schritten ab, er braucht die Freigabe) oder als eigenen persönlichen Lauf. Ändern, starten,
 bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv, ohne Zeitplan und Instanzen; das
 Änderungsprotokoll nennt die Herkunft.
 
@@ -2804,6 +2811,8 @@ Recht der Seite – **Prozesse: verwalten** für Läufe für alle, **Prozesse: e
 sowie den Hauptschalter und einen eingerichteten Anbieter ([Kapitel 13](#13-ki-funktionen)). Einen persönlichen Lauf
 ändert nur seine Eigentümerin; andere sehen den Knopf dort nicht.
 
+- **Erklären:** Auf Wunsch („Erkläre mir den Lauf“) beschreibt der Assistent den Lauf, wie er im Editor steht, in
+  Worten und ändert dabei nichts; es wartet dann nichts auf „Übernehmen“.
 - **Entwurf:** Der Assistent arbeitet am ganzen Lauf, wie er im Editor steht (auch nach Änderungen von Hand), und ändert
   Blöcke über ihre Kennung an jeder Stelle: Auswahl, Schritte in „Je Treffer“, Zweige einer Entscheidung, Vorschau und
   Parameter aller Arten. Nach jedem Schritt prüft SAFT wie auf der Seite: persönlich mit Grenze und Mitteilungen nur an
@@ -2831,11 +2840,22 @@ die Eigentümerin den Lauf danach ändert. Je Lauf ist höchstens ein Antrag off
 - **Mitteilung:** Alle mit **Prozesse: verwalten** in der App bekommen eine Mitteilung in der Glocke mit Link auf den
   Lauf. In der Liste steht „Antrag offen“ beim Lauf; der Filter **„Offene Anträge“** zeigt nur solche Läufe.
 - **Prüfen:** Der Abschnitt **„Herkunft und Antrag“** auf der Seite des Laufs zeigt Herkunft, beantragte Version,
-  Notiz und Zustand. Geprüft wird von Hand: Definition (JSON), Zusammenfassung, Instanzen und Protokoll.
-- **Übernehmen:** **„Antrag übernehmen“** legt eine Kopie der beantragten Version als **Entwurf für alle** an, inaktiv
-  und ohne Wirkung, und öffnet sie. Ergänzen Sie dort die deklarierte Wirkung, geben Sie die Version frei und schalten
-  Sie den Lauf aktiv; erst dann können andere ihn starten. Der persönliche Lauf verlinkt die Kopie bei **„Lauf für
-  alle“**.
+  Notiz und Zustand. Geprüft wird von Hand – Definition (JSON), Zusammenfassung, Instanzen und Protokoll – oder im
+  Gespräch mit dem Assistenten.
+- **Im Gespräch prüfen:** Wer über den Antrag entscheiden darf und das App-Recht **KI-Assistent: Automatisierung**
+  hat, öffnet mit **Assistent** das Fenster **„Assistent: Antrag prüfen“**. **„Antrag erklären“** stellt die erste
+  Frage; vorher wird nichts übermittelt. Der Assistent sagt, was der beantragte Lauf tut, welche Wirkung er als Lauf
+  für alle hätte und was auffällt (Löschen, Versand, feste Werte statt Parameter, fehlende Vorschau, Grenze). Unter der
+  Antwort stehen die Zeilen von SAFT, die das Modell nicht sieht: Prüfung als Lauf für alle, abgeleitete Wirkung,
+  heikle Schritte, Treffer jetzt mit **Ihren** Rechten (die Antragstellerin kann andere Zeilenrechte haben), die
+  Grenze und die Zusammenfassung in Sätzen. Der Assistent ändert den Lauf nicht und entscheidet nicht. Bitten Sie ihn
+  um eine Begründung für die Ablehnung, erscheint **„Als Begründung verwenden“**: Der Knopf öffnet „Antrag ablehnen“
+  mit dem Text, den Sie ändern und selbst bestätigen. Nach der Entscheidung bleibt das Gespräch lesbar; neue Fragen
+  gehen nicht mehr. Was übermittelt wird, steht in [Kapitel 13](#13-ki-funktionen).
+- **Übernehmen:** **„Antrag übernehmen“** legt eine Kopie der beantragten Version als **Entwurf für alle** an, inaktiv,
+  und öffnet sie. Die Wirkung leitet SAFT aus den Schritten ab; prüfen Sie den Entwurf, geben Sie die Version frei
+  und schalten Sie den Lauf aktiv; erst dann können andere ihn starten. Eine Grenze des persönlichen Laufs bleibt in
+  der Kopie stehen, ist dort aber nicht mehr Pflicht. Der persönliche Lauf verlinkt die Kopie bei **„Lauf für alle“**.
 - **Ablehnen:** **„Antrag ablehnen“** verlangt eine **Begründung**; die Eigentümerin sieht sie in der Mitteilung und
   im Abschnitt „Herkunft und Antrag“.
 - **Eigentümerin:** Sie bekommt bei beiden Entscheidungen eine Mitteilung und kann den Antrag bis dahin zurückziehen.

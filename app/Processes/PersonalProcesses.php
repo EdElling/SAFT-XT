@@ -212,7 +212,16 @@ final readonly class PersonalProcesses
                 'owner_id' => $personal ? $user->id : null,
                 'is_shared' => false,
             ]);
-            $copy->revise($version->document(), (int) $user->id);
+            $document = $version->document();
+
+            // Ein persönlicher Lauf deklariert keine Wirkung (Nr. 51): Die Kopie für alle bekommt sie aus den Schritten
+            // abgeleitet wie im Formular (Nr. 49, 84), sonst stünde sie mit Prüffehlern da; die Freigabe bestätigt sie.
+            if (! $personal && ($document['effect'] ?? []) === []) {
+                $derived = $this->validator->validate([...$document, 'effect' => []], $source->app_id)->derivedEffect()->toArray();
+                $document['effect'] = array_map(static fn (array $entry): array => array_filter($entry, static fn (mixed $v): bool => $v !== null), $derived);
+            }
+
+            $copy->revise($document, (int) $user->id);
 
             if ($personal) {
                 $latest = $copy->latestVersion();

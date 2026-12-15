@@ -1529,6 +1529,11 @@ conversations and assistant sessions”.
   records), the app's business concept (if there is one), the tables and fields the person may see (values of select fields only with the setting above), and check
   results and error codes of the trial run. No records and no counts: SAFT shows the figures below the answer only to
   the person.
+- **Assistant: review request:** the questions of the reviewer, the last rounds of the conversation, the requested
+  version of the run (definition without records) with name and description, the note of the request, the business
+  concept of the app (if stored) and the tables and fields the reviewer may see. Who made the request is not sent; no
+  records, no counts, no instances and no log. The note is free text by the applicant: what they write there goes to
+  the provider.
 - **Assistant for rules:** the request, the last rounds of the conversation, the rule in the editor (definition without
   records), the app's business concept (if there is one), the tables and fields the person may see, and the check
   results. No records and no counts.
@@ -2598,7 +2603,9 @@ deleted, an account deactivated or deleted, the app deactivated, a table or fiel
 type or deleted (SAFT updates a renamed field in the definitions, see [Used in](#used-in)). In addition SAFT checks at every start and before every piece of a running instance. If the approval
 is invalid, the run becomes inactive and the managers receive the notification “Run … is no longer approved” with the
 reason and a link to the run. The list of runs shows a warning sign in the column **“Active”** (reason in the
-tooltip), the page of the run shows the section **“Approval invalid”** at the top.
+tooltip), the page of the run shows the section **“Approval invalid”** at the top. When the reason no longer applies
+(for example because the permission was returned or the table is active again), the section says so: then **“Approve
+version N again”** is enough; the run does not become active again by itself.
 
 **Open instances** are paused until the run is approved again: a running one shows **“Paused: approval invalid”**, a
 waiting one **“Waiting (approval invalid)”**; confirming and resuming are not possible, cancelling always is. The log
@@ -2652,7 +2659,7 @@ a limit `limits.max_records` and notifications only to the person who started it
 
 Whoever has **Processes: manage** sees the app's personal runs (list with “Personal · name”, JSON, instances and
 protocol), may **cancel** and **switch them off** – the owner then gets a notification – and **copy** them: as a draft
-for everyone (needs effect and approval) or as their own personal run. Only the owner may change, start, confirm and
+for everyone (SAFT derives the effect from the steps, it needs approval) or as their own personal run. Only the owner may change, start, confirm and
 undo. A copy is inactive, without schedule and instances; the change log names its origin.
 
 ### Assistant runs
@@ -2702,6 +2709,8 @@ permission of the page – **Processes: manage** for runs for everyone, **Proces
 as well as the main switch and a configured provider ([chapter 13](#13-ai-functions)). Only its owner changes a personal
 run; others do not see the button there.
 
+- **Explain:** On request (“Explain the run to me”) the assistant describes the run as it is in the editor in words
+  and changes nothing; nothing then waits for “Apply”.
 - **Draft:** The assistant works on the whole run as it is in the editor (also after manual changes) and changes blocks
   by their id anywhere: selection, steps in “for each hit”, branches of a decision, preview and parameters of all types.
   After each step SAFT checks as the page does: personal with a limit and notifications only to the person, for
@@ -2728,10 +2737,21 @@ afterwards. At most one request per run is open.
 - **Notification:** everyone with **Processes: manage** in the app gets a notification in the bell with a link to the
   run. The list shows “Request open” next to the run; the filter **“Open requests”** shows only such runs.
 - **Review:** the section **“Origin and request”** on the run's page shows origin, requested version, note and state.
-  Review is done by hand: definition (JSON), summary, instances and log.
-- **Accept:** **“Accept request”** creates a copy of the requested version as a **draft for everyone**, inactive and
-  without effect, and opens it. Add the declared effect there, approve the version and set the run active; only then
-  can others start it. The personal run links the copy under **“Run for everyone”**.
+  Review is done by hand – definition (JSON), summary, instances and log – or in a conversation with the assistant.
+- **Review in a conversation:** whoever may decide on the request and has the app permission **AI assistant:
+  Automation** opens the dock **“Assistant: review request”** with **Assistant**. **“Explain the request”** asks the
+  first question; nothing is sent before. The assistant says what the requested run does, what effect it would have
+  as a run for everyone and what stands out (deleting, sending, fixed values instead of parameters, missing preview,
+  limit). Below the answer are the lines by SAFT, which the model does not see: check as a run for everyone, derived
+  effect, sensitive steps, matches now with **your** rights (the applicant may have other row rights), the limit and
+  the summary in sentences. The assistant does not change the run and does not decide. If you ask it for a reason for
+  declining, **“Use as reason”** appears: the button opens “Decline request” with the text, which you change and
+  confirm yourself. After the decision the conversation stays readable; new questions are no longer possible. What is
+  sent is described in [chapter 13](#13-ai-functions).
+- **Accept:** **“Accept request”** creates a copy of the requested version as a **draft for everyone**, inactive, and
+  opens it. SAFT derives the effect from the steps; check the draft, approve the version and set the run active; only
+  then can others start it. A limit of the personal run stays in the copy but is no longer mandatory there. The
+  personal run links the copy under **“Run for everyone”**.
 - **Decline:** **“Decline request”** requires a **reason**; the owner sees it in the notification and in the section
   “Origin and request”.
 - **Owner:** the owner gets a notification for both decisions and can withdraw the request until then. The personal

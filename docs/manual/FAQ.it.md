@@ -641,9 +641,11 @@ Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-rich
 
 Chi gestisce le elaborazioni dell’app riceve un messaggio ed esamina la vostra elaborazione. Se la richiesta viene
 accolta, nasce una copia come elaborazione per tutti, dapprima come bozza inattiva; è a disposizione di tutti solo
-quando la gestione ha completato l’effetto e l’ha approvata. Se viene respinta, il motivo figura nel messaggio e nella
+quando la gestione l’ha verificata e approvata. Se viene respinta, il motivo figura nel messaggio e nella
 sezione **«Origine e richiesta»**. La vostra elaborazione personale resta invariata in ogni caso. Finché nessuno ha
-deciso, ritirate la richiesta con **«Ritirare la richiesta»**. Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
+deciso, ritirate la richiesta con **«Ritirare la richiesta»**. La gestione può farsi spiegare la vostra elaborazione
+da un assistente IA: la versione richiesta e la vostra nota vengono allora trasmesse al fornitore di IA, ma non chi
+ha presentato la richiesta e nessun record; a decidere è sempre una persona. Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
 
 ### Come avvio un’elaborazione dell’assistente salvata con altri valori?
 

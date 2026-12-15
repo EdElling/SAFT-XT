@@ -1171,6 +1171,8 @@ l’assistente scrive la definizione, lei la applica al modulo e la salva lì.
 - **Costruire e modificare:** L’assistente lavora sull’elaborazione così com’è ora nell’editor, comprese le sue
   modifiche manuali. In un’elaborazione esistente cambia solo ciò che lei chiede; anteprima, parametri e decisioni
   restano. Mentre lavora, il pannello mostra «L’assistente sta lavorando all’elaborazione …».
+- **Spiegare:** Chieda all’assistente di spiegare l’elaborazione («Spiegami questa elaborazione»): descrive a parole
+  quali record l’elaborazione seleziona e cosa fa con ciascuno, e non modifica nulla.
 - **Sotto la risposta:** **«Verifica»** (senza errori o con quanti), **«Riguarda ora … record»** (contati con i suoi
   diritti; manca se l’elaborazione ha parametri), il risultato di una **prova** sui primi risultati (nulla viene salvato)
   e il **riepilogo** in frasi. Solo lei vede queste cifre; l’assistente non riceve né conteggi né valori.

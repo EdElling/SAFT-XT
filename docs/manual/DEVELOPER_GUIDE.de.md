@@ -1876,6 +1876,30 @@ Automatisierung; Fragen, Warten auf „Übernehmen“ und Übernehmen stehen sei
 - **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, im Browser PRZ-46 und PRZ-47 in
   `tests/Browser/ProcessFlowsTest.php`.
 
+**Anträge im Gespräch prüfen (B-051 P6b.2b, Nr. 101).** Ein vierter Eintrag in `LoopFormAssistant::PROFILES`, aber
+ohne Entwurf und ohne Editor:
+
+- **Profil:** `App\Ai\Agent\ProcessReviewProfile` (Kontext `{assistant: process_review, subject, version}`,
+  Datenstufe 0). `subject()` liefert den beantragten Lauf nur in der App der Sitzung und nur, solange die Person
+  entscheiden darf (`ProcessRequests::canDecide()`); der Systemtext enthält die eingefrorene Version
+  (`request_version`), Name, Beschreibung und die Notiz, nie die Antragstellerin.
+- **Werkzeuge:** `schema`, `validate`, `ask_user` und `App\Ai\Tools\RequestReplyTool` (`request_reply`), das nur
+  eine Begründung in `assistant_sessions.draft` ablegt (`ProcessReviewAssistant::storeReply()`, `reply()`).
+  `AgentContext::isProcessReview()` schaltet es frei; kein `draft_*`.
+- **Dienst:** `App\Ai\FormAssistant\ProcessReviewAssistant` – `allowed()`, `review()` (nur bei offenem Antrag),
+  `latestFor()` (Gespräch je Lauf und beantragter Version), `requestLines()` (Zeilen von SAFT für die Person).
+  `draft()` ist leer, darum wartet nie etwas auf „Übernehmen“.
+- **Seite:** Trait `App\Filament\Resources\ProcessDefinitions\Concerns\ReviewsProcessRequest` auf
+  `ViewProcessDefinition`; er benutzt `AssistsWithAgentLoop` und überschreibt Verfügbarkeit, `askLoop()` und
+  `assistantView()` (Schlüssel `starter`, `reply`, `closed` für `filament/assistant/dock.blade.php`).
+  `useAssistantReply()` öffnet `request_decline` mit dem Argument `reply`.
+- **Dazu:** `PersonalProcesses::copy()` leitet für eine Kopie für alle die Wirkung ab (Nachtrag zu Nr. 66);
+  `ApprovalProblemSection` prüft beim Anzeigen mit `ProcessApproval::problem()`, ob der Grund noch besteht
+  (Nachtrag zu Nr. 83); `ProcessFormProfile` erklärt auf Wunsch (Nachtrag zu Nr. 69).
+- **Plugin-API:** unverändert. Keine Migration, kein neues Recht.
+- **Tests:** `tests/Feature/Processes/ProcessReviewAssistantTest.php`, `AssistantSaveRequestPageTest`,
+  `ApprovalWatchTest`, im Browser LAU-40 und LAU-41 in `tests/Browser/ProcessRunsTest.php`.
+
 **Formulare aus Bausteinen je Blockart (B-261, Nr. 84).**
 
 - **Dokument:** `App\Processes\Forms` – Interface `BlockPart` (`matches()`, `state()`, `block()`), je Blockart eine

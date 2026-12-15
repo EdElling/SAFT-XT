@@ -1842,6 +1842,30 @@ waiting for "Apply" and applying now live once in the base:
 - **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, in the browser PRZ-46 and PRZ-47 in
   `tests/Browser/ProcessFlowsTest.php`.
 
+**Reviewing requests in a conversation (B-051 P6b.2b, no. 101).** A fourth entry in `LoopFormAssistant::PROFILES`,
+but without a draft and without an editor:
+
+- **Profile:** `App\Ai\Agent\ProcessReviewProfile` (context `{assistant: process_review, subject, version}`, data
+  level 0). `subject()` returns the requested run only in the app of the session and only while the person may decide
+  (`ProcessRequests::canDecide()`); the system text contains the frozen version (`request_version`), name,
+  description and the note, never the applicant.
+- **Tools:** `schema`, `validate`, `ask_user` and `App\Ai\Tools\RequestReplyTool` (`request_reply`), which only
+  stores a reason in `assistant_sessions.draft` (`ProcessReviewAssistant::storeReply()`, `reply()`).
+  `AgentContext::isProcessReview()` enables it; no `draft_*`.
+- **Service:** `App\Ai\FormAssistant\ProcessReviewAssistant` – `allowed()`, `review()` (only with an open request),
+  `latestFor()` (conversation per run and requested version), `requestLines()` (lines by SAFT for the person).
+  `draft()` is empty, so nothing ever waits for "Apply".
+- **Page:** trait `App\Filament\Resources\ProcessDefinitions\Concerns\ReviewsProcessRequest` on
+  `ViewProcessDefinition`; it uses `AssistsWithAgentLoop` and overrides availability, `askLoop()` and
+  `assistantView()` (keys `starter`, `reply`, `closed` for `filament/assistant/dock.blade.php`).
+  `useAssistantReply()` opens `request_decline` with the argument `reply`.
+- **Also:** `PersonalProcesses::copy()` derives the effect for a copy for everyone (addendum to no. 66);
+  `ApprovalProblemSection` checks with `ProcessApproval::problem()` when shown whether the reason still applies
+  (addendum to no. 83); `ProcessFormProfile` explains on request (addendum to no. 69).
+- **Plugin API:** unchanged. No migration, no new permission.
+- **Tests:** `tests/Feature/Processes/ProcessReviewAssistantTest.php`, `AssistantSaveRequestPageTest`,
+  `ApprovalWatchTest`, in the browser LAU-40 and LAU-41 in `tests/Browser/ProcessRunsTest.php`.
+
 **Forms from building blocks per block type (B-261, no. 84).**
 
 - **Document:** `App\Processes\Forms` – interface `BlockPart` (`matches()`, `state()`, `block()`), one class per block

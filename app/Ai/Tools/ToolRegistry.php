@@ -32,6 +32,7 @@ final class ToolRegistry
         Rules\RuleTriggerTool::class,
         Rules\RuleStepTool::class,
         Rules\RuleCheckTool::class,
+        RequestReplyTool::class,
         ProposeProcessTool::class,
         ProcessStatusTool::class,
         ProcessPauseTool::class,

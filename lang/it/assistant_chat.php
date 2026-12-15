@@ -30,6 +30,7 @@ return [
         'rule_trigger' => 'Attivatore impostato',
         'rule_step' => 'Blocco impostato',
         'rule_check' => 'Regola verificata',
+        'request_reply' => 'Motivazione proposta',
         'propose_process' => 'Elaborazione proposta',
         'process_status' => 'Stato dell’elaborazione letto',
         'process_pause' => 'Elaborazione sospesa',

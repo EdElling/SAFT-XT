@@ -643,10 +643,12 @@ Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-all
 ### Was geschieht mit meinem Antrag „für alle“?
 
 Wer die Läufe der App verwaltet, bekommt eine Mitteilung und prüft Ihren Lauf. Wird der Antrag übernommen, entsteht
-eine Kopie als Lauf für alle, zuerst als inaktiver Entwurf; allen steht sie erst zur Verfügung, wenn die Verwaltung die
-Wirkung ergänzt und sie freigegeben hat. Wird er abgelehnt, steht die Begründung in der Mitteilung und im Abschnitt
+eine Kopie als Lauf für alle, zuerst als inaktiver Entwurf; allen steht sie erst zur Verfügung, wenn die Verwaltung sie
+geprüft und freigegeben hat. Wird er abgelehnt, steht die Begründung in der Mitteilung und im Abschnitt
 **„Herkunft und Antrag“**. Ihr persönlicher Lauf bleibt in jedem Fall unverändert. Solange niemand entschieden hat,
-ziehen Sie den Antrag mit **„Antrag zurückziehen“** zurück. Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
+ziehen Sie den Antrag mit **„Antrag zurückziehen“** zurück. Die Verwaltung kann sich Ihren Lauf dabei von einem
+KI-Assistenten erklären lassen: Dann gehen die beantragte Version und Ihre Notiz an den KI-Anbieter, aber nicht, wer
+den Antrag gestellt hat, und keine Datensätze; entschieden wird immer von einer Person. Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
 
 ### Wie starte ich einen gespeicherten Lauf des Assistenten mit anderen Werten?
 

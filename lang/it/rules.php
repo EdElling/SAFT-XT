@@ -178,6 +178,7 @@ return [
         ],
         'permission' => 'Esegui regola: :name',
         'approval_invalid' => 'La regola è quindi inattiva e non viene eseguita al salvataggio. Verificare i diritti della persona che l’ha approvata o il modello di dati e approvare di nuovo la versione.',
+        'approval_resolved' => 'La regola è quindi inattiva e non viene eseguita al salvataggio. Il motivo non sussiste più: con «:action» l’approvazione è di nuovo valida.',
         'model' => 'Regola',
         'plural' => 'Regole',
         'description' => 'Le regole verificano e completano i record al salvataggio e poi creano record successivi, modificano record collegati o inviano notifiche, per ogni persona e ogni via (modulo, importazione, elaborazioni, plugin). Una regola agisce solo dopo l’approvazione.',
