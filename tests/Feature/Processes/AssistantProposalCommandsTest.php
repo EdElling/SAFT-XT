@@ -107,7 +107,8 @@ class AssistantProposalCommandsTest extends ProcessTestCase
             ['id' => 'mailen', 'block' => 'command', 'command' => 'mail', 'to' => ['address' => '{{param(rechnung).email}}'], 'subject' => 'Mahnung {{param(rechnung).nummer}}'],
         ]));
 
-        $this->assertSame(['max_records' => 1, 'max_mails' => 0], (array) $instance->limits);
+        // MySQL ordnet die Schlüssel in JSON-Spalten um: assertEquals vergleicht unabhängig von der Reihenfolge.
+        $this->assertEquals(['max_records' => 1, 'max_mails' => 0], (array) $instance->limits);
         $this->assertSame(1, ((array) ((array) $instance->proposal)['trial'])['mails']);
         Mailer::assertNothingSent();
 
@@ -184,7 +185,8 @@ class AssistantProposalCommandsTest extends ProcessTestCase
         ]));
 
         $trial = (array) ((array) $instance->proposal)['trial'];
-        $this->assertSame([['block' => 'liste', 'kind' => ProcessFiles::REPORT, 'name' => 'Rechnungen je Status.xlsx', 'count' => 2]], $trial['files']);
+        // MySQL ordnet die Schlüssel in JSON-Spalten um.
+        $this->assertEquals([['block' => 'liste', 'kind' => ProcessFiles::REPORT, 'name' => 'Rechnungen je Status.xlsx', 'count' => 2]], $trial['files']);
         $this->assertSame([], ProcessFiles::disk()->allFiles(ProcessFiles::ROOT));
 
         Livewire::actingAs($user)->test(ProcessInstanceMonitor::class, ['instanceId' => $instance->id])

@@ -245,11 +245,16 @@ class RoleForm
             ->afterStateUpdated(function (Set $set, Get $get, mixed $state, ?Role $record): void {
                 // Angebotene Rechte der neuen App: bisherige Auswahl plus gespeicherte Rechte der Rolle, die nun
                 // dazugehören (z. B. eines Plugins der neuen App) – sonst gingen sie beim Speichern verloren.
+                // Je Gruppe nur ihre Rechte (allgemeine bzw. die der App, Abnahme P4.1).
                 $stored = $record?->permissions()->pluck('permissions.id')->map(static fn (mixed $id): string => (string) $id)->all() ?? [];
-                $set('permissions', array_values(array_intersect(
-                    array_unique([...array_map('strval', (array) $get('permissions')), ...$stored]),
-                    array_map('strval', array_keys(self::permissionOptions(self::appId($state)))),
-                )));
+                $chosen = array_unique([...array_map('strval', (array) $get('permissions')), ...array_map('strval', (array) $get('app_permissions')), ...$stored]);
+
+                foreach (['permissions' => false, 'app_permissions' => true] as $group => $appSpecific) {
+                    $set($group, array_values(array_intersect(
+                        $chosen,
+                        array_map('strval', array_keys(self::permissionOptions(self::appId($state), $appSpecific))),
+                    )));
+                }
                 // Was nun ausserhalb liegt, ist zunächst behalten (angehakt).
                 $set('other_permissions', array_map('strval', array_keys(self::otherPermissionOptions($record, self::appId($state)))));
                 // Menüeinträge der neuen App: sichtbar, ausser die Rolle blendet sie bereits aus.

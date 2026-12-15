@@ -72,7 +72,8 @@ class StructureCommandsTest extends ProcessTestCase
         $copy = Report::query()->where('name', 'Offene Rechnungen 2026-12-06')->sole();
         $this->assertTrue($copy->is_shared, 'Für alle: geteilt.');
         $this->assertSame($this->admin->id, $copy->owner_id, 'Eigentümerin ist die freigebende Person.');
-        $this->assertSame(ReportDefinition::fromArray($this->report->definition)->toArray(), $copy->definition);
+        // MySQL ordnet die Schlüssel in JSON-Spalten um.
+        $this->assertEquals(ReportDefinition::fromArray($this->report->definition)->toArray(), $copy->definition);
 
         $menu = Menu::query()->where('route', ReportResource::VIEW_ROUTE)->sole();
         $this->assertSame($this->reports->id, $menu->parent_id, 'Ohne Gruppe in „Auswertungen“ der App.');
