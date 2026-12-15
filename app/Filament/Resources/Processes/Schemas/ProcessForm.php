@@ -39,7 +39,7 @@ class ProcessForm
     {
         return $schema->columns(1)->components([
             ApprovalProblemSection::make(),
-            Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
+            Section::make(__('processes.flow.model'))->columns(2)->schema([
                 AppSelect::make(permission: ProcessPermissions::MANAGE)
                     ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('key')

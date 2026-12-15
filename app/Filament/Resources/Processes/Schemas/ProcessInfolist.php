@@ -22,7 +22,7 @@ class ProcessInfolist
     {
         return $schema->columns(1)->components([
             ApprovalProblemSection::make(),
-            Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
+            Section::make(__('processes.flow.model'))->columns(2)->schema([
                 TextEntry::make('name')->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName()),
                 TextEntry::make('app.name')->label(__('apps.app')),
