@@ -1952,10 +1952,10 @@ a note appears above the preview.
 
 **Export:** downloads the app as an **app definition** (file `<prefix>-<version>.saft-app.json`, format `saft-app/1`;
 permission *Apps: export*). Always included are the tables with fields, rules and details, the table links and the
-menus of the app; optional are reports (shared and own), roles with permissions, scheduled tasks, document templates and the manual. Never
+menus of the app; optional are reports (shared and own), roles with permissions, scheduled tasks, document templates, rules, runs and processes and the manual. Never
 included are records, the letterhead, credentials of database connections (connected tables only as a reference), system menus,
 profiles (roles without an app) and system tasks. Every object carries its stable key so that an installed app can be updated later.
-SAFT checks the file for consistency before downloading; the export is recorded in the change log. In reports, “created/changed at and by” are included; filters on **specific people** – also on user fields – are not exported (users exist only in this installation), “is me”, “is empty” and “is not empty” remain. User fields are included as a field type, never with values. If the app contains user fields, the package names the minimum SAFT version (`saft_min`, 0.12.0); a package for a newer version is rejected with a message. **Interfaces:**
+SAFT checks the file for consistency before downloading; the export is recorded in the change log. In reports, “created/changed at and by” are included; filters on **specific people** – also on user fields – are not exported (users exist only in this installation), “is me”, “is empty” and “is not empty” remain. User fields are included as a field type, never with values. If the app contains user fields, the package names the minimum SAFT version (`saft_min`, 0.12.0); a package for a newer version is rejected with a message. **Rules, runs and processes** are included with their **approved version** (from SAFT 0.18.0, `saft_min`); the dialog names a definition without approval below the selection and leaves it out, personal definitions and proposals of the assistant are never included. **Interfaces:**
 shares of tables and fields and the version of the interface are included. What the app uses from other apps is listed
 under `requires` (app, version, tables, used fields). Roles only take the read permission on shared tables of other
 apps along; other permissions outside the app do not belong to the definition.
@@ -1971,7 +1971,7 @@ name already exists –, notes (yellow) and the diagram of the tables. It is ins
   data permissions of roles, base table and sections such as `{{#lager_positionen}}` in document templates); all keys
   are new.
 
-The app is created **deactivated** – check it, then activate. System permissions in a role of the package are not taken over (note in the preview, when updating in the
+The app is created **deactivated** – check it, then activate. Rules, runs and processes are created **inactive and not approved** – check them and approve them under *Automation*; the result names check errors as notes. Their start permissions come with the roles; if a role receives the prefix, the recipients in the flows follow it. If the key of a rule, run or process (e.g. `mahnlauf`) already exists in another app, this prevents the installation; a copy puts the new prefix in front (`lager2_mahnlauf`), also in calls of other processes and the start permissions. System permissions in a role of the package are not taken over (note in the preview, when updating in the
 change plan). If a role name is already taken, the role gets the prefix
 of the app (e.g. `vertrieb-lager2`); reports belong to the installing person; file fields come without files. Missing
 plugins do not prevent installing; the **Notes** column names them until they are installed. **Connected tables** are
@@ -2012,6 +2012,8 @@ in SAFT stays; if both changed the same property differently, it is a **conflict
 the state in SAFT stays. Tables and fields created in SAFT since the baseline and missing in the package are listed under
 “Only in SAFT, stays unchanged” and are never removed. An app without a baseline (created here) can be updated as well;
 then every difference is a conflict.
+
+**Rules, runs and processes when updating:** If the package changes a flow, a new version is created as a **draft**; the approved version keeps running until someone approves the draft. If a definition is missing from the package, it is deactivated (preselected); deleting is a separate, destructive step and blocked while instances are open – instances and log remain even then. A definition with the same key in SAFT is taken over as described below.
 
 **Same name in SAFT:** If the package brings a table, field, role or menu entry that already exists in SAFT under the
 same name (created by hand, not from the package), the object is **taken over** (step “already exists in SAFT – take
@@ -2390,8 +2392,8 @@ be saved again once it has been adjusted.
 A **run** processes a selection of an app's records in fixed steps: ask for parameters, select records, show a
 preview, and after confirmation execute the same commands for each hit – for example a dunning run that sends
 reminders for overdue invoices. How users start a run is described in the
-[user guide 4.12](USER_GUIDE.md#412-starting-runs). Runs belong to an app but are not part of the app definition; the
-music school demo creates its dunning run and its invoice run through the demo seeder.
+[user guide 4.12](USER_GUIDE.md#412-starting-runs). Runs belong to an app and are part of the app definition with their approved version (part “Rules, runs and processes”, see *Export* for apps); the
+music school demo brings its dunning run and its invoice run this way from 1.13.
 
 **Menu:** **Automation › Runs** (top level). The list shows each run's name, app, active, approved and latest version
 and the last instance. Whoever manages sees all runs of their apps; whoever may only start sees only those.

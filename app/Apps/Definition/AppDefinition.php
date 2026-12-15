@@ -57,8 +57,22 @@ final readonly class AppDefinition
     /** Kleinste SAFT-Version für Einschränkungen mit `me()` oder `has_role()` (B-020 Z4, Nr. 77). */
     public const string SAFT_MIN_PERSON_TABLES = '0.18.0';
 
+    /** Kleinste SAFT-Version für Regeln, Läufe und Prozesse im Paket (B-142 P5.1, Nr. 97). */
+    public const string SAFT_MIN_AUTOMATIONS = '0.18.0';
+
     /** Was neben Tabellen und Menüs (immer dabei) mitkommen kann. */
-    public const array PARTS = ['reports', 'roles', 'tasks', 'documents', 'manual'];
+    public const array PARTS = ['reports', 'roles', 'tasks', 'documents', 'automations', 'manual'];
+
+    /**
+     * Teile für das Ergänzen durch den Assistenten · Gestalten (B-051 P6b.1): ohne Automatisierungen, die dort nicht
+     * entstehen – sonst erschiene ein Entwurf in SAFT als Abweichung im Plan.
+     *
+     * @return list<string>
+     */
+    public static function designParts(): array
+    {
+        return array_values(array_diff(self::PARTS, ['automations']));
+    }
 
     public function __construct(
         private DefinitionParts $config,
@@ -66,6 +80,7 @@ final readonly class AppDefinition
         private References $refs,
         private PluginRegistry $plugins,
         private PluginApps $pluginApps,
+        private DefinitionAutomations $automations,
     ) {}
 
     /**
@@ -134,6 +149,8 @@ final readonly class AppDefinition
                 ? DocumentTemplate::query()->where('app_id', $app->id)->with('customTable')->orderBy('sort_order')->orderBy('name')->get()
                     ->map(static fn (DocumentTemplate $template): array => self::documentTemplate($template))->all()
                 : [],
+            // Regeln, Läufe und Prozesse (B-142 P5.1): nur mit freigegebener Version.
+            'automations' => in_array('automations', $parts, true) ? $this->automations->export($app) : [],
         ];
 
         // Ausgeblendete Menüeinträge nur aus dieser App: Rollen tragen aus der Zeit vor den Apps oft Einstellungen für
@@ -155,6 +172,10 @@ final readonly class AppDefinition
             static fn (mixed $a): bool => is_array($a) && collect(Arr::only($a, ['view', 'change']))->contains(static fn (mixed $tree): bool => is_array($tree) && self::usesPersonTables($tree)),
         ))) {
             $definition['app']['saft_min'] = self::SAFT_MIN_PERSON_TABLES;
+        }
+
+        if ($definition['automations'] !== [] && version_compare(self::SAFT_MIN_AUTOMATIONS, (string) ($definition['app']['saft_min'] ?? '0.0.0'), '>')) {
+            $definition['app']['saft_min'] = self::SAFT_MIN_AUTOMATIONS;
         }
 
         $definition['requires'] = $this->requires($definition);

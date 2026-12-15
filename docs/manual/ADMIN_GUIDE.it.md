@@ -2056,11 +2056,11 @@ bozza restano visibili e sopra l’anteprima compare un avviso.
 
 **Esportare:** scarica l’app come **definizione dell’app** (file `<prefisso>-<versione>.saft-app.json`, formato
 `saft-app/1`; diritto *App: esportare*). Sempre inclusi: le tabelle con campi, regole e dettagli, i collegamenti di
-tabelle e i menu dell’app; a scelta: report (condivisi e propri), ruoli con diritti, attività pianificate, modelli di documento e manuale. Mai
+tabelle e i menu dell’app; a scelta: report (condivisi e propri), ruoli con diritti, attività pianificate, modelli di documento, regole, elaborazioni e processi e manuale. Mai
 inclusi: record, carta intestata, credenziali delle connessioni ai database (tabelle collegate solo come riferimento), menu, ruoli e
 attività di sistema. Ogni oggetto porta la sua chiave stabile, affinché un’app installata possa essere aggiornata in
 seguito. SAFT controlla la coerenza del file prima del download; l’esportazione è registrata nel registro delle modifiche.
-Nelle analisi sono inclusi «creato/modificato il e da»; i filtri su **persone specifiche** – anche su campi utente – non vengono esportati (gli utenti esistono solo in questa installazione), «sono io», «è vuoto» e «non è vuoto» restano. I campi utente sono inclusi come tipo di campo, mai con valori. Se l’app contiene campi utente, il pacchetto indica la versione minima di SAFT (`saft_min`, 0.12.0); un pacchetto per una versione più recente viene rifiutato con un messaggio. **Interfacce:** le condivisioni di tabelle e campi e la versione dell’interfaccia sono incluse. Ciò che l’app usa di
+Nelle analisi sono inclusi «creato/modificato il e da»; i filtri su **persone specifiche** – anche su campi utente – non vengono esportati (gli utenti esistono solo in questa installazione), «sono io», «è vuoto» e «non è vuoto» restano. I campi utente sono inclusi come tipo di campo, mai con valori. Se l’app contiene campi utente, il pacchetto indica la versione minima di SAFT (`saft_min`, 0.12.0); un pacchetto per una versione più recente viene rifiutato con un messaggio. **Regole, elaborazioni e processi** sono inclusi con la loro **versione approvata** (da SAFT 0.18.0, `saft_min`); la finestra di dialogo nomina sotto la selezione una definizione senza approvazione e la tralascia, le definizioni personali e le proposte dell’assistente non ne fanno mai parte. **Interfacce:** le condivisioni di tabelle e campi e la versione dell’interfaccia sono incluse. Ciò che l’app usa di
 altre app figura sotto `requires` (app, versione, tabelle, campi usati). I ruoli portano con sé delle tabelle di altre
 app solo il diritto di lettura sulle tabelle condivise; gli altri diritti fuori dall’app non appartengono alla
 definizione.
@@ -2076,7 +2076,7 @@ con lo stesso nome esiste già –, indicazioni (in giallo) e il diagramma delle
   report, menu, diritti sui dati dei ruoli, tabella di base e sezioni come `{{#lager_positionen}}` nei modelli di
   documento); tutte le chiavi sono nuove.
 
-L’app viene creata **disattivata** – controllarla, poi attivarla. I diritti di sistema di un ruolo del pacchetto non vengono ripresi (indicazione nell’anteprima, nell’aggiornamento
+L’app viene creata **disattivata** – controllarla, poi attivarla. Regole, elaborazioni e processi vengono creati **inattivi e senza approvazione** – controllarli e approvarli sotto *Automazione*; il risultato nomina gli errori di controllo come indicazioni. I loro diritti di avvio seguono i ruoli; se un ruolo riceve il prefisso, i destinatari negli svolgimenti lo seguono. Se la chiave di una regola, elaborazione o processo (p. es. `mahnlauf`) esiste già in un’altra app, l’installazione è impedita; una copia antepone il nuovo prefisso (`lager2_mahnlauf`), anche nelle chiamate di altri processi e nei diritti di avvio. I diritti di sistema di un ruolo del pacchetto non vengono ripresi (indicazione nell’anteprima, nell’aggiornamento
 nel piano delle modifiche). Se un nome di ruolo è già preso, il ruolo riceve il
 prefisso dell’app (ad es. `vertrieb-lager2`); i report appartengono a chi installa; i campi file arrivano senza file. I
 plugin mancanti non impediscono l’installazione; la colonna **Indicazioni** li nomina finché non sono installati. Le
@@ -2117,6 +2117,8 @@ ripreso; ciò che è stato adattato solo in SAFT resta; se entrambi hanno modifi
 un **conflitto** – non preselezionato, senza scelta resta lo stato in SAFT. Tabelle e campi creati in SAFT dallo stato
 di riferimento e assenti dal pacchetto figurano sotto «Solo in SAFT, resta invariato» e non vengono mai rimossi. Anche
 un’app senza stato di riferimento (creata qui) si può aggiornare; ogni differenza è allora un conflitto.
+
+**Regole, elaborazioni e processi nell’aggiornamento:** se il pacchetto modifica uno svolgimento, nasce una nuova versione come **bozza**; la versione approvata continua finché qualcuno approva la bozza. Se una definizione manca nel pacchetto, viene disattivata (preselezionato); l’eliminazione è un passo a sé, distruttivo, bloccato finché ci sono istanze aperte – istanze e protocollo restano anche allora. Una definizione con la stessa chiave in SAFT viene ripresa come descritto sotto.
 
 **Stesso nome in SAFT:** se il pacchetto porta una tabella, un campo, un ruolo o una voce di menu che in SAFT esiste già
 con lo stesso nome (creato a mano, non dal pacchetto), l’oggetto viene **ripreso** (passo «esiste già in SAFT –
@@ -2506,8 +2508,8 @@ l’aggiornamento indica gli errori, e il modello si può salvare di nuovo solo 
 Un’**elaborazione** tratta una selezione di record di un’app secondo passi fissi: chiedere parametri, selezionare
 record, mostrare un’anteprima e, dopo la conferma, eseguire gli stessi comandi per ogni risultato – ad esempio i
 solleciti di pagamento per le fatture scadute. Come si avvia un’elaborazione è descritto nel
-[manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni). Le elaborazioni appartengono a un’app ma non fanno
-parte della definizione dell’app; la demo Scuola di musica crea i suoi solleciti e la sua fatturazione tramite il seeder della demo.
+[manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni). Le elaborazioni appartengono a un’app e fanno
+parte della definizione dell’app con la loro versione approvata (parte «Regole, elaborazioni e processi», vedi *Esportare* per le app); la demo Scuola di musica porta così i suoi solleciti e la sua fatturazione da 1.13.
 
 **Menu:** **Automazione › Elaborazioni** (primo livello). L’elenco mostra per ogni elaborazione nome, app, attiva,
 versione approvata e più recente e l’ultima istanza. Chi gestisce vede tutte le elaborazioni delle sue app; chi può

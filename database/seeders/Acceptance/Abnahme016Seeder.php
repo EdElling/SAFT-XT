@@ -70,8 +70,9 @@ class Abnahme016Seeder extends Seeder
     {
         $app = MusikschuleDemoSeeder::installedApp();
 
-        if ($app === null || $app->version !== '1.12') {
-            throw new RuntimeException('Die Abnahme v0.16.0 braucht die Musikschule-Demo in Version 1.12.');
+        // Ab 1.12 (Rechnungslauf); spätere Fassungen ändern daran nichts (1.13: Automatisierungen aus dem Paket).
+        if ($app === null || version_compare((string) $app->version, '1.12', '<')) {
+            throw new RuntimeException('Die Abnahme v0.16.0 braucht die Musikschule-Demo ab Version 1.12.');
         }
 
         $office = $this->officeUser();

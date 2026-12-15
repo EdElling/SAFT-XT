@@ -69,7 +69,8 @@ final readonly class AppPartProposal implements ProposalType
             return ['definition' => null, 'problems' => [__('assistant.errors.not_available')], 'plan' => null];
         }
 
-        $merged = $step->merge($this->definitions->build($app, AppDefinition::PARTS, $context->user), array_values($items), $app, $context->user);
+        // Ohne Regeln, Läufe und Prozesse: Gestalten ergänzt sie nicht (B-142 P5.1), sie sollen im Plan nicht erscheinen.
+        $merged = $step->merge($this->definitions->build($app, AppDefinition::designParts(), $context->user), array_values($items), $app, $context->user);
 
         if ($merged['problems'] !== []) {
             return ['definition' => null, 'problems' => $merged['problems'], 'plan' => null];

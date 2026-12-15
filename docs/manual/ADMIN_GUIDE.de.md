@@ -2031,10 +2031,10 @@ Entwurf sichtbar, und ein Hinweis steht über der Vorschau.
 **Exportieren:** lädt die App als **App-Definition** herunter (Datei `<präfix>-<version>.saft-app.json`, Format
 `saft-app/1`; Recht *Apps: exportieren*). Immer dabei sind die Tabellen mit Feldern, Regeln und Details, die
 Tabellenverknüpfungen und die Menüs der App; wählbar sind Auswertungen (freigegebene und eigene), Rollen mit Rechten,
-geplante Aufgaben, Dokumentvorlagen und das Handbuch. Nie enthalten sind Datensätze, das Briefpapier, Zugangsdaten von Datenbankverbindungen (angebundene
+geplante Aufgaben, Dokumentvorlagen, Regeln, Läufe und Prozesse und das Handbuch. Nie enthalten sind Datensätze, das Briefpapier, Zugangsdaten von Datenbankverbindungen (angebundene
 Tabellen nur als Verweis), Systemmenüs, Profile (Rollen ohne App) und System-Aufgaben. Jedes Objekt trägt seinen stabilen Schlüssel,
 damit sich eine installierte App später aktualisieren lässt. SAFT prüft die Datei vor dem Herunterladen auf
-Stimmigkeit; der Export steht im Änderungsprotokoll. In Auswertungen gehen die Angaben „Angelegt/Geändert am und von“ mit; Filter auf **bestimmte Personen** – auch auf Benutzer-Felder – werden nicht exportiert (Benutzer gibt es nur in dieser Installation), „bin ich“, „ist leer“ und „ist nicht leer“ bleiben. Benutzer-Felder gehen als Feldtyp mit, nie mit Werten. Enthält die App Benutzer-Felder, nennt das Paket die kleinste SAFT-Version (`saft_min`, 0.12.0); ein Paket für eine neuere Version wird mit einer Meldung abgelehnt. **Schnittstellen:** Freigaben von Tabellen und Feldern und die
+Stimmigkeit; der Export steht im Änderungsprotokoll. In Auswertungen gehen die Angaben „Angelegt/Geändert am und von“ mit; Filter auf **bestimmte Personen** – auch auf Benutzer-Felder – werden nicht exportiert (Benutzer gibt es nur in dieser Installation), „bin ich“, „ist leer“ und „ist nicht leer“ bleiben. Benutzer-Felder gehen als Feldtyp mit, nie mit Werten. Enthält die App Benutzer-Felder, nennt das Paket die kleinste SAFT-Version (`saft_min`, 0.12.0); ein Paket für eine neuere Version wird mit einer Meldung abgelehnt. **Regeln, Läufe und Prozesse** gehen mit ihrer **freigegebenen Version** mit (ab SAFT 0.18.0, `saft_min`); eine Definition ohne Freigabe nennt der Dialog unter der Auswahl und lässt sie weg, persönliche Definitionen und Vorschläge des Assistenten gehören nie dazu. **Schnittstellen:** Freigaben von Tabellen und Feldern und die
 Version der Schnittstelle gehen mit. Was die App von anderen Apps nutzt, steht unter `requires` (App, Version,
 Tabellen, genutzte Felder). Rollen nehmen von Tabellen anderer Apps nur das Leserecht auf freigegebene Tabellen mit;
 übrige Rechte ausserhalb der App gehören nicht zur Definition.
@@ -2050,7 +2050,7 @@ eine gleichnamige Tabelle schon da ist –, Hinweise (gelb) und das Diagramm der
   Menüs, Datenrechte der Rollen, Grundtabelle und Abschnitte wie `{{#lager_positionen}}` in Dokumentvorlagen); alle
   Schlüssel sind neu.
 
-Die App entsteht **deaktiviert** – prüfen, dann aktivieren. Systemrechte in einer Rolle des Pakets werden nicht übernommen (Hinweis in der Vorschau, beim
+Die App entsteht **deaktiviert** – prüfen, dann aktivieren. Regeln, Läufe und Prozesse entstehen **inaktiv und ohne Freigabe** – prüfen und unter *Automatisierung* freigeben; Prüffehler nennt das Ergebnis als Hinweis. Ihre Startrechte gehen mit den Rollen mit; bekommt eine Rolle das Präfix, folgen ihr die Empfänger in den Abläufen. Gibt es den Schlüssel einer Regel, eines Laufs oder Prozesses (z. B. `mahnlauf`) schon in einer anderen App, verhindert das die Installation; eine Kopie stellt das neue Präfix voran (`lager2_mahnlauf`), auch bei Aufrufen anderer Prozesse und den Startrechten. Systemrechte in einer Rolle des Pakets werden nicht übernommen (Hinweis in der Vorschau, beim
 Aktualisieren im Änderungsplan). Ist ein Rollenname schon vergeben, erhält die Rolle das
 Präfix der App (z. B. `vertrieb-lager2`); Auswertungen gehören der installierenden Person; Dateifelder kommen ohne
 Dateien. Fehlende Plugins verhindern das Installieren nicht; die Spalte **Hinweise** nennt sie, bis sie installiert
@@ -2093,6 +2093,8 @@ was nur in SAFT angepasst wurde, bleibt; haben beide dieselbe Eigenschaft versch
 **Konflikt** – nicht vorgewählt, ohne Wahl bleibt der Stand in SAFT. Tabellen und Felder, die seit dem Ausgangsstand in
 SAFT angelegt wurden und im Paket fehlen, stehen unter „Nur in SAFT, bleibt unverändert“ und werden nie entfernt. Eine
 App ohne Ausgangsstand (hier erstellt) lässt sich ebenfalls aktualisieren; dann ist jede Abweichung ein Konflikt.
+
+**Regeln, Läufe und Prozesse beim Aktualisieren:** Ändert das Paket einen Ablauf, entsteht eine neue Version als **Entwurf**; die freigegebene Version läuft weiter, bis jemand den Entwurf freigibt. Fehlt eine Definition im Paket, wird sie deaktiviert (vorgewählt); Löschen ist ein eigener, zerstörender Schritt und gesperrt, solange Instanzen offen sind – Instanzen und Protokoll bleiben auch dann. Eine Definition mit demselben Schlüssel in SAFT wird wie unten übernommen.
 
 **Gleichnamiges in SAFT:** Bringt das Paket eine Tabelle, ein Feld, eine Rolle oder einen Menüeintrag, den es in SAFT
 unter demselben Namen schon gibt (von Hand angelegt, nicht aus dem Paket), wird das Objekt **übernommen** (Schritt „in
@@ -2481,8 +2483,8 @@ Aktualisieren nennt die Fehler, und die Vorlage lässt sich erst nach dem Anpass
 Ein **Lauf** verarbeitet eine Auswahl von Datensätzen einer App in festen Schritten: Parameter abfragen, Datensätze
 auswählen, eine Vorschau zeigen, nach dem Bestätigen je Treffer dieselben Befehle ausführen – etwa ein Mahnlauf, der
 überfällige Rechnungen mahnt. Wie Anwenderinnen und Anwender einen Lauf starten, steht im
-[Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten). Läufe gehören zu einer App, gehen aber nicht mit der
-App-Definition mit; die Musikschule-Demo legt ihren Mahnlauf und ihren Rechnungslauf über den Demo-Seeder an.
+[Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten). Läufe gehören zu einer App und gehen mit ihrer freigegebenen Version in der
+App-Definition mit (Teil „Regeln, Läufe und Prozesse“, siehe *Exportieren* bei den Apps); die Musikschule-Demo bringt ihren Mahnlauf und ihren Rechnungslauf ab 1.13 so mit.
 
 **Menü:** **Automatisierung › Läufe** (oberste Ebene). Die Liste zeigt je Lauf Name, App, aktiv, freigegebene und
 neueste Version und die letzte Instanz. Wer verwaltet, sieht alle Läufe seiner Apps; wer nur starten darf, nur diese.

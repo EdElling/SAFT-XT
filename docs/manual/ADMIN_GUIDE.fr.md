@@ -2125,10 +2125,10 @@ métier et le brouillon restent visibles et une remarque figure au-dessus de l�
 **Exporter :** télécharge l’app sous forme de **définition d’app** (fichier `<préfixe>-<version>.saft-app.json`, format
 `saft-app/1` ; droit *Apps : exporter*). Toujours inclus : les tables avec champs, règles et détails, les liaisons de
 tables et les menus de l’app ; au choix : rapports (partagés et propres), rôles avec droits, tâches planifiées, modèles de
-documents et manuel. Jamais inclus : enregistrements, papier à lettres, identifiants des connexions de base de données (tables connectées seulement
+documents, règles, traitements et processus et manuel. Jamais inclus : enregistrements, papier à lettres, identifiants des connexions de base de données (tables connectées seulement
 comme référence), menus, rôles et tâches système. Chaque objet porte sa clé stable afin qu’une app installée puisse être
 mise à jour plus tard. SAFT vérifie la cohérence du fichier avant le téléchargement ; l’export figure dans le journal des modifications.
-Dans les évaluations, « créé/modifié le et par » sont inclus ; les filtres sur des **personnes précises** – aussi sur des champs utilisateur – ne sont pas exportés (les utilisateurs n’existent que dans cette installation), « c’est moi », « est vide » et « n’est pas vide » restent. Les champs utilisateur sont inclus comme type de champ, jamais avec des valeurs. Si l’app contient des champs utilisateur, le paquet indique la version minimale de SAFT (`saft_min`, 0.12.0) ; un paquet pour une version plus récente est refusé avec un message. **Interfaces :** les partages de tables et de champs et la version de l’interface sont inclus. Ce que l’app utilise
+Dans les évaluations, « créé/modifié le et par » sont inclus ; les filtres sur des **personnes précises** – aussi sur des champs utilisateur – ne sont pas exportés (les utilisateurs n’existent que dans cette installation), « c’est moi », « est vide » et « n’est pas vide » restent. Les champs utilisateur sont inclus comme type de champ, jamais avec des valeurs. Si l’app contient des champs utilisateur, le paquet indique la version minimale de SAFT (`saft_min`, 0.12.0) ; un paquet pour une version plus récente est refusé avec un message. Les **règles, traitements et processus** sont inclus avec leur **version approuvée** (à partir de SAFT 0.18.0, `saft_min`) ; la boîte de dialogue nomme sous la sélection une définition sans approbation et la laisse de côté, les définitions personnelles et les propositions de l’assistant n’en font jamais partie. **Interfaces :** les partages de tables et de champs et la version de l’interface sont inclus. Ce que l’app utilise
 d’autres apps figure sous `requires` (app, version, tables, champs utilisés). Les rôles n’emportent des tables d’autres
 apps que le droit de lecture sur les tables partagées ; les autres droits hors de l’app n’appartiennent pas à la
 définition.
@@ -2144,7 +2144,7 @@ même nom existe déjà –, remarques (en jaune) et le diagramme des tables. L�
   formules, rapports, menus, droits sur les données des rôles, table de base et sections comme `{{#lager_positionen}}`
   dans les modèles de documents) ; toutes les clés sont nouvelles.
 
-L’app est créée **désactivée** – la vérifier, puis l’activer. Les droits système d’un rôle du paquet ne sont pas repris (remarque dans l’aperçu, lors de la mise à jour dans
+L’app est créée **désactivée** – la vérifier, puis l’activer. Les règles, traitements et processus sont créés **inactifs et sans approbation** – les vérifier et les approuver sous *Automatisation* ; le résultat nomme les erreurs de contrôle comme remarques. Leurs droits de démarrage suivent les rôles ; si un rôle reçoit le préfixe, les destinataires dans les déroulements le suivent. Si la clé d’une règle, d’un traitement ou d’un processus (p. ex. `mahnlauf`) existe déjà dans une autre app, l’installation est empêchée ; une copie ajoute le nouveau préfixe devant (`lager2_mahnlauf`), aussi dans les appels d’autres processus et les droits de démarrage. Les droits système d’un rôle du paquet ne sont pas repris (remarque dans l’aperçu, lors de la mise à jour dans
 le plan de modifications). Si un nom de rôle est déjà pris, le rôle reçoit le préfixe
 de l’app (p. ex. `vertrieb-lager2`) ; les rapports appartiennent à la personne qui installe ; les champs de fichiers
 arrivent sans fichiers. Des plugins manquants n’empêchent pas l’installation ; la colonne **Remarques** les nomme jusqu’à
@@ -2187,6 +2187,8 @@ n’a été adapté que dans SAFT reste ; si les deux ont modifié la même prop
 présélectionné, sans choix l’état dans SAFT reste. Les tables et champs créés dans SAFT depuis l’état de référence et
 absents du paquet figurent sous « Seulement dans SAFT, reste inchangé » et ne sont jamais retirés. Une app sans état de
 référence (créée ici) peut aussi être mise à jour ; chaque écart est alors un conflit.
+
+**Règles, traitements et processus lors de la mise à jour :** si le paquet modifie un déroulement, une nouvelle version est créée comme **brouillon** ; la version approuvée continue jusqu’à ce que quelqu’un approuve le brouillon. Si une définition manque dans le paquet, elle est désactivée (présélectionné) ; la suppression est une étape distincte et destructive, bloquée tant que des instances sont ouvertes – les instances et le journal restent même alors. Une définition avec la même clé dans SAFT est reprise comme décrit ci-dessous.
 
 **Même nom dans SAFT :** si le paquet apporte une table, un champ, un rôle ou une entrée de menu qui existe déjà dans SAFT
 sous le même nom (créé à la main, pas issu du paquet), l’objet est **repris** (étape « existe déjà dans SAFT –
@@ -2588,7 +2590,7 @@ Un **traitement** traite une sélection d’enregistrements d’une app selon de
 sélectionner des enregistrements, montrer un aperçu et, après confirmation, exécuter les mêmes commandes pour chaque
 résultat – par exemple une relance qui rappelle les factures en retard. La façon de lancer un traitement est décrite
 dans le [guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements). Les traitements appartiennent à une app
-mais ne font pas partie de la définition d’app ; la démo École de musique crée sa relance et sa facturation par le seeder de démo.
+et font partie de la définition d’app avec leur version approuvée (partie « Règles, traitements et processus », voir *Exporter* pour les apps) ; la démo École de musique apporte ainsi sa relance et sa facturation à partir de 1.13.
 
 **Menu :** **Automatisation › Traitements** (premier niveau). La liste montre pour chaque traitement le nom, l’app,
 actif, la version approuvée et la plus récente ainsi que la dernière instance. Qui gère voit tous les traitements de

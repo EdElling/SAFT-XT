@@ -7,6 +7,7 @@ namespace App\Apps\Update;
 use App\Apps\Backup\AppBackupFormat;
 use App\Apps\Backup\AppBackups;
 use App\Apps\Definition\AppInstaller;
+use App\Apps\Definition\DefinitionAutomations;
 use App\Apps\Definition\DefinitionObjects;
 use App\Apps\Definition\References;
 use App\Database\DatabaseBackup;
@@ -23,6 +24,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\Menu;
+use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
@@ -61,6 +63,7 @@ final class ChangeExecutor
         private readonly AppBackups $appBackups,
         private readonly DefinitionObjects $objects,
         private readonly AppInstaller $installer,
+        private readonly DefinitionAutomations $automations,
     ) {}
 
     /**
@@ -140,7 +143,7 @@ final class ChangeExecutor
         $of = static fn (string $kind, string $action): array => array_values(array_filter($steps, static fn (ChangeStep $s): bool => $s->kind === $kind && $s->action === $action));
 
         // 0. Gleichnamige Objekte in SAFT übernehmen (B-217): Schlüssel des Pakets zuordnen; Daten und Bezüge bleiben.
-        foreach (['table', 'field', 'role', 'menu'] as $kind) {
+        foreach (['table', 'field', 'role', 'menu', 'automation'] as $kind) {
             foreach ($of($kind, ChangeStep::ADOPT) as $step) {
                 $this->adopt($step);
                 $this->done[] = $step->label;
@@ -254,6 +257,7 @@ final class ChangeExecutor
             'field' => CustomField::query(),
             'role' => Role::query(),
             'menu' => Menu::query(),
+            'automation' => ProcessDefinition::query(),
             default => throw new BusinessRuleException(__('apps.update.errors.nothing')),
         };
 
@@ -351,6 +355,8 @@ final class ChangeExecutor
             $this->done[] = $step->label;
         }
 
+        // Regeln, Läufe und Prozesse vor den Rollen: Startrechte neuer Definitionen entstehen mit ihnen (B-142 P5.1).
+        $this->automations($app, $of('automation', ChangeStep::CREATE), $of('automation', ChangeStep::UPDATE), $user);
         $this->roles($app, $of('role', ChangeStep::CREATE), $of('role', ChangeStep::UPDATE));
         $this->tasks($app, $of('task', ChangeStep::CREATE), $of('task', ChangeStep::UPDATE), $user);
         $this->documents($app, $of('document', ChangeStep::CREATE), $of('document', ChangeStep::UPDATE));
@@ -388,6 +394,42 @@ final class ChangeExecutor
         // Prüfhinweise zu den Vorlagen als eigene Zeilen im Ergebnis.
         foreach ($this->installer->takeNotes() as $note) {
             $this->done[] = $note;
+        }
+    }
+
+    /**
+     * Automatisierungen (B-142 P5.1): neue inaktiv und ohne Freigabe; ein geändertes Dokument wird ein Entwurf, die
+     * freigegebene Version läuft weiter. Rollen im Dokument folgen den Namen der Rollen in SAFT.
+     *
+     * @param  list<ChangeStep>  $creates
+     * @param  list<ChangeStep>  $updates
+     */
+    private function automations(App $app, array $creates, array $updates, User $user): void
+    {
+        if ($creates === [] && $updates === []) {
+            return;
+        }
+
+        $roleNames = DefinitionAutomations::roleNames((array) ($this->target['roles'] ?? []), (string) ($app->prefix ?? ''), $this->installer);
+        $packaged = array_map(static fn (mixed $a): string => (string) (((array) $a)['name'] ?? ''), (array) ($this->target['automations'] ?? []));
+        $changed = [];
+
+        foreach ($creates as $step) {
+            $changed[] = $this->automations->create($app, [...$step->target, 'key' => $step->key], $roleNames, $user->id);
+            $this->done[] = $step->label;
+        }
+
+        foreach ($updates as $step) {
+            $definition = ProcessDefinition::query()->where('uuid', $step->key)->firstOrFail();
+            $this->automations->update($definition, self::values($step->changes), $roleNames, $user->id);
+            $changed[] = $definition;
+            $this->done[] = $step->label;
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach ($changed as $definition) {
+            array_push($this->done, ...$this->automations->check($definition, $packaged));
         }
     }
 
@@ -611,6 +653,25 @@ final class ChangeExecutor
         foreach ($of('document') as $step) {
             DocumentTemplate::query()->where('uuid', $step->key)->first()?->delete();
             $this->done[] = $step->label;
+        }
+
+        // Automatisierungen: Löschen nur ohne offene Instanzen (geprüft im Plan und hier noch einmal).
+        foreach ($of('automation') as $step) {
+            $definition = ProcessDefinition::query()->where('uuid', $step->key)->first();
+
+            if ($definition?->hasOpenInstance()) {
+                throw new BusinessRuleException(trans_choice('apps.update.notes.automation_open', 1, ['count' => 1]), 'apps.automation_open');
+            }
+
+            $definition?->delete();
+            $this->done[] = $step->label;
+        }
+
+        foreach (array_filter($steps, static fn (ChangeStep $s): bool => $s->kind === 'automation' && $s->action === ChangeStep::DEACTIVATE) as $step) {
+            if (! in_array("automation:{$step->key}:delete", array_map(static fn (ChangeStep $s): string => $s->id, $steps), true)) {
+                ProcessDefinition::query()->where('uuid', $step->key)->first()?->update(['is_active' => false]);
+                $this->done[] = $step->label;
+            }
         }
 
         // Angebundene Tabellen nur deaktivieren.

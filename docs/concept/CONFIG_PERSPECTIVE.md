@@ -94,7 +94,7 @@ Startseite, was ins Menü? Eine Startseite je App oder eine über alle Apps? Wer
 - stabile Schlüssel an allen Objekten der App-Definition (APPS.md), App-Versionen, Export und Import
 - Reiter „Verwendet in“ im Table-Designer (`TableUsages`: Plugins, Auswertungen, Menüs, Verknüpfungen, Formeln,
   Rollen, Zeilenrechte, Aufgaben); Abhängigkeiten berechneter Felder; Nutzungen der Prozessversionen (mit P3.4b), die
-  allgemeinen Nutzungen von Regeln, Läufen und Prozessen folgen mit P5
+  allgemeinen Nutzungen von Regeln, Läufen und Prozessen folgen mit P5.2
 - Freigabe mit deklarierter Wirkung (Nr. 49), Prüfung der Freigabe nach Änderungen (Nr. 83), Vorschau bei Läufen
 
 **Was fehlt (Richtung):**

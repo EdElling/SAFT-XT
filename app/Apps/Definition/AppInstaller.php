@@ -25,6 +25,7 @@ use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
 use App\Models\DocumentTemplate;
 use App\Models\Menu;
+use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
@@ -70,6 +71,7 @@ final class AppInstaller
         private readonly Parser $parser,
         private readonly DefinitionObjects $objects,
         private readonly RowFilterAnalyzer $analyzer,
+        private readonly DefinitionAutomations $automations,
     ) {}
 
     /**
@@ -104,6 +106,8 @@ final class AppInstaller
     {
         // Definitionen vor D1d (B-124) haben keine Dokumentvorlagen.
         $definition['documents'] = array_values((array) ($definition['documents'] ?? []));
+        // Pakete vor B-142 P5.1 haben keine Automatisierungen.
+        $definition['automations'] = array_values((array) ($definition['automations'] ?? []));
         $blockers = array_slice($this->validator->errors($definition), 0, 20);
 
         if ($blockers !== []) {
@@ -142,6 +146,13 @@ final class AppInstaller
 
             if (strlen((string) $table['name']) > 63) {
                 $blockers[] = __('apps.install.errors.table_name_long', ['table' => $table['name']]);
+            }
+        }
+
+        // Fachliche Schlüssel von Regeln, Läufen und Prozessen sind installationsweit eindeutig (Startrecht, call).
+        foreach ($definition['automations'] as $automation) {
+            if (($owner = ProcessDefinition::query()->where('key', (string) $automation['name'])->first()) !== null) {
+                $blockers[] = __('apps.install.errors.automation_exists', ['name' => (string) $automation['name'], 'app' => $owner->app->displayName()]);
             }
         }
 
@@ -195,6 +206,7 @@ final class AppInstaller
             'roles' => count($definition['roles']),
             'tasks' => count($definition['tasks']),
             'documents' => count($definition['documents']),
+            'automations' => count($definition['automations']),
             'manuals' => count((array) ($definition['app']['manual'] ?? [])),
         ], $copy !== null, $requires);
     }
@@ -272,6 +284,9 @@ final class AppInstaller
         }
 
         $definition = $analysis->definition;
+        // Rollen in Regeln, Läufen und Prozessen mit den Namen dieser Installation – auch im Ausgangsstand, damit das
+        // Aktualisieren keine eigene Änderung sieht (B-142 P5.1).
+        $definition['automations'] = DefinitionAutomations::mapRoles($definition['automations'], DefinitionAutomations::roleNames($definition['roles'], (string) ($definition['app']['prefix'] ?? ''), $this));
         $this->notes = [];
         $data = $definition['app'];
 
@@ -455,6 +470,11 @@ final class AppInstaller
             ])->id;
         }
 
+        // Regeln, Läufe und Prozesse (B-142 P5.1) vor den Rollen: Deren Startrechte entstehen mit der Definition.
+        $roleNames = DefinitionAutomations::roleNames($definition['roles'], (string) ($app->prefix ?? ''), $this);
+        $automations = array_map(fn (array $a): ProcessDefinition => $this->automations->create($app, $a, $roleNames, $user->id), $definition['automations']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
         $roles = [];
 
         foreach ($definition['roles'] as $role) {
@@ -495,6 +515,13 @@ final class AppInstaller
 
         foreach ($definition['documents'] as $document) {
             $this->createDocumentTemplate($app, (array) $document);
+        }
+
+        // Prüfen, wenn alles steht (Auswertungen, Vorlagen, Rollen); Fehler sind Hinweise, die Definitionen sind inaktiv.
+        $packaged = array_map(static fn (array $a): string => (string) $a['name'], $definition['automations']);
+
+        foreach ($automations as $automation) {
+            array_push($this->notes, ...$this->automations->check($automation, $packaged));
         }
     }
 
@@ -752,6 +779,9 @@ final class AppInstaller
 
         $keyMap = [];
         $definition = $this->newKeys($definition, $keyMap);
+        // Regeln, Läufe und Prozesse (B-142 P5.1): Schlüssel mit Präfix, Tabellen und Verweise nachgeführt.
+        [$definition['automations'], $names] = DefinitionAutomations::forCopy((array) ($definition['automations'] ?? []), $table, $keyMap, $prefix);
+        $definition = DefinitionAutomations::copyReferences($definition, $names, $keyMap);
         // Einschränkungen der Zeilenrechte nennen Tabellen und Felder über ihre Schlüssel: auf die neuen umsetzen.
         $definition['roles'] = array_map(static fn (array $r): array => isset($r['row_access'])
             ? [...$r, 'row_access' => array_map(static fn (mixed $a): mixed => is_array($a) ? [
@@ -825,7 +855,7 @@ final class AppInstaller
         foreach ($value as $key => $item) {
             if ($key === 'key' && is_string($item) && Str::isUuid($item)) {
                 $value[$key] = $map[$item] ??= (string) Str::uuid();
-            } elseif (is_array($item) && $key !== 'options' && $key !== 'definition' && $key !== 'parameters' && $key !== 'row_access') {
+            } elseif (is_array($item) && $key !== 'options' && $key !== 'definition' && $key !== 'parameters' && $key !== 'row_access' && $key !== 'document') {
                 $value[$key] = $this->newKeys($item, $map);
             }
         }

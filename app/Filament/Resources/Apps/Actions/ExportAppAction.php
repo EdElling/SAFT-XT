@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Apps\Actions;
 
 use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppDefinitionValidator;
+use App\Apps\Definition\DefinitionAutomations;
 use App\Filament\Pages\AppDataModelPage;
 use App\Models\App;
 use App\Models\User;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * App als Definition „saft-app/1“ herunterladen (B-107, Etappe 4a). Tabellen und Menüs sind immer dabei; Auswertungen,
- * Rollen, Aufgaben und Handbuch wählbar. Recht apps.export.
+ * Rollen, Aufgaben, Dokumentvorlagen, Regeln, Läufe und Prozesse (B-142 P5.1) und Handbuch wählbar. Recht apps.export.
  */
 final class ExportAppAction
 {
@@ -35,7 +36,10 @@ final class ExportAppAction
                     ->label(__('apps.export.parts'))
                     ->options(collect(AppDefinition::PARTS)->mapWithKeys(static fn (string $part): array => [$part => __("apps.export.part.{$part}")])->all())
                     ->default(AppDefinition::PARTS)
-                    ->columns(2),
+                    ->columns(2)
+                    // Regeln, Läufe und Prozesse ohne Freigabe kommen nicht mit (B-142 P5.1): nennen statt verschweigen.
+                    ->helperText(static fn (App $record): ?string => ($skipped = DefinitionAutomations::skipped($record)) === []
+                        ? null : __('apps.export.automations_skipped', ['names' => implode(', ', $skipped)])),
             ])
             ->action(function (App $record, array $data): ?StreamedResponse {
                 $user = auth()->user();

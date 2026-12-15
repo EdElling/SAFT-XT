@@ -9,6 +9,7 @@ use App\Apps\Update\ChangeExecutor;
 use App\Apps\Update\ChangePlanner;
 use App\Documents\Templates\TemplateFields;
 use App\DynamicData\CustomTableLookup;
+use App\Exceptions\BusinessRuleException;
 use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
@@ -17,7 +18,6 @@ use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Models\User;
 use App\Processes\ProcessApproval;
-use App\Processes\ProcessFormat;
 use Database\Seeders\Concerns\SeedsDemoTables;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Validator;
@@ -45,9 +45,7 @@ use RuntimeException;
  *
  * Feldbeschreibungen (1.9, B-172): Statuswerte, Datums- und Betragsfelder sagen in der App-Definition, was sie bedeuten.
  *
- * Mahnlauf (1.10, B-142 P1a.2): Die Rechnungen haben Mahnstufe, Gemahnt am und Mahngebühr; der Lauf „Mahnlauf“ selbst
- * ist Beispiel der Demo und kommt aus diesem Seeder, nicht aus der App-Definition (PROCESSES.md P5). Er wird einmal
- * angelegt und freigegeben, die Rolle „Musikschule“ darf ihn starten; eine vorhandene Definition bleibt unverändert.
+ * Mahnlauf (1.10, B-142 P1a.2): Die Rechnungen haben Mahnstufe, Gemahnt am und Mahngebühr; dazu der Lauf „Mahnlauf“.
  *
  * Personenbezogen (1.11, B-215, Nr. 62): Die Tabellen Schüler, Kontaktpersonen und Lehrpersonen sind gekennzeichnet
  * (gefahrloser Schritt beim Aktualisieren).
@@ -59,9 +57,9 @@ use RuntimeException;
  * Position je Anmeldung an, markiert die Anmeldungen, erzeugt die Semesterrechnung und fasst alle zu einem PDF zusammen.
  * Die Rechnungen des HS 2026 sind schon verrechnet, im FS 2027 warten drei Anmeldungen im Workshop Songwriting.
  *
- * Prozess „Rechnung nachfassen“ (B-142 P3.1): Beispiel für einen Wartepunkt auf Zeit, aus diesem Seeder wie die Läufe.
+ * Prozess „Rechnung nachfassen“ (B-142 P3.1): Beispiel für einen Wartepunkt auf Zeit.
  * Er wartet bis einige Tage nach der Fälligkeit einer Rechnung und meldet sie der Rolle „Musikschule“, wenn dann noch
- * ein Betrag offen ist. Einmal angelegt und freigegeben; eine vorhandene Definition bleibt unverändert.
+ * ein Betrag offen ist.
  *
  * Prozess „Zahlung überwachen“ (B-142 P3.2): Beispiel für einen Prozess, der für einen Datensatz läuft. Er startet, wenn
  * eine Rechnung auf „Versendet“ wechselt, wartet auf den Datensatz, bis nichts mehr offen ist, längstens bis zehn Tage
@@ -75,6 +73,9 @@ use RuntimeException;
  * Prozess „Offene Rechnungen überwachen“ (B-142 P3.4a): Beispiel für Auswahl und Unterprozesse. Er wählt die versendeten
  * Rechnungen mit offenem Betrag und startet für jede „Zahlung überwachen“, ohne zu warten; Rechnungen, die schon
  * überwacht werden, überspringt er.
+ *
+ * Automatisierungen im Paket (1.13, B-142 P5.1, Nr. 97): Läufe, Prozesse und die Regel kommen mit der App-Definition
+ * (inaktiv, ohne Freigabe), samt Startrechten der Rolle „Musikschule“; der Seeder gibt sie nur noch frei.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -169,12 +170,7 @@ class MusikschuleDemoSeeder extends Seeder
 
         $this->seedTeacherAccounts();
         $this->seedInvoiceLinks();
-        $this->seedDunningRun();
-        $this->seedInvoiceRun();
-        $this->seedFollowUpProcess();
-        $this->seedPaymentWatch();
-        $this->seedDeferralProcess();
-        $this->seedWatchAllProcess();
+        $this->approveDemoAutomations();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -408,556 +404,62 @@ class MusikschuleDemoSeeder extends Seeder
     }
 
     /**
-     * Mahnlauf der Demo (B-142 P1a.2): einmal anlegen, freigeben und der Rolle „Musikschule“ zum Starten geben. Ohne die
-     * Mahnfelder (Aktualisieren auf 1.10 abgewählt) oder mit vorhandener Definition geschieht nichts.
+     * Regeln, Läufe und Prozesse der Demo (1.13, B-142 P5.1): Sie kommen mit der App-Definition, inaktiv und ohne Freigabe.
+     * Die Demo gibt sie frei, Aufgerufenes vor dem Aufrufenden; was sich nicht freigeben lässt (z. B. beim Aktualisieren
+     * abgewählte Felder), bleibt als Entwurf. Eine schon freigegebene Definition bleibt unverändert.
      */
-    private function seedDunningRun(): void
+    private function approveDemoAutomations(): void
     {
         $app = self::installedApp();
-        $lookup = app(CustomTableLookup::class);
-        $lookup->forget();
-        $invoices = $lookup->byName('musikschule_rechnungen');
 
-        if ($app === null || $invoices === null || $invoices->fields->firstWhere('name', 'mahnstufe') === null
-            || ProcessDefinition::query()->where('app_id', $app->id)->where('key', self::DUNNING_RUN)->exists()) {
+        if ($app === null) {
             return;
         }
 
         $admin = $this->superAdmin();
-        $definition = ProcessDefinition::query()->create([
-            'app_id' => $app->id,
-            'key' => self::DUNNING_RUN,
-            'kind' => ProcessFormat::RUN,
-            'name' => ['de' => 'Mahnlauf', 'en' => 'Dunning run', 'fr' => 'Relance des factures', 'it' => 'Solleciti di pagamento'],
-            'description' => [
-                'de' => 'Mahnt versendete Rechnungen mit offenem Betrag, die am Stichtag seit mehr als 30 Tagen fällig und seit 30 Tagen nicht gemahnt sind – auch teilweise bezahlte. Je Rechnung steigt die Mahnstufe um 1 (höchstens 3), Gemahnt am wird der Stichtag, und die Mahngebühr kommt dazu. Vor der dritten Mahnung erhalten Sie eine Mitteilung.',
-                'en' => 'Sends reminders for sent invoices with an open amount that have been due for more than 30 days on the reference date and not reminded in the last 30 days – including partly paid ones. For each invoice the reminder level rises by 1 (at most 3), Reminded on becomes the reference date, and the reminder fee is added. Before the third reminder you receive a notification.',
-                'fr' => 'Relance les factures envoyées avec un montant ouvert, échues depuis plus de 30 jours à la date de référence et sans rappel depuis 30 jours – y compris celles payées en partie. Pour chaque facture, le niveau de rappel augmente de 1 (au plus 3), Rappel le prend la date de référence et les frais de rappel sont ajoutés. Avant le troisième rappel, vous recevez une notification.',
-                'it' => 'Sollecita le fatture inviate con un importo aperto, scadute da più di 30 giorni alla data di riferimento e non sollecitate negli ultimi 30 giorni – anche quelle pagate in parte. Per ogni fattura il livello di sollecito aumenta di 1 (al massimo 3), Sollecitato il diventa la data di riferimento e si aggiungono le spese di sollecito. Prima del terzo sollecito ricevete una notifica.',
-            ],
-            'is_active' => false,
-        ]);
-        $version = $definition->revise(self::dunningRun(), (int) $admin->id);
+        $pending = ProcessDefinition::query()->where('app_id', $app->id)->whereNull('owner_id')->whereNull('current_version')
+            ->whereIn('key', array_column((array) ($this->appDefinition()['automations'] ?? []), 'name'))->get();
 
-        if ($version !== null) {
-            app(ProcessApproval::class)->approve($version, $admin);
-        }
+        // Mehrere Durchgänge: Ein Aufruf (call, process.start) braucht die Freigabe des aufgerufenen Prozesses.
+        for ($pass = 0; $pending->isNotEmpty() && $pass < 5; $pass++) {
+            $pending = $pending->reject(static function (ProcessDefinition $definition) use ($admin): bool {
+                $version = $definition->latestVersion();
 
-        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
-    }
+                try {
+                    if ($version !== null) {
+                        app(ProcessApproval::class)->approve($version, $admin);
+                    }
 
-    /**
-     * Rechnungslauf der Demo (1.12, B-142 P1b.2): wie der Mahnlauf einmal anlegen, freigeben und der Rolle „Musikschule“
-     * zum Starten geben. Ohne das Feld Rechnung der Anmeldungen (Aktualisieren auf 1.12 abgewählt) geschieht nichts.
-     */
-    private function seedInvoiceRun(): void
-    {
-        $app = self::installedApp();
-        $lookup = app(CustomTableLookup::class);
-        $lookup->forget();
-        $enrolments = $lookup->byName('musikschule_anmeldungen');
-
-        if ($app === null || $enrolments === null || $enrolments->fields->firstWhere('name', 'rechnung') === null
-            || $lookup->byName('musikschule_schueler')?->fields->firstWhere('name', 'rechnung_an') === null
-            || ProcessDefinition::query()->where('app_id', $app->id)->where('key', self::INVOICE_RUN)->exists()) {
-            return;
-        }
-
-        $admin = $this->superAdmin();
-        $definition = ProcessDefinition::query()->create([
-            'app_id' => $app->id,
-            'key' => self::INVOICE_RUN,
-            'kind' => ProcessFormat::RUN,
-            'name' => ['de' => 'Rechnungslauf', 'en' => 'Invoice run', 'fr' => 'Facturation', 'it' => 'Fatturazione'],
-            'description' => [
-                'de' => 'Verrechnet die aktiven Anmeldungen eines Semesters, die noch auf keiner Rechnung stehen: je Schülerin bzw. Schüler eine Rechnung an die Person aus „Rechnung an“ (sonst an sie bzw. ihn selbst) mit einer Position je Anmeldung. Die Anmeldungen bekommen die Rechnung eingetragen, die Semesterrechnung wird erzeugt und an der Rechnung abgelegt; am Ende steht ein PDF mit allen Rechnungen zum Herunterladen bereit.',
-                'en' => 'Bills the active enrolments of a semester that are not on an invoice yet: one invoice per student to the person in “Invoice to” (otherwise to the student), with one line per enrolment. The enrolments get the invoice entered, the semester invoice is generated and stored with the invoice; at the end one PDF with all invoices is ready to download.',
-                'fr' => 'Facture les inscriptions actives d’un semestre qui ne figurent encore sur aucune facture : une facture par élève, adressée à la personne de « Facture à » (sinon à l’élève), avec une ligne par inscription. Les inscriptions reçoivent la facture, la facture semestrielle est générée et classée avec la facture ; à la fin, un PDF avec toutes les factures est prêt à télécharger.',
-                'it' => 'Fattura le iscrizioni attive di un semestre che non figurano ancora su alcuna fattura: una fattura per allievo, alla persona indicata in «Fattura a» (altrimenti all’allievo), con una riga per iscrizione. Le iscrizioni ricevono la fattura, la fattura semestrale viene generata e archiviata con la fattura; alla fine un PDF con tutte le fatture è pronto da scaricare.',
-            ],
-            'is_active' => false,
-        ]);
-        $version = $definition->revise(self::invoiceRun(), (int) $admin->id);
-
-        if ($version !== null) {
-            app(ProcessApproval::class)->approve($version, $admin);
-        }
-
-        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
-    }
-
-    /**
-     * Prozess „Rechnung nachfassen“ der Demo (B-142 P3.1): einmal anlegen, freigeben und der Rolle „Musikschule“ zum
-     * Starten geben. Anders als die Läufe hängt er an keiner App-Version: Er kommt bei jedem Lauf des Seeders nach.
-     */
-    private function seedFollowUpProcess(): void
-    {
-        $app = self::installedApp();
-        $lookup = app(CustomTableLookup::class);
-        $lookup->forget();
-
-        if ($app === null || $lookup->byName('musikschule_rechnungen')?->fields->firstWhere('name', 'offen') === null
-            || ProcessDefinition::query()->where('key', self::FOLLOW_UP_PROCESS)->exists()) {
-            return;
-        }
-
-        $admin = $this->superAdmin();
-        $definition = ProcessDefinition::query()->create([
-            'app_id' => $app->id,
-            'key' => self::FOLLOW_UP_PROCESS,
-            'kind' => ProcessFormat::PROCESS,
-            'name' => ['de' => 'Rechnung nachfassen', 'en' => 'Follow up invoice', 'fr' => 'Suivi de facture', 'it' => 'Seguito della fattura'],
-            'description' => [
-                'de' => 'Legt eine Rechnung auf Wiedervorlage: Der Prozess wartet bis zur gewählten Zahl Tage nach ihrer Fälligkeit. Ist dann noch ein Betrag offen, erhält die Musikschul-Verwaltung eine Mitteilung; ist sie bezahlt, endet er ohne Meldung.',
-                'en' => 'Puts an invoice on follow-up: the process waits until the chosen number of days after its due date. If an amount is still open then, the music school office receives a notification; if it is paid, the process ends without a message.',
-                'fr' => 'Met une facture en suivi : le processus attend jusqu’au nombre de jours choisi après son échéance. S’il reste alors un montant ouvert, l’administration de l’école de musique reçoit une notification ; si elle est payée, il se termine sans message.',
-                'it' => 'Mette una fattura in seguito: il processo attende fino al numero di giorni scelto dopo la scadenza. Se allora resta un importo aperto, l’amministrazione della scuola di musica riceve una notifica; se è pagata, termina senza messaggio.',
-            ],
-            'is_active' => false,
-        ]);
-        $version = $definition->revise(self::followUpProcess(), (int) $admin->id);
-
-        if ($version !== null) {
-            app(ProcessApproval::class)->approve($version, $admin);
-        }
-
-        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
-    }
-
-    /**
-     * Prozess „Zahlung überwachen“ und die Regel mit Knopf dazu (B-142 P3.2): einmal anlegen und freigeben, erst der
-     * Prozess, dann die Regel, die ihn startet. Vorhandene Definitionen bleiben unverändert.
-     */
-    private function seedPaymentWatch(): void
-    {
-        $app = self::installedApp();
-        $lookup = app(CustomTableLookup::class);
-        $lookup->forget();
-
-        if ($app === null || $lookup->byName('musikschule_rechnungen')?->fields->firstWhere('name', 'offen') === null) {
-            return;
-        }
-
-        $admin = $this->superAdmin();
-
-        foreach ([
-            [self::PAYMENT_PROCESS, ProcessFormat::PROCESS, self::paymentProcess(),
-                ['de' => 'Zahlung überwachen', 'en' => 'Watch payment', 'fr' => 'Surveiller le paiement', 'it' => 'Sorvegliare il pagamento'],
-                [
-                    'de' => 'Startet von selbst, wenn eine Rechnung versendet wird, und wartet auf ihre Zahlung. Ist nichts mehr offen, erhält die Musikschul-Verwaltung eine Mitteilung; ist zehn Tage nach der Fälligkeit noch etwas offen, eine Erinnerung.',
-                    'en' => 'Starts by itself when an invoice is sent and waits for its payment. Once nothing is open, the music school office receives a notification; if something is still open ten days after the due date, a reminder.',
-                    'fr' => 'Démarre de lui-même lorsqu’une facture est envoyée et attend son paiement. Dès que plus rien n’est ouvert, l’administration de l’école de musique reçoit une notification ; s’il reste un montant ouvert dix jours après l’échéance, un rappel.',
-                    'it' => 'Si avvia da solo quando una fattura viene inviata e ne attende il pagamento. Quando non resta più nulla di aperto, l’amministrazione della scuola di musica riceve una notifica; se dieci giorni dopo la scadenza resta un importo aperto, un promemoria.',
-                ]],
-            [self::PAYMENT_RULE, ProcessFormat::RULE, self::paymentRule(),
-                ['de' => 'Zahlung überwachen', 'en' => 'Watch payment', 'fr' => 'Surveiller le paiement', 'it' => 'Sorvegliare il pagamento'],
-                [
-                    'de' => 'Nur für versendete Rechnungen mit offenem Betrag.',
-                    'en' => 'Only for sent invoices with an open amount.',
-                    'fr' => 'Uniquement pour les factures envoyées avec un montant ouvert.',
-                    'it' => 'Solo per le fatture inviate con un importo aperto.',
-                ]],
-        ] as [$key, $kind, $document, $name, $description]) {
-            if (ProcessDefinition::query()->where('key', $key)->exists()) {
-                continue;
-            }
-
-            $definition = ProcessDefinition::query()->create([
-                'app_id' => $app->id,
-                'key' => $key,
-                'kind' => $kind,
-                'name' => $name,
-                'description' => $description,
-                'is_active' => false,
-            ]);
-            $version = $definition->revise($document, (int) $admin->id);
-
-            if ($version !== null) {
-                app(ProcessApproval::class)->approve($version, $admin);
-            }
+                    return true;
+                } catch (BusinessRuleException) {
+                    return false;
+                }
+            });
         }
     }
 
     /**
-     * Prozess „Zahlungsaufschub“ der Demo (B-142 P3.3): einmal anlegen, freigeben und der Rolle „Musikschule“ zum Starten
-     * geben. Eine vorhandene Definition bleibt unverändert.
-     */
-    private function seedDeferralProcess(): void
-    {
-        $app = self::installedApp();
-        $lookup = app(CustomTableLookup::class);
-        $lookup->forget();
-
-        if ($app === null || $lookup->byName('musikschule_rechnungen')?->fields->firstWhere('name', 'offen') === null
-            || ProcessDefinition::query()->where('key', self::DEFERRAL_PROCESS)->exists()) {
-            return;
-        }
-
-        $admin = $this->superAdmin();
-        $definition = ProcessDefinition::query()->create([
-            'app_id' => $app->id,
-            'key' => self::DEFERRAL_PROCESS,
-            'kind' => ProcessFormat::PROCESS,
-            'name' => ['de' => 'Zahlungsaufschub', 'en' => 'Payment deferral', 'fr' => 'Report de paiement', 'it' => 'Dilazione di pagamento'],
-            'description' => [
-                'de' => 'Beantragt einen Zahlungsaufschub für eine Rechnung: Sie geben in „Meine Aufgaben“ Begründung und Tage ein, die Musikschul-Verwaltung gibt frei oder lehnt ab. Sie erhalten eine Mitteilung mit dem Ergebnis.',
-                'en' => 'Requests a payment deferral for an invoice: you enter the reason and days in “My tasks”, the music school office approves or rejects. You receive a notification with the result.',
-                'fr' => 'Demande un report de paiement pour une facture : vous saisissez le motif et les jours dans « Mes tâches », l’administration de l’école de musique approuve ou refuse. Vous recevez une notification avec le résultat.',
-                'it' => 'Richiede una dilazione di pagamento per una fattura: inserisci motivo e giorni in «I miei compiti», l’amministrazione della scuola di musica approva o respinge. Ricevi una notifica con il risultato.',
-            ],
-            'is_active' => false,
-        ]);
-        $version = $definition->revise(self::deferralProcess(), (int) $admin->id);
-
-        if ($version !== null) {
-            app(ProcessApproval::class)->approve($version, $admin);
-        }
-
-        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
-    }
-
-    /**
-     * Prozess „Offene Rechnungen überwachen“ der Demo (B-142 P3.4a): einmal anlegen, freigeben und der Rolle „Musikschule“
-     * zum Starten geben, nach „Zahlung überwachen“, den er aufruft. Eine vorhandene Definition bleibt unverändert.
-     */
-    private function seedWatchAllProcess(): void
-    {
-        $app = self::installedApp();
-
-        if ($app === null || ! ProcessDefinition::query()->where('key', self::PAYMENT_PROCESS)->exists()
-            || ProcessDefinition::query()->where('key', self::WATCH_ALL_PROCESS)->exists()) {
-            return;
-        }
-
-        $admin = $this->superAdmin();
-        $definition = ProcessDefinition::query()->create([
-            'app_id' => $app->id,
-            'key' => self::WATCH_ALL_PROCESS,
-            'kind' => ProcessFormat::PROCESS,
-            'name' => ['de' => 'Offene Rechnungen überwachen', 'en' => 'Watch open invoices', 'fr' => 'Surveiller les factures ouvertes', 'it' => 'Sorvegliare le fatture aperte'],
-            'description' => [
-                'de' => 'Startet „Zahlung überwachen“ für jede versendete Rechnung mit offenem Betrag, die noch nicht überwacht wird. Er wartet nicht auf die Zahlungen.',
-                'en' => 'Starts “Watch payment” for every sent invoice with an open amount that is not watched yet. It does not wait for the payments.',
-                'fr' => 'Démarre « Surveiller le paiement » pour chaque facture envoyée avec un montant ouvert qui n’est pas encore surveillée. Il n’attend pas les paiements.',
-                'it' => 'Avvia «Sorvegliare il pagamento» per ogni fattura inviata con un importo aperto non ancora sorvegliata. Non attende i pagamenti.',
-            ],
-            'is_active' => false,
-        ]);
-        $version = $definition->revise(self::watchAllProcess(), (int) $admin->id);
-
-        if ($version !== null) {
-            app(ProcessApproval::class)->approve($version, $admin);
-        }
-
-        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
-    }
-
-    /**
-     * Die Definition des Prozesses „Offene Rechnungen überwachen“ (saft-process/1, Art process): Auswahl, dann je Treffer
-     * ein Unterprozess ohne Warten.
+     * Dokument einer Definition aus der App-Definition (saft-process/1), mit ihrem Schlüssel.
      *
      * @return array<string, mixed>
      */
-    public static function watchAllProcess(): array
+    public static function automationDocument(string $key): array
     {
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::PROCESS,
-            'key' => self::WATCH_ALL_PROCESS,
-            'trigger' => ['on' => 'manual'],
-            'effect' => [
-                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
-                ['command' => ProcessFormat::START, 'process' => self::PAYMENT_PROCESS],
-            ],
-            'steps' => [
-                ['id' => 'offene', 'block' => ProcessFormat::SELECT, 'table' => 'musikschule_rechnungen', 'as' => 'offene',
-                    'where' => "status = 'versendet' and offen > 0", 'order' => ['faellig_am']],
-                ['id' => 'je_rechnung', 'block' => ProcessFormat::FOREACH, 'in' => '@offene', 'do' => [
-                    ['id' => 'ueberwachen', 'block' => ProcessFormat::CALL, 'process' => self::PAYMENT_PROCESS, 'wait' => false],
-                ]],
-            ],
-        ];
+        $item = collect((array) ((new self)->appDefinition()['automations'] ?? []))->firstWhere('name', $key);
+
+        return ['key' => $key, ...(array) ($item['document'] ?? [])];
     }
 
-    /**
-     * Die Definition des Prozesses „Zahlungsaufschub“ (saft-process/1, Art process): eine Eingabe der startenden Person,
-     * eine Freigabe durch die Rolle „Musikschule“ mit Frist, danach eine Mitteilung je nach Ergebnis.
-     *
-     * @return array<string, mixed>
-     */
-    public static function deferralProcess(): array
-    {
-        $number = '{{param(rechnung).rechnungsnummer}}';
-
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::PROCESS,
-            'key' => self::DEFERRAL_PROCESS,
-            'trigger' => ['on' => 'manual'],
-            'params' => [
-                ['name' => 'rechnung', 'type' => ProcessFormat::RECORD_PARAM, 'table' => 'musikschule_rechnungen', 'display' => ['rechnungsnummer'],
-                    'label' => ['de' => 'Rechnung', 'en' => 'Invoice', 'fr' => 'Facture', 'it' => 'Fattura']],
-            ],
-            'effect' => [
-                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'notify'],
-            ],
-            'steps' => [
-                ['id' => 'antrag', 'block' => ProcessFormat::HUMAN, 'kind' => 'input', 'to' => ['starter' => true], 'as' => 'antrag',
-                    'title' => [
-                        'de' => "Zahlungsaufschub für Rechnung {$number} begründen",
-                        'en' => "Give reasons for deferring invoice {$number}",
-                        'fr' => "Motiver le report de la facture {$number}",
-                        'it' => "Motivare la dilazione della fattura {$number}",
-                    ],
-                    'fields' => [
-                        ['name' => 'grund', 'type' => 'text', 'required' => true,
-                            'label' => ['de' => 'Begründung', 'en' => 'Reason', 'fr' => 'Motif', 'it' => 'Motivo']],
-                        ['name' => 'tage', 'type' => 'number', 'default' => '30', 'required' => true,
-                            'label' => ['de' => 'Tage Aufschub', 'en' => 'Days of deferral', 'fr' => 'Jours de report', 'it' => 'Giorni di dilazione']],
-                    ]],
-                ['id' => 'freigabe', 'block' => ProcessFormat::HUMAN, 'kind' => 'approve', 'to' => ['role' => self::OFFICE_ROLE], 'as' => 'freigabe',
-                    'timeout' => 'add_days(today(), 5)',
-                    'title' => [
-                        'de' => "Zahlungsaufschub für Rechnung {$number} um {{@antrag.tage}} Tage",
-                        'en' => "Defer invoice {$number} by {{@antrag.tage}} days",
-                        'fr' => "Reporter la facture {$number} de {{@antrag.tage}} jours",
-                        'it' => "Dilazionare la fattura {$number} di {{@antrag.tage}} giorni",
-                    ],
-                    'text' => [
-                        'de' => 'Begründung: {{@antrag.grund}}',
-                        'en' => 'Reason: {{@antrag.grund}}',
-                        'fr' => 'Motif : {{@antrag.grund}}',
-                        'it' => 'Motivo: {{@antrag.grund}}',
-                    ]],
-                ['id' => 'ergebnis', 'block' => 'if', 'condition' => '@freigabe.approved', 'then' => [
-                    ['id' => 'freigegeben', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true],
-                        'title' => [
-                            'de' => "Zahlungsaufschub für Rechnung {$number} freigegeben",
-                            'en' => "Deferral of invoice {$number} approved",
-                            'fr' => "Report de la facture {$number} approuvé",
-                            'it' => "Dilazione della fattura {$number} approvata",
-                        ]],
-                ], 'else' => [
-                    ['id' => 'abgelehnt', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true],
-                        'title' => [
-                            'de' => "Zahlungsaufschub für Rechnung {$number} abgelehnt",
-                            'en' => "Deferral of invoice {$number} rejected",
-                            'fr' => "Report de la facture {$number} refusé",
-                            'it' => "Dilazione della fattura {$number} respinta",
-                        ],
-                        'text' => '{{@freigabe.comment}}'],
-                ]],
-            ],
-        ];
-    }
-
-    /**
-     * Die Definition des Prozesses „Zahlung überwachen“ (saft-process/1, Art process, für einen Datensatz): Wartepunkt
-     * auf den Datensatz mit Frist; `offen` ist ein berechnetes Feld (Summe der Positionen minus Zahlungen).
-     *
-     * @return array<string, mixed>
-     */
-    public static function paymentProcess(): array
-    {
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::PROCESS,
-            'key' => self::PAYMENT_PROCESS,
-            'trigger' => ['on' => ProcessFormat::ON_RECORD, 'table' => 'musikschule_rechnungen', 'events' => ['updated'], 'fields' => ['status'],
-                'when' => "status = 'versendet' and offen > 0"],
-            'effect' => [
-                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'notify'],
-            ],
-            'steps' => [
-                ['id' => 'zahlung', 'block' => ProcessFormat::WAIT, 'when' => 'offen <= 0', 'timeout' => 'add_days(faellig_am, 10)', 'on_timeout' => [
-                    ['id' => 'erinnern', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => self::OFFICE_ROLE],
-                        'title' => [
-                            'de' => 'Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen',
-                            'en' => 'Invoice {{rechnungsnummer}} is still open ten days after its due date',
-                            'fr' => 'La facture {{rechnungsnummer}} est encore ouverte dix jours après l’échéance',
-                            'it' => 'La fattura {{rechnungsnummer}} è ancora aperta dieci giorni dopo la scadenza',
-                        ]],
-                    ['id' => 'ende', 'block' => ProcessFormat::END],
-                ]],
-                ['id' => 'bezahlt', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => self::OFFICE_ROLE],
-                    'title' => [
-                        'de' => 'Rechnung {{rechnungsnummer}} ist bezahlt',
-                        'en' => 'Invoice {{rechnungsnummer}} is paid',
-                        'fr' => 'La facture {{rechnungsnummer}} est payée',
-                        'it' => 'La fattura {{rechnungsnummer}} è pagata',
-                    ]],
-            ],
-        ];
-    }
-
-    /**
-     * Die Regel mit Knopf, die „Zahlung überwachen“ für gewählte Rechnungen startet (saft-process/1, Art rule).
-     *
-     * @return array<string, mixed>
-     */
-    public static function paymentRule(): array
-    {
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::RULE,
-            'key' => self::PAYMENT_RULE,
-            'trigger' => ['on' => 'record', 'table' => 'musikschule_rechnungen', 'events' => ['manual'], 'when' => "status = 'versendet' and offen > 0"],
-            'phase' => 'after',
-            'effect' => [
-                ['command' => ProcessFormat::START, 'process' => self::PAYMENT_PROCESS],
-            ],
-            'steps' => [
-                ['id' => 'starten', 'block' => 'command', 'command' => ProcessFormat::START, 'process' => self::PAYMENT_PROCESS],
-            ],
-        ];
-    }
-
-    /**
-     * Die Definition des Prozesses „Rechnung nachfassen“ (saft-process/1, Art process): ein Wartepunkt auf Zeit, danach
-     * eine Bedingung auf den dann gelesenen Datensatz.
-     *
-     * @return array<string, mixed>
-     */
-    public static function followUpProcess(): array
-    {
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::PROCESS,
-            'key' => self::FOLLOW_UP_PROCESS,
-            'trigger' => ['on' => 'manual'],
-            'params' => [
-                ['name' => 'rechnung', 'type' => ProcessFormat::RECORD_PARAM, 'table' => 'musikschule_rechnungen', 'display' => ['rechnungsnummer'],
-                    'label' => ['de' => 'Rechnung', 'en' => 'Invoice', 'fr' => 'Facture', 'it' => 'Fattura']],
-                ['name' => 'tage', 'type' => 'number', 'default' => '10', 'required' => true,
-                    'label' => ['de' => 'Tage nach Fälligkeit', 'en' => 'Days after due date', 'fr' => 'Jours après l’échéance', 'it' => 'Giorni dopo la scadenza']],
-            ],
-            'effect' => [
-                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'notify'],
-            ],
-            'steps' => [
-                ['id' => 'warten', 'block' => ProcessFormat::WAIT, 'until' => 'add_days(param(rechnung).faellig_am, param(tage))'],
-                ['id' => 'noch_offen', 'block' => 'if', 'condition' => 'param(rechnung).offen > 0', 'then' => [
-                    ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => self::OFFICE_ROLE],
-                        'title' => [
-                            'de' => 'Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen',
-                            'en' => 'Invoice {{param(rechnung).rechnungsnummer}} is still open',
-                            'fr' => 'La facture {{param(rechnung).rechnungsnummer}} est encore ouverte',
-                            'it' => 'La fattura {{param(rechnung).rechnungsnummer}} è ancora aperta',
-                        ]],
-                ]],
-            ],
-        ];
-    }
-
-    /**
-     * Die Definition des Rechnungslaufs (saft-process/1): Benchmark für Mengen und Belege (B-137, PROCESSES.md §8.3).
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> Rechnungslauf (1.12, B-142 P1b.2) */
     public static function invoiceRun(): array
     {
-        $open = "status = 'aktiv' and isblank(rechnung) and semester = param(semester)";
-
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::RUN,
-            'key' => self::INVOICE_RUN,
-            'trigger' => ['on' => 'manual'],
-            'params' => [
-                ['name' => 'semester', 'type' => ProcessFormat::RECORD_PARAM, 'table' => 'musikschule_semester', 'display' => ['bezeichnung'],
-                    'label' => ['de' => 'Semester', 'en' => 'Semester', 'fr' => 'Semestre', 'it' => 'Semestre']],
-                ['name' => 'datum', 'type' => 'date', 'default' => 'today()',
-                    'label' => ['de' => 'Rechnungsdatum', 'en' => 'Invoice date', 'fr' => 'Date de facture', 'it' => 'Data della fattura']],
-                ['name' => 'frist', 'type' => 'number', 'default' => '30',
-                    'label' => ['de' => 'Zahlbar innert Tagen', 'en' => 'Payable within days', 'fr' => 'Payable sous jours', 'it' => 'Pagabile entro giorni']],
-            ],
-            'effect' => [
-                ['command' => 'record.search', 'table' => 'musikschule_schueler'],
-                ['command' => 'record.search', 'table' => 'musikschule_anmeldungen'],
-                ['command' => 'record.create', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'record.create', 'table' => 'musikschule_rechnungspositionen'],
-                ['command' => 'record.update', 'table' => 'musikschule_anmeldungen'],
-                ['command' => 'document.generate', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'record.update', 'table' => 'musikschule_rechnungen'],
-            ],
-            'steps' => [
-                ['id' => 'auswahl', 'block' => 'select', 'table' => 'musikschule_schueler', 'as' => 'schueler', 'order' => ['nachname', 'vorname'],
-                    'where' => 'exists(musikschule_anmeldungen, '.$open.')'],
-                ['id' => 'vorschau', 'block' => 'preview', 'of' => '@schueler', 'show' => ['vorname', 'nachname', 'rechnung_an']],
-                ['id' => 'je_schueler', 'block' => 'foreach', 'in' => '@schueler', 'do' => [
-                    ['id' => 'rechnung', 'block' => 'command', 'command' => 'record.create', 'table' => 'musikschule_rechnungen', 'as' => 'rechnung', 'values' => [
-                        'datum' => 'param(datum)',
-                        'faellig_am' => 'add_days(param(datum), param(frist))',
-                        'status' => "'versendet'",
-                        'semester' => 'param(semester)',
-                        'schueler' => 'id',
-                        'kontaktperson' => 'rechnung_an',
-                    ]],
-                    ['id' => 'positionen', 'block' => 'command', 'command' => ProcessFormat::CREATE_EACH, 'children' => 'musikschule_anmeldungen', 'where' => $open,
-                        'table' => 'musikschule_rechnungspositionen', 'values' => [
-                            'rechnung' => '@rechnung',
-                            'art' => "'kurs'",
-                            'menge' => '1',
-                            'kurs' => 'kurs',
-                            'rabatt_prozent' => 'rabatt_prozent',
-                        ], 'then' => ['rechnung' => '@rechnung']],
-                    ['id' => 'beleg', 'block' => 'command', 'command' => ProcessFormat::DOCUMENT, 'template' => 'Semesterrechnung', 'record' => '@rechnung',
-                        'store' => true, 'collect' => 'pdf'],
-                ]],
-            ],
-        ];
+        return self::automationDocument(self::INVOICE_RUN);
     }
 
-    /**
-     * Die Definition des Mahnlaufs (saft-process/1). Die dritte Mahnung wird vor dem Hochzählen erkannt, weil der Treffer
-     * je Durchgang einmal gelesen wird.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> Mahnlauf (1.10, B-142 P1a.2) */
     public static function dunningRun(): array
     {
-        return [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::RUN,
-            'key' => self::DUNNING_RUN,
-            'trigger' => ['on' => 'manual'],
-            'params' => [
-                ['name' => 'stichtag', 'type' => 'date', 'default' => 'today()',
-                    'label' => ['de' => 'Stichtag', 'en' => 'Reference date', 'fr' => 'Date de référence', 'it' => 'Data di riferimento']],
-                ['name' => 'gebuehr', 'type' => 'number', 'default' => '10',
-                    'label' => ['de' => 'Mahngebühr in CHF', 'en' => 'Reminder fee in CHF', 'fr' => 'Frais de rappel en CHF', 'it' => 'Spese di sollecito in CHF']],
-            ],
-            'effect' => [
-                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'record.update', 'table' => 'musikschule_rechnungen'],
-                ['command' => 'notify'],
-            ],
-            'steps' => [
-                ['id' => 'auswahl', 'block' => 'select', 'table' => 'musikschule_rechnungen', 'as' => 'rechnungen', 'order' => ['faellig_am'],
-                    'where' => "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3)"
-                        .' and faellig_am < add_days(param(stichtag), -30) and (isblank(gemahnt_am) or gemahnt_am < add_days(param(stichtag), -30))'],
-                ['id' => 'vorschau', 'block' => 'preview', 'of' => '@rechnungen', 'show' => ['rechnungsnummer', 'faellig_am', 'offen', 'mahnstufe']],
-                ['id' => 'je_rechnung', 'block' => 'foreach', 'in' => '@rechnungen', 'do' => [
-                    ['id' => 'dritte_mahnung', 'block' => 'if', 'condition' => 'coalesce(mahnstufe, 0) = 2', 'then' => [
-                        ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true],
-                            'title' => [
-                                'de' => 'Rechnung {{rechnungsnummer}}: dritte Mahnung',
-                                'en' => 'Invoice {{rechnungsnummer}}: third reminder',
-                                'fr' => 'Facture {{rechnungsnummer}} : troisième rappel',
-                                'it' => 'Fattura {{rechnungsnummer}}: terzo sollecito',
-                            ]],
-                    ]],
-                    ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'values' => [
-                        'mahnstufe' => 'coalesce(mahnstufe, 0) + 1',
-                        'gemahnt_am' => 'param(stichtag)',
-                        'mahngebuehr' => 'coalesce(mahngebuehr, 0) + param(gebuehr)',
-                    ]],
-                ]],
-            ],
-        ];
+        return self::automationDocument(self::DUNNING_RUN);
     }
 
     /** DEMO_USER_PASSWORD, wenn es den Passwortregeln genügt; sonst zufällig (Ansicht als Rolle und Person). */

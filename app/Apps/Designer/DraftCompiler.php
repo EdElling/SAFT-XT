@@ -264,7 +264,8 @@ final readonly class DraftCompiler
      */
     private function extended(App $app, ?User $user, array $tables, array $forms, array $rules, array $additions): array
     {
-        $definition = app(AppDefinition::class)->build($app, AppDefinition::PARTS, $user);
+        // Ohne Regeln, Läufe und Prozesse: Gestalten ergänzt sie nicht (B-142 P5.1), sie sollen im Plan nicht erscheinen.
+        $definition = app(AppDefinition::class)->build($app, AppDefinition::designParts(), $user);
         $key = static fn (): string => (string) Str::uuid();
         $details = [];
 

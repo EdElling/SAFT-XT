@@ -8,6 +8,7 @@ use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowFilterKeys;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
+use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -65,7 +66,7 @@ final class AppDefinitionValidator
             $this->fail('app.name.'.AppLocale::default(), __('apps.definition.errors.missing'));
         }
 
-        foreach (['tables', 'external_tables', 'report_links', 'reports', 'menus', 'roles', 'tasks', 'documents'] as $list) {
+        foreach (['tables', 'external_tables', 'report_links', 'reports', 'menus', 'roles', 'tasks', 'documents', 'automations'] as $list) {
             if (! array_is_list((array) ($definition[$list] ?? []))) {
                 $this->fail($list, __('apps.definition.errors.list'));
             }
@@ -121,6 +122,37 @@ final class AppDefinitionValidator
                 if (filled($document[$attr] ?? null) && ! in_array($document[$attr], $fieldsOf[$table], true)) {
                     $this->fail("documents[{$i}].{$attr}", __('apps.definition.errors.unknown_field', ['field' => $table.'.'.$document[$attr]]));
                 }
+            }
+        }
+
+        // Regeln, Läufe und Prozesse (B-142 P5.1): Schlüssel, fachlicher Schlüssel, bekannte Art und ein Dokument. Den Inhalt
+        // prüft der ProcessValidator gegen die angelegte App (Hinweis, nicht Hinderungsgrund: installiert wird inaktiv).
+        $names = [];
+
+        foreach ((array) ($definition['automations'] ?? []) as $i => $automation) {
+            $automation = (array) $automation;
+            $this->key("automations[{$i}].key", $automation['key'] ?? null);
+            $name = $automation['name'] ?? null;
+
+            if (! is_string($name) || preg_match(ProcessFormat::NAME_PATTERN, $name) !== 1) {
+                $this->fail("automations[{$i}].name", __('apps.definition.errors.name', ['name' => is_scalar($name) ? (string) $name : '']));
+            } elseif (isset($names[$name])) {
+                $this->fail("automations[{$i}].name", __('apps.definition.errors.duplicate', ['value' => $name]));
+            } else {
+                $names[$name] = true;
+            }
+
+            if (! in_array($automation['kind'] ?? null, ProcessFormat::KINDS, true)) {
+                $this->fail("automations[{$i}].kind", __('apps.definition.errors.automation_kind', ['kind' => is_scalar($automation['kind'] ?? null) ? (string) $automation['kind'] : '']));
+            }
+
+            if (! is_array($automation['label'] ?? null) || blank(AppLocale::pick($automation['label']))) {
+                $this->fail("automations[{$i}].label", __('apps.definition.errors.missing'));
+            }
+
+            if (! is_array($automation['document'] ?? null) || ($automation['document']['format'] ?? null) !== ProcessFormat::FORMAT
+                || ($automation['document']['kind'] ?? null) !== ($automation['kind'] ?? null)) {
+                $this->fail("automations[{$i}].document", __('apps.definition.errors.automation_document', ['format' => ProcessFormat::FORMAT]));
             }
         }
 

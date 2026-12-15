@@ -8,6 +8,7 @@ use App\Apps\AppInterfaces;
 use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppDefinitionValidator;
 use App\Apps\Definition\AppInstaller;
+use App\Apps\Definition\DefinitionAutomations;
 use App\Apps\Definition\References;
 use App\Apps\PermissionScopes;
 use App\DynamicData\Numbering\NumberConversion;
@@ -22,6 +23,8 @@ use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
+use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\RecordFile;
 use App\Models\Report;
 use App\Models\ReportLink;
@@ -59,6 +62,8 @@ final class ChangePlanner
         'roles' => ['role', ['name', 'permissions', 'hidden_menus', 'row_access']],
         'tasks' => ['task', ['name', 'type', 'parameters', 'frequency', 'interval_hours', 'at_time', 'weekday', 'is_active']],
         'documents' => ['document', ['name', 'table', 'recipient', 'body', 'file_name', 'language_field', 'file_field', 'email_to', 'email_subject', 'email_body', 'email_reply_to', 'qr_bill', 'formats', 'is_active', 'sort_order']],
+        // Regeln, Läufe und Prozesse (B-142 P5.1): verglichen wird die freigegebene Version.
+        'automations' => ['automation', DefinitionAutomations::ATTRS],
     ];
 
     public function __construct(
@@ -69,6 +74,7 @@ final class ChangePlanner
         private readonly PluginRegistry $plugins,
         private readonly DynamicSchemaService $service,
         private readonly TaskRegistry $tasks,
+        private readonly DefinitionAutomations $automations,
     ) {}
 
     /** @var list<string> Tabellen und Felder, die es nur in SAFT gibt (seit dem Ausgangsstand angelegt; bleiben) */
@@ -112,7 +118,10 @@ final class ChangePlanner
             return [...$role, 'permissions' => $kept];
         }, (array) ($target['roles'] ?? []));
 
+        // Rollen in Regeln, Läufen und Prozessen mit den Namen in SAFT (B-142 P5.1); so steht es auch im Ausgangsstand.
+        $target['automations'] = DefinitionAutomations::mapRoles((array) ($target['automations'] ?? []), DefinitionAutomations::roleNames($target['roles'], $this->prefix, $this->installer));
         $current = $this->definitions->build($app, AppDefinition::PARTS, $user);
+        $current['automations'] = $this->automations->export($app, latest: true);
         $baseline = AppBaseline::query()->where('app_id', $app->id)->latest('id')->first();
         $base = $baseline === null ? null : (array) $baseline->definition;
         [$requires, $missing, $notes] = $this->installer->requirements((array) ($target['requires'] ?? []));
@@ -733,7 +742,7 @@ final class ChangePlanner
         $steps = [];
 
         foreach (self::OBJECTS as $list => [$kind, $attrs]) {
-            $optional = in_array($list, ['reports', 'roles', 'tasks', 'documents'], true);
+            $optional = in_array($list, ['reports', 'roles', 'tasks', 'documents', 'automations'], true);
 
             if ($optional && ! in_array($list, $parts, true) && (array) ($target[$list] ?? []) === []) {
                 continue;
@@ -827,9 +836,9 @@ final class ChangePlanner
             default => $o[$a] ?? null,
         };
 
-        // Rollen über den Namen, Menüs über den Pfad (B-217).
+        // Rollen und Automatisierungen über den Namen (fachlicher Schlüssel), Menüs über den Pfad (B-217).
         $named = match ($kind) {
-            'role' => array_column(array_values($cur), null, 'name'),
+            'role', 'automation' => array_column(array_values($cur), null, 'name'),
             'menu' => array_column(array_values($cur), null, 'path'),
             default => [],
         };
@@ -891,6 +900,13 @@ final class ChangePlanner
                 $notes[] = trans_choice('apps.update.notes.role_members', $members, ['count' => $members]);
             }
 
+            // Automatisierung: deaktivieren (vorgewählt), Löschen als eigener Schritt nur ohne offene Instanzen (B-142 P5.1).
+            if ($kind === 'automation') {
+                $steps = [...$steps, ...$this->automationRemoval($key, $object, $bas === null || ! self::same($bas[$key], $object))];
+
+                continue;
+            }
+
             // Angebundene Tabelle: nur deaktivieren; die Anbindung entfernt man im Table-Connector.
             $action = $kind === 'external_table' ? ChangeStep::DEACTIVATE : ChangeStep::DELETE;
             $steps[] = new ChangeStep("{$kind}:{$key}:".($action === ChangeStep::DELETE ? 'delete' : 'deactivate'), $kind, $action, $key, self::objectLabel($kind, $object), level: $level,
@@ -915,6 +931,8 @@ final class ChangePlanner
                 // Rechte entziehen: Mitglieder verlieren Zugriff.
                 $kind === 'role' && $attr === 'permissions' && array_diff((array) $from, (array) $to) !== [] => trans_choice('apps.update.notes.role_revoked', $members = $this->members($key), ['count' => $members]),
                 $kind === 'role' && $attr === 'name' => __('apps.update.notes.role_renamed'),
+                // Neues Dokument: eine neue Version als Entwurf, die freigegebene läuft weiter (B-142 P5.1).
+                $kind === 'automation' && $attr === 'document' => __('apps.update.notes.automation_draft'),
                 // Einschränkungen der Zeilenrechte ändern sich: heikel (B-020 Z2d, Nr. 40).
                 $kind === 'role' && $attr === 'row_access' => trans_choice('apps.update.notes.row_access', $members = $this->members($key), ['count' => $members]),
                 // Schreiben auf eine angebundene Tabelle einschalten.
@@ -940,9 +958,39 @@ final class ChangePlanner
         return $role === null ? 0 : $role->users()->count();
     }
 
+    /**
+     * Automatisierung, die das Paket nicht mehr enthält: deaktivieren (heikel, vorgewählt); Löschen zerstörend und nur
+     * ohne offene Instanzen. Instanzen und ihr Protokoll bleiben beim Löschen ohne Definition erhalten.
+     *
+     * @param  array<string, mixed>  $object
+     * @return list<ChangeStep>
+     */
+    private function automationRemoval(string $key, array $object, bool $conflict): array
+    {
+        $definition = ProcessDefinition::query()->where('uuid', $key)->first();
+        $label = self::objectLabel('automation', $object);
+        $steps = [];
+
+        if ($definition?->is_active) {
+            $steps[] = new ChangeStep("automation:{$key}:deactivate", 'automation', ChangeStep::DEACTIVATE, $key, $label, level: ChangeStep::RISKY, conflict: $conflict,
+                notes: [__('apps.update.notes.automation_deactivate')]);
+        }
+
+        $open = $definition === null ? 0 : $definition->instances()->whereIn('status', ProcessInstance::OPEN)->count();
+        $steps[] = new ChangeStep("automation:{$key}:delete", 'automation', ChangeStep::DELETE, $key, $label, level: ChangeStep::DESTRUCTIVE, conflict: $conflict,
+            blocked: $open > 0 ? trans_choice('apps.update.notes.automation_open', $open, ['count' => $open]) : null);
+
+        return $steps;
+    }
+
     /** Neues Objekt, das sich nicht anlegen lässt: Aufgabe einer unbekannten Art oder mit fehlendem Ziel. */
     private function createBlocked(string $kind, array $object): ?string
     {
+        // Fachlicher Schlüssel einer Automatisierung ist installationsweit eindeutig (wie beim Installieren).
+        if ($kind === 'automation' && ($owner = ProcessDefinition::query()->where('key', (string) ($object['name'] ?? ''))->first()) !== null) {
+            return __('apps.install.errors.automation_exists', ['name' => (string) $object['name'], 'app' => $owner->app->displayName()]);
+        }
+
         // Tabellennamen sind installationsweit eindeutig (B-217): wie beim Installieren sperren.
         if ($kind === 'external_table' && ($taken = $this->tableTaken((string) ($object['name'] ?? ''))) !== null) {
             return $taken;
@@ -1163,6 +1211,7 @@ final class ChangePlanner
             'report_link' => References::defaultLabel($object['label'] ?? []) ?: (string) ($object['source'] ?? ''),
             'external_table' => self::label($object),
             'manual' => strtoupper((string) ($object['key'] ?? '')),
+            'automation' => References::defaultLabel($object['label'] ?? []) ?: (string) ($object['name'] ?? ''),
             default => (string) ($object['name'] ?? ''),
         };
     }

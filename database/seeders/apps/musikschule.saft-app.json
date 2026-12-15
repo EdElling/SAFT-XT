@@ -5,7 +5,8 @@
     "parts": [
         "reports",
         "roles",
-        "documents"
+        "documents",
+        "automations"
     ],
     "app": {
         "key": "d5d9d05e-2fe0-4b57-bd17-24219b63beea",
@@ -23,10 +24,10 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.12",
+        "version": "1.13",
         "interface_version": 1,
         "manual": [],
-        "saft_min": "0.12.0"
+        "saft_min": "0.18.0"
     },
     "plugins": {
         "musikschule-planung": "1.3.0"
@@ -6241,6 +6242,11 @@
                 "musikschule-planung.lessons",
                 "musikschule-planung.rollover",
                 "musikschule-planung.timetable",
+                "processes.run.mahnlauf",
+                "processes.run.offene_rechnungen_ueberwachen",
+                "processes.run.rechnung_nachfassen",
+                "processes.run.rechnungslauf",
+                "processes.run.zahlungsaufschub",
                 "reports.view"
             ],
             "hidden_menus": []
@@ -6376,6 +6382,734 @@
             },
             "is_active": true,
             "sort_order": 0
+        }
+    ],
+    "automations": [
+        {
+            "key": "fbd501aa-8726-48c3-ae98-f7d7d7edacb4",
+            "name": "offene_rechnungen_ueberwachen",
+            "kind": "process",
+            "label": {
+                "de": "Offene Rechnungen überwachen",
+                "en": "Watch open invoices",
+                "fr": "Surveiller les factures ouvertes",
+                "it": "Sorvegliare le fatture aperte"
+            },
+            "description": {
+                "de": "Startet „Zahlung überwachen“ für jede versendete Rechnung mit offenem Betrag, die noch nicht überwacht wird. Er wartet nicht auf die Zahlungen.",
+                "en": "Starts “Watch payment” for every sent invoice with an open amount that is not watched yet. It does not wait for the payments.",
+                "fr": "Démarre « Surveiller le paiement » pour chaque facture envoyée avec un montant ouvert qui n’est pas encore surveillée. Il n’attend pas les paiements.",
+                "it": "Avvia «Sorvegliare il pagamento» per ogni fattura inviata con un importo aperto non ancora sorvegliata. Non attende i pagamenti."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "process",
+                "trigger": {
+                    "on": "manual"
+                },
+                "effect": [
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "process.start",
+                        "process": "zahlung_ueberwachen"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "offene",
+                        "block": "select",
+                        "table": "musikschule_rechnungen",
+                        "as": "offene",
+                        "where": "status = 'versendet' and offen > 0",
+                        "order": [
+                            "faellig_am"
+                        ]
+                    },
+                    {
+                        "id": "je_rechnung",
+                        "block": "foreach",
+                        "in": "@offene",
+                        "do": [
+                            {
+                                "id": "ueberwachen",
+                                "block": "call",
+                                "process": "zahlung_ueberwachen",
+                                "wait": false
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "key": "b8227a66-9676-4040-823d-60cbcc2b5a26",
+            "name": "rechnung_nachfassen",
+            "kind": "process",
+            "label": {
+                "de": "Rechnung nachfassen",
+                "en": "Follow up invoice",
+                "fr": "Suivi de facture",
+                "it": "Seguito della fattura"
+            },
+            "description": {
+                "de": "Legt eine Rechnung auf Wiedervorlage: Der Prozess wartet bis zur gewählten Zahl Tage nach ihrer Fälligkeit. Ist dann noch ein Betrag offen, erhält die Musikschul-Verwaltung eine Mitteilung; ist sie bezahlt, endet er ohne Meldung.",
+                "en": "Puts an invoice on follow-up: the process waits until the chosen number of days after its due date. If an amount is still open then, the music school office receives a notification; if it is paid, the process ends without a message.",
+                "fr": "Met une facture en suivi : le processus attend jusqu’au nombre de jours choisi après son échéance. S’il reste alors un montant ouvert, l’administration de l’école de musique reçoit une notification ; si elle est payée, il se termine sans message.",
+                "it": "Mette una fattura in seguito: il processo attende fino al numero di giorni scelto dopo la scadenza. Se allora resta un importo aperto, l’amministrazione della scuola di musica riceve una notifica; se è pagata, termina senza messaggio."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "process",
+                "trigger": {
+                    "on": "manual"
+                },
+                "params": [
+                    {
+                        "name": "rechnung",
+                        "type": "record",
+                        "table": "musikschule_rechnungen",
+                        "display": [
+                            "rechnungsnummer"
+                        ],
+                        "label": {
+                            "de": "Rechnung",
+                            "en": "Invoice",
+                            "fr": "Facture",
+                            "it": "Fattura"
+                        }
+                    },
+                    {
+                        "name": "tage",
+                        "type": "number",
+                        "default": "10",
+                        "required": true,
+                        "label": {
+                            "de": "Tage nach Fälligkeit",
+                            "en": "Days after due date",
+                            "fr": "Jours après l’échéance",
+                            "it": "Giorni dopo la scadenza"
+                        }
+                    }
+                ],
+                "effect": [
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "notify"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "warten",
+                        "block": "wait",
+                        "until": "add_days(param(rechnung).faellig_am, param(tage))"
+                    },
+                    {
+                        "id": "noch_offen",
+                        "block": "if",
+                        "condition": "param(rechnung).offen > 0",
+                        "then": [
+                            {
+                                "id": "melden",
+                                "block": "command",
+                                "command": "notify",
+                                "to": {
+                                    "role": "Musikschule"
+                                },
+                                "title": {
+                                    "de": "Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen",
+                                    "en": "Invoice {{param(rechnung).rechnungsnummer}} is still open",
+                                    "fr": "La facture {{param(rechnung).rechnungsnummer}} est encore ouverte",
+                                    "it": "La fattura {{param(rechnung).rechnungsnummer}} è ancora aperta"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "key": "6ebed16b-4d2f-4ce3-8c6d-237d5956c0b6",
+            "name": "zahlung_ueberwachen",
+            "kind": "process",
+            "label": {
+                "de": "Zahlung überwachen",
+                "en": "Watch payment",
+                "fr": "Surveiller le paiement",
+                "it": "Sorvegliare il pagamento"
+            },
+            "description": {
+                "de": "Startet von selbst, wenn eine Rechnung versendet wird, und wartet auf ihre Zahlung. Ist nichts mehr offen, erhält die Musikschul-Verwaltung eine Mitteilung; ist zehn Tage nach der Fälligkeit noch etwas offen, eine Erinnerung.",
+                "en": "Starts by itself when an invoice is sent and waits for its payment. Once nothing is open, the music school office receives a notification; if something is still open ten days after the due date, a reminder.",
+                "fr": "Démarre de lui-même lorsqu’une facture est envoyée et attend son paiement. Dès que plus rien n’est ouvert, l’administration de l’école de musique reçoit une notification ; s’il reste un montant ouvert dix jours après l’échéance, un rappel.",
+                "it": "Si avvia da solo quando una fattura viene inviata e ne attende il pagamento. Quando non resta più nulla di aperto, l’amministrazione della scuola di musica riceve una notifica; se dieci giorni dopo la scadenza resta un importo aperto, un promemoria."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "process",
+                "trigger": {
+                    "on": "record",
+                    "table": "musikschule_rechnungen",
+                    "events": [
+                        "updated"
+                    ],
+                    "fields": [
+                        "status"
+                    ],
+                    "when": "status = 'versendet' and offen > 0"
+                },
+                "effect": [
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "notify"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "zahlung",
+                        "block": "wait",
+                        "when": "offen <= 0",
+                        "timeout": "add_days(faellig_am, 10)",
+                        "on_timeout": [
+                            {
+                                "id": "erinnern",
+                                "block": "command",
+                                "command": "notify",
+                                "to": {
+                                    "role": "Musikschule"
+                                },
+                                "title": {
+                                    "de": "Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen",
+                                    "en": "Invoice {{rechnungsnummer}} is still open ten days after its due date",
+                                    "fr": "La facture {{rechnungsnummer}} est encore ouverte dix jours après l’échéance",
+                                    "it": "La fattura {{rechnungsnummer}} è ancora aperta dieci giorni dopo la scadenza"
+                                }
+                            },
+                            {
+                                "id": "ende",
+                                "block": "end"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "bezahlt",
+                        "block": "command",
+                        "command": "notify",
+                        "to": {
+                            "role": "Musikschule"
+                        },
+                        "title": {
+                            "de": "Rechnung {{rechnungsnummer}} ist bezahlt",
+                            "en": "Invoice {{rechnungsnummer}} is paid",
+                            "fr": "La facture {{rechnungsnummer}} est payée",
+                            "it": "La fattura {{rechnungsnummer}} è pagata"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "key": "6485dc55-05d1-44b1-90be-e7a84e38c5af",
+            "name": "zahlungsaufschub",
+            "kind": "process",
+            "label": {
+                "de": "Zahlungsaufschub",
+                "en": "Payment deferral",
+                "fr": "Report de paiement",
+                "it": "Dilazione di pagamento"
+            },
+            "description": {
+                "de": "Beantragt einen Zahlungsaufschub für eine Rechnung: Sie geben in „Meine Aufgaben“ Begründung und Tage ein, die Musikschul-Verwaltung gibt frei oder lehnt ab. Sie erhalten eine Mitteilung mit dem Ergebnis.",
+                "en": "Requests a payment deferral for an invoice: you enter the reason and days in “My tasks”, the music school office approves or rejects. You receive a notification with the result.",
+                "fr": "Demande un report de paiement pour une facture : vous saisissez le motif et les jours dans « Mes tâches », l’administration de l’école de musique approuve ou refuse. Vous recevez une notification avec le résultat.",
+                "it": "Richiede una dilazione di pagamento per una fattura: inserisci motivo e giorni in «I miei compiti», l’amministrazione della scuola di musica approva o respinge. Ricevi una notifica con il risultato."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "process",
+                "trigger": {
+                    "on": "manual"
+                },
+                "params": [
+                    {
+                        "name": "rechnung",
+                        "type": "record",
+                        "table": "musikschule_rechnungen",
+                        "display": [
+                            "rechnungsnummer"
+                        ],
+                        "label": {
+                            "de": "Rechnung",
+                            "en": "Invoice",
+                            "fr": "Facture",
+                            "it": "Fattura"
+                        }
+                    }
+                ],
+                "effect": [
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "notify"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "antrag",
+                        "block": "human",
+                        "kind": "input",
+                        "to": {
+                            "starter": true
+                        },
+                        "as": "antrag",
+                        "title": {
+                            "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} begründen",
+                            "en": "Give reasons for deferring invoice {{param(rechnung).rechnungsnummer}}",
+                            "fr": "Motiver le report de la facture {{param(rechnung).rechnungsnummer}}",
+                            "it": "Motivare la dilazione della fattura {{param(rechnung).rechnungsnummer}}"
+                        },
+                        "fields": [
+                            {
+                                "name": "grund",
+                                "type": "text",
+                                "required": true,
+                                "label": {
+                                    "de": "Begründung",
+                                    "en": "Reason",
+                                    "fr": "Motif",
+                                    "it": "Motivo"
+                                }
+                            },
+                            {
+                                "name": "tage",
+                                "type": "number",
+                                "default": "30",
+                                "required": true,
+                                "label": {
+                                    "de": "Tage Aufschub",
+                                    "en": "Days of deferral",
+                                    "fr": "Jours de report",
+                                    "it": "Giorni di dilazione"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "id": "freigabe",
+                        "block": "human",
+                        "kind": "approve",
+                        "to": {
+                            "role": "Musikschule"
+                        },
+                        "as": "freigabe",
+                        "timeout": "add_days(today(), 5)",
+                        "title": {
+                            "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} um {{@antrag.tage}} Tage",
+                            "en": "Defer invoice {{param(rechnung).rechnungsnummer}} by {{@antrag.tage}} days",
+                            "fr": "Reporter la facture {{param(rechnung).rechnungsnummer}} de {{@antrag.tage}} jours",
+                            "it": "Dilazionare la fattura {{param(rechnung).rechnungsnummer}} di {{@antrag.tage}} giorni"
+                        },
+                        "text": {
+                            "de": "Begründung: {{@antrag.grund}}",
+                            "en": "Reason: {{@antrag.grund}}",
+                            "fr": "Motif : {{@antrag.grund}}",
+                            "it": "Motivo: {{@antrag.grund}}"
+                        }
+                    },
+                    {
+                        "id": "ergebnis",
+                        "block": "if",
+                        "condition": "@freigabe.approved",
+                        "then": [
+                            {
+                                "id": "freigegeben",
+                                "block": "command",
+                                "command": "notify",
+                                "to": {
+                                    "starter": true
+                                },
+                                "title": {
+                                    "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} freigegeben",
+                                    "en": "Deferral of invoice {{param(rechnung).rechnungsnummer}} approved",
+                                    "fr": "Report de la facture {{param(rechnung).rechnungsnummer}} approuvé",
+                                    "it": "Dilazione della fattura {{param(rechnung).rechnungsnummer}} approvata"
+                                }
+                            }
+                        ],
+                        "else": [
+                            {
+                                "id": "abgelehnt",
+                                "block": "command",
+                                "command": "notify",
+                                "to": {
+                                    "starter": true
+                                },
+                                "title": {
+                                    "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} abgelehnt",
+                                    "en": "Deferral of invoice {{param(rechnung).rechnungsnummer}} rejected",
+                                    "fr": "Report de la facture {{param(rechnung).rechnungsnummer}} refusé",
+                                    "it": "Dilazione della fattura {{param(rechnung).rechnungsnummer}} respinta"
+                                },
+                                "text": "{{@freigabe.comment}}"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "key": "ef2bcc84-a248-42ba-acc0-7178a4005427",
+            "name": "zahlung_ueberwachen_starten",
+            "kind": "rule",
+            "label": {
+                "de": "Zahlung überwachen",
+                "en": "Watch payment",
+                "fr": "Surveiller le paiement",
+                "it": "Sorvegliare il pagamento"
+            },
+            "description": {
+                "de": "Nur für versendete Rechnungen mit offenem Betrag.",
+                "en": "Only for sent invoices with an open amount.",
+                "fr": "Uniquement pour les factures envoyées avec un montant ouvert.",
+                "it": "Solo per le fatture inviate con un importo aperto."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "rule",
+                "trigger": {
+                    "on": "record",
+                    "table": "musikschule_rechnungen",
+                    "events": [
+                        "manual"
+                    ],
+                    "when": "status = 'versendet' and offen > 0"
+                },
+                "phase": "after",
+                "effect": [
+                    {
+                        "command": "process.start",
+                        "process": "zahlung_ueberwachen"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "starten",
+                        "block": "command",
+                        "command": "process.start",
+                        "process": "zahlung_ueberwachen"
+                    }
+                ]
+            }
+        },
+        {
+            "key": "104eab27-8bf5-4bec-97e1-86ed55e15822",
+            "name": "mahnlauf",
+            "kind": "run",
+            "label": {
+                "de": "Mahnlauf",
+                "en": "Dunning run",
+                "fr": "Relance des factures",
+                "it": "Solleciti di pagamento"
+            },
+            "description": {
+                "de": "Mahnt versendete Rechnungen mit offenem Betrag, die am Stichtag seit mehr als 30 Tagen fällig und seit 30 Tagen nicht gemahnt sind – auch teilweise bezahlte. Je Rechnung steigt die Mahnstufe um 1 (höchstens 3), Gemahnt am wird der Stichtag, und die Mahngebühr kommt dazu. Vor der dritten Mahnung erhalten Sie eine Mitteilung.",
+                "en": "Sends reminders for sent invoices with an open amount that have been due for more than 30 days on the reference date and not reminded in the last 30 days – including partly paid ones. For each invoice the reminder level rises by 1 (at most 3), Reminded on becomes the reference date, and the reminder fee is added. Before the third reminder you receive a notification.",
+                "fr": "Relance les factures envoyées avec un montant ouvert, échues depuis plus de 30 jours à la date de référence et sans rappel depuis 30 jours – y compris celles payées en partie. Pour chaque facture, le niveau de rappel augmente de 1 (au plus 3), Rappel le prend la date de référence et les frais de rappel sont ajoutés. Avant le troisième rappel, vous recevez une notification.",
+                "it": "Sollecita le fatture inviate con un importo aperto, scadute da più di 30 giorni alla data di riferimento e non sollecitate negli ultimi 30 giorni – anche quelle pagate in parte. Per ogni fattura il livello di sollecito aumenta di 1 (al massimo 3), Sollecitato il diventa la data di riferimento e si aggiungono le spese di sollecito. Prima del terzo sollecito ricevete una notifica."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "run",
+                "trigger": {
+                    "on": "manual"
+                },
+                "params": [
+                    {
+                        "name": "stichtag",
+                        "type": "date",
+                        "default": "today()",
+                        "label": {
+                            "de": "Stichtag",
+                            "en": "Reference date",
+                            "fr": "Date de référence",
+                            "it": "Data di riferimento"
+                        }
+                    },
+                    {
+                        "name": "gebuehr",
+                        "type": "number",
+                        "default": "10",
+                        "label": {
+                            "de": "Mahngebühr in CHF",
+                            "en": "Reminder fee in CHF",
+                            "fr": "Frais de rappel en CHF",
+                            "it": "Spese di sollecito in CHF"
+                        }
+                    }
+                ],
+                "effect": [
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "record.update",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "notify"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "auswahl",
+                        "block": "select",
+                        "table": "musikschule_rechnungen",
+                        "as": "rechnungen",
+                        "order": [
+                            "faellig_am"
+                        ],
+                        "where": "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3) and faellig_am < add_days(param(stichtag), -30) and (isblank(gemahnt_am) or gemahnt_am < add_days(param(stichtag), -30))"
+                    },
+                    {
+                        "id": "vorschau",
+                        "block": "preview",
+                        "of": "@rechnungen",
+                        "show": [
+                            "rechnungsnummer",
+                            "faellig_am",
+                            "offen",
+                            "mahnstufe"
+                        ]
+                    },
+                    {
+                        "id": "je_rechnung",
+                        "block": "foreach",
+                        "in": "@rechnungen",
+                        "do": [
+                            {
+                                "id": "dritte_mahnung",
+                                "block": "if",
+                                "condition": "coalesce(mahnstufe, 0) = 2",
+                                "then": [
+                                    {
+                                        "id": "melden",
+                                        "block": "command",
+                                        "command": "notify",
+                                        "to": {
+                                            "starter": true
+                                        },
+                                        "title": {
+                                            "de": "Rechnung {{rechnungsnummer}}: dritte Mahnung",
+                                            "en": "Invoice {{rechnungsnummer}}: third reminder",
+                                            "fr": "Facture {{rechnungsnummer}} : troisième rappel",
+                                            "it": "Fattura {{rechnungsnummer}}: terzo sollecito"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "mahnen",
+                                "block": "command",
+                                "command": "record.update",
+                                "values": {
+                                    "mahnstufe": "coalesce(mahnstufe, 0) + 1",
+                                    "gemahnt_am": "param(stichtag)",
+                                    "mahngebuehr": "coalesce(mahngebuehr, 0) + param(gebuehr)"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "key": "a5fe170a-9123-4f8b-941d-da399b26c744",
+            "name": "rechnungslauf",
+            "kind": "run",
+            "label": {
+                "de": "Rechnungslauf",
+                "en": "Invoice run",
+                "fr": "Facturation",
+                "it": "Fatturazione"
+            },
+            "description": {
+                "de": "Verrechnet die aktiven Anmeldungen eines Semesters, die noch auf keiner Rechnung stehen: je Schülerin bzw. Schüler eine Rechnung an die Person aus „Rechnung an“ (sonst an sie bzw. ihn selbst) mit einer Position je Anmeldung. Die Anmeldungen bekommen die Rechnung eingetragen, die Semesterrechnung wird erzeugt und an der Rechnung abgelegt; am Ende steht ein PDF mit allen Rechnungen zum Herunterladen bereit.",
+                "en": "Bills the active enrolments of a semester that are not on an invoice yet: one invoice per student to the person in “Invoice to” (otherwise to the student), with one line per enrolment. The enrolments get the invoice entered, the semester invoice is generated and stored with the invoice; at the end one PDF with all invoices is ready to download.",
+                "fr": "Facture les inscriptions actives d’un semestre qui ne figurent encore sur aucune facture : une facture par élève, adressée à la personne de « Facture à » (sinon à l’élève), avec une ligne par inscription. Les inscriptions reçoivent la facture, la facture semestrielle est générée et classée avec la facture ; à la fin, un PDF avec toutes les factures est prêt à télécharger.",
+                "it": "Fattura le iscrizioni attive di un semestre che non figurano ancora su alcuna fattura: una fattura per allievo, alla persona indicata in «Fattura a» (altrimenti all’allievo), con una riga per iscrizione. Le iscrizioni ricevono la fattura, la fattura semestrale viene generata e archiviata con la fattura; alla fine un PDF con tutte le fatture è pronto da scaricare."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "run",
+                "trigger": {
+                    "on": "manual"
+                },
+                "params": [
+                    {
+                        "name": "semester",
+                        "type": "record",
+                        "table": "musikschule_semester",
+                        "display": [
+                            "bezeichnung"
+                        ],
+                        "label": {
+                            "de": "Semester",
+                            "en": "Semester",
+                            "fr": "Semestre",
+                            "it": "Semestre"
+                        }
+                    },
+                    {
+                        "name": "datum",
+                        "type": "date",
+                        "default": "today()",
+                        "label": {
+                            "de": "Rechnungsdatum",
+                            "en": "Invoice date",
+                            "fr": "Date de facture",
+                            "it": "Data della fattura"
+                        }
+                    },
+                    {
+                        "name": "frist",
+                        "type": "number",
+                        "default": "30",
+                        "label": {
+                            "de": "Zahlbar innert Tagen",
+                            "en": "Payable within days",
+                            "fr": "Payable sous jours",
+                            "it": "Pagabile entro giorni"
+                        }
+                    }
+                ],
+                "effect": [
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_schueler"
+                    },
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_anmeldungen"
+                    },
+                    {
+                        "command": "record.create",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "record.create",
+                        "table": "musikschule_rechnungspositionen"
+                    },
+                    {
+                        "command": "record.update",
+                        "table": "musikschule_anmeldungen"
+                    },
+                    {
+                        "command": "document.generate",
+                        "table": "musikschule_rechnungen"
+                    },
+                    {
+                        "command": "record.update",
+                        "table": "musikschule_rechnungen"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "auswahl",
+                        "block": "select",
+                        "table": "musikschule_schueler",
+                        "as": "schueler",
+                        "order": [
+                            "nachname",
+                            "vorname"
+                        ],
+                        "where": "exists(musikschule_anmeldungen, status = 'aktiv' and isblank(rechnung) and semester = param(semester))"
+                    },
+                    {
+                        "id": "vorschau",
+                        "block": "preview",
+                        "of": "@schueler",
+                        "show": [
+                            "vorname",
+                            "nachname",
+                            "rechnung_an"
+                        ]
+                    },
+                    {
+                        "id": "je_schueler",
+                        "block": "foreach",
+                        "in": "@schueler",
+                        "do": [
+                            {
+                                "id": "rechnung",
+                                "block": "command",
+                                "command": "record.create",
+                                "table": "musikschule_rechnungen",
+                                "as": "rechnung",
+                                "values": {
+                                    "datum": "param(datum)",
+                                    "faellig_am": "add_days(param(datum), param(frist))",
+                                    "status": "'versendet'",
+                                    "semester": "param(semester)",
+                                    "schueler": "id",
+                                    "kontaktperson": "rechnung_an"
+                                }
+                            },
+                            {
+                                "id": "positionen",
+                                "block": "command",
+                                "command": "record.create_each",
+                                "children": "musikschule_anmeldungen",
+                                "where": "status = 'aktiv' and isblank(rechnung) and semester = param(semester)",
+                                "table": "musikschule_rechnungspositionen",
+                                "values": {
+                                    "rechnung": "@rechnung",
+                                    "art": "'kurs'",
+                                    "menge": "1",
+                                    "kurs": "kurs",
+                                    "rabatt_prozent": "rabatt_prozent"
+                                },
+                                "then": {
+                                    "rechnung": "@rechnung"
+                                }
+                            },
+                            {
+                                "id": "beleg",
+                                "block": "command",
+                                "command": "document.generate",
+                                "template": "Semesterrechnung",
+                                "record": "@rechnung",
+                                "store": true,
+                                "collect": "pdf"
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     ],
     "requires": []

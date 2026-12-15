@@ -12,9 +12,12 @@ use App\Models\AppBaseline;
 use App\Models\AppManual;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\ProcessDefinition;
+use App\Models\ProcessVersion;
 use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
+use App\Processes\ProcessApproval;
 use App\Services\DynamicSchemaService;
 use Facebook\WebDriver\WebDriverBy;
 use Illuminate\Support\Facades\File;
@@ -415,6 +418,65 @@ class AppsTest extends DuskTestCase
         $this->assertFalse($copy->is_active);
         $this->assertSame(['hr2_mitarbeitende'], $copy->customTables()->pluck('name')->all());
         File::delete($path);
+    }
+
+    /** FAP-40 */
+    public function test_rules_go_into_the_package_only_approved_and_install_inactive(): void
+    {
+        $this->hrRule('name_pflicht', 'Name prüfen', approve: true);
+        $this->hrRule('name_entwurf', 'Name im Entwurf', approve: false);
+
+        $definition = app(AppDefinition::class)->build($this->second->fresh());
+        $path = storage_path('framework/testing/hr-automations.saft-app.json');
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, (string) json_encode($definition));
+
+        $this->browse(function (Browser $browser) use ($path): void {
+            // Export: der Teil mit den Regeln und die Definition ohne Freigabe genannt.
+            $this->login($browser, self::ADMIN)->visit('/admin/apps')->waitForText('Personal', 15);
+            $this->openRowActions($browser, 'Personal');
+            $this->clickVisibleButton($browser, 'Exportieren …');
+            $browser->waitForText('App „Personal“ exportieren', 15)
+                ->assertSee('Regeln, Läufe und Prozesse (freigegebene Version)')
+                ->assertSee('Ohne Freigabe nicht dabei: Name im Entwurf.');
+
+            // Installieren als Kopie: die Regel entsteht inaktiv und ohne Freigabe.
+            $browser->visit('/admin/apps')->waitForText('Personal', 15);
+            $this->clickVisibleButton($browser, 'App installieren …');
+            $browser->waitFor('.fi-modal-window .filepond--root', 15)
+                ->attach('.fi-modal-window .filepond--root input[type="file"]', $path)
+                ->waitUntil("document.querySelectorAll('.filepond--item[data-filepond-item-state=\"idle\"], .filepond--item[data-filepond-item-state=\"processing-complete\"]').length >= 1", 30);
+            $this->clickVisibleButton($browser, 'Weiter');
+            $browser->waitFor('[data-app-install-preview]', 15)
+                ->assertSeeIn('[data-app-install-counts]', '1 Regel, Lauf oder Prozess (inaktiv, ohne Freigabe)')
+                ->clickAtXPath("//label[contains(., 'Kopie (neuer Name und Präfix)')]")
+                ->waitFor('.fi-modal-window input[id$="copy_prefix"]', 15)
+                ->waitUntilMissing('[data-app-install-blockers]', 15);
+            $this->clickVisibleButton($browser, 'Installieren');
+            $browser->waitForText('App „Personal (Kopie)“ installiert (deaktiviert).', 30);
+        });
+
+        $copy = ProcessDefinition::query()->where('key', 'hr2_name_pflicht')->sole();
+        $this->assertSame([false, null], [$copy->is_active, $copy->current_version]);
+        $this->assertSame('hr2_mitarbeitende', $copy->latestVersion()?->document()['trigger']['table']);
+        File::delete($path);
+    }
+
+    private function hrRule(string $key, string $name, bool $approve): ProcessDefinition
+    {
+        $definition = ProcessDefinition::query()->create(['app_id' => $this->second->id, 'key' => $key, 'kind' => 'rule', 'name' => ['de' => $name]]);
+        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => [
+            'format' => 'saft-process/1', 'kind' => 'rule', 'key' => $key,
+            'trigger' => ['on' => 'record', 'table' => 'hr_mitarbeitende', 'events' => ['created', 'updated'], 'when' => "name = 'x'"],
+            'phase' => 'before', 'effect' => [],
+            'steps' => [['id' => 'ablehnen', 'block' => 'reject', 'message' => ['de' => 'Kein Name x.']]],
+        ]]);
+
+        if ($approve) {
+            app(ProcessApproval::class)->approve($version, User::query()->where('email', self::ADMIN)->sole());
+        }
+
+        return $definition->refresh();
     }
 
     /** FAP-13 */
