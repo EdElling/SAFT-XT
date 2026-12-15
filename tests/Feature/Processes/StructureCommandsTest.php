@@ -93,7 +93,8 @@ class StructureCommandsTest extends ProcessTestCase
 
         $this->assertNull($copy->fresh());
         $this->assertNull($menu->fresh());
-        $this->assertSame(['removed' => 2, 'changed' => 0, 'remain' => 0], ((array) $instance->refresh()->undo_result)['structure']);
+        // MySQL ordnet die Schlüssel einer JSON-Spalte um.
+        $this->assertEquals(['removed' => 2, 'changed' => 0, 'remain' => 0], ((array) $instance->refresh()->undo_result)['structure']);
     }
 
     public function test_undo_keeps_what_was_changed_since(): void
