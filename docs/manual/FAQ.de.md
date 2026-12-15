@@ -182,7 +182,7 @@ ermittelt SAFT für Sie und zeigt sie auf der Karte; mit **In der Datenansicht �
 ### Der Assistent nennt keine Summe, auf der Karte steht sie.
 
 Auch das ist gewollt. Bei Tabellen mit Personendaten – oder wenn die Bedingung eine solche Tabelle liest – erfährt das
-KI-Modell keine Werte von Feldern: weder Summe und Durchschnitt noch kleinsten oder grössten Wert, denn bei wenigen
+KI-Modell keine Kennzahlen über die Werte der Felder: weder Summe und Durchschnitt noch kleinsten oder grössten Wert, denn bei wenigen
 Datensätzen verraten sie den Wert einer einzelnen Person. Die genauen Werte zeigt SAFT Ihnen auf der Karte. Bei
 anderen Tabellen nennt der Assistent Summe und Durchschnitt selbst, z. B. „Wie hoch waren die Ausgaben für
 Wareneinkäufe 2026 insgesamt?“.

@@ -180,7 +180,7 @@ for you and shows it on the card; with **Open in the data view** you see the rec
 ### The assistant gives no total, but the card shows it.
 
 That is intended, too. For tables with personal data – or when the condition reads such a table – the AI model learns
-no values of fields: neither total and average nor smallest or largest value, because with few records they reveal the
+no figures about the values of fields: neither total and average nor smallest or largest value, because with few records they reveal the
 value of a single person. SAFT shows you the exact values on the card. For other tables the assistant states the total
 and the average itself, e.g. “How much did we spend on goods in 2026 in total?”.
 

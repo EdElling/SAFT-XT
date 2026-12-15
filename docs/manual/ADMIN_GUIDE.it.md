@@ -441,7 +441,7 @@ sostituire o calcolare (il controllo segnala i risultati doppi). Le tabelle coll
 
 **Dati personali:** attivatelo quando i record della tabella descrivono persone (allievi, soci, clienti,
 collaboratori: nomi, indirizzi, e-mail, data di nascita). Agisce sugli assistenti IA: per una tabella con dati
-personali il modello IA vede i piccoli conteggi solo come «meno di …» e nessun valore minimo o massimo dei suoi campi,
+personali il modello IA vede i piccoli conteggi solo come «meno di …» e non vede né somma e media né valore minimo o massimo dei suoi campi,
 anche se solo la condizione di una domanda legge la tabella (vedi [Assistente · Dati](#assistente--dati)). Una nuova
 tabella con un campo di tipo **Utente** lo ha attivato; se aggiungete il primo campo di questo tipo a una tabella
 esistente, SAFT lo attiva con un avviso. Potete disattivarlo in qualsiasi momento. Per le tabelle collegate lo stesso
@@ -1574,7 +1574,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    | **Trasmettere i valori dei campi di selezione** | migliora filtri come «solo clienti abituali», ma trasmette al provider le voci degli elenchi di selezione |
    | **Attivare l’assistente di aiuto** | interruttore proprio dell’assistente di aiuto, indipendente dall’interruttore principale sopra |
    | **L’assistente di aiuto conosce il modello dei dati** | trasmette inoltre le tabelle e i campi che la persona può vedere (per domande come «Dove inserisco i fornitori?»); disattivato per impostazione predefinita |
-   | **Soglia per piccoli conteggi** (area *Assistente · Dati*) | per le tabelle con dati personali il modello IA vede i conteggi da 1 fino a sotto questo valore solo come «meno di …» e nessun valore minimo o massimo; predefinito 5, 0 = disattivato (vedi [Assistente · Dati](#assistente--dati)) |
+   | **Soglia per piccoli conteggi** (area *Assistente · Dati*) | per le tabelle con dati personali il modello IA vede i conteggi da 1 fino a sotto questo valore solo come «meno di …» e non vede né somma e media né valore minimo o massimo; predefinito 5, 0 = disattivato (vedi [Assistente · Dati](#assistente--dati)) |
    | **Budget di token per conversazione** | al massimo tanti token (input e output) per sessione dell’assistente dati; poi la persona inizia una nuova sessione. Predefinito 200 000, 0 = senza limite |
    | **Modello per assistente** | modello proprio per aiuto, report, tabelle, modelli di documento, designer di app, Assistente · Dati, automazione o formule; vuoto = il modello sopra. Un modello leggero basta spesso per aiuto, report e modelli |
 
@@ -1622,8 +1622,10 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
   descrizione e manuale dell’app, su richiesta il modello dei dati dell’app come per l’assistente dei report (con
   descrizioni dei campi), le etichette delle voci del menu della persona, il risultato delle condizioni verificate
   (valida o testo dell’errore) e **conteggi e indicatori** (numero, compilati, valori distinti, valore minimo e massimo
-  per numeri e date, con *Trasmettere i valori dei campi di selezione* anche la distribuzione); per le tabelle con dati
-  personali solo attenuati (vedi [Assistente · Dati](#assistente--dati)). Quando propone un’elaborazione, inoltre il
+  per numeri e date, somma e media per i numeri, con *Trasmettere i valori dei campi di selezione* anche la distribuzione); per le tabelle con dati
+  personali solo attenuati (vedi [Assistente · Dati](#assistente--dati)). Il valore minimo e il valore massimo sono singoli valori
+  tratti dai record (p. es. l’importo di fattura più alto); contrassegnate come *Dati personali* le tabelle per cui ciò
+  è delicato. Quando propone un’elaborazione, inoltre il
   risultato della verifica della bozza, i numeri del conteggio e della prova e gli errori come codice con campo e
   numero, mai valori. Per una scheda di scelta solo il numero di risultati e, dopo la scelta, un riferimento come
   `r1`, mai il record.
@@ -1683,7 +1685,7 @@ l’interruttore principale è attivo e la persona ha il diritto *Assistente IA:
 
 - **Cosa sa fare:** legge il modello dei dati dell’app nella misura in cui la persona può vedere le tabelle (con
   descrizioni dei campi) e il suo menu, verifica condizioni e formule come un’immissione manuale, **conta i record** e
-  determina **indicatori** (compilati, valori distinti, valore minimo e massimo) sui record che la persona può vedere,
+  determina **indicatori** (compilati, valori distinti, valore minimo e massimo, somma e media) sui record che la persona può vedere,
   e risponde con una spiegazione, una **guida** a passi con link a pagine del suo menu o una **domanda** con risposte proposte come
   pulsanti. Sopra la risposta sono elencati i passi eseguiti (p. es. «Modello dei dati letto», «Condizione verificata
   (2×)»). SAFT rimuove i link a pagine inesistenti o che la persona non vede e i link esterni.
@@ -1704,7 +1706,7 @@ l’interruttore principale è attivo e la persona ha il diritto *Assistente IA:
   pulsante. In una sessione vecchia il pulsante segue i diritti di oggi; il numero è quello di allora.
 - **Tabelle con dati personali:** se una tabella è contrassegnata come *Dati personali* nel designer di tabelle o la
   condizione ne legge una (p. es. «iscrizioni il cui allievo si chiama Meier»), il modello IA vede i conteggi da 1 fino
-  a sotto la **soglia** (predefinita 5) solo come «meno di 5» e nessun valore minimo o massimo; 0 e i conteggi più
+  a sotto la **soglia** (predefinita 5) solo come «meno di 5» e non vede né somma e media né valore minimo o massimo; 0 e i conteggi più
   grandi restano esatti. La persona vede il numero esatto sulla scheda. Ciò **riduce** il rischio che il modello venga a
   sapere informazioni su singole persone, **ma non anonimizza**: dalle differenze tra più conteggi si possono ancora
   dedurre singoli valori. Per le tabelle non contrassegnate il modello vede numeri esatti.

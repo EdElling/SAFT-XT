@@ -185,7 +185,7 @@ données**, vous voyez les enregistrements eux-mêmes.
 ### L’assistant n’indique pas de somme, mais la carte l’affiche.
 
 C’est également voulu. Pour les tables contenant des données personnelles – ou si la condition lit une telle table –
-le modèle IA n’apprend aucune valeur de champ : ni somme et moyenne, ni plus petite ou plus grande valeur, car avec peu
+le modèle IA n’apprend aucun indicateur sur les valeurs des champs : ni somme et moyenne, ni plus petite ou plus grande valeur, car avec peu
 d’enregistrements elles révèlent la valeur d’une seule personne. SAFT vous montre les valeurs exactes sur la carte. Pour
 les autres tables, l’assistant indique lui-même la somme et la moyenne, p. ex. « À combien se sont élevés les achats
 de marchandises en 2026 au total ? ».

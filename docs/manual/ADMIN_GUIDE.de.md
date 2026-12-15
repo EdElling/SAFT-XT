@@ -438,8 +438,8 @@ oder rechnen (doppelte Ergebnisse meldet die Prüfung). Für angebundene Tabelle
 
 **Personenbezogen:** Schalten Sie ihn ein, wenn die Datensätze der Tabelle Personen beschreiben (Schüler, Mitglieder,
 Kunden, Mitarbeitende: Namen, Adressen, E-Mail, Geburtsdatum). Er wirkt auf die KI-Assistenten: Bei einer
-personenbezogenen Tabelle sieht das KI-Modell kleine Anzahlen nur als „weniger als …“ und keine kleinsten oder
-grössten Werte ihrer Felder, auch wenn nur die Bedingung einer Frage die Tabelle liest (siehe
+personenbezogenen Tabelle sieht das KI-Modell kleine Anzahlen nur als „weniger als …“ und weder Summe und Durchschnitt noch kleinste oder
+grösste Werte ihrer Felder, auch wenn nur die Bedingung einer Frage die Tabelle liest (siehe
 [Assistent · Daten](#assistent--daten)). Eine neue Tabelle mit einem Feld vom Typ **Benutzer** ist vorbelegt; fügen Sie
 einer bestehenden Tabelle das erste solche Feld hinzu, schaltet SAFT den Schalter mit einem Hinweis ein. Ausschalten
 können Sie ihn jederzeit. Bei angebundenen Tabellen steht derselbe Schalter im Formular der Anbindung.
@@ -1551,7 +1551,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
    | **Werte von Auswahlfeldern übertragen** | Verbessert Filter wie „nur Stammkunden“, gibt aber die Einträge der Auswahllisten an den Anbieter weiter |
    | **Hilfe-Assistent einschalten** | Eigener Schalter für den Hilfe-Assistenten, unabhängig vom Hauptschalter oben |
    | **Hilfe-Assistent kennt das Datenmodell** | Schickt zusätzlich die Tabellen und Felder mit, die die Person sehen darf (für Fragen wie „Wo erfasse ich Lieferanten?“); Vorgabe aus |
-   | **Schwelle für kleine Anzahlen** (Bereich *Assistent · Daten*) | Bei personenbezogenen Tabellen sieht das KI-Modell Anzahlen von 1 bis unter diesem Wert nur als „weniger als …“ und keine kleinsten oder grössten Werte; Vorgabe 5, 0 = aus (siehe [Assistent · Daten](#assistent--daten)) |
+   | **Schwelle für kleine Anzahlen** (Bereich *Assistent · Daten*) | Bei personenbezogenen Tabellen sieht das KI-Modell Anzahlen von 1 bis unter diesem Wert nur als „weniger als …“ und weder Summe und Durchschnitt noch kleinste oder grösste Werte; Vorgabe 5, 0 = aus (siehe [Assistent · Daten](#assistent--daten)) |
    | **Token-Budget je Gespräch** | Höchstens so viele Tokens (Eingabe und Ausgabe) je Sitzung des Assistenten · Daten; danach beginnt die Person eine neue Sitzung. Vorgabe 200 000, 0 = ohne Grenze |
    | **Modell je Assistent** | Eigenes Modell für Hilfe, Auswertungen, Tabellen, Dokumentvorlagen, App-Designer, Assistent · Daten, Automatisierung oder Formeln; leer = das Modell oben. Ein schlankes Modell genügt oft für Hilfe, Auswertungen und Vorlagen |
 
@@ -1599,8 +1599,10 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
   Beschreibung und Handbuch der App, auf Abruf das Datenmodell der App wie beim Auswertungs-Assistenten (mit
   Feldbeschreibungen) und die Bezeichnungen der Menüeinträge der Person, das Ergebnis geprüfter Bedingungen
   (gültig oder Fehlertext) sowie **Anzahlen und Kennzahlen** (Anzahl, gefüllt, verschiedene Werte, kleinster und
-  grösster Wert bei Zahl und Datum, mit *Werte von Auswahlfeldern übertragen* auch die Verteilung); bei
-  personenbezogenen Tabellen nur gemindert (siehe [Assistent · Daten](#assistent--daten)). Beim Vorschlagen eines
+  grösster Wert bei Zahl und Datum, Summe und Durchschnitt bei Zahlen, mit *Werte von Auswahlfeldern übertragen* auch die Verteilung); bei
+  personenbezogenen Tabellen nur gemindert (siehe [Assistent · Daten](#assistent--daten)). Kleinster und grösster Wert sind
+  einzelne Werte aus den Datensätzen (z. B. der höchste Rechnungsbetrag); kennzeichnen Sie Tabellen, bei denen das
+  heikel ist, als *Personenbezogen*. Beim Vorschlagen eines
   Laufs zusätzlich das Prüfergebnis des Entwurfs, die Zahlen aus Zählung und Probelauf und Fehler als Code mit Feld
   und Anzahl, nie Werte. Bei einer Auswahlkarte nur die Anzahl der Treffer und nach der Wahl ein Verweis wie `r1`,
   nie der Datensatz.
@@ -1658,7 +1660,8 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *K
 
 - **Was er kann:** Er liest das Datenmodell der App, soweit die Person die Tabellen sehen darf (mit
   Feldbeschreibungen), und ihr Menü, prüft Bedingungen und Formeln wie bei einer Eingabe von Hand, **zählt
-  Datensätze** und ermittelt **Kennzahlen** (gefüllt, verschiedene Werte, kleinster und grösster Wert) über die
+  Datensätze** und ermittelt **Kennzahlen** (gefüllt, verschiedene Werte, kleinster und grösster Wert, Summe und
+  Durchschnitt) über die
   Datensätze, die die Person sehen darf, und antwortet mit einer Erklärung, einer **Anleitung** in Schritten mit Links auf Seiten ihres Menüs oder einer **Rückfrage** mit
   Antwortvorschlägen als Knöpfen. Über der Antwort stehen die Schritte, die er dafür ausgeführt hat (z. B.
   „Datenmodell gelesen“, „Bedingung geprüft (2×)“). Links auf Seiten, die es nicht gibt oder die die Person nicht
@@ -1679,7 +1682,7 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *K
   statt des Knopfs. In einer alten Sitzung gilt der Knopf mit den heutigen Rechten; die Zahl ist die von damals.
 - **Personenbezogene Tabellen:** Ist eine Tabelle im Table-Designer als *Personenbezogen* gekennzeichnet oder liest
   die Bedingung eine solche (z. B. „Anmeldungen, deren Schüler Meier heisst“), sieht das KI-Modell Anzahlen von 1 bis
-  unter der **Schwelle** (Vorgabe 5) nur als „weniger als 5“ und keine kleinsten oder grössten Werte; 0 und grössere
+  unter der **Schwelle** (Vorgabe 5) nur als „weniger als 5“ und weder Summe und Durchschnitt noch kleinste oder grösste Werte; 0 und grössere
   Anzahlen bleiben genau. Die Person sieht auf der Karte die genaue Zahl. Das **mindert** das Risiko, dass das Modell
   Angaben zu einzelnen Personen erfährt, **anonymisiert aber nicht**: Aus Differenzen mehrerer Zählungen lassen sich
   Einzelwerte weiterhin erschliessen. Bei Tabellen ohne Kennzeichnung sieht das Modell genaue Zahlen.

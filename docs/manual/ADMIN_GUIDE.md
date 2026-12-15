@@ -419,7 +419,7 @@ calculated (the check reports duplicate results). Linked tables have no bulk edi
 
 **Personal data:** Switch it on when the records of the table describe people (students, members, customers,
 employees: names, addresses, e-mail, date of birth). It affects the AI assistants: for a personal-data table the AI
-model sees small counts only as “fewer than …” and no smallest or largest values of its fields, also when only the
+model sees small counts only as “fewer than …” and neither total and average nor smallest or largest values of its fields, also when only the
 condition of a question reads the table (see [Assistant · Data](#assistant--data)). A new table with a field of type
 **User** has it switched on; when you add the first such field to an existing table, SAFT switches it on with a notice.
 You can switch it off at any time. For connected tables the same switch is in the form of the connection.
@@ -1495,7 +1495,7 @@ conversations and assistant sessions”.
    | **Send the values of selection fields** | Improves filters such as "only regular customers", but passes the entries of selection lists to the provider |
    | **Switch on help assistant** | Separate switch for the help assistant, independent of the main switch above |
    | **Help assistant knows the data model** | Also sends the tables and fields the person may see (for questions like “Where do I enter suppliers?”); default off |
-   | **Threshold for small counts** (area *Assistant · Data*) | For personal-data tables the AI model sees counts from 1 to below this value only as “fewer than …” and no smallest or largest values; default 5, 0 = off (see [Assistant · Data](#assistant--data)) |
+   | **Threshold for small counts** (area *Assistant · Data*) | For personal-data tables the AI model sees counts from 1 to below this value only as “fewer than …” and neither total and average nor smallest or largest values; default 5, 0 = off (see [Assistant · Data](#assistant--data)) |
    | **Token budget per conversation** | At most this many tokens (input and output) per session of the data assistant; after that the person starts a new session. Default 200,000, 0 = no limit |
    | **Model per assistant** | Own model for help, reports, tables, document templates, app designer, Assistant · Data, automation or formulas; empty = the model above. A lean model is often enough for help, reports and templates |
 
@@ -1540,9 +1540,10 @@ conversations and assistant sessions”.
 - **Assistant · Data:** the question, the last ten questions of the session with the results of its tools, description
   and manual of the app, on request the data model of the app as for the report assistant (with field descriptions)
   and the labels of the person's menu entries, the result of checked conditions (valid or error text) and **counts and
-  figures** (count, filled, distinct values, smallest and largest value for numbers and dates, with *Send the values of
+  figures** (count, filled, distinct values, smallest and largest value for numbers and dates, total and average for numbers, with *Send the values of
   selection fields* also the distribution); for personal-data tables only reduced (see
-  [Assistant · Data](#assistant--data)). When proposing a run, additionally the check result of the draft, the numbers
+  [Assistant · Data](#assistant--data)). Smallest and largest value are single values taken from the records
+  (e.g. the highest invoice amount); mark tables where this is sensitive as *Personal data*. When proposing a run, additionally the check result of the draft, the numbers
   from counting and the trial run, and errors as code with field and count, never values. For a selection card only
   the number of hits and, after the choice, a reference such as `r1`, never the record.
 - **Never transmitted** are records, report results, user data or credentials.
@@ -1600,7 +1601,7 @@ the permission *AI assistant: work with data* in the current app.
 
 - **What it can do:** it reads the data model of the app as far as the person may see the tables (with field
   descriptions) and their menu, checks conditions and formulas as for an entry by hand, **counts records** and
-  determines **figures** (filled, distinct values, smallest and largest value) over the records the person may see, and
+  determines **figures** (filled, distinct values, smallest and largest value, total and average) over the records the person may see, and
   answers with an explanation, a **guide** in steps with links to pages of their menu, or a **question** with suggested answers as
   buttons. Above the answer it lists the steps it took (e.g. “Read the data model”, “Checked a condition (2×)”). SAFT
   removes links to pages that do not exist or that the person does not see, and links to the outside.
@@ -1619,7 +1620,7 @@ the permission *AI assistant: work with data* in the current app.
   old session the button follows today's permissions; the number is the one from back then.
 - **Personal-data tables:** if a table is marked as *Personal data* in the table designer or the condition reads one
   (e.g. “enrolments whose student is called Meier”), the AI model sees counts from 1 to below the **threshold**
-  (default 5) only as “fewer than 5” and no smallest or largest values; 0 and larger counts stay exact. The person sees
+  (default 5) only as “fewer than 5” and neither total and average nor smallest or largest values; 0 and larger counts stay exact. The person sees
   the exact number on the card. This **reduces** the risk that the model learns details about individual people, **but
   does not anonymise**: differences between several counts can still reveal single values. For unmarked tables the
   model sees exact numbers.

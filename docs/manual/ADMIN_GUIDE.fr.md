@@ -458,7 +458,7 @@ division par 0 y est une erreur). Les tables liées n’ont pas de modification 
 
 **Données personnelles :** activez-le lorsque les enregistrements de la table décrivent des personnes (élèves, membres,
 clients, collaborateurs : noms, adresses, e-mail, date de naissance). Il agit sur les assistants IA : pour une table de
-données personnelles, le modèle IA ne voit les petits nombres que comme « moins de … » et aucune valeur minimale ou
+données personnelles, le modèle IA ne voit les petits nombres que comme « moins de … » et ne voit ni somme ni moyenne, ni valeur minimale ou
 maximale de ses champs, même si seule la condition d’une question lit la table (voir
 [Assistant · Données](#assistant--données)). Une nouvelle table avec un champ de type **Utilisateur** l’a activé ; si
 vous ajoutez le premier champ de ce type à une table existante, SAFT l’active avec un avis. Vous pouvez le désactiver à
@@ -1620,7 +1620,7 @@ l’assistant » supprime les anciennes conversations.
    | **Transmettre les valeurs des champs de sélection** | améliore des filtres comme « seulement les clients réguliers », mais transmet les entrées des listes de sélection au fournisseur |
    | **Activer l’assistant d’aide** | interrupteur propre à l’assistant d’aide, indépendant de l’interrupteur principal ci-dessus |
    | **L’assistant d’aide connaît le modèle de données** | transmet en plus les tables et champs que la personne peut voir (pour des questions comme « Où saisir les fournisseurs ? ») ; désactivé par défaut |
-   | **Seuil pour les petits nombres** (zone *Assistant · Données*) | pour les tables de données personnelles, le modèle IA ne voit les nombres de 1 jusqu’à cette valeur exclue que comme « moins de … » et aucune valeur minimale ou maximale ; par défaut 5, 0 = désactivé (voir [Assistant · Données](#assistant--données)) |
+   | **Seuil pour les petits nombres** (zone *Assistant · Données*) | pour les tables de données personnelles, le modèle IA ne voit les nombres de 1 jusqu’à cette valeur exclue que comme « moins de … » et ne voit ni somme ni moyenne, ni valeur minimale ou maximale ; par défaut 5, 0 = désactivé (voir [Assistant · Données](#assistant--données)) |
    | **Budget de jetons par conversation** | au plus autant de tokens (entrée et sortie) par session de l’assistant de données ; ensuite, la personne commence une nouvelle session. Par défaut 200 000, 0 = sans limite |
    | **Modèle par assistant** | modèle propre pour l’aide, les rapports, les tables, les modèles de documents, le concepteur d’apps, l’Assistant · Données, l’automatisation ou les formules ; vide = le modèle ci-dessus. Un modèle léger suffit souvent pour l’aide, les rapports et les modèles |
 
@@ -1670,9 +1670,11 @@ l’assistant » supprime les anciennes conversations.
   la description et le manuel de l’app, sur demande le modèle de données de l’app comme pour l’assistant de rapports
   (avec descriptions des champs), les libellés des entrées du menu de la personne, le résultat des conditions
   vérifiées (valide ou texte d’erreur) ainsi que des **nombres et indicateurs** (nombre, remplis, valeurs distinctes,
-  valeur minimale et maximale pour les nombres et les dates, avec *Transmettre les valeurs des champs de sélection*
+  valeur minimale et maximale pour les nombres et les dates, somme et moyenne pour les nombres, avec *Transmettre les valeurs des champs de sélection*
   aussi la répartition) ; pour les tables de données personnelles, seulement atténués (voir
-  [Assistant · Données](#assistant--données)). Lors de la proposition d’un traitement, en plus le résultat de la
+  [Assistant · Données](#assistant--données)). La valeur minimale et la valeur maximale sont des valeurs
+  individuelles issues des enregistrements (p. ex. le montant de facture le plus élevé) ; marquez comme *Données
+  personnelles* les tables pour lesquelles cela est délicat. Lors de la proposition d’un traitement, en plus le résultat de la
   vérification du brouillon, les nombres issus du comptage et de l’essai, et les erreurs sous forme de code avec champ
   et nombre, jamais de valeurs. Pour une carte de choix, seulement le nombre de résultats et, après le choix, une
   référence comme `r1`, jamais l’enregistrement.
@@ -1735,7 +1737,7 @@ les données* dans l’app actuelle.
 - **Ce qu’il sait faire :** il lit le modèle de données de l’app dans la mesure où la personne peut voir les tables
   (avec descriptions des champs) ainsi que son menu, vérifie des conditions et des formules comme une saisie manuelle,
   **compte des enregistrements** et détermine des **indicateurs** (remplis, valeurs distinctes, valeur minimale et
-  maximale) sur les enregistrements que la personne peut voir, et répond par une explication, un **guide** en étapes avec liens vers des pages de son menu ou une **question** avec des
+  maximale, somme et moyenne) sur les enregistrements que la personne peut voir, et répond par une explication, un **guide** en étapes avec liens vers des pages de son menu ou une **question** avec des
   réponses proposées sous forme de boutons. Au-dessus de la réponse figurent les étapes effectuées (p. ex. « Modèle de
   données lu », « Condition vérifiée (2×) »). SAFT retire les liens vers des pages inexistantes ou que la personne ne
   voit pas ainsi que les liens externes.
@@ -1757,7 +1759,7 @@ les données* dans l’app actuelle.
   l’époque.
 - **Tables de données personnelles :** si une table est marquée *Données personnelles* dans le concepteur de tables ou
   si la condition en lit une (p. ex. « inscriptions dont l’élève s’appelle Meier »), le modèle IA ne voit les nombres
-  de 1 jusqu’au **seuil** exclu (par défaut 5) que comme « moins de 5 » et aucune valeur minimale ou maximale ; 0 et
+  de 1 jusqu’au **seuil** exclu (par défaut 5) que comme « moins de 5 » et ne voit ni somme ni moyenne, ni valeur minimale ou maximale ; 0 et
   les nombres plus grands restent exacts. La personne voit le nombre exact sur la carte. Cela **réduit** le risque que
   le modèle apprenne des informations sur des personnes individuelles, **mais n’anonymise pas** : des différences entre
   plusieurs comptages peuvent toujours révéler des valeurs individuelles. Pour les tables non marquées, le modèle voit
