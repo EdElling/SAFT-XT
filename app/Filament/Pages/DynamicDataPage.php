@@ -97,7 +97,10 @@ class DynamicDataPage extends Page implements HasTable
     #[Locked]
     public string $tableName = '';
 
-    /** Menüeintrag mit Spaltenauswahl (?view=<menu-id>); nur Ansicht, keine Sicherheitsgrenze. */
+    /**
+     * Menüeintrag mit Spaltenauswahl und Formular (?view=<menu-id>); gilt nur, wenn die Person den Eintrag sieht
+     * (DataView::resolve(), Nr. 103). Eine Ansicht, keine Berechtigung.
+     */
     #[Url(as: 'view')]
     public ?int $viewId = null;
 
@@ -446,7 +449,8 @@ class DynamicDataPage extends Page implements HasTable
     {
         $customTable = $this->customTable();
         $builder = app(DynamicTableBuilder::class);
-        $columns = $this->dataView()->columnNames($customTable);
+        $view = $this->dataView();
+        $columns = $view->columnNames($customTable);
         $selected = fn (): int|string|null => $this->resolvedPath()['path']->root;
         $external = $customTable->isExternal();
         $selectable = $customTable->hasSingleKey();
@@ -485,9 +489,10 @@ class DynamicDataPage extends Page implements HasTable
             ->headerActions([
                 // B-027: Filter, Suche, Sortierung und Zeilen pro Seite bleiben je Person gespeichert.
                 $this->resetTableViewAction(),
-                DynamicRecordActions::create($customTable),
+                DynamicRecordActions::create($customTable, [], $view),
                 DynamicRecordActions::export($customTable, $columns),
-                DynamicRecordActions::import($customTable),
+                // Eingeschränkte Ansicht (B-265/E1): Import erst mit den Feldern der Ansicht (E2).
+                ...($view->restricted() ? [] : [DynamicRecordActions::import($customTable)]),
                 // B-133 S3: letzte Sammeländerungen mit „Rückgängig“.
                 BulkUndoActions::history($customTable),
                 ...app(PluginRegistry::class)->dataActions($customTable, DataAction::TABLE),
@@ -495,13 +500,14 @@ class DynamicDataPage extends Page implements HasTable
             ->recordActions([
                 // Zusammengesetzter Schlüssel: Details und Bearbeiten ja, Auswahl (Master-Detail) nein.
                 // Knöpfe der Regeln (B-142 P2.4) wie Plugin-Aktionen je Zeile.
-                ...DynamicRecordActions::rowActions($customTable, [], $customTable->hasKey() ? [...app(PluginRegistry::class)->dataActions($customTable, DataAction::RECORD), ...RuleButtonActions::record($customTable)] : []),
+                ...DynamicRecordActions::rowActions($customTable, [], $customTable->hasKey() ? [...app(PluginRegistry::class)->dataActions($customTable, DataAction::RECORD), ...RuleButtonActions::record($customTable)] : [], $view),
             ])
             // Auswahl mehrerer Datensätze (B-133): Häkchen erscheinen nur, wenn eine Sammelaktion sichtbar ist. Gelöschte
             // Datensätze sind nur mit dem Papierkorb-Filter zu sehen; jede Aktion nimmt nur die passenden (Wiederherstellen
             // die gelöschten, die übrigen die nicht gelöschten).
             ->toolbarActions([
-                BulkRecordActions::edit($customTable),
+                // Eingeschränkte Ansicht (B-265/E1): Sammeländerung erst mit den Feldern der Ansicht (E2).
+                ...($view->restricted() ? [] : [BulkRecordActions::edit($customTable)]),
                 DynamicRecordActions::exportSelected($customTable, $columns),
                 DynamicRecordActions::documentBulk($customTable),
                 BulkRecordActions::delete($customTable),
@@ -679,7 +685,9 @@ class DynamicDataPage extends Page implements HasTable
 
     private function dataView(): DataView
     {
-        return $this->dataView ??= DataView::forMenu($this->viewId, $this->tableName);
+        $user = auth()->user();
+
+        return $this->dataView ??= DataView::resolve($user instanceof User ? $user : null, $this->customTable(), $this->viewId);
     }
 
     private function customTable(): CustomTable

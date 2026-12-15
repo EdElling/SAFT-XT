@@ -323,6 +323,36 @@ Das Menü auf der linken Seite wird hier gepflegt. Jeder Eintrag hat einen **Typ
 - Für einzelne Rollen lässt sich der Eintrag ausblenden, ohne das Leserecht zu entziehen (Rollen → Menüeinträge, siehe
   [Kapitel 2](#2-rollen-und-rechte)).
 
+**Eigenes Formular einer Ansicht:** Mit dem Schalter **Eigenes Formular** zeigt das Formular dieses Eintrags nur die
+gewählten Felder, einzelne davon **nur lesen**. Das ist eine **Ansicht, keine Berechtigung**.
+
+- **Felder im Formular:** vorbelegt mit den Formularfeldern des Table-Designers. **Pflichtfelder** stehen immer im
+  Formular. Ein später neu angelegtes Feld kommt erst ins Formular, wenn Sie es hier wählen.
+- **Davon nur lesen:** gezeigt, aber gesperrt (Schloss mit Hinweis „In dieser Ansicht nur lesbar“). Ein Pflichtfeld,
+  das SAFT nicht selbst füllt, ist beim Anlegen einzugeben und danach fest. Berechnete Felder und Nummernkreise
+  sind ohnehin nur lesbar und stehen nicht zur Wahl.
+- **Auch beim Speichern:** SAFT lehnt eine Änderung an einem nicht gezeigten oder nur lesbaren Feld aus dieser Ansicht
+  ab („In der Ansicht … nicht änderbar“), auch wenn sie nicht über das Formular kommt. Was SAFT selbst setzt
+  (Vorgaben, Übernahmen, Nummern, Formeln, Regeln, Plugins), bleibt erlaubt. **Kopieren** übernimmt nur die
+  änderbaren Felder, **Rückgängig** im Verlauf nimmt nur sie zurück. Der **Knopf einer Regel** ist nicht eingeschränkt.
+- **Wer welche Ansicht bekommt:** Welche Einträge eine Person sieht, bestimmen Leserecht und „Menüeinträge
+  ausblenden“ ihrer Rollen. Eine Ansicht gilt nur für Personen, die ihren Eintrag sehen – auch wenn die Adresse
+  `?view=` einer anderen Ansicht enthält. Öffnet jemand die Tabelle ohne Ansicht (Link aus der Glocke, gekürzte
+  Adresse), gilt: Sieht die Person einen Eintrag ohne eigenes Formular, das volle Formular; sieht sie nur Einträge
+  mit eigenem Formular, deren Felder zusammen; sieht sie keinen Eintrag, ist alles nur lesbar. **Super-Admins** und
+  wer die Tabelle im Table-Designer verwaltet, haben immer das volle Formular.
+- **Noch nicht in einer Ansicht mit eigenem Formular:** „Ändern …“ (Sammeländerung) und „Import“ werden dort
+  vorerst nicht angeboten. Detailtabellen darunter zeigen ihr eigenes Formular.
+
+**Grenzen einer Ansicht:**
+
+- **Kein Schutz vor dem Lesen:** Wer die Tabelle lesen darf, sieht alle Felder weiterhin in Export, Auswertungen,
+  Dokumentvorlagen, Verlauf und im Assistenten.
+- **Vertrauliches** (z. B. Lohn) gehört deshalb in eine eigene **1:1-Detailtabelle** mit eigenem Tabellenrecht:
+  Legen Sie eine Tabelle „Lohn“ mit einem eindeutigen Pflicht-Verknüpfungsfeld auf „Mitarbeitende“ an, geben Sie nur
+  der Personalabteilung `data.lohn.*` und schränken Sie bei Bedarf mit Zeilenrechten weiter ein (Reiter „Zeilenrechte“
+  der Rolle, [Kapitel 2](#2-rollen-und-rechte)). Die übrigen Rollen sehen die Tabelle gar nicht.
+
 **Menüeintrag vom Typ „Datenmodell“:** Die Seite zeigt die Datentabellen der Gruppe, in der der Eintrag steht –
 einschliesslich aller Untergruppen – als Diagramm mit ihren Verknüpfungen. Steht der Eintrag auf oberster Ebene, erscheinen alle Datentabellen seiner App (ohne App: alle). Die Seite ist generisch: Derselbe Typ lässt sich in mehrere Gruppen einhängen, und
 wird ein Eintrag verschoben, zeigt er automatisch die neue Gruppe. Es gilt:

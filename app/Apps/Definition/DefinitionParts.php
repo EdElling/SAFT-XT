@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\DynamicData\DataMenu;
+use App\DynamicData\DataView;
 use App\DynamicData\RowAccess\RowFilterKeys;
 use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\Schema\FieldType;
@@ -86,6 +87,17 @@ final class DefinitionParts
         ];
     }
 
+    /**
+     * Feld-IDs als stabile Schlüssel „tabelle.feld“; gelöschte Felder entfallen.
+     *
+     * @param  array<mixed>  $ids
+     * @return list<string>
+     */
+    private function fieldKeys(array $ids): array
+    {
+        return array_values(array_filter(array_map(fn (mixed $id): ?string => $this->refs->field((int) $id), $ids)));
+    }
+
     /** @return array<string, mixed> */
     public function menu(Menu $menu): array
     {
@@ -93,7 +105,12 @@ final class DefinitionParts
 
         $target = match (true) {
             $menu->route === DataMenu::ROUTE => ['type' => 'data', 'table' => (string) ($parameters['table'] ?? ''),
-                'columns' => array_values(array_filter(array_map(fn (mixed $id): ?string => $this->refs->field((int) $id), (array) (($menu->view_config ?? [])['columns'] ?? []))))],
+                'columns' => $this->fieldKeys((array) (($menu->view_config ?? [])['columns'] ?? [])),
+                // Formular der Ansicht (B-265, Nr. 103): nur bei einer eingeschränkten Ansicht, sonst bleibt der Vergleich gleich.
+                ...(DataView::isRestricted($menu) ? [
+                    'form' => $this->fieldKeys((array) ($menu->view_config[DataView::FORM] ?? [])),
+                    'read_only' => $this->fieldKeys((array) ($menu->view_config[DataView::READ_ONLY] ?? [])),
+                ] : [])],
             $menu->route === ReportResource::VIEW_ROUTE => ['type' => 'report', 'report' => Report::query()->whereKey($parameters['record'] ?? 0)->value('name')],
             // Parameter „menu“ (z. B. Datenmodell einer Menügruppe) zeigt auf einen Menüeintrag: als Pfad.
             $menu->route !== null => ['type' => 'route', 'route' => $menu->route, 'parameters' => isset($parameters['menu']) && is_numeric($parameters['menu'])

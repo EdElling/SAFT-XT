@@ -48,6 +48,7 @@ return [
     ],
     'rules' => [
         'record_deleted' => 'Questo record è stato eliminato nel frattempo e non può più essere modificato.',
+        'view_read_only' => 'Non modificabile nella vista «:view»: :fields.',
         'stale_record' => ':user ha modificato questo record alle :time. I suoi dati non sono stati salvati.',
         'stale_record_unknown' => 'Questo record è stato modificato nel frattempo da qualcun altro. I suoi dati non sono stati salvati.',
         'unknown_icon' => 'Questa icona non è nota. Esempio di nome valido: heroicon-o-users.',

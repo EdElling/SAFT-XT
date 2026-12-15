@@ -1422,6 +1422,21 @@ call as a read site. Import, bulk edit (trial run), undo and recycle bin need no
 `BusinessRuleException` fails there per row or record like any other check; the import reports it with the row number.
 Tests: `RowAccessWriteTest`.
 
+**Form of a view (B-265, no. 103).** A "data table" menu entry can carry the lists `form` and `read_only` next to
+`columns` in `view_config` (field IDs; without `form` no restriction). `App\DynamicData\DataView::resolve($user,
+$table, $viewId)` is the one place that resolves a person's view: super admin and `custom_tables.update` full;
+`?view=` only if `Menu::visibleFor()` returns the entry; otherwise default, union of the visible restricted entries
+or `allReadOnly`. `DynamicFormBuilder::components(…, $view)` leaves out fields not shown and locks read-only ones; the
+data page actions (`DynamicRecordActions::create/edit/view/copy/history/rowActions`, `RecordCopier`, `HistoryUndo`) pass the
+view on. In
+the write path `WriteOptions::inView($view)` carries it (only a restricted one; `nested()` and `WriteOptions::rule()`
+without), and `App\DynamicData\Write\ViewWriteGuard`, as the second phase after "read-only?", checks the fields that
+were set (`DataView::blocked()`): non-empty values when creating, `getDirty()` when updating; rejection with
+`BusinessRuleException` code `dynamic.view_read_only`. Plugins (`DataTable`, `formFields()`) know no view;
+`WriteOptions` is not in the ApiManifest. In `saft-app/1`, `form` and `read_only` travel in the `data` target as field
+keys (`DefinitionParts::menu()`, `DefinitionObjects::menuTarget()`, `AppInstaller` when copying). Tests:
+`DataViewTest`.
+
 **Change and delete in the role form, buttons per row (B-020 Z3b, no. 39).** `RowRestrictionFields` shows, per table
 with a *Create*, *Edit* or *Delete* permission, a second field `row_access_change.<table>` (not dehydrated, saved via
 the first) for `change_filter`; summary and hints cover both trees, `RowRestrictionProbe::count()` also returns

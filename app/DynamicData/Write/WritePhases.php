@@ -29,7 +29,7 @@ use LogicException;
  * Die Phasen eines Schreibvorgangs – früher die Model-Hooks in DynamicRecord::booted(). Die Reihenfolge ist Teil des
  * Vertrags mit Plugins und Formeln und bleibt deshalb genau so:
  *
- * Vorher (Speichern): nur lesbar? → Zeilenrecht am gespeicherten Stand (Ändern, B-020 Z3a) → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“, „Mit der
+ * Vorher (Speichern): nur lesbar? → Ansicht (nur lesen, nicht gezeigt; B-265, Nr. 103) → Zeilenrecht am gespeicherten Stand (Ändern, B-020 Z3a) → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“, „Mit der
  * anlegenden Person vorbelegen“ (Benutzer-Felder) und fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → Regeln vorher (B-142 P2.1, Nr. 78: setzen oder ablehnen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
  * mit „Vergeben, wenn“ (N3; Plugins sehen diese Nummer erst in RecordSaved) → berechnete Felder → created_by/updated_by.
  * Nachher (Speichern): Zeilenrecht am neuen Stand und Ziele geänderter Verknüpfungen (Z3a) → Summen in
@@ -48,11 +48,14 @@ final class WritePhases
         private readonly AppLock $lock,
         private readonly RowWriteGuard $rowAccess,
         private readonly RuleEngine $rules,
+        private readonly ViewWriteGuard $view,
     ) {}
 
     public function beforeSave(DynamicRecord $record, bool $creating, WriteOptions $options): void
     {
         $this->assertWritable($record);
+        // Vor allem, was SAFT selbst setzt: geprüft wird nur, was der Aufrufer aus der Ansicht gesetzt hat.
+        $this->view->assert($record, $creating, $options);
 
         if (! $creating) {
             $this->rowAccess->assertStored($record, 'update', $options);

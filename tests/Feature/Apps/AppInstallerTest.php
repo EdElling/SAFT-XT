@@ -350,6 +350,26 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame('vk2_bestellungen', app(DefinitionResolver::class)->resolve($report->definitionObject())->field('f2')->child->table->name);
     }
 
+    /** Formular der Ansicht (B-265, Nr. 103): als Feld-Schlüssel, in der Kopie auf die neuen Felder; ohne Einschränkung ohne Schlüssel. */
+    public function test_form_of_a_data_view_travels_as_field_keys(): void
+    {
+        $menu = Menu::query()->where('route', DataMenu::ROUTE)->where('route_parameters->table', 'vk_bestellungen')->sole();
+        $menu->update(['view_config' => [...(array) $menu->view_config, 'form' => [$this->fieldId('vk_bestellungen', 'menge'), $this->fieldId('vk_bestellungen', 'kunde_id')], 'read_only' => [$this->fieldId('vk_bestellungen', 'kunde_id')]]]);
+
+        $definition = $this->definition();
+        $targets = collect($definition['menus'])->pluck('target')->where('type', 'data')->keyBy('table');
+        $this->assertSame(['vk_bestellungen.menge', 'vk_bestellungen.kunde_id'], $targets['vk_bestellungen']['form']);
+        $this->assertSame(['vk_bestellungen.kunde_id'], $targets['vk_bestellungen']['read_only']);
+        $this->assertArrayNotHasKey('form', $targets['vk_kunden'], 'Ohne Einschränkung bleibt das Ziel wie bisher.');
+
+        $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'vk2'], $this->admin);
+
+        $copy = Menu::query()->where('route', DataMenu::ROUTE)->where('route_parameters->table', 'vk2_bestellungen')->sole();
+        $this->assertEqualsCanonicalizing([$this->fieldId('vk2_bestellungen', 'menge'), $this->fieldId('vk2_bestellungen', 'kunde_id')], $copy->view_config['form']);
+        $this->assertSame([$this->fieldId('vk2_bestellungen', 'kunde_id')], $copy->view_config['read_only']);
+        $this->assertArrayNotHasKey('form', (array) Menu::query()->where('route', DataMenu::ROUTE)->where('route_parameters->table', 'vk2_kunden')->sole()->view_config);
+    }
+
     public function test_installs_a_copy_with_renamed_tables_and_new_keys(): void
     {
         $definition = $this->definition();

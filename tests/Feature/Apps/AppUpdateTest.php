@@ -207,6 +207,32 @@ class AppUpdateTest extends DynamicDataTestCase
     }
 
     /** Feldbeschreibung (B-172): Teil der Definition, eine Änderung ist ein gefahrloser Schritt. */
+    /** Formular der Ansicht (B-265, Nr. 103): Teil des Menüziels; unverändert kein Schritt, geändert ein Schritt am Menü. */
+    public function test_form_of_a_data_view_is_compared_with_the_menu_target(): void
+    {
+        $group = Menu::create(['app_id' => $this->sales->id, 'label' => ['de' => 'Verkauf'], 'sort_order' => 10]);
+        $menu = app(DataMenu::class)->create(CustomTable::query()->where('name', 'vk_bestellungen')->sole(), $group->id);
+        $menu->update(['view_config' => ['columns' => [], 'form' => [$this->fieldId('vk_bestellungen', 'nummer')], 'read_only' => []]]);
+        AppBaseline::query()->where('app_id', $this->sales->id)->update(['definition' => $this->definition()]);
+
+        $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($this->package(static fn (array $d): array => $d))->steps));
+
+        $package = $this->package(static function (array $d): array {
+            foreach ($d['menus'] as $i => $m) {
+                if (($m['target']['type'] ?? null) === 'data') {
+                    $d['menus'][$i]['target']['read_only'] = ['vk_bestellungen.nummer'];
+                }
+            }
+
+            return $d;
+        });
+        $plan = $this->plan($package);
+        $this->assertCount(1, $plan->steps);
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), false, $this->admin);
+
+        $this->assertSame([$this->fieldId('vk_bestellungen', 'nummer')], $menu->refresh()->view_config['read_only']);
+    }
+
     public function test_a_changed_field_description_is_a_safe_step(): void
     {
         $firma = $this->key('vk_kunden', 'firma');

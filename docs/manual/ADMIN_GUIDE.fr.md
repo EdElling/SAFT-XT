@@ -338,6 +338,37 @@ Le menu de gauche est géré ici. Chaque entrée a un **type** :
 - Pour certains rôles, l’entrée peut être masquée sans retirer le droit de lecture (Rôles → Entrées de menu, voir
   [chapitre 2](#2-rôles-et-droits)).
 
+**Formulaire propre d’une vue :** avec le commutateur **Formulaire propre**, le formulaire de cette entrée n’affiche
+que les champs choisis, certains en **lecture seule**. C’est une **vue, pas une autorisation**.
+
+- **Champs du formulaire :** préremplis avec les champs de formulaire du concepteur de tables. Les **champs
+  obligatoires** sont toujours dans le formulaire. Un champ créé plus tard n’apparaît dans le formulaire qu’une fois
+  sélectionné ici.
+- **Dont en lecture seule :** affichés mais verrouillés (cadenas avec l’indication « En lecture seule dans cette
+  vue »). Un champ obligatoire que SAFT ne remplit pas lui-même se saisit à la création, puis reste fixe. Les champs
+  calculés et les séries de numéros sont de toute façon en lecture seule et ne sont pas proposés.
+- **Aussi à l’enregistrement :** SAFT refuse une modification d’un champ non affiché ou en lecture seule dans cette
+  vue (« Non modifiable dans la vue … »), même si elle ne passe pas par le formulaire. Ce que SAFT renseigne
+  lui-même (valeurs par défaut, reprises, numéros, formules, règles, plugins) reste permis. **Copier** ne reprend que
+  les champs modifiables, **Annuler** dans l’historique ne rétablit qu’eux. Le **bouton d’une règle** n’est pas restreint.
+- **Qui reçoit quelle vue :** les entrées qu’une personne voit dépendent du droit de lecture et de « masquer des
+  entrées de menu » de ses rôles. Une vue ne vaut que pour les personnes qui voient son entrée – même si l’adresse
+  contient `?view=` d’une autre vue. Si quelqu’un ouvre la table sans vue (lien depuis la cloche, adresse
+  raccourcie) : la personne voit une entrée sans formulaire propre → le formulaire complet ; elle ne voit que des
+  entrées avec formulaire propre → leurs champs réunis ; elle ne voit aucune entrée → tout est en lecture seule. Les
+  **super-administrateurs** et qui gère la table dans le concepteur de tables ont toujours le formulaire complet.
+- **Pas encore dans une vue avec formulaire propre :** « Modifier … » (modification groupée) et « Import » n’y sont
+  pas proposés pour l’instant. Les tables de détail en dessous affichent leur propre formulaire.
+
+**Limites d’une vue :**
+
+- **Aucune protection en lecture :** qui peut lire la table voit toujours tous les champs dans l’export, les
+  rapports, les modèles de documents, l’historique et l’assistant.
+- Les **données confidentielles** (p. ex. le salaire) vont donc dans une **table de détail 1:1** avec son propre
+  droit de table : créez une table « Salaire » avec un champ de liaison obligatoire et unique vers « Collaborateurs »,
+  donnez `data.salaire.*` aux seules RH et restreignez au besoin avec des droits par ligne (onglet « Droits par ligne » du
+  rôle, [chapitre 2](#2-rôles-et-droits)). Les autres rôles ne voient pas du tout la table.
+
 **Entrée de menu de type « Modèle de données » :** la page montre les tables de données du groupe dans lequel se
 trouve l’entrée – y compris tous les sous-groupes – sous forme de diagramme avec leurs liaisons. Si l’entrée se trouve au niveau supérieur, toutes les tables de données de son app apparaissent (sans app : toutes). La page est générique : le même type peut être placé
 dans plusieurs groupes, et si une entrée est déplacée, elle montre automatiquement le nouveau groupe. Règles :

@@ -48,6 +48,7 @@ return [
     ],
     'rules' => [
         'record_deleted' => 'Dieser Datensatz wurde inzwischen gelöscht und kann nicht mehr geändert werden.',
+        'view_read_only' => 'In der Ansicht „:view“ nicht änderbar: :fields.',
         'stale_record' => ':user hat diesen Datensatz um :time geändert. Ihre Eingaben wurden nicht gespeichert.',
         'stale_record_unknown' => 'Dieser Datensatz wurde inzwischen von jemand anderem geändert. Ihre Eingaben wurden nicht gespeichert.',
         'unknown_icon' => 'Dieses Icon ist nicht bekannt. Beispiel für einen gültigen Namen: heroicon-o-users.',

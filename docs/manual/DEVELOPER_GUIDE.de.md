@@ -1448,6 +1448,20 @@ Architekturtest 4 diesen Aufruf als Lesestelle zählt. Import, Sammeländerung (
 brauchen keinen eigenen Mechanismus: Die `BusinessRuleException` der Phase scheitert dort je Zeile bzw. Datensatz
 wie jede andere Prüfung; der Import meldet sie mit Zeilennummer. Tests: `RowAccessWriteTest`.
 
+**Formular einer Ansicht (B-265, Nr. 103).** Ein Menüeintrag „Datentabelle“ kann in `view_config` neben `columns`
+die Listen `form` und `read_only` tragen (Feld-IDs; ohne `form` keine Einschränkung). `App\DynamicData\DataView::resolve($user,
+$tabelle, $viewId)` ist die eine Stelle, die die Ansicht einer Person auflöst: Super-Admin und `custom_tables.update`
+voll; `?view=` nur, wenn `Menu::visibleFor()` den Eintrag liefert; sonst Vorgabe, Vereinigung der sichtbaren
+eingeschränkten Einträge oder `allReadOnly`. `DynamicFormBuilder::components(…, $view)` lässt nicht gezeigte Felder
+weg und sperrt nur lesbare; die Aktionen der Datenseite (`DynamicRecordActions::create/edit/view/copy/history/rowActions`,
+`RecordCopier`, `HistoryUndo`) reichen die Ansicht durch. Im Schreibweg trägt `WriteOptions::inView($view)` sie (nur eine
+eingeschränkte; `nested()` und `WriteOptions::rule()` ohne), und `App\DynamicData\Write\ViewWriteGuard` prüft als
+zweite Phase nach „nur lesbar?“ die gesetzten Felder (`DataView::blocked()`): Anlegen nicht leere Werte, Ändern
+`getDirty()`; Ablehnung mit `BusinessRuleException` Code `dynamic.view_read_only`. Plugins (`DataTable`,
+`formFields()`) kennen keine Ansicht; `WriteOptions` steht nicht im ApiManifest. In `saft-app/1` reisen `form` und
+`read_only` im Ziel `data` als Feld-Schlüssel (`DefinitionParts::menu()`, `DefinitionObjects::menuTarget()`,
+`AppInstaller` beim Kopieren). Tests: `DataViewTest`.
+
 **Ändern und Löschen im Rollenformular, Knöpfe je Zeile (B-020 Z3b, Nr. 39).** `RowRestrictionFields` zeigt je Tabelle
 mit einem Recht *Anlegen*, *Bearbeiten* oder *Löschen* ein zweites Feld `row_access_change.<tabelle>` (nicht
 dehydriert, gespeichert über das erste) für `change_filter`; Zusammenfassung und Hinweise decken beide Bäume ab,

@@ -48,6 +48,7 @@ return [
     ],
     'rules' => [
         'record_deleted' => 'Cet enregistrement a été supprimé entre-temps et ne peut plus être modifié.',
+        'view_read_only' => 'Non modifiable dans la vue « :view » : :fields.',
         'stale_record' => ':user a modifié cet enregistrement à :time. Vos saisies n’ont pas été enregistrées.',
         'stale_record_unknown' => 'Cet enregistrement a été modifié entre-temps par quelqu’un d’autre. Vos saisies n’ont pas été enregistrées.',
         'unknown_icon' => 'Cette icône est inconnue. Exemple de nom valide : heroicon-o-users.',

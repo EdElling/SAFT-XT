@@ -351,7 +351,7 @@ Unten finden Sie (1):
 
 | Schaltfläche | Funktion |
 |---|---|
-| **Bearbeiten** | Öffnet das Eingabeformular. Änderungen werden nach dem Speichern sofort übernommen. Bei gelöschten Datensätzen nicht verfügbar. |
+| **Bearbeiten** | Öffnet das Eingabeformular. Änderungen werden nach dem Speichern sofort übernommen. Bei gelöschten Datensätzen nicht verfügbar. Manche Menüeinträge zeigen ein eigenes Formular mit nur einem Teil der Felder; Felder mit Schloss sind in dieser Ansicht nur lesbar (die Verwaltung legt das im Menü fest). |
 | **Kopieren** | Legt einen neuen Datensatz mit den Werten dieses Datensatzes an (wie in der Tabelle). |
 | **Verlauf** | Zeigt, wer wann was geändert hat: die letzten 25 Einträge, neueste oben, je Feld eine Zeile mit der Bezeichnung des Felds und den Werten wie in der Anwendung (z. B. „Status: Neu → Versendet“, „Kunde: Müller AG → Meier GmbH“, „Betrag: 120,00 → 135,50“). Verknüpfte Datensätze erscheinen mit ihrem heutigen Namen, gelöschte mit „(gelöscht)“. Sammeländerungen tragen den Vermerk „(Sammeländerung)“. **Rückgängig:** Der Pfeil zurück rechts bei einem Eintrag „geändert“ öffnet eine Bestätigung mit einer Zeile je Feld: *Feld: jetzt → zurück auf alt*. Felder, die seither nochmals geändert wurden, sind mit „Seither geändert“ vermerkt und nicht angehakt; Felder, die schon den alten Wert haben, sowie berechnete Felder, Nummernkreise, Dateien und nur lesbare Felder sind grau. **Zurücknehmen** speichert die angehakten Felder wie beim Bearbeiten, mit allen Prüfungen; der Verlauf zeigt dann „geändert (Rückgängig)“, und auch diese Rücknahme lässt sich wieder zurücknehmen. Braucht das Recht zum Bearbeiten. |
 | **Löschen** | Markiert den Datensatz als gelöscht. Er verschwindet aus der Liste, bleibt aber wiederherstellbar. |

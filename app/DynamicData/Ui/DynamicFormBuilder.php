@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DynamicData\Ui;
 
 use App\DynamicData\DataAccess;
+use App\DynamicData\DataView;
 use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Files\FileKinds;
 use App\DynamicData\Files\RecordFiles;
@@ -56,17 +57,19 @@ final class DynamicFormBuilder
     /**
      * @param  list<string>  $except  vorbelegte/gesperrte Felder (Verknüpfung zur Haupttabelle)
      * @param  array<string, mixed>  $preset  feste Werte (z. B. die Bestellung in der Detailtabelle)
+     * @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103): nur ihre Felder, „nur lesen“ gesperrt
      * @return list<Field>
      */
-    public function components(CustomTable $table, array $except = [], array $preset = []): array
+    public function components(CustomTable $table, array $except = [], array $preset = [], ?DataView $view = null): array
     {
+        $view = $view?->restricted() ? $view : null;
         $components = $table->fields
             ->filter(fn (CustomField $f): bool => ! in_array($f->name, $except, true) && (
                 // Schlüssel, die beim Anlegen nötig sind, immer (beim Bearbeiten gesperrt).
                 TableDefinition::isKeyInput($table, $f)
-                || ($f->is_active && $f->show_in_form && (! $table->isExternal() || TableDefinition::isEditable($f)))
+                || ($f->is_active && $f->show_in_form && (! $table->isExternal() || TableDefinition::isEditable($f)) && ($view === null || $view->inForm($table, $f)))
             ))
-            ->map(fn (CustomField $f): Field => $this->field($table, $f))
+            ->map(fn (CustomField $f): Field => $view === null ? $this->field($table, $f) : $this->inView($table, $f, $this->field($table, $f), $view))
             ->values()
             ->all();
 
@@ -81,6 +84,29 @@ final class DynamicFormBuilder
         }
 
         return $components;
+    }
+
+    /**
+     * „Nur lesen“ der Ansicht: gesperrt und nicht übernommen, mit Schloss; ein Pflichtfeld, das SAFT nicht selbst füllt,
+     * ist beim Anlegen einzugeben (DataView::readOnly()). Der Schreibweg prüft dasselbe (ViewWriteGuard).
+     */
+    private function inView(CustomTable $table, CustomField $field, Field $component, DataView $view): Field
+    {
+        // Berechnete Felder und Nummernkreise sind ohnehin nur lesbar.
+        if (in_array($field->type, [FieldType::Computed, FieldType::Number], true)
+            || (! $view->readOnly($table, $field, creating: true) && ! $view->readOnly($table, $field, creating: false))) {
+            return $component;
+        }
+
+        $readOnly = static fn (?Model $record): bool => $view->readOnly($table, $field, creating: $record?->exists !== true);
+        // Der Schlüssel einer angebundenen Tabelle bleibt nach dem Anlegen fest (field()).
+        $key = $table->isExternal() && in_array($field->name, $table->keyColumns(), true);
+
+        return $component
+            ->disabled(static fn (?Model $record): bool => $readOnly($record) || ($key && $record?->exists === true))
+            ->dehydrated(static fn (?Model $record): bool => ! $readOnly($record))
+            ->hintIcon(static fn (?Model $record): ?string => $readOnly($record) ? 'heroicon-m-lock-closed' : null, static fn (?Model $record): ?string => $readOnly($record) ? __('data.view.read_only_hint') : null)
+            ->extraFieldWrapperAttributes(static fn (?Model $record): array => $readOnly($record) ? ['data-view-read-only' => 'true'] : []);
     }
 
     /**

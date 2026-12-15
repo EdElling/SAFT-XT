@@ -186,6 +186,66 @@ class MenuAdminTest extends DuskTestCase
         });
     }
 
+    /** MEN-13: Eigenes Formular einer Ansicht im Menü-Editor (B-265, Nr. 103). */
+    public function test_own_form_of_a_view_is_chosen_in_the_menu_editor(): void
+    {
+        $entry = $this->dataEntry();
+        $ort = $this->fieldId($this->kunden, 'ort');
+        $land = $this->fieldId($this->kunden, 'land');
+
+        $this->browse(function (Browser $browser) use ($entry, $ort, $land): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/menus/{$entry->id}/edit")->waitFor('input[id="form.label.de"]', 15);
+            // Einspaltig: „Darstellung & Zugriff“ steht über „Eintrag“.
+            $this->assertTrue($browser->script("const s = [...document.querySelectorAll('.fi-section-header-heading')].map(e => e.textContent.trim()); return s.indexOf('Darstellung & Zugriff') < s.indexOf('Eintrag');")[0]);
+
+            $browser->assertMissing('input[wire\\:model\\.live="data.data_form"]')
+                ->click('[id="form.data_form_custom"]')
+                ->waitFor("input[wire\\:model\\.live=\"data.data_form\"][value=\"{$land}\"]", 15)
+                ->click("input[wire\\:model\\.live=\"data.data_form\"][value=\"{$land}\"]")->pause(700)
+                ->waitFor("input[wire\\:model=\"data.data_read_only\"][value=\"{$ort}\"]", 15)
+                ->assertMissing("input[wire\\:model=\"data.data_read_only\"][value=\"{$land}\"]")
+                ->click("input[wire\\:model=\"data.data_read_only\"][value=\"{$ort}\"]")->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitUsing(15, 100, static fn (): bool => isset($entry->refresh()->view_config['form']));
+
+            $this->assertSame([$ort], $entry->view_config['form']);
+            $this->assertSame([$ort], $entry->view_config['read_only']);
+        });
+    }
+
+    /** MEN-14: Formular einer eingeschränkten Ansicht für eine Person, auch ohne ?view= (B-265, Nr. 103). */
+    public function test_person_edits_only_what_her_view_allows(): void
+    {
+        $entry = $this->dataEntry();
+        $entry->update(['view_config' => [...$entry->view_config, 'form' => [$this->fieldId($this->kunden, 'ort')], 'read_only' => [$this->fieldId($this->kunden, 'ort')]]]);
+        $person = $this->activeUser('erfassung@example.com');
+        $person->givePermissionTo([DataPermissions::name('kunden', 'view'), DataPermissions::name('kunden', 'update')]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, 'erfassung@example.com');
+
+            foreach (['Kundenliste', null] as $via) {
+                $via === null
+                    ? $browser->visit('/admin/data/kunden')->waitFor('th.fi-ta-header-cell-firma', 15)
+                    : $browser->clickAtXPath("//a[contains(@class, 'fi-sidebar-item-btn')][normalize-space(.)='{$via}']")->waitFor('th.fi-ta-header-cell-firma', 15);
+
+                $this->rowAction($browser, 'ACME', 'Bearbeiten');
+                $browser->waitFor('.fi-modal-window input[id$=".firma"]', 15)
+                    ->assertPresent('.fi-modal-window [data-view-read-only] input[id$=".ort"]')
+                    ->assertAttribute('.fi-modal-window input[id$=".ort"]', 'disabled', 'true')
+                    ->assertMissing('.fi-modal-window input[id$=".land"]')
+                    ->assertSeeIn('.fi-modal-window', 'Firma');
+                $browser->type('.fi-modal-window input[id$=".firma"]', 'ACME AG');
+                $this->clickVisibleButton($browser, 'Speichern');
+                $browser->waitUntilMissing('.fi-modal-window input[id$=".firma"]', 15);
+            }
+
+            $record = DynamicRecord::forTableName('kunden')->newQuery()->sole();
+            $this->assertSame(['ACME AG', 'Berlin', 'DE'], [$record->firma, $record->ort, $record->land]);
+        });
+    }
+
     /** MEN-06 */
     public function test_deleting_a_group_warns_and_removes_its_children(): void
     {

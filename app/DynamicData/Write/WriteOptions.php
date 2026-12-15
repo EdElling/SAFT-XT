@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Write;
 
+use App\DynamicData\DataView;
+
 /**
  * Optionen eines Schreibvorgangs (RecordWriter). Unveränderlich; abgeleitete Fassungen über with*().
  *
@@ -20,6 +22,9 @@ namespace App\DynamicData\Write;
  *   Import auf Wunsch (P2.3) und in der Rücknahme (P2.2, PROCESSES.md Frage 27).
  * - source: Definition, deren Befehl schreibt (B-142 P2.2: Art `rule`, ID, Schlüssel, Version), kommt als „rule“ ins
  *   Protokoll („durch Regel …“).
+ * - view: eingeschränkte Ansicht der Datenseite, aus der eine Person schreibt (B-265, Nr. 103): Felder, die die Ansicht
+ *   nicht zeigt oder nur lesbar zeigt, darf der Aufrufer nicht setzen (ViewWriteGuard). Verschachtelte Schreibvorgänge
+ *   (nested(), Befehle der Regeln) tragen sie nicht.
  */
 final readonly class WriteOptions
 {
@@ -73,6 +78,7 @@ final readonly class WriteOptions
         public bool $rules = true,
         /** @var array{id: int, key: string, version: int}|null */
         public ?array $source = null,
+        public ?DataView $view = null,
     ) {}
 
     public static function defaults(): self
@@ -160,7 +166,16 @@ final readonly class WriteOptions
      */
     public function nested(): self
     {
-        return $this->copy(expectedVersion: null, overwriting: false, reverts: null);
+        return $this->copy(expectedVersion: null, overwriting: false, reverts: null, view: null);
+    }
+
+    /**
+     * Aus einer Ansicht der Datenseite (B-265, Nr. 103): Der Schreibweg lehnt Felder ab, die sie nicht oder nur lesbar
+     * zeigt. Eine Ansicht ohne Einschränkung des Formulars ändert nichts.
+     */
+    public function inView(?DataView $view): self
+    {
+        return $view === null || ! $view->restricted() ? $this : $this->copy(view: $view);
     }
 
     /** Kennung zusammengehöriger Änderungen im Protokoll, z. B. „work:42“ (Sammeländerung „bulk:<uuid>“). */
@@ -201,7 +216,7 @@ final readonly class WriteOptions
         return new self(origin: self::PROCESS, run: $run, rowAccess: false, source: $source);
     }
 
-    /** Kopie mit geänderten Feldern; `false` bei expectedVersion und reverts heisst „unverändert“ (null ist ein Wert). */
+    /** Kopie mit geänderten Feldern; `false` bei expectedVersion, reverts und view heisst „unverändert“ (null ist ein Wert). */
     private function copy(
         ?string $origin = null,
         ?bool $pluginEvents = null,
@@ -212,6 +227,7 @@ final readonly class WriteOptions
         int|false|null $reverts = false,
         ?bool $rowAccess = null,
         ?bool $rules = null,
+        DataView|false|null $view = false,
     ): self {
         return new self(
             $origin ?? $this->origin,
@@ -224,6 +240,7 @@ final readonly class WriteOptions
             $rowAccess ?? $this->rowAccess,
             $rules ?? $this->rules,
             $this->source,
+            $view === false ? $this->view : $view,
         );
     }
 

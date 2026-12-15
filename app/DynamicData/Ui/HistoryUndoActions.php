@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Ui;
 
+use App\DynamicData\DataView;
 use App\DynamicData\History\HistoryUndo;
 use App\DynamicData\Validation\RecordChecker;
 use App\DynamicData\Write\RecordVersion;
@@ -36,11 +37,12 @@ final class HistoryUndoActions
 
     private const string VERSION = '_version';
 
-    public static function undo(CustomTable $table): Action
+    /** @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103): Felder und Schreibweg wie im Formular */
+    public static function undo(CustomTable $table, ?DataView $view = null): Action
     {
         // Einordnung einmal je Eintrag und Anfrage (Recht, Inhalt und Speichern fragen sie ab).
         $cache = [];
-        $find = static function (array $arguments, ?DynamicRecord $record) use ($table, &$cache): ?HistoryUndo {
+        $find = static function (array $arguments, ?DynamicRecord $record) use ($table, $view, &$cache): ?HistoryUndo {
             $entry = (int) ($arguments['entry'] ?? 0);
 
             if ($record === null || $entry === 0) {
@@ -50,7 +52,7 @@ final class HistoryUndoActions
             if (! array_key_exists($entry, $cache)) {
                 // Heutiger Stand, nicht der beim Öffnen der Liste geladene.
                 $current = $record->newQuery()->withTrashed()->find($record->getKey());
-                $cache[$entry] = $current instanceof DynamicRecord ? HistoryUndo::of($entry, $table, $current) : null;
+                $cache[$entry] = $current instanceof DynamicRecord ? HistoryUndo::of($entry, $table, $current, $view) : null;
             }
 
             return $cache[$entry];
@@ -92,7 +94,7 @@ final class HistoryUndoActions
                     Hidden::make(self::VERSION),
                 ];
             })
-            ->action(static function (array $data, array $arguments, ?DynamicRecord $record, mixed $livewire) use ($find, $table): void {
+            ->action(static function (array $data, array $arguments, ?DynamicRecord $record, mixed $livewire) use ($find, $table, $view): void {
                 $undo = $find($arguments, $record);
 
                 if (! self::possible($undo, $table)) {
@@ -120,7 +122,7 @@ final class HistoryUndoActions
                     throw new Halt;
                 }
 
-                $options = WriteOptions::ui()->expecting(isset($data[self::VERSION]) ? (string) $data[self::VERSION] : null)->reverting((int) $undo->entry->getKey());
+                $options = WriteOptions::ui()->expecting(isset($data[self::VERSION]) ? (string) $data[self::VERSION] : null)->reverting((int) $undo->entry->getKey())->inView($view);
 
                 try {
                     app(RecordWriter::class)->update($undo->record, $values, $options);

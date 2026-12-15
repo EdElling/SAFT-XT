@@ -7,6 +7,8 @@ namespace App\Filament\Resources\Menus\Schemas;
 use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
+use App\DynamicData\DataView;
+use App\DynamicData\Schema\FieldType;
 use App\Filament\Forms\Components\IconPicker;
 use App\Filament\Pages\DataModelPage;
 use App\Filament\Resources\Reports\ReportResource;
@@ -57,8 +59,34 @@ class MenuForm
 
     public static function configure(Schema $schema): Schema
     {
+        // Einspaltig (B-265): Darstellung & Zugriff, darunter der Eintrag; Speichern und Änderungshistorie folgen.
         return $schema
+            ->columns(1)
             ->components([
+                Section::make(__('menus.form.appearance'))
+                    ->columns(2)
+                    ->schema([
+                        IconPicker::make('icon')
+                            ->placeholder('heroicon-o-users')
+                            ->helperText(__('menus.form.icon_help')),
+                        Select::make('permission_name')
+                            ->label(__('menus.form.permission'))
+                            ->placeholder(__('menus.form.permission_all'))
+                            ->options(fn (): array => Permission::query()->orderBy('name')->pluck('name', 'name')->all())
+                            // Datentabellen: automatisch data.<tabelle>.view.
+                            ->visible(fn (Get $get): bool => $get('type') !== self::TYPE_DATA)
+                            ->searchable(),
+                        TextInput::make('sort_order')
+                            ->label(__('common.sort_order'))
+                            ->integer()
+                            ->minValue(0)
+                            ->default(0)
+                            ->required(),
+                        Toggle::make('is_active')
+                            ->label(__('common.active'))
+                            ->default(true)
+                            ->inline(false),
+                    ]),
                 Section::make(__('menus.form.entry'))
                     ->columns(2)
                     ->schema([
@@ -174,6 +202,8 @@ class MenuForm
                             })
                             ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
                                 $set('data_columns', self::defaultColumns($state));
+                                $set('data_form', self::defaultForm($state));
+                                $set('data_read_only', []);
 
                                 $field = 'label.'.AppLocale::default();
 
@@ -203,6 +233,49 @@ class MenuForm
                                 }
                             })
                             ->columnSpanFull(),
+                        // Formular der Ansicht (B-265, Nr. 103): eine Ansicht, keine Berechtigung.
+                        Toggle::make('data_form_custom')
+                            ->label(__('menus.form.form_custom'))
+                            ->helperText(__('menus.form.form_custom_help'))
+                            ->live()
+                            ->visible(fn (Get $get): bool => $get('type') === self::TYPE_DATA && filled($get('data_table')))
+                            ->afterStateHydrated(function (Toggle $component, ?Menu $record): void {
+                                $component->state($record !== null && $record->route === DataMenu::ROUTE && DataView::isRestricted($record));
+                            })
+                            ->columnSpanFull(),
+                        CheckboxList::make('data_form')
+                            ->label(__('menus.form.form_fields'))
+                            ->helperText(fn (Get $get): string => __('menus.form.form_fields_help', ['fields' => self::dataFields((string) $get('data_table'))->where('is_required', true)->pluck('label')->implode(', ') ?: '—']))
+                            ->options(fn (Get $get): array => self::formFields((string) $get('data_table'))
+                                ->where('is_required', false)
+                                ->mapWithKeys(fn (CustomField $f): array => [$f->id => $f->label])
+                                ->all())
+                            ->columns(3)
+                            ->bulkToggleable()
+                            ->live()
+                            ->visible(fn (Get $get): bool => $get('type') === self::TYPE_DATA && filled($get('data_table')) && (bool) $get('data_form_custom'))
+                            ->afterStateHydrated(function (CheckboxList $component, ?Menu $record): void {
+                                if ($record !== null && $record->route === DataMenu::ROUTE) {
+                                    $table = $record->route_parameters['table'] ?? null;
+                                    $config = (array) ($record->view_config ?? []);
+                                    $optional = self::formFields($table)->where('is_required', false)->pluck('id')->all();
+                                    $selected = array_intersect(array_map('intval', (array) ($config[DataView::FORM] ?? self::defaultForm($table))), $optional);
+                                    $component->state(array_map('strval', array_values($selected)));
+                                }
+                            })
+                            ->columnSpanFull(),
+                        CheckboxList::make('data_read_only')
+                            ->label(__('menus.form.read_only'))
+                            ->helperText(__('menus.form.read_only_help'))
+                            ->options(fn (Get $get): array => self::readOnlyOptions((string) $get('data_table'), (array) ($get('data_form') ?? [])))
+                            ->columns(3)
+                            ->visible(fn (Get $get): bool => $get('type') === self::TYPE_DATA && filled($get('data_table')) && (bool) $get('data_form_custom'))
+                            ->afterStateHydrated(function (CheckboxList $component, ?Menu $record): void {
+                                if ($record !== null && $record->route === DataMenu::ROUTE) {
+                                    $component->state(array_map('strval', array_map('intval', (array) (($record->view_config ?? [])[DataView::READ_ONLY] ?? []))));
+                                }
+                            })
+                            ->columnSpanFull(),
                         TextInput::make('url')
                             ->label(__('tables.fields.url'))
                             ->url()
@@ -210,30 +283,6 @@ class MenuForm
                             ->required(fn (Get $get): bool => $get('type') === self::TYPE_URL)
                             ->visible(fn (Get $get): bool => $get('type') === self::TYPE_URL)
                             ->columnSpanFull(),
-                    ]),
-                Section::make(__('menus.form.appearance'))
-                    ->columns(2)
-                    ->schema([
-                        IconPicker::make('icon')
-                            ->placeholder('heroicon-o-users')
-                            ->helperText(__('menus.form.icon_help')),
-                        Select::make('permission_name')
-                            ->label(__('menus.form.permission'))
-                            ->placeholder(__('menus.form.permission_all'))
-                            ->options(fn (): array => Permission::query()->orderBy('name')->pluck('name', 'name')->all())
-                            // Datentabellen: automatisch data.<tabelle>.view.
-                            ->visible(fn (Get $get): bool => $get('type') !== self::TYPE_DATA)
-                            ->searchable(),
-                        TextInput::make('sort_order')
-                            ->label(__('common.sort_order'))
-                            ->integer()
-                            ->minValue(0)
-                            ->default(0)
-                            ->required(),
-                        Toggle::make('is_active')
-                            ->label(__('common.active'))
-                            ->default(true)
-                            ->inline(false),
                     ]),
             ]);
     }
@@ -269,8 +318,12 @@ class MenuForm
         $type = $data['type'] ?? self::TYPE_GROUP;
         $dataTable = $data['data_table'] ?? null;
         $dataColumns = (array) ($data['data_columns'] ?? []);
+        $form = (bool) ($data['data_form_custom'] ?? false) ? [
+            DataView::FORM => (array) ($data['data_form'] ?? []),
+            DataView::READ_ONLY => (array) ($data['data_read_only'] ?? []),
+        ] : null;
         $report = $data['report'] ?? null;
-        unset($data['type'], $data['data_table'], $data['data_columns'], $data['report']);
+        unset($data['type'], $data['data_table'], $data['data_columns'], $data['data_form_custom'], $data['data_form'], $data['data_read_only'], $data['report']);
 
         if ($type === self::TYPE_REPORT) {
             // Sichtbar mit „Auswertungen: anzeigen“; ob sie ausführbar ist, prüft der Menübaum.
@@ -286,7 +339,10 @@ class MenuForm
                 // Sichtbarkeit im Menü folgt dem Leserecht auf die Tabelle.
                 'permission_name' => DataPermissions::name((string) $dataTable, 'view'),
                 // Details sind Eigenschaft der Tabelle (Table-Designer), nicht des Menüeintrags.
-                'view_config' => ['columns' => self::withRequiredColumns((string) $dataTable, $dataColumns)],
+                'view_config' => [
+                    DataView::COLUMNS => self::withRequiredColumns((string) $dataTable, $dataColumns),
+                    ...($form === null ? [] : self::viewForm((string) $dataTable, $form[DataView::FORM], $form[DataView::READ_ONLY])),
+                ],
             ];
         }
 
@@ -352,6 +408,59 @@ class MenuForm
             ->map(fn (mixed $id): string => (string) $id)
             ->values()
             ->all();
+    }
+
+    /**
+     * Felder, die im Formular einer Ansicht stehen können: die Formularfelder des Designers (aktiv, „Im Formular“).
+     *
+     * @return Collection<int, CustomField>
+     */
+    public static function formFields(?string $tableName): Collection
+    {
+        return self::dataFields($tableName)->filter(fn (CustomField $f): bool => (bool) $f->show_in_form)->values();
+    }
+
+    /**
+     * Vorgabe „Felder im Formular“: alle Formularfelder des Designers ohne Pflichtfelder (die stehen immer darin).
+     *
+     * @return list<string>
+     */
+    public static function defaultForm(?string $tableName): array
+    {
+        return self::formFields($tableName)->where('is_required', false)->pluck('id')->map(fn (mixed $id): string => (string) $id)->values()->all();
+    }
+
+    /**
+     * Wählbar für „nur lesen“: Pflichtfelder und die gewählten Felder im Formular, ohne berechnete Felder und
+     * Nummernkreise (die sind ohnehin nur lesbar).
+     *
+     * @param  list<int|string>  $form
+     * @return array<int, string>
+     */
+    public static function readOnlyOptions(?string $tableName, array $form): array
+    {
+        $form = array_map('intval', $form);
+
+        return self::formFields($tableName)
+            ->filter(fn (CustomField $f): bool => ($f->is_required || in_array((int) $f->id, $form, true))
+                && ! in_array($f->type, [FieldType::Computed, FieldType::Number], true))
+            ->mapWithKeys(fn (CustomField $f): array => [$f->id => $f->label])
+            ->all();
+    }
+
+    /**
+     * Formular einer Ansicht bereinigt (nur Formularfelder; „nur lesen“ nur aus dem Formular) in Feldreihenfolge.
+     *
+     * @param  list<int|string>  $form
+     * @param  list<int|string>  $readOnly
+     * @return array{form: list<int>, read_only: list<int>}
+     */
+    public static function viewForm(string $tableName, array $form, array $readOnly): array
+    {
+        $form = self::formFields($tableName)->where('is_required', false)->pluck('id')->intersect(array_map('intval', $form))->map(fn (mixed $id): int => (int) $id)->values()->all();
+        $readOnly = array_keys(array_intersect_key(self::readOnlyOptions($tableName, $form), array_flip(array_map('intval', $readOnly))));
+
+        return [DataView::FORM => $form, DataView::READ_ONLY => array_values(array_map('intval', $readOnly))];
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\DynamicData\DataMenu;
+use App\DynamicData\DataView;
 use App\Filament\Resources\Reports\ReportResource;
 
 /**
@@ -65,7 +66,7 @@ final readonly class DefinitionObjects
     {
         return match ($target['type'] ?? 'group') {
             'data' => ['route' => DataMenu::ROUTE, 'route_parameters' => ['table' => $target['table']], 'url' => null,
-                'view_config' => ($columns = array_values(array_filter(array_map(fn (string $f): ?int => $this->refs->fieldId($f), (array) ($target['columns'] ?? []))))) === [] ? null : ['columns' => $columns]],
+                'view_config' => $this->dataViewConfig($target)],
             'report' => ['route' => ReportResource::VIEW_ROUTE, 'route_parameters' => ['record' => (string) ($reports[(string) $target['report']] ?? $this->refs->reportId((string) $target['report']) ?? 0)], 'url' => null, 'view_config' => null],
             'route' => ['route' => $target['route'], 'route_parameters' => array_map(
                 fn (mixed $value): mixed => is_string($value) && str_starts_with($value, 'menu:') ? ($menus[substr($value, 5)] ?? $this->refs->menuId(substr($value, 5))) : $value,
@@ -74,6 +75,26 @@ final readonly class DefinitionObjects
             'url' => ['route' => null, 'route_parameters' => null, 'url' => $target['url'], 'view_config' => null],
             default => ['route' => null, 'route_parameters' => null, 'url' => null, 'view_config' => null],
         };
+    }
+
+    /**
+     * view_config eines Menüeintrags „Datentabelle“: Spalten und, bei einer eingeschränkten Ansicht (B-265, Nr. 103),
+     * Felder im Formular und davon nur lesen – aus Feld-Schlüsseln. Ohne beides null (Vorgabe des Designers).
+     *
+     * @param  array<string, mixed>  $target
+     * @return array<string, list<int>>|null
+     */
+    private function dataViewConfig(array $target): ?array
+    {
+        $ids = fn (string $key): array => array_values(array_filter(array_map(fn (mixed $f): ?int => $this->refs->fieldId((string) $f), (array) ($target[$key] ?? []))));
+        $config = ($columns = $ids('columns')) === [] ? [] : [DataView::COLUMNS => $columns];
+
+        if (array_key_exists('form', $target)) {
+            $config[DataView::FORM] = $ids('form');
+            $config[DataView::READ_ONLY] = $ids('read_only');
+        }
+
+        return $config === [] ? null : $config;
     }
 
     /** Elternmenü über seinen Pfad (eben angelegt oder vorhanden). */

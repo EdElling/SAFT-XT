@@ -99,7 +99,7 @@ final class RecordCopier
      * @param  list<string>  $chosen
      * @return array{record: DynamicRecord, children: int}
      */
-    public function copy(CustomTable $table, DynamicRecord $record, array $data, array $locked = [], array $chosen = []): array
+    public function copy(CustomTable $table, DynamicRecord $record, array $data, array $locked = [], array $chosen = [], ?DataView $view = null): array
     {
         $tree = array_values(array_filter($this->tree($table, [$record->getKey()]), static fn (array $node): bool => in_array($node['key'], $chosen, true)));
         $count = $this->count($tree);
@@ -110,31 +110,37 @@ final class RecordCopier
 
         $this->assertCopyable($tree);
 
-        return app(RecordWriter::class)->batch(function () use ($table, $record, $data, $locked, $tree, $count): array {
+        $options = WriteOptions::defaults()->withOrigin(WriteOptions::COPY);
+
+        return app(RecordWriter::class)->batch(function () use ($table, $record, $data, $locked, $tree, $count, $options, $view): array {
+            // Aus einer Ansicht (Nr. 103) prüft der Schreibweg den kopierten Datensatz wie ein Neuanlegen darin; die
+            // mitkopierten Kind-Datensätze sind andere Tabellen.
             $copy = app(RecordWriter::class)->save(DynamicRecord::forTable($table)->fill($this->files->copyOwned($table, $data))
-                ->forceFill(array_intersect_key($record->getAttributes(), array_flip($locked))));
+                ->forceFill(array_intersect_key($record->getAttributes(), array_flip($locked))), $options->inView($view));
 
             $map = [$table->name => [(string) $record->getKey() => $copy->getKey()]];
             $this->copyNodes($tree, $map);
 
             return ['record' => $copy, 'children' => $count];
-        }, WriteOptions::defaults()->withOrigin(WriteOptions::COPY));
+        }, $options);
     }
 
     /**
      * Werte eines Datensatzes für die Kopie: alle aktiven Felder ausser eindeutigen, berechneten und dem Schlüssel
-     * einer angebundenen Tabelle.
+     * einer angebundenen Tabelle; aus einer eingeschränkten Ansicht (Nr. 103) nur die Felder, die sie beim Anlegen
+     * änderbar zeigt.
      *
      * @return array<string, mixed>
      */
-    public static function values(CustomTable $table, DynamicRecord $record): array
+    public static function values(CustomTable $table, DynamicRecord $record, ?DataView $view = null): array
     {
         $skip = $table->isExternal() ? $table->keyColumns() : [];
         $active = $table->fields->where('is_active', true);
         $values = array_intersect_key($record->attributesToArray(), array_flip($active->pluck('name')->all()));
 
         foreach ($active as $field) {
-            if ($field->is_unique || $field->type === FieldType::Computed || in_array($field->name, $skip, true)) {
+            if ($field->is_unique || $field->type === FieldType::Computed || in_array($field->name, $skip, true)
+                || ($view !== null && $view->restricted() && ! $view->writable($table, $field, creating: true))) {
                 unset($values[$field->name]);
             }
         }

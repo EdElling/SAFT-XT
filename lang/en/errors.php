@@ -48,6 +48,7 @@ return [
     ],
     'rules' => [
         'record_deleted' => 'This record has been deleted in the meantime and can no longer be changed.',
+        'view_read_only' => 'Not editable in the view “:view”: :fields.',
         'stale_record' => ':user changed this record at :time. Your input has not been saved.',
         'stale_record_unknown' => 'This record has been changed by someone else in the meantime. Your input has not been saved.',
         'unknown_icon' => 'This icon is not known. Example of a valid name: heroicon-o-users.',

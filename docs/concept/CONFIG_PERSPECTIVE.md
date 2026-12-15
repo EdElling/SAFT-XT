@@ -1,6 +1,6 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+Stand: 15.12.2026 (Abschnitt 8 Leitplanken 3, 4, 5 und 7: Formular einer Ansicht, B-265/E1, Nr. 103) · 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
 und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue
@@ -199,15 +199,22 @@ Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9 
    Läufe und Prozesse melden die Prüfer an `ProcessReferences`; `ProcessUsages` liefert die Nutzungen, sperrt das
    Löschen und führt beim Umbenennen nach. Neue Blöcke und Befehle melden ihre Feldnamen dort. *Stand 15.12.2026
    (P5.3a, #279, Nr. 99):* Der Blockeditor schreibt nur das JSON; Verweise und der Geltungsbereich an jeder Stelle
-   kommen vom Prüfer (`ProcessValidation::$places`), nicht aus einem zweiten Mechanismus (Leitplanke 5).
+   kommen vom Prüfer (`ProcessValidation::$places`), nicht aus einem zweiten Mechanismus (Leitplanke 5). *Stand
+   15.12.2026 (B-265/E1, #246, Nr. 103):* Das Formular einer Ansicht nennt Felder über ihre ID; Umbenennen ändert
+   nichts, ein gelöschtes Feld fällt heraus; als Nutzung steht der Menüeintrag bei der Tabelle.
 4. **Stabile Schlüssel statt IDs** in allem, was zur App-Definition gehört; jedes neue konfigurierbare Objekt gehört
-   ins Format `saft-app/1` mit Export, Import und Vergleich.
+   ins Format `saft-app/1` mit Export, Import und Vergleich. *Stand 15.12.2026 (B-265/E1, Nr. 103):* `form` und
+   `read_only` einer Ansicht reisen als Feld-Schlüssel im Ziel des Menüeintrags.
 5. **Eine Bedingung, ein Mechanismus.** „Feld unter Bedingung gesperrt, Pflicht oder unsichtbar“ entsteht nicht
    getrennt in Regeln und Masken; Bedingungen sind Formeln derselben Sprache, durchgesetzt wird im Schreibweg.
+   *Stand 15.12.2026 (B-265/E1, Nr. 103):* „Nur lesen“ einer Ansicht ist unbedingt (keine zweite
+   Bedingungssprache) und wird im Schreibweg durchgesetzt (`ViewWriteGuard`).
 6. **Zustände nicht fest verdrahten.** Neue Funktionen setzen kein bestimmtes Statusfeld voraus; wo ein Zustand
    gebraucht wird, ist er eine Formel oder ein gewähltes Feld (wie in WORKFLOWS.md Abschnitt 7).
 7. **Der Handelnde ist nicht immer ein Benutzer.** Neue Protokolle, Aufgaben und Rechteprüfungen nehmen nicht an,
-   dass hinter jeder Handlung ein `User` steht (System, Zeitplan, Verbindung, später Besucher).
+   dass hinter jeder Handlung ein `User` steht (System, Zeitplan, Verbindung, später Besucher). *Stand 15.12.2026
+   (B-265/E1, Nr. 103):* Die Prüfung der Ansicht hängt an den Schreiboptionen, nicht an einer Person; aufgelöst wird
+   je Person nur auf der Datenseite.
 8. **Plugins erweitern die Designer über Verzeichnisse.** Auswahllisten für Befehle, Karten, Feldarten und
    Verbindungen kommen aus einer Registrierung, nicht aus einer festen Liste im Formular.
 

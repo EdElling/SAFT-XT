@@ -13,6 +13,7 @@ use App\Documents\QrBill\QrBillFactory;
 use App\Documents\Templates\TemplateException;
 use App\Documents\Templates\TemplateRenderer;
 use App\DynamicData\DataAccess;
+use App\DynamicData\DataView;
 use App\DynamicData\Export\ExportFormat;
 use App\DynamicData\History\HistoryUndo;
 use App\DynamicData\History\LoggedChanges;
@@ -110,16 +111,17 @@ final class DynamicRecordActions
 
     /**
      * @param  array<string, mixed>  $preset  feste Werte (z. B. Verknüpfung zur Haupttabelle)
+     * @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103): Formular und Schreibweg
      */
-    public static function create(CustomTable $table, array $preset = []): CreateAction
+    public static function create(CustomTable $table, array $preset = [], ?DataView $view = null): CreateAction
     {
         return CreateAction::make()
             ->label(__('data.actions.create'))
-            ->visible($table->supports('create'))
-            ->schema(self::form($table, array_keys($preset), $preset))
+            ->visible($table->supports('create') && ($view?->allowsCreate() ?? true))
+            ->schema(self::form($table, array_keys($preset), $preset, [], $view))
             ->authorize(fn (): bool => DataAccess::current($table, 'create'))
             // Die Verknüpfung zur Haupttabelle wird immer gesetzt, auch wenn sie im Formular fehlt oder nur lesbar ist.
-            ->using(fn (array $data): DynamicRecord => app(RecordWriter::class)->save(DynamicRecord::forTable($table)->fill($data)->forceFill($preset), WriteOptions::ui()))
+            ->using(fn (array $data): DynamicRecord => app(RecordWriter::class)->save(DynamicRecord::forTable($table)->fill($data)->forceFill($preset), WriteOptions::ui()->inView($view)))
             ->after(fn ($livewire) => $livewire->dispatch(self::REFRESH_EVENT));
     }
 
@@ -498,9 +500,10 @@ final class DynamicRecordActions
      *
      * @param  list<string>  $locked  nicht bearbeitbare Felder (Verknüpfung zur Haupttabelle)
      * @param  list<Action>  $plugins  Aktionen aus Plugins für einen Datensatz
+     * @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103)
      * @return list<Action|ActionGroup>
      */
-    public static function rowActions(CustomTable $table, array $locked = [], array $plugins = []): array
+    public static function rowActions(CustomTable $table, array $locked = [], array $plugins = [], ?DataView $view = null): array
     {
         if (! $table->hasKey()) {
             return [];
@@ -512,14 +515,14 @@ final class DynamicRecordActions
 
         return [
             // Smartphone: wie bisher.
-            self::details($table, $locked)->extraAttributes(['class' => self::MOBILE]),
+            self::details($table, $locked, $view)->extraAttributes(['class' => self::MOBILE]),
             ...array_map(static fn (Action $plugin): Action => (clone $plugin)->name($plugin->getName().'Mobile')->extraAttributes(['class' => self::MOBILE]), $plugins),
             // Desktop: Ansehen, Bearbeiten, Verlauf, Löschen bzw. Wiederherstellen, Plugins.
-            $icon(self::view($table, $locked, 'viewRow')),
-            $icon(self::edit($table, $locked, 'editRow'))->after($refresh),
-            $icon(self::copy($table, $locked, 'copyRow')),
+            $icon(self::view($table, $locked, 'viewRow', $view)),
+            $icon(self::edit($table, $locked, 'editRow', $view))->after($refresh),
+            $icon(self::copy($table, $locked, 'copyRow', $view)),
             $icon(self::document($table, 'documentRow')),
-            $icon(self::history($table, 'historyRow'))->visible(self::writable($table)),
+            $icon(self::history($table, 'historyRow', $view))->visible(self::writable($table)),
             $icon(self::delete($table, 'deleteRow'))->after(fn ($livewire, DynamicRecord $record) => $livewire->dispatch(
                 self::REFRESH_EVENT,
                 deletedFrom: $table->name,
@@ -553,13 +556,13 @@ final class DynamicRecordActions
      *
      * @param  list<string>  $locked
      */
-    public static function view(CustomTable $table, array $locked = [], string $name = 'view'): ViewAction
+    public static function view(CustomTable $table, array $locked = [], string $name = 'view', ?DataView $view = null): ViewAction
     {
         return ViewAction::make($name)
             ->label(__('data.actions.view'))
             // Lupe: das Auge steht für Ein-/Ausblenden (Table-Designer).
             ->icon('heroicon-o-magnifying-glass')
-            ->schema(self::form($table, $locked))
+            ->schema(self::form($table, $locked, [], [], $view))
             ->modalHeading(fn (DynamicRecord $record): string => RecordEntries::title($table, $record))
             ->authorize(fn (): bool => DataAccess::current($table, 'view'));
     }
@@ -570,7 +573,7 @@ final class DynamicRecordActions
      *
      * @param  list<string>  $locked  nicht bearbeitbare Felder (Verknüpfung zur Haupttabelle)
      */
-    public static function details(CustomTable $table, array $locked = []): Action
+    public static function details(CustomTable $table, array $locked = [], ?DataView $view = null): Action
     {
         return Action::make('details')
             ->label(__('data.actions.details'))
@@ -586,10 +589,10 @@ final class DynamicRecordActions
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('common.close'))
             ->extraModalFooterActions(fn (DynamicRecord $record): array => [
-                self::edit($table, $locked)->record($record)->after(fn ($livewire) => $livewire->dispatch(self::REFRESH_EVENT)),
-                self::copy($table, $locked)->record($record)->cancelParentActions(),
+                self::edit($table, $locked, null, $view)->record($record)->after(fn ($livewire) => $livewire->dispatch(self::REFRESH_EVENT)),
+                self::copy($table, $locked, 'copy', $view)->record($record)->cancelParentActions(),
                 self::document($table)->record($record),
-                self::history($table)->record($record)->visible(self::writable($table)),
+                self::history($table, 'history', $view)->record($record)->visible(self::writable($table)),
                 self::delete($table)->record($record)->cancelParentActions()->after(fn ($livewire) => $livewire->dispatch(
                     self::REFRESH_EVENT,
                     deletedFrom: $table->name,
@@ -602,19 +605,20 @@ final class DynamicRecordActions
     /**
      * @param  list<string>  $locked  nicht bearbeitbare Felder
      */
-    public static function edit(CustomTable $table, array $locked = [], ?string $name = null): EditAction
+    public static function edit(CustomTable $table, array $locked = [], ?string $name = null, ?DataView $view = null): EditAction
     {
         return EditAction::make($name)
-            ->schema(self::form($table, $locked, [], [Hidden::make(self::VERSION_FIELD), Hidden::make(self::OVERWRITE_FIELD)]))
+            ->schema(self::form($table, $locked, [], [Hidden::make(self::VERSION_FIELD), Hidden::make(self::OVERWRITE_FIELD)], $view))
             // Stand beim Öffnen: weicht er beim Speichern vom aktuellen ab, meldet der Writer „inzwischen geändert“ (F2).
             ->mutateRecordDataUsing(static fn (array $data, DynamicRecord $record): array => [...$data, self::VERSION_FIELD => RecordVersion::of($record), self::OVERWRITE_FIELD => false])
-            ->visible($table->supports('update'))
+            // Alles nur lesbar (Ansicht ohne erlaubten Menüeintrag, Nr. 103): nichts zu bearbeiten.
+            ->visible($table->supports('update') && ($view?->allowsCreate() ?? true))
             ->authorize(fn (): bool => DataAccess::current($table, 'update'))
             // Nur die Schaltfläche ausblenden: Ein bereits offenes Formular muss die Meldung beim Speichern erreichen.
             // Zeilenrechte (B-020 Z3b): nur bei Datensätzen, die die Person ändern darf.
             ->hidden(fn (mixed $livewire, ?DynamicRecord $record): bool => (($record?->trashed() ?? false) || ! self::changeable($table, 'update', $record, $livewire))
                 && array_intersect(['edit', 'editRow'], array_column($livewire->mountedActions ?? [], 'name')) === [])
-            ->using(function (DynamicRecord $record, array $data, Action $action, mixed $livewire) use ($locked, $table): DynamicRecord {
+            ->using(function (DynamicRecord $record, array $data, Action $action, mixed $livewire) use ($locked, $table, $view): DynamicRecord {
                 $version = isset($data[self::VERSION_FIELD]) ? (string) $data[self::VERSION_FIELD] : null;
                 $overwrite = (bool) ($data[self::OVERWRITE_FIELD] ?? false);
                 unset($data[self::VERSION_FIELD], $data[self::OVERWRITE_FIELD]);
@@ -630,7 +634,7 @@ final class DynamicRecordActions
                 $fixed = $table->isExternal() ? [...$locked, ...$table->keyColumns()] : $locked;
 
                 try {
-                    return app(RecordWriter::class)->update($record, array_diff_key($data, array_flip($fixed)), WriteOptions::ui()->expecting($version, $overwrite));
+                    return app(RecordWriter::class)->update($record, array_diff_key($data, array_flip($fixed)), WriteOptions::ui()->inView($view)->expecting($version, $overwrite));
                 } catch (StaleRecordException $exception) {
                     self::notifyStale($exception, $livewire);
 
@@ -670,12 +674,12 @@ final class DynamicRecordActions
      *
      * @param  list<string>  $locked  nicht bearbeitbare Felder (Verknüpfung zur Haupttabelle)
      */
-    public static function copy(CustomTable $table, array $locked = [], string $name = 'copy'): Action
+    public static function copy(CustomTable $table, array $locked = [], string $name = 'copy', ?DataView $view = null): Action
     {
         return Action::make($name)
             ->label(__('data.actions.copy'))
             ->icon('heroicon-o-document-duplicate')
-            ->visible(fn (?DynamicRecord $record): bool => $table->supports('create') && ! ($record?->trashed() ?? false))
+            ->visible(fn (?DynamicRecord $record): bool => $table->supports('create') && ($view?->allowsCreate() ?? true) && ! ($record?->trashed() ?? false))
             ->authorize(fn (): bool => DataAccess::current($table, 'create'))
             ->modalHeading(fn (DynamicRecord $record): string => __('data.actions.copy_heading', ['title' => RecordEntries::title($table, $record)]))
             ->modalSubmitActionLabel(__('data.actions.copy_submit'))
@@ -687,17 +691,18 @@ final class DynamicRecordActions
                         ->options(app(RecordCopier::class)->options($table, $record))
                         ->visible(app(RecordCopier::class)->options($table, $record) !== [])
                         ->columnSpanFull(),
-                    ...app(DynamicFormBuilder::class)->components($table, $locked, []),
+                    ...app(DynamicFormBuilder::class)->components($table, $locked, [], $view),
                 ])
                 ->columns(2))
+            // In einer Ansicht wie Neu anlegen (Nr. 103): nur die Felder, die sie änderbar zeigt.
             ->fillForm(fn (DynamicRecord $record): array => [
-                ...RecordCopier::values($table, $record),
+                ...RecordCopier::values($table, $record, $view),
                 self::COPY_CHILDREN => array_keys(app(RecordCopier::class)->options($table, $record)),
             ])
-            ->action(function (array $data, DynamicRecord $record, mixed $livewire) use ($table, $locked): void {
+            ->action(function (array $data, DynamicRecord $record, mixed $livewire) use ($table, $locked, $view): void {
                 $chosen = array_values((array) ($data[self::COPY_CHILDREN] ?? []));
                 unset($data[self::COPY_CHILDREN]);
-                $result = app(RecordCopier::class)->copy($table, $record, $data, $locked, $chosen);
+                $result = app(RecordCopier::class)->copy($table, $record, $data, $locked, $chosen, $view);
 
                 Notification::make()->success()->title(__('data.actions.copied'))
                     ->body($result['children'] > 0 ? trans_choice('data.copy.copied_children', $result['children'], ['count' => $result['children']]) : null)
@@ -1007,7 +1012,7 @@ final class DynamicRecordActions
      * Verlauf eines Datensatzes: die letzten Einträge, je Feld eine Zeile (B-174); bei „Geändert“ das Symbol
      * „Rückgängig“ (B-173), dessen Bestätigung eine verschachtelte Aktion dieses Dialogs ist.
      */
-    public static function history(CustomTable $table, string $name = 'history'): Action
+    public static function history(CustomTable $table, string $name = 'history', ?DataView $view = null): Action
     {
         return Action::make($name)
             ->label(__('data.history.label'))
@@ -1021,10 +1026,10 @@ final class DynamicRecordActions
             ->modalAutofocus(false)
             // Bei jeder Antwort neu: Nach „Rückgängig“ steht der neue Eintrag gleich oben.
             ->modalContent(fn (DynamicRecord $record) => view('filament.data.record-history', [
-                'rows' => self::historyRows($record, $table),
+                'rows' => self::historyRows($record, $table, $view),
                 'action' => HistoryUndoActions::UNDO,
             ]))
-            ->registerModalActions([HistoryUndoActions::undo($table)]);
+            ->registerModalActions([HistoryUndoActions::undo($table, $view)]);
     }
 
     /**
@@ -1108,11 +1113,12 @@ final class DynamicRecordActions
      * @param  list<string>  $except
      * @param  array<string, mixed>  $preset  feste Werte (z. B. Verknüpfung zur Haupttabelle)
      * @param  list<Component>  $extra  weitere Komponenten, z. B. versteckte Felder
+     * @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103)
      */
-    public static function form(CustomTable $table, array $except = [], array $preset = [], array $extra = []): \Closure
+    public static function form(CustomTable $table, array $except = [], array $preset = [], array $extra = [], ?DataView $view = null): \Closure
     {
         return fn (Schema $schema): Schema => $schema
-            ->components([...app(DynamicFormBuilder::class)->components($table, $except, $preset), ...$extra])
+            ->components([...app(DynamicFormBuilder::class)->components($table, $except, $preset, $view), ...$extra])
             ->columns(2);
     }
 
@@ -1159,9 +1165,10 @@ final class DynamicRecordActions
 
     /**
      * @param  CustomTable|null  $table  mit Tabelle: ob ein Eintrag „Rückgängig“ anbietet (B-173)
+     * @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103)
      * @return list<array{id: int, when: string, who: string, what: string, undo: bool}> neueste zuerst
      */
-    public static function historyRows(DynamicRecord $record, ?CustomTable $table = null): array
+    public static function historyRows(DynamicRecord $record, ?CustomTable $table = null, ?DataView $view = null): array
     {
         $activities = RecordHistory::query($record)
             ->with('causer')
@@ -1184,7 +1191,7 @@ final class DynamicRecordActions
                 'what' => ActivityChanges::eventText($a)
                     ."\n".ActivityChanges::lines($a),
                 'undo' => $table !== null && $current instanceof DynamicRecord && $a->event === 'updated'
-                    && (new HistoryUndo($a, $table, $current))->offered(),
+                    && (new HistoryUndo($a, $table, $current, $view))->offered(),
             ]);
 
         // B-141 W2: Wiederherstellungen der Tabelle im selben Zeitraum, als eigene Zeile („aus Sicherung vom …“).

@@ -328,6 +328,37 @@ Il menu a sinistra si gestisce qui. Ogni voce ha un **tipo**:
 - Per singoli ruoli la voce si può nascondere senza revocare il diritto di lettura (Ruoli → Voci di menu, vedere
   [capitolo 2](#2-ruoli-e-diritti)).
 
+**Modulo proprio di una vista:** con l’interruttore **Modulo proprio**, il modulo di questa voce mostra solo i campi
+scelti, alcuni in **sola lettura**. È una **vista, non un’autorizzazione**.
+
+- **Campi nel modulo:** preimpostati con i campi del modulo del designer di tabelle. I **campi obbligatori** sono
+  sempre nel modulo. Un campo creato in seguito entra nel modulo solo quando lo selezionate qui.
+- **Di cui in sola lettura:** mostrati ma bloccati (lucchetto con l’indicazione «In sola lettura in questa vista»).
+  Un campo obbligatorio che SAFT non compila da sé va inserito alla creazione e poi resta fisso. I campi calcolati e
+  le serie di numeri sono comunque in sola lettura e non sono proposti.
+- **Anche al salvataggio:** SAFT rifiuta una modifica a un campo non mostrato o in sola lettura in questa vista («Non
+  modificabile nella vista …»), anche se non passa dal modulo. Ciò che SAFT imposta da sé (valori predefiniti,
+  riprese, numeri, formule, regole, plugin) resta consentito. **Copiare** riprende solo i campi modificabili, **Annulla** nella cronologia ripristina solo
+  quelli. Il
+  **pulsante di una regola** non è limitato.
+- **Chi riceve quale vista:** le voci che una persona vede dipendono dal diritto di lettura e da «nascondere voci di
+  menu» dei suoi ruoli. Una vista vale solo per chi vede la sua voce – anche se l’indirizzo contiene `?view=` di
+  un’altra vista. Se qualcuno apre la tabella senza vista (link dalla campanella, indirizzo accorciato): la persona
+  vede una voce senza modulo proprio → il modulo completo; vede solo voci con modulo proprio → i loro campi insieme;
+  non vede alcuna voce → tutto in sola lettura. I **super-amministratori** e chi gestisce la tabella nel designer di
+  tabelle hanno sempre il modulo completo.
+- **Non ancora in una vista con modulo proprio:** «Modifica …» (modifica multipla) e «Importa» per ora non vi sono
+  proposti. Le tabelle di dettaglio sottostanti mostrano il proprio modulo.
+
+**Limiti di una vista:**
+
+- **Nessuna protezione in lettura:** chi può leggere la tabella vede comunque tutti i campi nell’esportazione, nei
+  report, nei modelli di documento, nella cronologia e nell’assistente.
+- I **dati riservati** (p. es. lo stipendio) vanno quindi in una propria **tabella di dettaglio 1:1** con un proprio
+  diritto di tabella: create una tabella «Stipendio» con un campo di collegamento obbligatorio e univoco verso
+  «Collaboratori», date `data.stipendio.*` solo alle risorse umane e limitate ulteriormente con i diritti per riga se
+  necessario (scheda «Diritti per riga» del ruolo, [capitolo 2](#2-ruoli-e-diritti)). Gli altri ruoli non vedono affatto la tabella.
+
 **Voce di menu di tipo «Modello dati»:** la pagina mostra le tabelle di dati del gruppo in cui si trova la voce –
 compresi tutti i sottogruppi – come diagramma con i loro collegamenti. Se la voce si trova al livello superiore, compaiono tutte le tabelle di dati della sua app (senza app: tutte). La pagina è generica: lo stesso tipo si può inserire in più gruppi e, se una voce
 viene spostata, mostra automaticamente il nuovo gruppo. Vale quanto segue:

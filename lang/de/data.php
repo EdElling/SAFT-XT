@@ -175,6 +175,9 @@ return [
         ],
     ],
     'computed_placeholder' => 'wird beim Speichern berechnet',
+    'view' => [
+        'read_only_hint' => 'In dieser Ansicht nur lesbar',
+    ],
     'reset_view' => 'Ansicht zurücksetzen',
     'reset_view_help' => 'Filter, Suche, Sortierung, Zeilen pro Seite und Spaltenauswahl auf die Vorgabe zurücksetzen. Sonst bleiben sie für Sie gespeichert, auch nach dem Abmelden.',
     'bulk' => [

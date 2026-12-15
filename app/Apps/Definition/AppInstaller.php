@@ -760,6 +760,13 @@ final class AppInstaller
             if (($m['target']['type'] ?? null) === 'data') {
                 $m['target']['table'] = $table($m['target']['table']);
                 $m['target']['columns'] = array_map($ref, (array) ($m['target']['columns'] ?? []));
+
+                // Formular der Ansicht (B-265): nur, wenn die Definition es nennt.
+                foreach (['form', 'read_only'] as $key) {
+                    if (array_key_exists($key, $m['target'])) {
+                        $m['target'][$key] = array_map($ref, (array) $m['target'][$key]);
+                    }
+                }
             }
 
             return $m;

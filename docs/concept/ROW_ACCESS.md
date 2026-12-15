@@ -1,6 +1,6 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
-Stand: 11.12.2026 (Z4 umgesetzt: `me('tabelle')` und `has_role()`, ARCHITECTURE Nr. 77, Frage 5 entschieden; #142) · vorher 05.12.2026 (Nachträge B-209 E2, B-198; B-134: Musikschule-Demo mit Benutzer-Feld und Rolle „Lehrperson“, App 1.7; B-197: Seiten von `musikschule-planung` mit Zeilenrechten, App 1.8) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
+Stand: 15.12.2026 (Nachtrag Abschnitt 12: Formular einer Ansicht statt Feldrechte, B-265/E1, ARCHITECTURE Nr. 103) · vorher 11.12.2026 (Z4 umgesetzt: `me('tabelle')` und `has_role()`, ARCHITECTURE Nr. 77, Frage 5 entschieden; #142) · vorher 05.12.2026 (Nachträge B-209 E2, B-198; B-134: Musikschule-Demo mit Benutzer-Feld und Rolle „Lehrperson“, App 1.7; B-197: Seiten von `musikschule-planung` mit Zeilenrechten, App 1.8) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
 v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026, Z3b und Z3c am 01.12.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20, 21, 22 und 23), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3c als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134, umgesetzt 05.12.2026 mit den Beispielen aus 4.1 ohne `me()`) · Architekturentscheidungen Nr. 37–41, 77
@@ -492,6 +492,14 @@ Reihenfolge im Release: E1 → E2 (I18N.md) → Z1a → Z1b → Z2a → Z2b → 
 - **Rechte auf Feldebene** (z. B. Lohn nur für die Personalabteilung) sind ein eigenes Thema. Sie berühren
   Formulare, Spalten, Export, Auswertungen und Dokumente ähnlich breit und sollten erst nach Z2 angegangen werden,
   damit die Durchsetzung dort schon steht.
+  *Nachtrag 15.12.2026 (B-265/E1, #246, ARCHITECTURE Nr. 103):* Feldrechte bleiben zurückgestellt (Entscheid
+  12.12.2026). Stattdessen hat die Ansicht eines Menüeintrags „Datentabelle“ ein eigenes Formular (Felder im
+  Formular, davon nur lesen). Das ist eine Ansicht, keine Berechtigung: `DataView::resolve()` löst sie je Person auf
+  (Super-Admin und Verwaltung der Tabelle immer voll), der Schreibweg lehnt aus der Ansicht nicht gezeigte und nur
+  lesbare Felder ab (`ViewWriteGuard`). Vor dem Lesen schützt sie nicht (Export, Auswertungen, Dokumente, Verlauf,
+  Assistent); Vertrauliches gehört in eine eigene 1:1-Detailtabelle mit eigenem Tabellenrecht und Zeilenrechten.
+  Echte Feldrechte, falls später: Kennzeichen „vertraulich“ am Feld mit einem Recht je Tabelle, zentral an
+  `DataView::resolve()` angeschlossen, keine Matrix Rolle × Feld.
 - **Rechte in angebundenen Tabellen:** Einschränkungen wirken auch dort, über eigene Spalten und Pfade innerhalb
   derselben Verbindung (Abschnitt 4.2). Die fremde Datenbank selbst bleibt ungeschützt.
 - **Datenbank-eigene Zeilenrechte** (Row Level Security in PostgreSQL) sind nicht portabel zu MariaDB und MySQL und

@@ -175,6 +175,9 @@ return [
         ],
     ],
     'computed_placeholder' => 'calculé à l’enregistrement',
+    'view' => [
+        'read_only_hint' => 'En lecture seule dans cette vue',
+    ],
     'reset_view' => 'Réinitialiser la vue',
     'reset_view_help' => 'Rétablir les filtres, la recherche, le tri, les lignes par page et le choix des colonnes par défaut. Sinon, ils restent enregistrés pour vous, même après la déconnexion.',
     'bulk' => [

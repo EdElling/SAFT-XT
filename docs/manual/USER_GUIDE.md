@@ -335,7 +335,7 @@ At the bottom you find (1):
 
 | Button | Function |
 |---|---|
-| **Edit** | Opens the input form. Changes take effect as soon as you save. Not available for deleted records. |
+| **Edit** | Opens the input form. Changes take effect as soon as you save. Not available for deleted records. Some menu entries show their own form with only part of the fields; fields with a lock are read-only in this view (set up by the administration in the menu). |
 | **Copy** | Creates a new record with the values of this record (as in the table). |
 | **History** | Shows who changed what and when: the last 25 entries, newest first, one line per field with the field's label and the values as shown in the application (e.g. “Status: New → Shipped”, “Customer: Müller AG → Meier GmbH”, “Amount: 120.00 → 135.50”). Linked records appear with their current name, deleted ones with “(deleted)”. Bulk edits carry the note “(bulk edit)”. **Undo:** The back arrow on the right of an entry “updated” opens a confirmation with one line per field: *Field: now → back to old*. Fields changed again since then are marked “Changed since” and not ticked; fields that already have the old value, as well as calculated fields, number sequences, files and read-only fields, are greyed out. **Undo** saves the ticked fields as when editing, with all checks; the history then shows “updated (undo)”, and this undo can itself be undone. Requires the right to edit. |
 | **Delete** | Marks the record as deleted. It disappears from the list but can be restored. |

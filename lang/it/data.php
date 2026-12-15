@@ -175,6 +175,9 @@ return [
         ],
     ],
     'computed_placeholder' => 'calcolato al salvataggio',
+    'view' => [
+        'read_only_hint' => 'In sola lettura in questa vista',
+    ],
     'reset_view' => 'Reimposta vista',
     'reset_view_help' => 'Riportare filtri, ricerca, ordinamento, righe per pagina e scelta delle colonne ai valori predefiniti. Altrimenti restano salvati per voi, anche dopo la disconnessione.',
     'bulk' => [

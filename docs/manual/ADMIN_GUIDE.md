@@ -310,6 +310,36 @@ This is where the menu on the left is maintained. Every entry has a **type**:
 - The entry can be hidden for individual roles without removing the read permission (Roles → Menu entries, see
   [chapter 2](#2-roles-and-permissions)).
 
+**Own form of a view:** with the switch **Own form**, the form of this entry shows only the selected fields, some of
+them **read-only**. This is a **view, not a permission**.
+
+- **Fields in the form:** preset with the form fields of the table designer. **Required fields** are always in the
+  form. A field created later only enters the form once you select it here.
+- **Of these, read-only:** shown but locked (lock with the hint "Read-only in this view"). A required field that
+  SAFT does not fill itself must be entered when creating a record and is fixed afterwards. Calculated fields and
+  number sequences are read-only anyway and cannot be selected.
+- **Also when saving:** SAFT rejects a change to a field not shown or read-only in this view ("Not editable in the
+  view …"), even if it does not come through the form. What SAFT sets itself (defaults, copies, numbers, formulas,
+  rules, plugins) stays allowed. **Copy** takes over only the editable fields, **undo** in the history only reverts
+  them. A **rule button** is not restricted.
+- **Who gets which view:** which entries a person sees is determined by the read permission and "hide menu entries"
+  of their roles. A view only applies to people who see its entry – even if the address contains `?view=` of another
+  view. If someone opens the table without a view (link from the bell, shortened address): if the person sees an
+  entry without its own form, the full form; if they only see entries with their own form, their fields combined; if
+  they see no entry, everything is read-only. **Super admins** and whoever manages the table in the table designer
+  always get the full form.
+- **Not yet in a view with its own form:** "Change …" (bulk edit) and "Import" are not offered there for now. Detail
+  tables below show their own form.
+
+**Limits of a view:**
+
+- **No protection against reading:** anyone allowed to read the table still sees all fields in exports, reports,
+  document templates, history and the assistant.
+- **Confidential data** (e.g. salary) therefore belongs in its own **1:1 detail table** with its own table
+  permission: create a table "Salary" with a unique required link field to "Employees", give only HR `data.salary.*`
+  and restrict further with row permissions if needed (the role's "Row permissions" tab, [chapter 2](#2-roles-and-permissions)). The other roles do not see the
+  table at all.
+
 **Menu entry of type "Data model":** The page shows the data tables of the group the entry is in – including all
 subgroups – as a diagram with their relations. If the entry is on the top level, all data tables of its app appear (without an app: all). The page is
 generic: the same type can be placed in several groups, and when an entry is moved it automatically shows the new

@@ -6,6 +6,7 @@ namespace App\DynamicData\History;
 
 use App\Apps\Backup\AppActivity;
 use App\DynamicData\DataAccess;
+use App\DynamicData\DataView;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\TableDefinition;
 use App\DynamicData\Ui\DynamicValueFormatter;
@@ -44,15 +45,18 @@ final class HistoryUndo
     /** @var array<string, array{0: string, 1: string|null}>|null */
     private ?array $statuses = null;
 
-    /** @param  DynamicRecord  $record  der heutige Stand des Datensatzes */
-    public function __construct(public readonly Activity $entry, public readonly CustomTable $table, public readonly DynamicRecord $record) {}
+    /**
+     * @param  DynamicRecord  $record  der heutige Stand des Datensatzes
+     * @param  DataView|null  $view  Ansicht der Datenseite (B-265, Nr. 103): was sie nicht änderbar zeigt, ist nur lesbar
+     */
+    public function __construct(public readonly Activity $entry, public readonly CustomTable $table, public readonly DynamicRecord $record, public readonly ?DataView $view = null) {}
 
     /** Eintrag des Verlaufs dieses Datensatzes; null, wenn er nicht zum Datensatz gehört. */
-    public static function of(int $entry, CustomTable $table, DynamicRecord $record): ?self
+    public static function of(int $entry, CustomTable $table, DynamicRecord $record, ?DataView $view = null): ?self
     {
         $found = RecordHistory::query($record)->whereKey($entry)->first();
 
-        return $found === null ? null : new self($found, $table, $record);
+        return $found === null ? null : new self($found, $table, $record, $view);
     }
 
     /** Darf die angemeldete Person Einträge dieser Tabelle zurücknehmen (Recht „ändern“, Tabelle erlaubt Bearbeiten)? */
@@ -187,7 +191,8 @@ final class HistoryUndo
             $field->type === FieldType::Number => 'number',
             $field->type === FieldType::File => 'file',
             $this->table->isExternal() && in_array($field->name, $this->table->keyColumns(), true) => 'key',
-            $field->is_read_only, ! $field->show_in_form, $this->table->isExternal() && ! TableDefinition::isEditable($field) => 'read_only',
+            $field->is_read_only, ! $field->show_in_form, $this->table->isExternal() && ! TableDefinition::isEditable($field),
+            $this->view?->restricted() === true && ! $this->view->writable($this->table, $field, creating: false) => 'read_only',
             default => null,
         };
     }
