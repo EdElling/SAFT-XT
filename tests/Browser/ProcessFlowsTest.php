@@ -286,7 +286,7 @@ class ProcessFlowsTest extends DuskTestCase
         });
 
         $this->assertSame(1, $this->level());
-        $this->assertSame(['approved' => true, 'comment' => 'Passt so'], $task->refresh()->result);
+        $this->assertEquals(['approved' => true, 'comment' => 'Passt so'], $task->refresh()->result);
     }
 
     /** PRZ-11: Eingabe: „Ausfüllen“ zeigt die Felder der Beschreibung, der Wert steht dem nächsten Schritt bereit; wer nicht zugewiesen ist, bekommt „Nicht gefunden“. */

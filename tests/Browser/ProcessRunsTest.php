@@ -1348,7 +1348,10 @@ class ProcessRunsTest extends DuskTestCase
                 ->assertSeeIn('[data-run-form-part="each"]', '1 Schritt')
                 ->assertPresent('[data-run-form-part="each"] section.fi-collapsed');
             $this->expandSection($browser, 'data-run-form-part="each"')
-                ->waitForTextIn('[data-run-form-part="each"]', 'Datensatz ändern: mahnstufe, status', 15);
+                // Die Reihenfolge der Felder folgt dem JSON; MySQL ordnet dessen Schlüssel um.
+                ->waitForTextIn('[data-run-form-part="each"]', 'Datensatz ändern: ', 15)
+                ->assertSeeIn('[data-run-form-part="each"]', 'mahnstufe')
+                ->assertSeeIn('[data-run-form-part="each"]', 'status');
             $this->expandSection($browser, 'data-run-form-part="preview"')
                 ->waitFor('[data-run-form-part="preview"] button[role="switch"]', 15)
                 ->click('[data-run-form-part="preview"] button[role="switch"]')
@@ -1358,7 +1361,7 @@ class ProcessRunsTest extends DuskTestCase
 
         $document = (array) $definition->refresh()->latestVersion()?->document();
         $this->assertSame(['select', 'foreach'], array_column($document['steps'], 'block'));
-        $this->assertSame(['mahnstufe' => 'mahnstufe + 1', 'status' => "'offen'"], $document['steps'][1]['do'][0]['values']);
+        $this->assertEquals(['mahnstufe' => 'mahnstufe + 1', 'status' => "'offen'"], $document['steps'][1]['do'][0]['values']);
         $this->assertSame(2, $definition->versions()->count());
     }
 
@@ -1386,7 +1389,7 @@ class ProcessRunsTest extends DuskTestCase
 
         $document = (array) $definition->refresh()->latestVersion()?->document();
         $this->assertSame(['mahnen', 'delete'], array_column($document['steps'][2]['do'], 'id'));
-        $this->assertContains(['command' => 'record.delete', 'table' => 'rechnungen'], $document['effect']);
+        $this->assertContainsEquals(['command' => 'record.delete', 'table' => 'rechnungen'], $document['effect']);
     }
 
     /** LAU-36: Schritt „E-Mail an …“ im Formular, Adresse aus einem Feld über eine Verknüpfung, Wirkung abgeleitet (P4.1). */

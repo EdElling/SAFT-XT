@@ -74,13 +74,15 @@ class AppDesignTest extends DuskTestCase
             ],
         ], 'Die App „Kurse“ hat zwei Tabellen. Mit „App erzeugen“ auf der Seite entsteht sie.');
 
-        $this->browse(function (Browser $browser): void {
+        $this->browse(function (Browser $browser) use ($session): void {
             $this->login($browser, self::ADMIN)->script('localStorage.clear()');
             $browser->visit('/admin/apps')->waitForText('Neue App gestalten', 15)
                 ->clickLink('Neue App gestalten')
                 ->waitFor('[data-app-design="new"]', 15)
                 ->assertSee('Neue App gestalten')
-                ->assertAttribute('[data-design-step="datamodel"]', 'data-state', 'proposed')
+                // Die Seite beginnt mit einem leeren Gespräch; der Entwurf wird aus der Liste geöffnet (B-278).
+                ->click('[data-design-draft="'.$session->id.'"]')
+                ->waitFor('[data-design-step="datamodel"][data-state="proposed"]', 15)
                 // Die Schritte nach dem Datenmodell gibt es erst an der erzeugten App, „Aktionen“ folgt (P6b.1b).
                 ->assertAttribute('[data-design-step="reports"]', 'data-state', 'after_create')
                 ->assertAttribute('[data-design-step="actions"]', 'data-state', 'later')
@@ -228,8 +230,9 @@ class AppDesignTest extends DuskTestCase
                 ->waitFor('[data-app-design="new"]', 15)
                 ->assertSeeIn('[data-design-drafts]', 'Fuhrpark')
                 ->assertSeeIn('[data-design-drafts]', 'Bibliothek')
-                // Geöffnet ist der zuletzt geänderte Entwurf, mit seinem Fachkonzept.
-                ->assertSeeIn('[data-design-concept]', 'Bibliothek')
+                // Ein Entwurf wird aus der Liste geöffnet, mit seinem Fachkonzept (B-278).
+                ->click('[data-design-draft="'.$drop->id.'"]')
+                ->waitForTextIn('[data-design-concept]', 'Bibliothek', 15)
                 ->click('[data-design-draft-delete="'.$drop->id.'"]')
                 ->waitForText('Entwurf löschen?', 10);
             $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Bestätigen'));
