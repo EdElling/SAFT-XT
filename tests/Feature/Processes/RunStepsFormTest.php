@@ -156,8 +156,20 @@ final class RunStepsFormTest extends ProcessTestCase
             ->assertSet('data.run.select.where', "status = 'bezahlt'")
             ->assertSet('data.run_locked', false);
 
-        // Ein Befehl ohne Baustein sperrt das Formular; eine Änderung im Formular schreibt dann nichts mehr.
-        $document['steps'][2]['do'][] = ['id' => 'weg', 'block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => 'mahnstufe > 5', 'values' => ['mahnstufe' => '5']];
+        // Ein Befehl ohne Baustein sperrt nur seinen Schritt (P5.3a): Das Formular schreibt weiter, der Schritt bleibt im Wortlaut.
+        $foreign = ['id' => 'weg', 'block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => 'mahnstufe > 5', 'values' => ['mahnstufe' => '5']];
+        $document['steps'][2]['do'][] = $foreign;
+        $page->set('data.document', ProcessDefinitionForm::encode($document))
+            ->assertSet('data.run_locked', false)
+            ->assertSee(__('processes.ui.run_form.raw_locked'))
+            ->set('data.run.select.where', "status = 'offen'")
+            ->call('runFormChanged');
+        $written = (array) ProcessDefinitionForm::decode($page->get('data.document'))['document'];
+        $this->assertSame("status = 'offen'", $written['steps'][0]['where']);
+        $this->assertSame($foreign, $written['steps'][2]['do'][2]);
+
+        // Ein Lauf ohne die feste Form sperrt weiterhin das ganze Formular; eine Änderung schreibt dann nichts mehr.
+        unset($document['steps'][2]);
         $json = ProcessDefinitionForm::encode($document);
         $page->set('data.document', $json)
             ->assertSet('data.run_locked', true)

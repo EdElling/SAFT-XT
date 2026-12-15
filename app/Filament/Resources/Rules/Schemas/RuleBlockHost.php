@@ -14,6 +14,7 @@ use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
 use App\Processes\Rules\RuleDocumentForm;
 use Closure;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 
 /**
@@ -41,7 +42,7 @@ final class RuleBlockHost implements BlockHost
         return is_object($livewire) && method_exists($livewire, 'ruleAppId') ? $livewire->ruleAppId() : null;
     }
 
-    public function base(mixed $livewire): ?CustomTable
+    public function base(mixed $livewire, ?Component $at = null): ?CustomTable
     {
         return is_object($livewire) && method_exists($livewire, 'ruleBaseTable') ? $livewire->ruleBaseTable() : null;
     }
@@ -52,7 +53,7 @@ final class RuleBlockHost implements BlockHost
     }
 
     /** Die Grundtabelle bei `set`, sonst die Ziel- bzw. Kind-Tabelle des Schritts. */
-    public function valueTarget(Get $get, mixed $livewire): ?CustomTable
+    public function valueTarget(Get $get, mixed $livewire, ?Component $at = null): ?CustomTable
     {
         return match ($get('../../type')) {
             RuleDocumentForm::SET => $this->base($livewire),
@@ -61,25 +62,25 @@ final class RuleBlockHost implements BlockHost
         };
     }
 
-    public function valueContext(mixed $livewire, ?CustomField $target): ?FormulaContext
+    public function valueContext(mixed $livewire, ?CustomField $target, ?Component $at = null): ?FormulaContext
     {
         $base = $this->base($livewire);
 
         return $base === null ? null : RuleFormulaContexts::value($base, $this->events($livewire), $target);
     }
 
-    public function conditionContext(mixed $livewire): ?FormulaContext
+    public function conditionContext(mixed $livewire, ?Component $at = null): ?FormulaContext
     {
         return null;
     }
 
-    public function recordTargets(mixed $livewire): array
+    public function recordTargets(mixed $livewire, ?Component $at = null): array
     {
         return BlockTables::fieldOptions($this->base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::Relation);
     }
 
     /** Die Zieltabelle ist die Tabelle der Verknüpfung. */
-    public function recordTable(mixed $livewire, ?string $record): string
+    public function recordTable(mixed $livewire, ?string $record, ?Component $at = null): string
     {
         return (string) ($this->base($livewire)?->fields->firstWhere('name', $record)?->optionsArray()['table'] ?? '');
     }

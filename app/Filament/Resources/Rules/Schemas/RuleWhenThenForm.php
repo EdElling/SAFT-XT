@@ -22,6 +22,7 @@ use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\User;
+use App\Processes\Forms\RawPart;
 use App\Processes\Rules\RuleDocumentForm;
 use App\Processes\Rules\RuleFormat;
 use App\Support\Translations;
@@ -146,12 +147,17 @@ final class RuleWhenThenForm
                                     Hidden::make('id'),
                                     Select::make('type')
                                         ->label(__('rules.ui.form.type'))
-                                        ->options(static fn (Get $get): array => collect(RuleDocumentForm::TYPES[$get('../../phase') === RuleFormat::AFTER ? RuleFormat::AFTER : RuleFormat::BEFORE])
+                                        // Ein Block ohne Baustein ist ein gesperrter Schritt (B-142 P5.3a, Nr. 99).
+                                        ->options(static fn (?string $state, Get $get): array => $state === RawPart::TYPE ? [RawPart::TYPE => __('rules.ui.form.types.raw')] : collect(RuleDocumentForm::TYPES[$get('../../phase') === RuleFormat::AFTER ? RuleFormat::AFTER : RuleFormat::BEFORE])
                                             ->mapWithKeys(static fn (string $type): array => [$type => __('rules.ui.form.types.'.$type)])->all())
+                                        ->disabled(StepFields::is(RawPart::TYPE))
+                                        // Gesperrt, aber im Zustand: Die Überschrift des Schritts liest die Art (ein gesperrtes Feld fiele sonst heraus).
+                                        ->dehydrated()
                                         ->helperText(static fn (Get $get): string => __($get('../../phase') === RuleFormat::AFTER ? 'rules.ui.form.more_before' : 'rules.ui.form.more_after'))
                                         ->required()
                                         ->live()
                                         ->afterStateUpdated(self::sync()),
+                                    StepFields::raw($host),
                                     ...self::reject(),
                                     // Anlegen, ändern und benachrichtigen sind die Bausteine, die auch die Läufe nutzen (B-261, Nr. 84).
                                     CreateFields::make($host, self::is(RuleDocumentForm::CREATE), [self::unlessLinked()]),

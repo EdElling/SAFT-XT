@@ -125,7 +125,7 @@ final class RuleDocumentForm
             $trigger['when'] = $when;
         }
 
-        $steps = self::parts($phase)->blocks($state['steps'] ?? [], new BlockIds);
+        $steps = self::parts($phase)->blocks($state['steps'] ?? [], (new BlockIds)->reserve($state['steps'] ?? []));
 
         return array_filter([
             'format' => $base['format'] ?? 'saft-process/1',
@@ -157,8 +157,9 @@ final class RuleDocumentForm
      */
     public static function parts(string $phase): BlockParts
     {
-        return $phase === RuleFormat::AFTER
+        // Ein Block ohne Baustein sperrt nur seinen Schritt (B-142 P5.3a, Nr. 99).
+        return ($phase === RuleFormat::AFTER
             ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']), new MailPart, NotifyPart::task(), new StartPart)
-            : new BlockParts(new SetPart, new RejectPart);
+            : new BlockParts(new SetPart, new RejectPart))->withRaw();
     }
 }

@@ -78,8 +78,10 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertSee('Offene Instanzen');
             $this->clickRow($browser, 'Rechnung nachfassen')
                 ->waitFor('[data-process-summary]', 15)
-                ->assertSeeIn('[data-process-summary]', 'Wartet 3 Tage.')
-                ->assertSee('Ein Formular für den Ablauf folgt mit dem Blockeditor.');
+                ->assertSeeIn('[data-process-summary]', 'Wartet 3 Tage.');
+            // Das JSON ist beim Bearbeiten eingeklappt (P5.3a); sein Hinweis nennt das Formular „Ablauf“.
+            $this->expandSection($browser, 'data-process-json-section')
+                ->waitForText('Das Formular „Ablauf“ stellt denselben Prozess aus Bausteinen zusammen.', 15);
 
             $browser->script('window.scrollTo(0, 0);');
             $this->clickVisibleButton($browser, 'Version 1 freigeben')
@@ -422,6 +424,9 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertSee('Zeitplan')
                 ->assertSee($schedule)
                 ->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitFor('[data-process-json-section]', 15);
+            // Das JSON ist beim Bearbeiten eingeklappt (P5.3a); sein Hinweis steht darin.
+            $this->expandSection($browser, 'data-process-json-section')
                 ->waitForText('„call“ startet einen anderen Prozess', 15);
         });
 
@@ -524,6 +529,54 @@ class ProcessFlowsTest extends DuskTestCase
 
         $this->assertSame(0, $this->level());
         $this->assertSame(ProcessInstance::UNDONE, $callee->refresh()->status);
+    }
+
+    /**
+     * PRZ-41: Formular „Ablauf“ eines Prozesses über dem JSON: drei Teile mit Kurzangabe, ein Schritt ohne Baustein ist
+     * allein gesperrt („Nur im JSON“), ein im Formular ergänzter Schritt steht nach dem Speichern im JSON (P5.3a).
+     */
+    public function test_the_steps_form_of_a_process_shows_its_parts_and_writes_the_json(): void
+    {
+        $definition = $this->define(approve: false);
+        $document = (array) $definition->latestVersion()?->document();
+        $foreign = ['id' => 'deckel', 'block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => 'mahnstufe > 5', 'values' => ['mahnstufe' => '5']];
+        $document['steps'][] = $foreign;
+        $definition->latestVersion()?->update(['definition' => $document]);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15)
+                ->assertPresent('[data-flow-form-section] section.fi-collapsed');
+            $this->expandSection($browser, 'data-flow-form-section')
+                ->waitForTextIn('[data-flow-form-part="steps"]', '3 Schritte', 15)
+                ->assertSeeIn('[data-flow-form-part="params"]', 'rechnung')
+                ->assertSeeIn('[data-flow-form-part="trigger"]', 'Von Hand, nach Zeitplan oder als Unterprozess')
+                ->assertDontSee('Dieses JSON ist kein Prozess, den das Formular darstellen kann.');
+            $this->expandSection($browser, 'data-flow-form-part="steps"')
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Warten: 3 Tage', 15)
+                ->assertSeeIn('[data-flow-form-part="steps"]', 'Nur im JSON: record.update_where');
+            $this->clickVisibleButton($browser, 'Schritt hinzufügen')
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Neuer Schritt', 15)->pause(600);
+            // Native Auswahl im neuen, offenen Eintrag; sein Schlüssel ist unbekannt.
+            $type = (string) $browser->driver->executeScript("return [...document.querySelectorAll('[data-flow-form-part=\"steps\"] select[id$=\".type\"]')].find(s => s.value === '' && s.offsetParent !== null)?.id ?? '';");
+            $this->assertNotSame('', $type);
+            $browser->select('select[id="'.$type.'"]', 'end')
+                ->waitForTextIn('[data-flow-form-part="steps"]', '4 Schritte', 15);
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $saved = (array) $definition->refresh()->latestVersion()?->document();
+        $this->assertSame(['warten', 'mahnen', 'deckel', 'end'], array_column($saved['steps'], 'id'));
+        $this->assertEquals($foreign, $saved['steps'][2]);
+        $this->assertSame(['days' => 3], $saved['steps'][0]['for']);
+    }
+
+    /** Eingeklappten Abschnitt öffnen (Filament: Ereignis expand-section mit der id des Abschnitts). */
+    private function expandSection(Browser $browser, string $marker): Browser
+    {
+        $browser->script("const el = document.querySelector('[{$marker}]'); window.dispatchEvent(new CustomEvent('expand-section', {detail: {id: el.id}}));");
+
+        return $browser->pause(400);
     }
 
     private function table(): CustomTable

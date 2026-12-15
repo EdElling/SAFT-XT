@@ -3269,3 +3269,46 @@ durch Nr. n“ markiert.
     neue `.env`-Variable, Plugin-API unverändert. Abweichung vom Plan: Die Rücknahme nach einem Umbenennen übergeht das
     Feld stillschweigend; das betrifft das Rücknahme-Protokoll allgemein und ist B-284 (EdElling/SAFT-XT-planung#278).
     Gemessen mit den Demodaten: rund 0,4 s je Aufruf des Reiters (Zahl und Liste je einmal).
+99. **Blockeditor für Prozesse und Sperre je Schritt** (15.12.2026, B-142 P5.3a,
+    EdElling/SAFT-XT-planung#279, PROCESSES.md §12, §15; WORKFLOWS.md §9 Leitplanken 1, 3, 6, 8; CONFIG_PERSPECTIVE.md §8
+    Leitplanken 3 und 5; MASKS.md §11 Leitplanke 4; erweitert Nr. 84). Entschieden (Go am 15.12.2026, alle Fragen
+    wie empfohlen, `document.generate` schon jetzt mit Baustein) und umgesetzt am 15.12.2026; P5.3 ist geteilt in P5.3a
+    (Blockeditor) und P5.3b (Lücken der Zusammenfassung in Sätzen):
+    1. **Formular „Ablauf“ eines Prozesses** als Ansicht des JSON (`ProcessDocumentForm`, `ProcessStepsForm`,
+       `SyncsProcessDocument`): Parameter, Auslöser und eine freie Liste von Schritten in jeder Reihenfolge und
+       Verschachtelung, mit Bausteinen für alle Blöcke von P3 (`wait`, `human`, `if`, `repeat`, `call`, `select`,
+       `foreach`, `fail`, `end`) und die Befehle. Gespeichert wird nur das JSON (Nr. 84).
+    2. **Sperre je Schritt statt fürs ganze Formular:** Ein Block, den kein Baustein vollständig darstellt, wird ein
+       gesperrter Schritt (`RawPart`, Art `raw`): im Wortlaut gehalten, verschiebbar und löschbar. Das gilt auch für
+       Läufe und Regeln. Null liefert die Abbildung nur noch, wenn die Gestalt nicht passt: kein Prozess, ein Lauf ohne
+       die feste Form (die der Prüfer verlangt), keine Regel. In Prozessen sperren unbekannte Parameter oder ein
+       unbekannter Auslöser nur ihren Teil. Unbekannte Schlüssel der Wurzel reicht das Formular durch.
+    3. **Tiefe:** Das Register gibt sich selbst in die Zweige (`inner()`, `writer()`), bis fünf Ebenen
+       (`BlockParts::MAX_DEPTH`); Tieferes ist ein gesperrter Schritt. Damit gibt es `if` in `if` auch in Läufen.
+       Das Schema eines Schritts entsteht als Closure nur für vorhandene Schritte.
+    4. **Stellen vom Prüfer, kein Nachbau des Geltungsbereichs** (CONFIG §8 Nr. 5, WORKFLOWS §9 Nr. 6): Der
+       `ProcessValidator` hält je Pfad eines Blocks fest, welcher Datensatz dort gilt und was sichtbar ist
+       (`ProcessValidation::$places`). `ProcessBlockHost` bildet den Zustandspfad eines Felds auf den Pfad im Dokument
+       ab und nimmt Formelkontext, Datensatz-Ziele, Mengen und Variablen von dort. Ein Schritt, den der Prüfer nicht
+       erreicht hat, nimmt die Stelle davor.
+    5. **Art-Auswahl je Stelle** (`StepPlace`, `ProcessDocumentForm::types()`): angeboten wird, was der Prüfer dort
+       erlaubt (je Treffer nur Befehle, Bedingung und Unterprozess; in einer Wiederholung keine Auswahl und keine
+       Schleife). Auswahl und „Je Treffer“ sind in Prozessen zwei Schritte.
+    6. **Auslöser als Baustein mit Arten** (`TriggerForm`, `TriggerFields`; WORKFLOWS §9 Nr. 1): heute `manual` und
+       `record`; eine weitere Art ist ein weiterer Fall an diesen zwei Orten.
+    7. **Parameter-Zeilen einmal** (`ParamRows`, `ParamFields`; WORKFLOWS §9 Nr. 3, MASKS §11 Nr. 4): dieselben Zeilen
+       für `params` und für die Angaben einer Aufgabe (`human.fields`).
+    8. **Baustein `document.generate`** (`DocumentPart`, `DocumentFields`) für Läufe und Prozesse; `record.update_where`,
+       `record.restore` und `record.create_each` bleiben gesperrte Schritte (B-285, EdElling/SAFT-XT-planung#280).
+    9. **Verweise meldet der Prüfer** (Nr. 98): Ein im Formular gebauter Prozess erscheint ohne Zutun in „Verwendet
+       in“, weil das Formular nur das JSON schreibt; ein Test belegt es.
+    *Warum:* Prozesse liessen sich nur als JSON schreiben, und ein einziger unbekannter Befehl sperrte das ganze Formular
+    eines Laufs (so beim Rechnungslauf der Musikschule).
+    *Folge:* `App\Processes\Forms\{ProcessDocumentForm, RawPart, WaitPart, HumanPart, RepeatPart, CallPart, FailPart,
+    EndPart, DocumentPart, Deadline, ParamRows, TriggerForm}`; `App\Filament\Support\ProcessBlocks\{FlowHost, FlowFields,
+    DeadlineFields, DocumentFields, TriggerFields, StepPlace}`; `ProcessBlockHost`, `ProcessFormulaContexts`,
+    `ProcessStepsForm`; `ProcessScope::describe()`; Host-Methoden mit `?Component $at`. Texte
+    `processes.ui.flow_form.*` mit Rückfall auf `run_form`. Kein Assistent auf der Prozess-Seite (P6b.2). Ein Text ohne
+    Sprache wird beim Schreiben aus dem Formular zum Text der Vorgabesprache (wie seit Nr. 84). Nebenbei: Der Prüfer
+    meldet eine deaktivierte Tabelle der App als `processes.inactive_table` statt als fremd. Keine Migration, kein
+    neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.

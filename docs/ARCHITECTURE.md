@@ -3151,3 +3151,45 @@ no. n".
     `.env` variable, plugin API unchanged. Deviation from the plan: undo after renaming skips the field silently; this
     concerns the undo log in general and is B-284 (EdElling/SAFT-XT-planung#278). Measured with the demo data: about
     0.4 s per call of the tab (count and list once each).
+99. **Block editor for processes and lock per step** (15 December 2026, B-142 P5.3a,
+    EdElling/SAFT-XT-planung#279, PROCESSES.md §12, §15; WORKFLOWS.md §9 guardrails 1, 3, 6, 8; CONFIG_PERSPECTIVE.md §8
+    guardrails 3 and 5; MASKS.md §11 guardrail 4; extends no. 84). Decided (go on 15 December 2026, all questions as
+    recommended, `document.generate` gets its part now) and implemented on 15 December 2026; P5.3 is split into P5.3a
+    (block editor) and P5.3b (gaps of the summary in sentences):
+    1. **"Steps" form of a process** as a view of the JSON (`ProcessDocumentForm`, `ProcessStepsForm`,
+       `SyncsProcessDocument`): parameters, trigger and a free list of steps in any order and nesting, with parts for
+       all blocks of P3 (`wait`, `human`, `if`, `repeat`, `call`, `select`, `foreach`, `fail`, `end`) and the commands.
+       Only the JSON is saved (no. 84).
+    2. **Lock per step instead of for the whole form:** a block that no part shows completely becomes a locked step
+       (`RawPart`, type `raw`): kept verbatim, movable and deletable. This also applies to runs and rules. The mapping
+       only returns null if the shape does not fit: not a process, a run without the fixed shape (which the validator
+       demands), not a rule. In processes, unknown parameters or an unknown trigger lock only their part. The form
+       passes unknown root keys through.
+    3. **Depth:** the registry passes itself into the branches (`inner()`, `writer()`), up to five levels
+       (`BlockParts::MAX_DEPTH`); anything deeper is a locked step. This gives `if` inside `if` in runs as well. The
+       schema of a step is built as a closure, only for existing steps.
+    4. **Places from the validator, no rebuilt scope** (CONFIG §8 no. 5, WORKFLOWS §9 no. 6): the `ProcessValidator`
+       records per path of a block which record applies there and what is visible (`ProcessValidation::$places`).
+       `ProcessBlockHost` maps the state path of a field to the path in the document and takes formula context, record
+       targets, sets and variables from there. A step the validator did not reach takes the place before it.
+    5. **Choice of type per place** (`StepPlace`, `ProcessDocumentForm::types()`): offered is what the validator allows
+       there (per hit only commands, condition and subprocess; inside a repetition no selection and no loop). In
+       processes, selection and "Per hit" are two steps.
+    6. **Trigger as a part with kinds** (`TriggerForm`, `TriggerFields`; WORKFLOWS §9 no. 1): today `manual` and
+       `record`; another kind is another case in these two places.
+    7. **Parameter rows once** (`ParamRows`, `ParamFields`; WORKFLOWS §9 no. 3, MASKS §11 no. 4): the same rows for
+       `params` and for the values of a task (`human.fields`).
+    8. **Part `document.generate`** (`DocumentPart`, `DocumentFields`) for runs and processes; `record.update_where`,
+       `record.restore` and `record.create_each` stay locked steps (B-285, EdElling/SAFT-XT-planung#280).
+    9. **The validator reports the references** (no. 98): a process built in the form appears in "Used in" without
+       further ado because the form only writes the JSON; a test proves it.
+    *Why:* processes could only be written as JSON, and a single unknown command locked the whole form of a run (as
+    with the invoice run of the music school).
+    *Consequence:* `App\Processes\Forms\{ProcessDocumentForm, RawPart, WaitPart, HumanPart, RepeatPart, CallPart,
+    FailPart, EndPart, DocumentPart, Deadline, ParamRows, TriggerForm}`; `App\Filament\Support\ProcessBlocks\{FlowHost,
+    FlowFields, DeadlineFields, DocumentFields, TriggerFields, StepPlace}`; `ProcessBlockHost`,
+    `ProcessFormulaContexts`, `ProcessStepsForm`; `ProcessScope::describe()`; host methods with `?Component $at`. Texts
+    `processes.ui.flow_form.*` falling back to `run_form`. No assistant on the process page (P6b.2). A text without a
+    language becomes the text of the default language when the form writes it (as since no. 84). On the side: the
+    validator reports a deactivated table of the app as `processes.inactive_table` instead of as foreign. No migration,
+    no new permission, no new read site, no new `.env` variable, plugin API unchanged.

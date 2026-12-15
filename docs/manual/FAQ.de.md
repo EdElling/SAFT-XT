@@ -659,11 +659,12 @@ Sie den Lauf des Assistenten noch einmal oder passen Sie das JSON des persönlic
 
 ### Im Formular „Ablauf“ eines Laufs lässt sich nichts ändern.
 
-Dann enthält der Lauf etwas, das das Formular nicht darstellen kann; ein Hinweis oben im Formular sagt es. Das gilt
-etwa für Läufe, die Belege erzeugen oder je Kind-Datensatz etwas anlegen, und für eine Bedingung in einer Bedingung.
+Dann hat der Lauf nicht die feste Form aus Auswahl, Vorschau und „Je Treffer“; ein Hinweis oben im Formular sagt es.
 Der Lauf ist deswegen nicht fehlerhaft: Er lässt sich im Abschnitt „Definition (JSON)“ oder mit dem Assistenten
-bearbeiten, und Zusammenfassung und Prüfergebnis zeigen ihn wie gewohnt (siehe
-[Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#formular-ablauf)).
+bearbeiten, und Zusammenfassung und Prüfergebnis zeigen ihn wie gewohnt. Kann das Formular nur einen einzelnen Schritt
+nicht darstellen, etwa „je Kind-Datensatz anlegen“, ist nur dieser Schritt gesperrt: Er heisst „Nur im JSON“, lässt
+sich verschieben und löschen, und alles andere bearbeiten Sie weiter im Formular. Dasselbe gilt für Regeln und
+Prozesse (siehe [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#formular-ablauf)).
 
 ### Auf der Seite eines Laufs fehlt der Knopf „Assistent“.
 

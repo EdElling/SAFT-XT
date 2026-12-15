@@ -2643,10 +2643,14 @@ Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick
   ist offen.
 
 Die **Wirkung** trägt das Formular selbst ein; das Verhalten nach Zeitplan (`schedule`) und die Grenzen (`limits`)
-bleiben, wie sie im JSON stehen. Enthält der Lauf etwas, das das Formular nicht darstellen kann, ist es gesperrt, und
-der Lauf lässt sich nur im JSON oder mit dem Assistenten bearbeiten. Das gilt für die Befehle `record.create_each`,
-`record.update_where`, `document.generate` und `record.restore`, für eine Bedingung in einer Bedingung und für
-unbekannte Schlüssel. Der Mahnlauf der Musikschule passt ins Formular, der Rechnungslauf nicht. Persönliche Läufe haben
+bleiben, wie sie im JSON stehen. Kann das Formular einen einzelnen Schritt
+nicht darstellen, ist nur dieser Schritt gesperrt: Er heisst **„Nur im JSON“**, zeigt seinen Wortlaut, lässt sich
+verschieben und löschen und bleibt, wie er im JSON steht; alles andere bearbeiten Sie weiter im Formular. Das gilt für
+die Befehle `record.create_each`, `record.update_where` und `record.restore` und für Schritte mit unbekannten
+Schlüsseln. *Dokument erzeugen* (`document.generate`: Vorlage, Datensatz, im Datensatz ablegen, Sammeldatei, per E-Mail
+versenden) und eine Bedingung in einer Bedingung haben ein Formular. Ganz gesperrt ist das Formular nur, wenn der Lauf
+nicht die feste Form aus Auswahl, Vorschau und „Je Treffer“ hat; dann lässt er sich im JSON oder mit dem Assistenten
+bearbeiten. Mahnlauf und Rechnungslauf der Musikschule passen ins Formular. Persönliche Läufe haben
 dasselbe Formular, ohne Wirkung; ihre Nachrichten gehen nur an die startende Person.
 
 ### Prüfergebnis und Zusammenfassung
@@ -2945,8 +2949,9 @@ Speichern gibt es zusätzlich *E-Mail an …* (siehe [E-Mails und heikle Schritt
 
 Welche Aktionen es gibt, hängt vom Zeitpunkt ab; die Hinweise unter „Zeitpunkt“ und unter der Aktion nennen die
 anderen. Wechseln Sie den Zeitpunkt, wenn schon Aktionen da sind, fragt SAFT nach und entfernt sie. Die **Wirkung**
-trägt das Formular selbst ein. Enthält das JSON etwas, das das Formular nicht darstellen kann (etwa einen unbekannten
-Schlüssel), ist das Formular gesperrt, und die Regel lässt sich nur im JSON bearbeiten. Eine eigene Bedingung je Aktion
+trägt das Formular selbst ein. Kann das Formular eine Aktion nicht darstellen (etwa wegen eines unbekannten
+Schlüssels), ist nur diese Aktion gesperrt: Sie heisst **„Nur im JSON“**, lässt sich verschieben und löschen und
+bleibt, wie sie im JSON steht. Ganz gesperrt ist das Formular nur, wenn das JSON keine Regel dieser Form ist. Eine eigene Bedingung je Aktion
 gibt es nicht: Alle Aktionen laufen, wenn Auslöser und Bedingung zutreffen; für eine andere Bedingung braucht es eine
 zweite Regel. Einen Schlüssel wie `when` an einer Aktion lehnt die Prüfung ab.
 
@@ -3265,8 +3270,8 @@ und die App.
 ### Prozess anlegen
 
 **„Prozess erstellen“** fragt App, Schlüssel, Name, Beschreibung und die Definition als JSON im Format
-`saft-process/1` mit `"kind": "process"`. Ein Formular „Ablauf“ wie bei den Läufen gibt es für Prozesse noch nicht; es
-folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebnis**, die **Zusammenfassung** in Sätzen
+`saft-process/1` mit `"kind": "process"`. Darüber steht das Formular „Ablauf“ (siehe
+[Formular „Ablauf“ eines Prozesses](#formular-ablauf-eines-prozesses)). Unter dem JSON stehen wie beim Lauf das **Prüfergebnis**, die **Zusammenfassung** in Sätzen
 („Wartet bis …“, „Wenn …, dann …“) und die **Wirkung**.
 
 ```json
@@ -3308,6 +3313,28 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
   Scheitert einer, ist das ganze Stück zurückgenommen und die Instanz fehlgeschlagen.
 - **Noch nicht möglich:** `preview` und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die
   Assistenten bauen keine Prozesse.
+
+### Formular „Ablauf“ eines Prozesses
+
+Über dem JSON steht wie beim Lauf das Formular **„Ablauf“**: Formular und JSON gehen im Gleichschritt, gespeichert wird
+das JSON, und die Wirkung trägt das Formular selbst ein. Anders als ein Lauf hat ein Prozess keine feste Form. Das
+Formular hat drei Teile, eingeklappt und mit Kurzangabe:
+
+- **Parameter:** wie beim Lauf.
+- **Auslöser:** „Von Hand, nach Zeitplan oder als Unterprozess“ oder „Für einen Datensatz“ mit Tabelle, den Ereignissen
+  (angelegt, geändert), den Feldern und der Bedingung (siehe [Prozess für einen Datensatz](#prozess-für-einen-datensatz)).
+- **Schritte:** in freier Reihenfolge und verschachtelt: *Warten* (eine Dauer, bis zu einem Zeitpunkt oder bis ein
+  Datensatz eine Bedingung erfüllt, mit Frist und den Schritten bei Fristablauf), *Aufgabe für Menschen* (freigeben oder
+  Angaben eingeben), *Bedingung*, *Wiederholen*, *Unterprozess starten*, *Auswahl* und *Je Treffer*, *Abbrechen mit
+  Meldung*, *Prozess beenden* und die Befehle der Läufe, auch *Dokument erzeugen*.
+
+Die Auswahl der Art bietet an jeder Stelle nur an, was der Prozess dort erlaubt: je Treffer keine Wartepunkte und
+Aufgaben, in einer Wiederholung keine Auswahl. Die Formeleditoren kennen an jeder Stelle den Datensatz, die Parameter
+und die Ergebnisse früherer Schritte. Einen Schritt, den das Formular nicht darstellen kann, zeigt es als **„Nur im
+JSON“**: mit seinem Wortlaut, verschiebbar und löschbar; das gilt für die Befehle `record.create_each`,
+`record.update_where` und `record.restore`, für unbekannte Schlüssel und für Schritte tiefer als fünf Ebenen. Einen
+Auslöser oder Parameter, die das Formular nicht kennt, sperrt es als Teil; der Rest bleibt bearbeitbar. Die vier
+Prozesse der Musikschule passen ganz ins Formular.
 
 ### Prozess für einen Datensatz
 

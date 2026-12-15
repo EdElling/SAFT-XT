@@ -2671,10 +2671,14 @@ filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibil
   passaggio è aperto.
 
 Il modulo inserisce da sé l’**effetto**; il comportamento secondo la pianificazione (`schedule`) e i limiti (`limits`)
-restano come sono nel JSON. Se l’elaborazione contiene qualcosa che il modulo non può mostrare, il modulo è bloccato e
-l’elaborazione si può modificare solo nel JSON o con l’assistente. Vale per i comandi `record.create_each`,
-`record.update_where`, `document.generate` e `record.restore`, per una condizione in una condizione e per le chiavi
-sconosciute. L’elaborazione dei solleciti della scuola di musica rientra nel modulo, quella delle fatture no. Le
+restano come sono nel JSON. Se il modulo non può mostrare un singolo passaggio, è bloccato solo quel passaggio: si chiama
+**«Solo nel JSON»**, mostra il suo testo, si può spostare ed eliminare e resta com’è nel JSON; tutto il resto si
+continua a modificare nel modulo. Vale per i comandi `record.create_each`, `record.update_where` e `record.restore` e
+per i passaggi con chiavi sconosciute. *Generare un documento* (`document.generate`: modello, record, archiviare nel
+record, file complessivo, inviare per e-mail) e una condizione in una condizione hanno un modulo. L’intero modulo è
+bloccato solo se l’elaborazione non ha la forma fissa selezione, anteprima e «Per risultato»; allora si modifica nel
+JSON o con l’assistente. L’elaborazione dei solleciti e quella delle fatture della scuola di musica rientrano nel
+modulo. Le
 elaborazioni personali hanno lo stesso modulo, senza effetto; i loro messaggi vanno solo alla persona che ha avviato
 l’elaborazione.
 
@@ -2981,8 +2985,9 @@ mostrano l’essenziale, come i campi, il titolo o l’oggetto. Dopo il salvatag
 
 Le azioni disponibili dipendono dal momento; le indicazioni sotto «Momento» e sotto l’azione nominano le altre. Se si
 cambia il momento quando ci sono già azioni, SAFT chiede conferma e le rimuove. Il modulo inserisce da sé
-l’**effetto**. Se il JSON contiene qualcosa che il modulo non può mostrare (p. es. una chiave sconosciuta), il modulo è
-bloccato e la regola si modifica solo nel JSON. Non esiste una condizione propria per azione: tutte le azioni vengono
+l’**effetto**. Se il modulo non può mostrare un’azione (p. es. per una chiave sconosciuta), è bloccata solo
+quell’azione: si chiama **«Solo nel JSON»**, si può spostare ed eliminare e resta com’è nel JSON. L’intero modulo è
+bloccato solo se il JSON non è una regola di questa forma. Non esiste una condizione propria per azione: tutte le azioni vengono
 eseguite quando attivazione e condizione sono soddisfatte; un’altra condizione richiede una seconda regola. La verifica
 rifiuta una chiave come `when` su un’azione.
 
@@ -3293,8 +3298,8 @@ mostra per ogni processo nome, attivo, versione, **Istanze aperte** (in attesa, 
 ### Creare un processo
 
 **«Crea processo»** chiede app, chiave, nome, descrizione e la definizione come JSON nel formato `saft-process/1` con
-`"kind": "process"`. Per i processi non esiste ancora un modulo «Sequenza» come per le elaborazioni; seguirà con
-l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il **risultato del controllo**, il
+`"kind": "process"`. Sopra si trova il modulo «Svolgimento» (vedi la sezione
+Modulo «Svolgimento» di un processo più sotto). Sotto il JSON si trovano, come per un’elaborazione, il **risultato del controllo**, il
 **riepilogo** in frasi e l’**effetto**.
 
 ```json
@@ -3336,6 +3341,28 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
   transazione. Se uno non riesce, l’intero tratto è annullato e l’istanza non è riuscita.
 - **Non ancora possibile:** `preview` e i processi personali; il controllo li rifiuta con un’indicazione. Gli
   assistenti non costruiscono processi.
+
+### Modulo «Svolgimento» di un processo
+
+Sopra il JSON si trova, come per un’elaborazione, il modulo **«Svolgimento»**: modulo e JSON procedono insieme, viene
+salvato il JSON, e il modulo inserisce da sé l’effetto. A differenza di un’elaborazione, un processo non ha una forma
+fissa. Il modulo ha tre parti, compresse e con un’indicazione breve:
+
+- **Parametri:** come per un’elaborazione.
+- **Attivazione:** «A mano, secondo una pianificazione o come sottoprocesso» oppure «Per un record» con la tabella, gli
+  eventi (creato, modificato), i campi e la condizione (vedi la sezione Processo per un record più sotto).
+- **Passaggi:** in ordine libero e annidati: *Attendere* (una durata, fino a un momento preciso o finché un record
+  soddisfa una condizione, con una scadenza e i passaggi alla scadenza), *Compito per persone* (approvare o inserire
+  indicazioni), *Condizione*, *Ripetere*, *Avviare un sottoprocesso*, *Selezione* e *Per risultato*, *Interrompere con
+  un messaggio*, *Terminare il processo* e i comandi delle elaborazioni, compreso *Generare un documento*.
+
+In ogni punto la scelta del tipo offre solo ciò che il processo vi consente: per risultato né attese né compiti, in
+una ripetizione nessuna selezione. In ogni punto gli editor di formule conoscono il record, i parametri e i risultati
+dei passaggi precedenti. Un passaggio che il modulo non può mostrare appare come **«Solo nel JSON»**: con il suo
+testo, spostabile ed eliminabile; vale per i comandi `record.create_each`, `record.update_where` e `record.restore`,
+per le chiavi sconosciute e per i passaggi oltre cinque livelli. Un’attivazione o dei parametri che il modulo non
+conosce sono bloccati come parte; il resto resta modificabile. I quattro processi della scuola di musica rientrano
+interamente nel modulo.
 
 ### Processo per un record
 

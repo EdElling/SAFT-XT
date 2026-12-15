@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Processes\Forms;
 
 use App\Processes\ProcessFormat;
-use App\Processes\ProcessValidator;
 
 /**
  * Formular „Ablauf“ eines Laufs (B-261, PROCESSES.md §12, ARCHITECTURE Nr. 84) als Ansicht des JSON: Das Dokument
@@ -15,15 +14,17 @@ use App\Processes\ProcessValidator;
  * es beim JSON.
  *
  * Das Formular zeigt die feste Form Parameter → „Zuerst“ → `select` → `preview` (optional) → `foreach`, je Treffer die
- * Befehle ändern, anlegen, löschen, benachrichtigen, E-Mail und Dateien, dazu `if` mit Befehlen in „dann“ und „sonst“.
+ * Befehle ändern, anlegen, löschen, benachrichtigen, E-Mail, Dateien und Dokument erzeugen, dazu `if` mit Schritten in
+ * „dann“ und „sonst“, auch verschachtelt (B-142 P5.3a).
  * „Zuerst“ (B-142 P4.2, Nr. 92) läuft einmal vor der Auswahl: Auswertung, E-Mail, Mitteilung, Aufgabe, Datei anhängen
  * und `if`, seit B-142 P4.3 (Nr. 93) auch Export, Import und Arbeit starten (nicht in `if`, dort kann der Lauf nicht
  * warten), seit B-142 P4.4 (Nr. 94) auch Auswertung anlegen, ändern, löschen und Menüeintrag anlegen, ändern (nicht in
  * `if`); die Auswahl samt Schleife lässt sich abschalten, dann besteht der Lauf nur aus „Zuerst“. `key`, `name`,
- * `description`, `trigger`, `schedule`, `limits` und `effect` reicht es unverändert durch. Gesperrt ist es bei
- * unbekannten Schlüsseln, einer anderen Form, weiteren Befehlen (record.create_each, record.update_where,
- * document.generate, record.restore), einer Bedingung in einer Bedingung und einer Vorschau bzw. Schleife über eine
- * andere Menge als die Auswahl.
+ * `description`, `trigger`, `schedule`, `limits`, `effect` und unbekannte Schlüssel der Wurzel reicht es unverändert
+ * durch. Seit B-142 P5.3a (Nr. 99) sperrt ein Block, den kein Baustein darstellt (record.create_each,
+ * record.update_where, record.restore, unbekannte Schlüssel), nur seinen Schritt (RawPart). Das ganze Formular ist nur
+ * noch gesperrt bei einer anderen Form als der festen (der Prüfer verlangt sie), bei Parametern, die es nicht kennt,
+ * und einer Vorschau bzw. Schleife über eine andere Menge als die Auswahl.
  *
  * Zustand: `params` (Zeilen mit `name`, `type`, `label` je Sprache, `default`, `required`, `table`, `display`),
  * `first` (Schritte vor der Auswahl), `select` (`enabled`, `id`, `table`, `as`, `where`, `order`), `preview` (`enabled`, `id`, `show`), `each` (`id`, `as`,
@@ -33,30 +34,30 @@ use App\Processes\ProcessValidator;
  */
 final class RunDocumentForm
 {
-    public const array PARAM_KEYS = ['name', 'type', 'label', 'default', 'required', 'table', 'display'];
+    public const array PARAM_KEYS = ParamRows::KEYS;
 
     /** Bausteine der Befehle in einem Zweig einer Bedingung. */
     public static function commands(): BlockParts
     {
-        return new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart, new MailPart, NotifyPart::task(), new FileAttachPart, new FileDetachPart);
+        return (new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart, new MailPart, NotifyPart::task(), new FileAttachPart, new FileDetachPart, new DocumentPart, new IfPart))->withRaw();
     }
 
     /** Bausteine je Treffer: die Befehle und die Bedingung (eine Ebene). */
     public static function each(): BlockParts
     {
-        return new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart, new MailPart, NotifyPart::task(), new FileAttachPart, new FileDetachPart, new IfPart(self::commands()));
+        return self::commands();
     }
 
     /** Bausteine der Befehle, die einmal vor der Auswahl laufen, in einem Zweig einer Bedingung (B-142 P4.2). */
     public static function firstCommands(): BlockParts
     {
-        return new BlockParts(new ReportRunPart, new MailPart, new NotifyPart, NotifyPart::task(), new FileAttachPart(targetOptional: false));
+        return (new BlockParts(new ReportRunPart, new MailPart, new NotifyPart, NotifyPart::task(), new FileAttachPart(targetOptional: false), new IfPart))->withRaw();
     }
 
     /** Bausteine „Zuerst“ (B-142 P4.2, Nr. 92): einmal vor der Auswahl, etwa eine Auswertung, die je Treffer oder per E-Mail weitergeht. */
     public static function first(): BlockParts
     {
-        return new BlockParts(new ReportRunPart, new ExportStartPart, new ImportStartPart, new WorkStartPart, new MailPart, new NotifyPart, NotifyPart::task(), new FileAttachPart(targetOptional: false), new ReportCreatePart, new ReportUpdatePart, new ReportDeletePart, new MenuCreatePart, new MenuUpdatePart, new IfPart(self::firstCommands()));
+        return (new BlockParts(new ReportRunPart, new ExportStartPart, new ImportStartPart, new WorkStartPart, new MailPart, new NotifyPart, NotifyPart::task(), new FileAttachPart(targetOptional: false), new ReportCreatePart, new ReportUpdatePart, new ReportDeletePart, new MenuCreatePart, new MenuUpdatePart, new IfPart(self::firstCommands())))->withRaw();
     }
 
     /**
@@ -70,12 +71,12 @@ final class RunDocumentForm
         $trigger = $document['trigger'] ?? ['on' => 'manual'];
         $steps = $document['steps'] ?? [];
 
-        if (array_diff(array_keys($document), ProcessValidator::ROOT_KEYS) !== [] || ($document['kind'] ?? null) !== ProcessFormat::RUN
+        if (($document['kind'] ?? null) !== ProcessFormat::RUN
             || $trigger !== ['on' => 'manual'] || ! is_array($steps) || ! array_is_list($steps)) {
             return null;
         }
 
-        $params = self::params($document['params'] ?? []);
+        $params = ParamRows::rows($document['params'] ?? []);
 
         if ($params === null) {
             return null;
@@ -150,7 +151,7 @@ final class RunDocumentForm
      */
     public static function document(array $state, array $base): array
     {
-        $ids = new BlockIds;
+        $ids = (new BlockIds)->reserve([$state['first'] ?? [], $state['steps'] ?? []]);
         $top = new BlockParts(new SelectPart, new PreviewPart, new ForeachPart(self::each()));
         $select = is_array($state['select'] ?? null) ? $state['select'] : [];
         $preview = is_array($state['preview'] ?? null) ? $state['preview'] : [];
@@ -181,75 +182,15 @@ final class RunDocumentForm
             $document['schedule'] = $base['schedule'];
         }
 
-        $document['params'] = self::paramList($state['params'] ?? []);
+        $document['params'] = ParamRows::list($state['params'] ?? []);
 
-        foreach (['effect', 'limits'] as $key) {
-            if (array_key_exists($key, $base)) {
-                $document[$key] = $base[$key];
-            }
+        // Wirkung, Grenzen und alles, was das Formular nicht kennt (der Prüfer meldet Unbekanntes), bleiben.
+        foreach (array_diff_key($base, array_flip(['format', 'kind', 'key', 'name', 'description', 'trigger', 'schedule', 'params', 'steps'])) as $key => $value) {
+            $document[$key] = $value;
         }
 
         $document['steps'] = $steps;
 
         return $document;
-    }
-
-    /**
-     * @return array<string, array<string, mixed>>|null
-     */
-    private static function params(mixed $params): ?array
-    {
-        if (! is_array($params) || ! array_is_list($params)) {
-            return null;
-        }
-
-        $rows = [];
-
-        foreach ($params as $i => $param) {
-            $default = is_array($param) ? ($param['default'] ?? '') : null;
-
-            if (! is_array($param) || ! PartValues::only($param, self::PARAM_KEYS) || ! PartValues::texts($param, ['name', 'type', 'table'])
-                || ! PartValues::translatable($param['label'] ?? '') || ! (is_string($default) || is_int($default) || is_float($default))
-                || ! is_bool($param['required'] ?? false) || ! PartValues::names($param['display'] ?? [])) {
-                return null;
-            }
-
-            $rows['p'.$i] = [
-                'name' => (string) ($param['name'] ?? ''),
-                'type' => (string) ($param['type'] ?? ''),
-                'label' => PartValues::localized($param['label'] ?? ''),
-                'default' => (string) $default,
-                'required' => (bool) ($param['required'] ?? false),
-                'table' => $param['table'] ?? null,
-                'display' => array_values($param['display'] ?? []),
-            ];
-        }
-
-        return $rows;
-    }
-
-    /** @return list<array<string, mixed>> */
-    private static function paramList(mixed $rows): array
-    {
-        $params = [];
-
-        foreach (is_array($rows) ? array_filter($rows, 'is_array') : [] as $row) {
-            $record = ($row['type'] ?? null) === ProcessFormat::RECORD_PARAM;
-            $label = PartValues::cleanTexts($row['label'] ?? []);
-            $display = array_values(array_filter((array) ($row['display'] ?? []), 'is_string'));
-
-            $params[] = array_filter([
-                'name' => trim((string) ($row['name'] ?? '')),
-                'type' => (string) ($row['type'] ?? ''),
-                'table' => $record ? (string) ($row['table'] ?? '') : null,
-                'display' => $record && $display !== [] ? $display : null,
-                // Ein Datensatz wird immer gewählt und hat keine Vorgabe (Prüfer).
-                'default' => $record ? null : PartValues::filled($row['default'] ?? null),
-                'required' => ! $record && ($row['required'] ?? false) ? true : null,
-                'label' => $label === [] ? null : $label,
-            ], static fn (mixed $v): bool => $v !== null);
-        }
-
-        return $params;
     }
 }

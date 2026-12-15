@@ -1,6 +1,6 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+Stand: 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
 und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue
@@ -197,7 +197,9 @@ Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9 
    nennt, meldet diese Verweise an die Nutzungen (`TableUsages` bzw. das Gegenstück aus P5) und wird beim Umbenennen
    nachgeführt. Kein Verweis nur in freiem Text. *Stand 15.12.2026 (P5.2, #277, ARCHITECTURE Nr. 98):* Für Regeln,
    Läufe und Prozesse melden die Prüfer an `ProcessReferences`; `ProcessUsages` liefert die Nutzungen, sperrt das
-   Löschen und führt beim Umbenennen nach. Neue Blöcke und Befehle melden ihre Feldnamen dort.
+   Löschen und führt beim Umbenennen nach. Neue Blöcke und Befehle melden ihre Feldnamen dort. *Stand 15.12.2026
+   (P5.3a, #279, Nr. 99):* Der Blockeditor schreibt nur das JSON; Verweise und der Geltungsbereich an jeder Stelle
+   kommen vom Prüfer (`ProcessValidation::$places`), nicht aus einem zweiten Mechanismus (Leitplanke 5).
 4. **Stabile Schlüssel statt IDs** in allem, was zur App-Definition gehört; jedes neue konfigurierbare Objekt gehört
    ins Format `saft-app/1` mit Export, Import und Vergleich.
 5. **Eine Bedingung, ein Mechanismus.** „Feld unter Bedingung gesperrt, Pflicht oder unsichtbar“ entsteht nicht

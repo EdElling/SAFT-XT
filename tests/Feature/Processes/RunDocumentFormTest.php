@@ -7,8 +7,10 @@ namespace Tests\Feature\Processes;
 use App\Processes\Forms\BlockIds;
 use App\Processes\Forms\BlockParts;
 use App\Processes\Forms\CreatePart;
+use App\Processes\Forms\DocumentPart;
 use App\Processes\Forms\IfPart;
 use App\Processes\Forms\NotifyPart;
+use App\Processes\Forms\RawPart;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\Forms\UpdatePart;
 use App\Processes\Forms\WorkStartPart;
@@ -36,13 +38,20 @@ final class RunDocumentFormTest extends ProcessTestCase
         $this->assertSame([], app(ProcessValidator::class)->validate(RunDocumentForm::document($state, $document), $this->table()->app_id)->errors);
     }
 
-    public function test_the_demo_dunning_run_fits_the_form_and_the_invoice_run_locks_it(): void
+    public function test_the_demo_runs_fit_the_form_and_a_command_without_a_part_is_a_locked_step(): void
     {
         $dunning = MusikschuleDemoSeeder::dunningRun();
-
         $this->assertEquals($dunning, RunDocumentForm::document((array) RunDocumentForm::state($dunning), $dunning));
-        // record.create_each und document.generate haben keinen Baustein.
-        $this->assertNull(RunDocumentForm::state(MusikschuleDemoSeeder::invoiceRun()));
+
+        // record.create_each hat keinen Baustein und bleibt ein gesperrter Schritt, document.generate hat einen (P5.3a).
+        $invoice = MusikschuleDemoSeeder::invoiceRun();
+        $state = RunDocumentForm::state($invoice);
+
+        $this->assertNotNull($state);
+        $types = array_column($state['steps'], 'type');
+        $this->assertContains(RawPart::TYPE, $types);
+        $this->assertContains(DocumentPart::TYPE, $types);
+        $this->assertEquals($invoice, RunDocumentForm::document($state, $invoice));
     }
 
     public function test_a_mail_survives_the_way_to_the_form_and_back(): void
@@ -123,9 +132,18 @@ final class RunDocumentFormTest extends ProcessTestCase
         $this->assertSame(['report', 'group', 'table'], array_column(array_slice(array_values($state['first']), 1, 3), 'target'));
         $this->assertEquals($document, RunDocumentForm::document($state, $document));
 
-        // Ein ganzer Aufbau und `shared` bleiben beim JSON (F2).
-        $this->assertNull(RunDocumentForm::state($this->dunning(['steps' => [['id' => 'x', 'block' => 'command', 'command' => 'report.create', 'name' => 'X', 'definition' => ['base' => 1]]]])));
-        $this->assertNull(RunDocumentForm::state($this->dunning(['steps' => [['id' => 'x', 'block' => 'command', 'command' => 'report.update', 'report' => $report, 'shared' => true]]])));
+        // Ein ganzer Aufbau und `shared` bleiben beim JSON (F2): je ein gesperrter Schritt, der Rest bleibt Formular.
+        foreach ([
+            ['id' => 'x', 'block' => 'command', 'command' => 'report.create', 'name' => 'X', 'definition' => ['base' => 1]],
+            ['id' => 'x', 'block' => 'command', 'command' => 'report.update', 'report' => $report, 'shared' => true],
+        ] as $block) {
+            $foreign = $this->dunning(['steps' => [$block]]);
+            $state = RunDocumentForm::state($foreign);
+
+            $this->assertNotNull($state);
+            $this->assertSame([RawPart::TYPE], array_column($state['first'], 'type'));
+            $this->assertEquals($foreign, RunDocumentForm::document($state, $foreign));
+        }
     }
 
     public function test_a_run_without_selection_consists_of_its_first_steps(): void
@@ -184,20 +202,9 @@ final class RunDocumentFormTest extends ProcessTestCase
     public static function locking(): array
     {
         return [
-            'unbekannter Schlüssel an der Wurzel' => [static fn (array $d): array => [...$d, 'extra' => 1]],
             'anderer Auslöser' => [static fn (array $d): array => [...$d, 'trigger' => ['on' => 'record']]],
             'unbekannter Schlüssel im Block' => [static function (array $d): array {
                 $d['steps'][0]['limit'] = 5;
-
-                return $d;
-            }],
-            'Befehl ohne Baustein' => [static function (array $d): array {
-                $d['steps'][2]['do'][] = ['id' => 'x', 'block' => 'command', 'command' => 'record.restore'];
-
-                return $d;
-            }],
-            'Bedingung in einer Bedingung' => [static function (array $d): array {
-                $d['steps'][2]['do'][1]['then'][] = ['id' => 'x', 'block' => 'if', 'condition' => '1 = 1', 'then' => []];
 
                 return $d;
             }],
@@ -208,11 +215,6 @@ final class RunDocumentFormTest extends ProcessTestCase
             }],
             'ohne Schleife' => [static function (array $d): array {
                 unset($d['steps'][2]);
-
-                return $d;
-            }],
-            'Werte als Liste' => [static function (array $d): array {
-                $d['steps'][2]['do'][0]['values'] = ['mahnstufe + 1'];
 
                 return $d;
             }],
@@ -229,6 +231,70 @@ final class RunDocumentFormTest extends ProcessTestCase
     public function test_what_the_form_cannot_show_locks_it(callable $change): void
     {
         $this->assertNull(RunDocumentForm::state($change($this->dunning())));
+    }
+
+    /** @return array<string, array{callable(array<string, mixed>): array<string, mixed>, list<string>}> */
+    public static function lockedSteps(): array
+    {
+        return [
+            'Befehl ohne Baustein' => [static function (array $d): array {
+                $d['steps'][2]['do'][] = ['id' => 'x', 'block' => 'command', 'command' => 'record.restore'];
+
+                return $d;
+            }, ['update', 'if', RawPart::TYPE]],
+            'Werte als Liste' => [static function (array $d): array {
+                $d['steps'][2]['do'][0]['values'] = ['mahnstufe + 1'];
+
+                return $d;
+            }, [RawPart::TYPE, 'if']],
+            'unbekannter Schlüssel im Schritt' => [static function (array $d): array {
+                $d['steps'][2]['do'][0]['limit'] = 5;
+
+                return $d;
+            }, [RawPart::TYPE, 'if']],
+        ];
+    }
+
+    /**
+     * @param  callable(array<string, mixed>): array<string, mixed>  $change
+     * @param  list<string>  $types
+     */
+    #[DataProvider('lockedSteps')]
+    public function test_what_one_step_cannot_show_locks_only_this_step(callable $change, array $types): void
+    {
+        $document = $change($this->dunning());
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame($types, array_column($state['steps'], 'type'));
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+    }
+
+    public function test_a_condition_in_a_condition_and_unknown_root_keys_stay_in_the_form(): void
+    {
+        $document = [...$this->dunning(), 'extra' => 1];
+        $document['steps'][2]['do'][1]['then'][] = ['id' => 'x', 'block' => 'if', 'condition' => '1 = 1', 'then' => []];
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $inner = array_values(array_values($state['steps'])[1]['then']);
+        $this->assertSame('if', end($inner)['type']);
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+    }
+
+    public function test_a_locked_step_can_be_moved_and_deleted_and_keeps_its_wording(): void
+    {
+        $document = $this->dunning();
+        $foreign = ['id' => 'x', 'block' => 'command', 'command' => 'record.restore', 'anything' => ['a' => 1]];
+        $document['steps'][2]['do'][] = $foreign;
+        $state = (array) RunDocumentForm::state($document);
+
+        $state['steps'] = array_reverse($state['steps'], true);
+        $moved = RunDocumentForm::document($state, $document);
+        $this->assertSame($foreign, $moved['steps'][2]['do'][0]);
+
+        $state['steps'] = array_filter($state['steps'], static fn (array $step): bool => $step['type'] !== RawPart::TYPE);
+        $this->assertNotContains('x', array_column(RunDocumentForm::document($state, $document)['steps'][2]['do'], 'id'));
     }
 
     public function test_the_mapping_itself_carries_any_depth_for_the_block_editor(): void

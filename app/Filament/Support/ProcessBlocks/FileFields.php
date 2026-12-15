@@ -14,6 +14,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
@@ -46,8 +47,8 @@ final class FileFields
                 ->afterStateUpdated($host->sync()),
             Select::make('report')
                 ->label($host->text('file_report'))
-                ->helperText(static fn (mixed $livewire): ?string => $host->reportVariables($livewire) === [] ? $host->text('file_report_none') : null)
-                ->options(static fn (mixed $livewire): array => self::reportOptions($host, $livewire))
+                ->helperText(static fn (mixed $livewire, Component $component): ?string => $host->reportVariables($livewire, $component) === [] ? $host->text('file_report_none') : null)
+                ->options(static fn (mixed $livewire, Component $component): array => self::reportOptions($host, $livewire, $component))
                 ->visible(static fn (Get $get): bool => ! $fromVisible($get))
                 ->live()
                 ->afterStateUpdated($host->sync()),
@@ -56,14 +57,14 @@ final class FileFields
                 Select::make('from_record')
                     ->label($host->text('file_from_record'))
                     ->placeholder($host->recordPlaceholder())
-                    ->options(static function (?string $state, mixed $livewire) use ($host): array {
-                        $options = $host->recordTargets($livewire);
+                    ->options(static function (?string $state, mixed $livewire, Component $component) use ($host): array {
+                        $options = $host->recordTargets($livewire, $component);
 
                         return filled($state) && ! isset($options[$state]) ? [...$options, $state => $state] : $options;
                     })
                     ->live()
-                    ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire) use ($host): void {
-                        $set('from_table', $host->recordTable($livewire, $state));
+                    ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire, Component $component) use ($host): void {
+                        $set('from_table', $host->recordTable($livewire, $state, $component));
                         $host->sync()($livewire);
                     }),
                 self::field($host, 'from_field', 'from_table'),
@@ -97,9 +98,9 @@ final class FileFields
     }
 
     /** @return array<string, string> */
-    private static function reportOptions(RunHost $host, mixed $livewire): array
+    private static function reportOptions(RunHost $host, mixed $livewire, ?Component $at = null): array
     {
-        return collect($host->reportVariables($livewire))->mapWithKeys(static fn (string $label, string $name): array => ['@'.$name => $label])->all();
+        return collect($host->reportVariables($livewire, $at))->mapWithKeys(static fn (string $label, string $name): array => ['@'.$name => $label])->all();
     }
 
     /** Dateifeld der Tabelle in $tableKey; leer ist es die Tabelle der Treffer. Auch für die Quelle eines Imports. */
@@ -107,18 +108,18 @@ final class FileFields
     {
         return Select::make($name)
             ->label($host->text('file_field'))
-            ->placeholder(static fn (Get $get, mixed $livewire): ?string => self::fields($host, $get, $tableKey, $livewire) === [] ? $host->text('file_field_none') : null)
-            ->options(static fn (Get $get, mixed $livewire): array => self::fields($host, $get, $tableKey, $livewire))
+            ->placeholder(static fn (Get $get, mixed $livewire, Component $component): ?string => self::fields($host, $get, $tableKey, $livewire, $component) === [] ? $host->text('file_field_none') : null)
+            ->options(static fn (Get $get, mixed $livewire, Component $component): array => self::fields($host, $get, $tableKey, $livewire, $component))
             ->required()
             ->live()
             ->afterStateUpdated($host->sync());
     }
 
     /** @return array<string, string> */
-    private static function fields(RunHost $host, Get $get, string $tableKey, mixed $livewire): array
+    private static function fields(RunHost $host, Get $get, string $tableKey, mixed $livewire, ?Component $at = null): array
     {
         $table = BlockTables::table($get($tableKey));
-        $table = $table instanceof CustomTable ? $table : $host->base($livewire);
+        $table = $table instanceof CustomTable ? $table : $host->base($livewire, $at);
 
         return BlockTables::fieldOptions($table, static fn (CustomField $f): bool => $f->type === FieldType::File);
     }

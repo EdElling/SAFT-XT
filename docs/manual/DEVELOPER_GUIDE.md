@@ -1816,7 +1816,8 @@ two building blocks:
   type (`SelectPart`, `PreviewPart`, `ForeachPart`, `IfPart`, `CreatePart`, `UpdatePart`, `ChildrenPart`,
   `DeletePart`, `NotifyPart`, `SetPart`, `RejectPart`), the registry `BlockParts` (list of blocks ↔ steps, at any
   depth) and `BlockIds` (stable ids). `RunDocumentForm` and `RuleDocumentForm` build `state()` and `document()` from
-  them; a part that cannot show a block completely returns null, and the form is locked. Differences between rule and
+  them; a part that cannot show a block completely returns null; since no. 99 only this step is then
+  locked (`RawPart`). Differences between rule and
   run are options of the part (`CreatePart(unlessLinked:, as:)`, `UpdatePart(targetOptional:)`, recipients of
   `NotifyPart`).
 - **Interface:** `App\Filament\Support\ProcessBlocks` – `ValuesFields`, `CreateFields`, `TargetFields`,
@@ -1834,6 +1835,35 @@ two building blocks:
 - **Plugin API:** unchanged. No migration.
 - **Tests:** `tests/Feature/Processes/RunDocumentFormTest.php`, `RunStepsFormTest.php`, unchanged
   `RuleWhenThenFormTest.php`; in the browser LAU-33 to LAU-35 in `tests/Browser/ProcessRunsTest.php`.
+
+**Block editor for processes and lock per step (B-142 P5.3a, no. 99).**
+
+- **Document:** `ProcessDocumentForm` (`parts()`, `types(each:, repeat:)`, `state()`, `document()`) with the parts
+  `WaitPart`, `HumanPart`, `RepeatPart`, `CallPart`, `FailPart`, `EndPart`, plus `DocumentPart` (`document.generate`,
+  also in runs), `Deadline` (duration or point in time), `ParamRows` (parameters and `human.fields`) and `TriggerForm`
+  (the trigger as a part with kinds; another kind is another case there and in `TriggerFields`).
+- **Lock per step:** `BlockParts::withRaw()` turns a block that no part shows completely into a `RawPart` (type `raw`,
+  the block verbatim); `inner()` and `writer()` pass the registry into the branches, up to `BlockParts::MAX_DEPTH`.
+  `BlockIds::reserve()` also knows the ids inside locked steps. `state()` only returns null if the shape of the
+  document does not fit (not a process, a run without the fixed shape, not a rule).
+- **Places from the validator:** `ProcessValidation::$places` gives, per path of a block (`steps[1].then[0]`, `''` for
+  the beginning, `….until` of a repetition), the record of the place and the `ProcessScope`. `ProcessBlockHost` maps
+  the state path of a field to this path (`documentPath()`) and asks for the place; `ProcessFormulaContexts` builds the
+  formula contexts from it (`ProcessScope::describe()`). The scope is never rebuilt.
+- **Interface:** `FlowHost` (extends `RunHost`), `FlowFields`, `DeadlineFields`, `DocumentFields`, `TriggerFields`,
+  `StepPlace` (which types a place offers). `StepFields::repeater()` takes place and depth and builds the schema as a
+  closure, so only for existing steps. Host methods with a place receive `?Component $at`.
+- **State names:** all parts of a step share one state; equal names need the same shape (hence `inputs` for
+  `human.fields` next to `fields` of the export and `call_params` next to `params`).
+- **In step:** `SyncsProcessDocument` (`flow`, `flow_locked`), `ProcessStepsForm`. Texts under
+  `processes.ui.flow_form`, falling back to `processes.ui.run_form`.
+- **New block of a process:** part into the registry of `ProcessDocumentForm::parts()`, fields in `FlowFields`, type
+  in `StepPlace`, text `types.<type>`; the validator reports place and field names (no. 98).
+- **Validator:** code `processes.inactive_table` for a deactivated table of the app (previously `foreign_table`).
+- **Plugin API:** unchanged. No migration, no new permission.
+- **Tests:** `ProcessDocumentFormTest`, `ProcessStepsFormTest`, adjusted `RunDocumentFormTest`, `RunStepsFormTest`,
+  `RuleWhenThenFormTest`, `tests/Unit/RuleDocumentFormTest.php`; in the browser PRZ-41 in
+  `tests/Browser/ProcessFlowsTest.php` and LAU-35 in `tests/Browser/ProcessRunsTest.php`.
 
 **Button of a rule and personal rule (B-142 P2.4, no. 82).**
 

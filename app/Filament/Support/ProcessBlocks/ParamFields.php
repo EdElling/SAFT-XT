@@ -22,11 +22,11 @@ use Filament\Schemas\Schema;
  */
 final class ParamFields
 {
-    public static function make(RunHost $host): Repeater
+    public static function make(RunHost $host, string $name = 'params'): Repeater
     {
         $record = static fn (Get $get): bool => $get('type') === ProcessFormat::RECORD_PARAM;
 
-        return Repeater::make('params')
+        return Repeater::make($name)
             ->hiddenLabel()
             ->addActionLabel($host->text('add_param'))
             ->itemLabel(static fn (array $state): string => filled($state['name'] ?? null) ? 'param('.$state['name'].')' : $host->text('new_param'))

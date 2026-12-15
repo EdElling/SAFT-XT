@@ -7,32 +7,48 @@ namespace App\Filament\Support\ProcessBlocks;
 use App\DynamicData\Formula\FormulaContext;
 use App\Filament\Forms\Components\FormulaEditor;
 use App\Models\Menu;
+use App\Models\ProcessDefinition;
 use App\Models\Report;
+use App\Processes\Forms\BlockParts;
+use App\Processes\Forms\CallPart;
 use App\Processes\Forms\CreatePart;
+use App\Processes\Forms\Deadline;
 use App\Processes\Forms\DeletePart;
+use App\Processes\Forms\DocumentPart;
+use App\Processes\Forms\EndPart;
 use App\Processes\Forms\ExportStartPart;
+use App\Processes\Forms\FailPart;
 use App\Processes\Forms\FileAttachPart;
 use App\Processes\Forms\FileDetachPart;
+use App\Processes\Forms\ForeachPart;
+use App\Processes\Forms\HumanPart;
 use App\Processes\Forms\IfPart;
 use App\Processes\Forms\ImportStartPart;
 use App\Processes\Forms\MailPart;
 use App\Processes\Forms\MenuCreatePart;
 use App\Processes\Forms\MenuUpdatePart;
 use App\Processes\Forms\NotifyPart;
+use App\Processes\Forms\RawPart;
 use App\Processes\Forms\RejectPart;
+use App\Processes\Forms\RepeatPart;
 use App\Processes\Forms\ReportCreatePart;
 use App\Processes\Forms\ReportDeletePart;
 use App\Processes\Forms\ReportRunPart;
 use App\Processes\Forms\ReportUpdatePart;
+use App\Processes\Forms\SelectPart;
 use App\Processes\Forms\SetPart;
 use App\Processes\Forms\UpdatePart;
+use App\Processes\Forms\WaitPart;
 use App\Processes\Forms\WorkStartPart;
+use App\Processes\ProcessFormat;
 use App\Work\WorkRegistry;
 use Closure;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
@@ -41,20 +57,26 @@ use Illuminate\Support\Str;
 
 /**
  * Liste von Schritten aus Bausteinen (B-261, Nr. 84): je Schritt die Art und darunter die Felder ihres Bausteins
- * (ändern, anlegen, löschen, Nachricht, Bedingung mit „dann“ und „sonst“). Eine Bedingung enthält wieder eine solche
- * Liste; welche Arten darin gelten, sagt der Aufruf ($nested). Das Formular der Läufe erlaubt in einer Bedingung nur
- * Befehle, der Blockeditor (P5) gibt dieselbe Liste noch einmal hinein.
+ * (ändern, anlegen, löschen, Nachricht, Bedingung mit „dann“ und „sonst“, im Prozess warten, Aufgabe, wiederholen,
+ * Unterprozess, Auswahl, je Treffer). Schritte mit Schritten darin enthalten wieder eine solche Liste; welche Arten
+ * darin gelten, sagt die Stelle (StepPlace). Seit B-142 P5.3a (Nr. 99) verschachtelt die Liste bis
+ * BlockParts::MAX_DEPTH Ebenen, und ein Block ohne Baustein steht als gesperrter Schritt darin (RawPart).
  */
 final class StepFields
 {
     /** Arten, die ein persönlicher Lauf nicht kennt (B-142 P4.4, Nr. 51). */
     private const array NOT_PERSONAL = [MenuCreatePart::TYPE, MenuUpdatePart::TYPE];
 
+    /** Arten mit Schritten darin. */
+    private const array NESTING = [IfPart::TYPE, WaitPart::TYPE, HumanPart::TYPE, RepeatPart::TYPE, ForeachPart::TYPE];
+
     /**
-     * @param  list<string>  $types  Arten dieser Liste (BlockPart::type())
-     * @param  list<string>  $nested  Arten in den Zweigen einer Bedingung
+     * Liste von Schritten. Die Felder eines Eintrags entstehen erst, wenn es ihn gibt (Closure): So verschachtelt die
+     * Liste beliebig tief, ohne dass das Formular alle Ebenen im Voraus baut.
+     *
+     * @param  StepPlace  $place  Arten dieser Liste und der Listen darin
      */
-    public static function repeater(string $name, BlockHost $host, array $types, array $nested = [], ?string $label = null): Repeater
+    public static function repeater(string $name, BlockHost $host, StepPlace $place, ?string $label = null, int $depth = 0): Repeater
     {
         return Repeater::make($name)
             ->label($label)
@@ -67,29 +89,38 @@ final class StepFields
             ->defaultItems(0)
             ->live()
             ->afterStateUpdated($host->sync())
-            ->schema(self::item($host, $types, $nested));
+            ->extraAttributes(['data-step-list' => $name, 'data-step-depth' => (string) $depth])
+            ->schema(static fn (): array => self::item($host, $place, $depth));
     }
 
     /**
-     * @param  list<string>  $types
-     * @param  list<string>  $nested
      * @return list<Component>
      */
-    public static function item(BlockHost $host, array $types, array $nested = []): array
+    public static function item(BlockHost $host, StepPlace $place, int $depth = 0): array
     {
-        $has = static fn (string ...$any): bool => array_intersect($any, $types) !== [];
+        $types = $place->types;
+        $has = static fn (string ...$any): bool => $place->has(...$any);
+        $flow = $host instanceof FlowHost ? $host : null;
+        // Tiefer zeigt das Formular nicht (BlockParts::MAX_DEPTH): Dort gibt es keine Schritte mit Schritten darin.
+        $nests = $depth + 1 < BlockParts::MAX_DEPTH;
 
         return array_values(array_filter([
             Hidden::make('id'),
             Select::make('type')
                 ->label($host->text('type'))
                 // Ein persönlicher Lauf kennt keine Menüs (Nr. 51); ein schon gewählter Wert bleibt sichtbar.
-                ->options(static fn (?string $state, mixed $livewire): array => collect($types)
-                    ->reject(static fn (string $type): bool => $type !== $state && in_array($type, self::NOT_PERSONAL, true) && $host->starterOnly($livewire))
+                ->options(static fn (?string $state, mixed $livewire): array => $state === RawPart::TYPE ? [RawPart::TYPE => $host->text('types.raw')] : collect($types)
+                    ->reject(static fn (string $type): bool => $type !== $state && (
+                        (in_array($type, self::NOT_PERSONAL, true) && $host->starterOnly($livewire))
+                        || (! $nests && in_array($type, self::NESTING, true))))
                     ->mapWithKeys(static fn (string $type): array => [$type => $host->text('types.'.$type)])->all())
                 ->required()
+                ->disabled(self::is(RawPart::TYPE))
+                // Gesperrt, aber im Zustand: Die Überschrift des Schritts liest die Art (ein gesperrtes Feld fiele sonst heraus).
+                ->dehydrated()
                 ->live()
                 ->afterStateUpdated($host->sync()),
+            self::raw($host),
             $has(CreatePart::TYPE) ? CreateFields::make($host, self::is(CreatePart::TYPE), [
                 TextInput::make('as')
                     ->label($host->text('create_as'))
@@ -102,6 +133,7 @@ final class StepFields
             $has(ReportRunPart::TYPE) && $host instanceof RunHost ? ReportFields::make($host, self::is(ReportRunPart::TYPE)) : null,
             $has(FileAttachPart::TYPE) && $host instanceof RunHost ? FileFields::attach($host, self::is(FileAttachPart::TYPE)) : null,
             $has(FileDetachPart::TYPE) && $host instanceof RunHost ? FileFields::detach($host, self::is(FileDetachPart::TYPE)) : null,
+            $has(DocumentPart::TYPE) && $host instanceof RunHost ? DocumentFields::make($host, self::is(DocumentPart::TYPE)) : null,
             $has(ExportStartPart::TYPE) && $host instanceof RunHost ? WorkFields::export($host, self::is(ExportStartPart::TYPE)) : null,
             $has(ImportStartPart::TYPE) && $host instanceof RunHost ? WorkFields::import($host, self::is(ImportStartPart::TYPE)) : null,
             $has(WorkStartPart::TYPE) && $host instanceof RunHost ? WorkFields::work($host, self::is(WorkStartPart::TYPE)) : null,
@@ -114,17 +146,35 @@ final class StepFields
             $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
             $has(MailPart::TYPE) ? MailFields::make($host, self::is(MailPart::TYPE)) : null,
             $has(UpdatePart::TYPE, CreatePart::TYPE) ? ValuesFields::make($host, self::is(UpdatePart::TYPE, CreatePart::TYPE)) : null,
-            $has(IfPart::TYPE) ? Group::make([
+            $has(IfPart::TYPE) && $nests ? Group::make([
                 FormulaEditor::make('condition')
                     ->label($host->text('condition'))
                     ->rows(2)
-                    ->context(static fn (mixed $livewire): ?FormulaContext => $host->conditionContext($livewire))
+                    ->context(static fn (mixed $livewire, Component $component): ?FormulaContext => $host->conditionContext($livewire, $component))
                     ->live(debounce: ValuesFields::DEBOUNCE_MS)
                     ->afterStateUpdated($host->sync()),
-                self::repeater('then', $host, $nested, [], $host->text('then')),
-                self::repeater('else', $host, $nested, [], $host->text('else')),
+                self::repeater('then', $host, $place->branch(), $host->text('then'), $depth + 1),
+                self::repeater('else', $host, $place->branch(), $host->text('else'), $depth + 1),
             ])->visible(self::is(IfPart::TYPE)) : null,
+            // Bausteine des Prozesses (B-142 P5.3a).
+            $flow !== null && $has(WaitPart::TYPE) && $nests ? FlowFields::wait($flow, self::is(WaitPart::TYPE), $place, $depth) : null,
+            $flow !== null && $has(HumanPart::TYPE) && $nests ? FlowFields::human($flow, self::is(HumanPart::TYPE), $place, $depth) : null,
+            $flow !== null && $has(RepeatPart::TYPE) && $nests ? FlowFields::repeat($flow, self::is(RepeatPart::TYPE), $place, $depth) : null,
+            $flow !== null && $has(CallPart::TYPE) ? FlowFields::call($flow, self::is(CallPart::TYPE)) : null,
+            $flow !== null && $has(SelectPart::TYPE) ? FlowFields::select($flow, self::is(SelectPart::TYPE)) : null,
+            $flow !== null && $has(ForeachPart::TYPE) && $nests ? FlowFields::each($flow, self::is(ForeachPart::TYPE), $place, $depth) : null,
+            $flow !== null && $has(FailPart::TYPE) ? FlowFields::fail($flow, self::is(FailPart::TYPE)) : null,
+            $flow !== null && $has(EndPart::TYPE) ? FlowFields::end($flow, self::is(EndPart::TYPE)) : null,
         ]));
+    }
+
+    /** Gesperrter Schritt (B-142 P5.3a, Nr. 99, RawPart): Hinweis und der Block nur lesend; verschieben und löschen geht. */
+    public static function raw(BlockHost $host): Group
+    {
+        return Group::make([
+            Callout::make($host->text('raw_locked'))->warning(),
+            Textarea::make('raw')->hiddenLabel()->readOnly()->rows(6)->extraInputAttributes(['style' => 'font-family: ui-monospace, monospace; font-size: .8rem;', 'data-step-raw' => true]),
+        ])->visible(self::is(RawPart::TYPE));
     }
 
     /** @return Closure(Get): bool */
@@ -163,11 +213,54 @@ final class StepFields
             FileAttachPart::TYPE, FileDetachPart::TYPE => trim((string) ($state['field'] ?? '').(filled($state['name'] ?? null) ? ' ('.$state['name'].')' : '')),
             UpdatePart::TYPE, SetPart::TYPE => $fields,
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
+            RawPart::TYPE => self::rawLabel($state),
+            WaitPart::TYPE => self::waitLabel($host, $state),
+            HumanPart::TYPE => trim($host->text('human_kinds.'.(($state['kind'] ?? null) === 'input' ? 'input' : 'approve')).': '.self::localized($state['title'] ?? null), ': '),
+            RepeatPart::TYPE => trim((string) ($state['until'] ?? '')),
+            CallPart::TYPE => trim((string) (ProcessDefinition::startTarget(null, $state['process'] ?? null)?->displayName() ?? ($state['process'] ?? '')).(filled($state['as'] ?? null) ? ' → @'.$state['as'] : '')),
+            SelectPart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').' → @'.(filled($state['as'] ?? null) ? $state['as'] : SelectPart::DEFAULT_AS)),
+            ForeachPart::TYPE => filled($state['in'] ?? null) ? '@'.$state['in'] : '',
+            FailPart::TYPE => self::localized($state['message'] ?? null),
+            DocumentPart::TYPE => (string) ($state['template'] ?? ''),
             NotifyPart::TYPE, NotifyPart::TASK_TYPE, MailPart::TYPE, RejectPart::TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
             default => '',
         };
 
         return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, 80));
+    }
+
+    /** Text der aktuellen Sprache, sonst der erste. */
+    private static function localized(mixed $texts): string
+    {
+        $texts = array_filter(is_array($texts) ? $texts : [], 'filled');
+
+        return (string) ($texts[app()->getLocale()] ?? reset($texts) ?: '');
+    }
+
+    /**
+     * Was ein gesperrter Schritt ist: Befehl bzw. Art des Blocks, wie sie im JSON stehen.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function rawLabel(array $state): string
+    {
+        $block = RawPart::holds($state) ? RawPart::block($state) : null;
+
+        return is_array($block) ? (string) (is_string($block['command'] ?? null) ? $block['command'] : (is_string($block['block'] ?? null) ? $block['block'] : '')) : '';
+    }
+
+    /**
+     * „3 Tage“, der Zeitpunkt oder die Bedingung eines Wartepunkts.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function waitLabel(BlockHost $host, array $state): string
+    {
+        return match ($state['mode'] ?? Deadline::DURATION) {
+            Deadline::MOMENT => trim((string) ($state['until'] ?? '')),
+            WaitPart::WHEN => trim((string) ($state['when'] ?? '')),
+            default => trim(($state['amount'] ?? '').' '.$host->text('units.'.(isset(ProcessFormat::WAIT_UNITS[$state['unit'] ?? '']) ? $state['unit'] : 'days'))),
+        };
     }
 
     /**

@@ -677,11 +677,13 @@ personnel. Voir [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-d
 
 ### Rien ne peut être modifié dans le formulaire « Déroulement » d’un traitement.
 
-Le traitement contient alors quelque chose que le formulaire ne peut pas afficher ; une indication en haut du
-formulaire le signale. C’est le cas, par exemple, des traitements qui génèrent des documents ou créent quelque chose par
-enregistrement enfant, et d’une condition dans une condition. Le traitement n’est pas erroné pour autant : il se
-modifie dans la section « Définition (JSON) » ou avec l’assistant, et le résumé et le résultat de la vérification
-l’affichent comme d’habitude (voir [manuel d’administration, chapitre 17](ADMIN_GUIDE.fr.md#formulaire--déroulement-)).
+Le traitement n’a alors pas la forme fixe sélection, aperçu et « Par résultat » ; une indication en haut du
+formulaire le signale. Le traitement n’est pas erroné pour autant : il se modifie dans la section « Définition (JSON) »
+ou avec l’assistant, et le résumé et le résultat de la vérification l’affichent comme d’habitude. Si le formulaire ne
+peut pas afficher une seule étape, par exemple « créer par enregistrement enfant », seule cette étape est verrouillée :
+elle s’appelle « Uniquement dans le JSON », se déplace et se supprime, et tout le reste se modifie toujours dans le
+formulaire. Il en va de même pour les règles et les processus (voir
+[manuel d’administration, chapitre 17](ADMIN_GUIDE.fr.md#formulaire--déroulement-)).
 
 ### Le bouton « Assistant » manque sur la page d’un traitement.
 

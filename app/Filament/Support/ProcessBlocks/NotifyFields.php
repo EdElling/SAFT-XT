@@ -11,6 +11,7 @@ use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Text;
@@ -63,17 +64,17 @@ final class NotifyFields
      */
     public static function userSelect(BlockHost $host, Closure $visible): Select
     {
-        $options = static fn (mixed $livewire): array => BlockTables::fieldOptions($host->base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::User);
+        $options = static fn (mixed $livewire, ?Component $at = null): array => BlockTables::fieldOptions($host->base($livewire, $at), static fn (CustomField $f): bool => $f->valueType() === FieldType::User);
 
         return Select::make('user')
             ->label($host->text('to_user'))
-            ->options(static function (?string $state, mixed $livewire) use ($options): array {
-                $found = $options($livewire);
+            ->options(static function (?string $state, mixed $livewire, Component $component) use ($options): array {
+                $found = $options($livewire, $component);
 
                 return filled($state) && ! isset($found[$state]) ? [...$found, $state => $state] : $found;
             })
-            ->placeholder(static fn (mixed $livewire): ?string => $options($livewire) === [] ? $host->text('to_user_none') : null)
-            ->disabled(static fn (?string $state, mixed $livewire): bool => blank($state) && $options($livewire) === [])
+            ->placeholder(static fn (mixed $livewire, Component $component): ?string => $options($livewire, $component) === [] ? $host->text('to_user_none') : null)
+            ->disabled(static fn (?string $state, mixed $livewire, Component $component): bool => blank($state) && $options($livewire, $component) === [])
             ->visible($visible)
             ->live()
             ->afterStateUpdated($host->sync());

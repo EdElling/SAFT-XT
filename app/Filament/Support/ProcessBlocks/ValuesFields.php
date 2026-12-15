@@ -10,6 +10,7 @@ use App\Models\CustomField;
 use Closure;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 
 /**
@@ -34,17 +35,17 @@ final class ValuesFields
             ->schema([
                 Select::make('field')
                     ->label($host->text('field'))
-                    ->options(static fn (Get $get, mixed $livewire): array => BlockTables::writable($host->valueTarget($get, $livewire)))
+                    ->options(static fn (Get $get, mixed $livewire, Component $component): array => BlockTables::writable($host->valueTarget($get, $livewire, $component)))
                     ->searchable()
                     ->live()
                     ->afterStateUpdated($host->sync()),
                 FormulaEditor::make('formula')
                     ->label($host->text('formula'))
                     ->rows(1)
-                    ->context(static function (Get $get, mixed $livewire) use ($host): ?FormulaContext {
-                        $target = $host->valueTarget($get, $livewire)?->fields->firstWhere('name', $get('field'));
+                    ->context(static function (Get $get, mixed $livewire, Component $component) use ($host): ?FormulaContext {
+                        $target = $host->valueTarget($get, $livewire, $component)?->fields->firstWhere('name', $get('field'));
 
-                        return $host->valueContext($livewire, $target instanceof CustomField ? $target : null);
+                        return $host->valueContext($livewire, $target instanceof CustomField ? $target : null, $component);
                     })
                     ->live(debounce: self::DEBOUNCE_MS)
                     ->afterStateUpdated($host->sync()),

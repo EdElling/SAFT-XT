@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Automatisierung › Prozesse (B-142 P3.1, PROCESSES.md §7, §12): Definitionen `saft-process/1` der Art „process“ je
  * App, Abläufe mit Wartepunkten. Wer die Prozesse einer App verwaltet, legt an, bearbeitet das JSON (jede Änderung eine
- * neue Version; ein Formular folgt mit dem Blockeditor, P5), gibt frei und schaltet aktiv; wer das Recht je Definition
+ * neue Version; seit P5.3a dazu das Formular „Ablauf“, Nr. 99), gibt frei und schaltet aktiv; wer das Recht je Definition
  * hat, sieht die aktiven Prozesse zum Starten und seine Instanzen. Ein Prozess kann mehrmals gleichzeitig laufen.
  * Persönliche Prozesse gibt es nicht. Im Menü über die menus-Tabelle (automation.processes).
  */

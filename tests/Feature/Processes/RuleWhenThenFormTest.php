@@ -8,6 +8,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Rules\Pages\CreateRule;
 use App\Filament\Resources\Rules\Pages\EditRule;
 use App\Models\ProcessDefinition;
+use App\Processes\Forms\RawPart;
 use App\Processes\Rules\RuleDocumentForm;
 use Livewire\Livewire;
 
@@ -69,14 +70,22 @@ final class RuleWhenThenFormTest extends RuleTestCase
         $page->set('data.document', ProcessDefinitionForm::encode($document));
         $this->assertSame('Ganz voll', $this->firstStep($page)['message']['de']);
 
+        // Was ein Schritt nicht zeigen kann, sperrt nur ihn (P5.3a): er bleibt im Wortlaut, der Rest bleibt Formular.
         $document['steps'][0]['extra'] = true;
+        $page->set('data.document', ProcessDefinitionForm::encode($document))
+            ->assertSet('data.rule_locked', false)
+            ->assertSee(__('rules.ui.form.raw_locked'));
+        $this->assertSame(RawPart::TYPE, $this->firstStep($page)['type']);
+
+        $page->set('data.rule.when', 'name = 1');
+        $this->assertTrue($this->jsonDocument($page)['steps'][0]['extra']);
+        $this->assertSame('name = 1', $this->jsonDocument($page)['trigger']['when']);
+
+        // Ein Dokument, das keine Regel ist, sperrt weiterhin das ganze Formular.
+        $document['trigger'] = ['on' => 'manual'];
         $page->set('data.document', ProcessDefinitionForm::encode($document))
             ->assertSet('data.rule_locked', true)
             ->assertSee(__('rules.ui.form.locked'));
-
-        // Gesperrt schreibt das Formular nichts zurück.
-        $page->set('data.rule.when', 'name = 1');
-        $this->assertTrue($this->jsonDocument($page)['steps'][0]['extra']);
     }
 
     public function test_a_mail_after_saving_survives_the_way_to_the_form_and_back(): void

@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Processes\Forms\CreatePart;
 use App\Processes\ProcessFormat;
 use Closure;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 
 /**
@@ -49,7 +50,7 @@ final class RunBlockHost implements RunHost
         return is_object($livewire) && method_exists($livewire, 'runAppId') ? $livewire->runAppId() : null;
     }
 
-    public function base(mixed $livewire): ?CustomTable
+    public function base(mixed $livewire, ?Component $at = null): ?CustomTable
     {
         $select = (array) ($this->run($livewire)['select'] ?? []);
 
@@ -75,21 +76,21 @@ final class RunBlockHost implements RunHost
     }
 
     /** Die gewählte Tabelle des Schritts; „ändern“ ohne Tabelle trifft den Treffer. */
-    public function valueTarget(Get $get, mixed $livewire): ?CustomTable
+    public function valueTarget(Get $get, mixed $livewire, ?Component $at = null): ?CustomTable
     {
         $table = BlockTables::table($get('../../table'));
 
         return $table ?? ($get('../../type') === CreatePart::TYPE ? null : $this->base($livewire));
     }
 
-    public function valueContext(mixed $livewire, ?CustomField $target): ?FormulaContext
+    public function valueContext(mixed $livewire, ?CustomField $target, ?Component $at = null): ?FormulaContext
     {
         $hit = $this->base($livewire);
 
         return $hit === null ? null : RunFormulaContexts::value($hit, $this->run($livewire), $this->starterOnly($livewire), $target);
     }
 
-    public function conditionContext(mixed $livewire): ?FormulaContext
+    public function conditionContext(mixed $livewire, ?Component $at = null): ?FormulaContext
     {
         $hit = $this->base($livewire);
 
@@ -108,7 +109,7 @@ final class RunBlockHost implements RunHost
         return RunFormulaContexts::default($name, $type, $this->run($livewire), $this->appId($livewire), $this->starterOnly($livewire));
     }
 
-    public function recordTargets(mixed $livewire): array
+    public function recordTargets(mixed $livewire, ?Component $at = null): array
     {
         $targets = [];
 
@@ -133,7 +134,7 @@ final class RunBlockHost implements RunHost
     }
 
     /** Leer beim Treffer; sonst die Tabelle der Verknüpfung, der Variablen bzw. des Parameters „Datensatz“. */
-    public function recordTable(mixed $livewire, ?string $record): string
+    public function recordTable(mixed $livewire, ?string $record, ?Component $at = null): string
     {
         $record = trim((string) $record);
 
@@ -177,7 +178,12 @@ final class RunBlockHost implements RunHost
         return $query->pluck('name', 'uuid')->map(static fn (mixed $name): string => (string) $name)->all();
     }
 
-    public function reportVariables(mixed $livewire): array
+    public function templates(mixed $livewire): array
+    {
+        return BlockTables::templates($this->appId($livewire));
+    }
+
+    public function reportVariables(mixed $livewire, ?Component $at = null): array
     {
         $reports = $this->reports($livewire);
         $variables = [];
@@ -207,7 +213,7 @@ final class RunBlockHost implements RunHost
         return $reports;
     }
 
-    public function tableSelectionContext(mixed $livewire, ?CustomTable $table): ?FormulaContext
+    public function tableSelectionContext(mixed $livewire, ?CustomTable $table, ?Component $at = null): ?FormulaContext
     {
         return $table === null ? null : RunFormulaContexts::selection($table, $this->run($livewire), $this->starterOnly($livewire));
     }

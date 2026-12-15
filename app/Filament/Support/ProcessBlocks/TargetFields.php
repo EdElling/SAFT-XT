@@ -32,14 +32,14 @@ final class TargetFields
                 ->helperText($host->text('record_help'))
                 ->placeholder($host->recordPlaceholder())
                 ->visible($visible)
-                ->options(static function (?string $state, mixed $livewire) use ($host): array {
-                    $options = $host->recordTargets($livewire);
+                ->options(static function (?string $state, mixed $livewire, Component $component) use ($host): array {
+                    $options = $host->recordTargets($livewire, $component);
 
                     return filled($state) && ! isset($options[$state]) ? [...$options, $state => $state] : $options;
                 })
                 ->live()
-                ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire) use ($host): void {
-                    $set('table', $host->recordTable($livewire, $state));
+                ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire, Component $component) use ($host): void {
+                    $set('table', $host->recordTable($livewire, $state, $component));
                     $host->sync()($livewire);
                 }),
         ];

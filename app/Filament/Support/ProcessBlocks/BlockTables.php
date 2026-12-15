@@ -9,6 +9,7 @@ use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\DocumentTemplate;
 use App\Models\Role;
 use Closure;
 use Illuminate\Support\Collection;
@@ -106,6 +107,12 @@ final class BlockTables
         return $table === null ? [] : collect(app(RecordChecker::class)->fields($table))
             ->mapWithKeys(static fn (CustomField $f): array => [$f->name => $f->label.' ('.$f->name.')'])
             ->all();
+    }
+
+    /** @return array<string, string> Aktive Dokumentvorlagen der App, Name => Name (B-142 P5.3a) */
+    public static function templates(?int $appId): array
+    {
+        return $appId === null ? [] : DocumentTemplate::query()->where('app_id', $appId)->where('is_active', true)->orderBy('name')->pluck('name', 'name')->all();
     }
 
     /** @return array<string, string> */

@@ -188,6 +188,7 @@ return [
             'title' => 'When … and … then',
             'description' => 'Put the rule together as a sentence. Every change here rewrites the JSON below, and a change in the JSON refills this form.',
             'locked' => 'This rule contains details the form cannot show. It can only be edited in the JSON.',
+            'raw_locked' => 'The form cannot show this step. It stays as it is in the JSON and can only be edited there; moving and deleting also works here.',
             'when' => 'When',
             'phase' => 'Timing',
             'phases' => [
@@ -240,6 +241,7 @@ return [
                 'mail' => 'Email to …',
                 'task' => 'Task for …',
                 'start' => 'Start process',
+                'raw' => 'JSON only',
             ],
             'template' => [
                 'label' => 'Template: field changes to value',

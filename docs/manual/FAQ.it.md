@@ -656,10 +656,11 @@ l’elaborazione dell’assistente o adattate il JSON dell’elaborazione person
 
 ### Nel modulo «Svolgimento» di un’elaborazione non si può modificare nulla.
 
-Allora l’elaborazione contiene qualcosa che il modulo non può mostrare; un avviso in alto nel modulo lo segnala. Vale,
-ad esempio, per le elaborazioni che generano documenti o creano qualcosa per ogni record figlio, e per una condizione in
-una condizione. L’elaborazione non è per questo errata: si modifica nella sezione «Definizione (JSON)» o con
-l’assistente, e riepilogo e risultato della verifica la mostrano come di consueto (vedi
+Allora l’elaborazione non ha la forma fissa selezione, anteprima e «Per risultato»; un avviso in alto nel modulo lo
+segnala. L’elaborazione non è per questo errata: si modifica nella sezione «Definizione (JSON)» o con l’assistente, e
+riepilogo e risultato della verifica la mostrano come di consueto. Se il modulo non può mostrare un solo passaggio, ad
+esempio «creare per ogni record figlio», è bloccato solo quel passaggio: si chiama «Solo nel JSON», si può spostare ed
+eliminare, e tutto il resto si continua a modificare nel modulo. Lo stesso vale per le regole e i processi (vedi
 [manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#modulo-svolgimento)).
 
 ### Sulla pagina di un’elaborazione manca il pulsante «Assistente».

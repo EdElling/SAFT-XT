@@ -297,6 +297,8 @@ final class ProcessValidator
 
                 $scope->withRecord(ProcessFormat::RECORD_VARIABLE, $record, null);
             }
+            // Der Anfang des Prozesses als Stelle für den Formeleditor des Blockeditors (B-142 P5.3a).
+            $this->result->place('', $record, $scope);
             $limits = $document['limits'] ?? [];
             $this->limits($limits);
 
@@ -684,6 +686,8 @@ final class ProcessValidator
     {
         foreach ($blocks as $i => $block) {
             $at = "{$path}[{$i}]";
+            // Die Stelle für den Formeleditor des Blockeditors (B-142 P5.3a).
+            $this->result->place($at, $hit, $scope);
 
             if (! is_array($block) || ! is_string($block['block'] ?? null)) {
                 $this->error($at, 'block_invalid', []);
@@ -967,6 +971,8 @@ final class ProcessValidator
         }
 
         $until = is_string($block['until'] ?? null) ? trim($block['until']) : '';
+        // `until` sieht auch die Variablen der Schritte.
+        $this->result->place($at.'.until', $hit, $scope);
 
         if ($until === '') {
             $this->error($at.'.until', 'repeat_until', []);
@@ -2509,8 +2515,15 @@ final class ProcessValidator
             return null;
         }
 
-        if ($table->app_id !== $this->appId || ! $table->is_active) {
+        if ($table->app_id !== $this->appId) {
             $this->error($path, 'foreign_table', ['table' => $table->name]);
+
+            return null;
+        }
+
+        // Eine deaktivierte Tabelle der App ist nicht fremd: eigene Meldung, damit die Ursache sichtbar ist.
+        if (! $table->is_active) {
+            $this->error($path, 'inactive_table', ['table' => $table->name]);
 
             return null;
         }

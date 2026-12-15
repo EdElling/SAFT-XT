@@ -8,13 +8,14 @@ use App\Processes\ProcessFormat;
 
 /**
  * Baustein `foreach`: Schritte je Treffer einer Menge (`in`, im Zustand ohne @), optional der Treffer als Variable
- * (`as`) und das Verhalten bei einem Fehler (`on_error`). Die Schritte bildet das Register $each ab.
+ * (`as`) und das Verhalten bei einem Fehler (`on_error`). Die Schritte bildet das Register $each ab, ohne eigenes das
+ * Register der Stelle (Prozess, B-142 P5.3a).
  */
 final class ForeachPart implements BlockPart
 {
     public const string TYPE = 'foreach';
 
-    public function __construct(private readonly BlockParts $each) {}
+    public function __construct(private readonly ?BlockParts $each = null) {}
 
     public function type(): string
     {
@@ -33,7 +34,7 @@ final class ForeachPart implements BlockPart
             return null;
         }
 
-        $steps = $this->each->states($block['do'] ?? []);
+        $steps = $parts->inner($this->each)?->states($block['do'] ?? []);
 
         return $steps === null ? null : [
             'in' => substr($block['in'], 1),
@@ -50,7 +51,7 @@ final class ForeachPart implements BlockPart
             'in' => '@'.(string) ($state['in'] ?? ''),
             'as' => PartValues::filled($state['as'] ?? null),
             'on_error' => PartValues::filled($state['on_error'] ?? null),
-            'do' => $this->each->blocks($state['steps'] ?? [], $ids),
+            'do' => $parts->writer($this->each)->blocks($state['steps'] ?? [], $ids),
         ], static fn (mixed $v): bool => $v !== null);
     }
 }

@@ -8,6 +8,7 @@ use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\Processes\Schemas\ProcessForm;
 use App\Models\ProcessDefinition;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 class EditProcess extends EditRecord
 {
     use LimitsFormWidth;
+    use SyncsProcessDocument;
 
     protected static string $resource = ProcessResource::class;
 
@@ -52,7 +54,22 @@ class EditProcess extends EditRecord
         $record = $this->getRecord();
         $latest = $record instanceof ProcessDefinition ? $record->latestVersion() : null;
 
-        return [...$data, 'document' => $latest === null ? ProcessForm::template() : ProcessDefinitionForm::encode($latest->document())];
+        $document = $latest === null ? ProcessForm::template() : ProcessDefinitionForm::encode($latest->document());
+
+        return [...$data, 'document' => $document, ...ProcessForm::formState($document)];
+    }
+
+    protected function processFormRecord(): ?ProcessDefinition
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof ProcessDefinition ? $record : null;
+    }
+
+    /** Der eigene Schlüssel: Ein Prozess ruft sich nicht selbst auf. */
+    public function processFormKey(): ?string
+    {
+        return $this->processFormRecord()?->key;
     }
 
     /** @param  array<string, mixed>  $data */
@@ -61,7 +78,7 @@ class EditProcess extends EditRecord
         $user = auth()->user();
         abort_unless($user instanceof User && $record instanceof ProcessDefinition && $user->can('update', $record), 403);
         $document = (array) ProcessDefinitionForm::decode($data['document'] ?? null)['document'];
-        unset($data['document'], $data['app_id'], $data['key']);
+        unset($data['document'], $data['app_id'], $data['key'], $data['flow'], $data['flow_locked']);
         $data['name'] = Translations::clean($data['name'] ?? null, 120);
         $data['description'] = Translations::clean($data['description'] ?? null, 2000) ?: null;
 

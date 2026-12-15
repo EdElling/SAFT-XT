@@ -188,6 +188,7 @@ return [
             'title' => 'Wenn … und … dann',
             'description' => 'Die Regel als Satz zusammenstellen. Jede Änderung hier schreibt das JSON darunter neu, und eine Änderung im JSON füllt dieses Formular neu.',
             'locked' => 'Diese Regel enthält Angaben, die das Formular nicht darstellen kann. Sie lässt sich nur im JSON bearbeiten.',
+            'raw_locked' => 'Diesen Schritt kann das Formular nicht darstellen. Er bleibt, wie er im JSON steht, und lässt sich nur dort bearbeiten; verschieben und löschen geht auch hier.',
             'when' => 'Wenn',
             'phase' => 'Zeitpunkt',
             'phases' => [
@@ -240,6 +241,7 @@ return [
                 'mail' => 'E-Mail an …',
                 'task' => 'Aufgabe an …',
                 'start' => 'Prozess starten',
+                'raw' => 'Nur im JSON',
             ],
             'template' => [
                 'label' => 'Vorlage: Feld wechselt auf Wert',

@@ -8,8 +8,8 @@ use App\Processes\ProcessFormat;
 
 /**
  * Baustein `if`: Bedingung als Formel, Zweige „dann“ und „sonst“. Die Blöcke der Zweige bildet das Register der Stelle
- * ab, oder ein eigenes ($branches), wenn in den Zweigen andere Bausteine gelten (im Formular der Läufe: nur Befehle,
- * also keine Bedingung in einer Bedingung; der Blockeditor von P5 lässt es weg).
+ * ab (eine Bedingung in einer Bedingung ist dann möglich), oder ein eigenes ($branches), wenn in den Zweigen andere
+ * Bausteine gelten (im Formular der Läufe unter „Zuerst“: nichts, worauf der Lauf wartet).
  */
 final class IfPart implements BlockPart
 {
@@ -33,16 +33,17 @@ final class IfPart implements BlockPart
             return null;
         }
 
-        $then = ($this->branches ?? $parts)->states($block['then'] ?? []);
-        $else = ($this->branches ?? $parts)->states($block['else'] ?? []);
+        $inner = $parts->inner($this->branches);
+        $then = $inner?->states($block['then'] ?? []);
+        $else = $inner?->states($block['else'] ?? []);
 
         return $then === null || $else === null ? null : ['condition' => (string) ($block['condition'] ?? ''), 'then' => $then, 'else' => $else];
     }
 
     public function block(array $state, BlockParts $parts, BlockIds $ids): array
     {
-        $then = ($this->branches ?? $parts)->blocks($state['then'] ?? [], $ids);
-        $else = ($this->branches ?? $parts)->blocks($state['else'] ?? [], $ids);
+        $then = $parts->writer($this->branches)->blocks($state['then'] ?? [], $ids);
+        $else = $parts->writer($this->branches)->blocks($state['else'] ?? [], $ids);
 
         return [
             'block' => ProcessFormat::IF,

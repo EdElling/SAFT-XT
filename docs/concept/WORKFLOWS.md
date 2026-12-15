@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -307,7 +307,9 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
 1. **Der Auslöser bleibt eine eigene, erweiterbare Angabe.** `trigger.on` kennt heute `record`, `manual`, `schedule`
    (dazu `call`, `assistant`). Neue Stellen (Blockeditor in P5, Zusammenfassung in Sätzen, Entwurfswerkzeuge in P6a.2
    und P6b.2, `saft-app/1`) behandeln den Auslöser als eigenen Baustein mit Arten, nicht als feste Fallunterscheidung
-   an vielen Orten. Später kommen `event` und der Start von Hand am Datensatz dazu.
+   an vielen Orten. Später kommen `event` und der Start von Hand am Datensatz dazu. *Stand 15.12.2026 (P5.3a, #279,
+   ARCHITECTURE Nr. 99):* Im Blockeditor ist der Auslöser der Baustein `TriggerForm` mit `TriggerFields`; eine neue
+   Art ist ein weiterer Fall an diesen zwei Orten.
 2. **Kein Start von Hand über Hilfsobjekte verfestigen.** Der Regel-Knopf mit `process.start` bleibt, wird aber nicht
    zum einzigen vorgesehenen Weg ausgebaut (kein Dialog am Regel-Knopf als Ersatz für W1).
 3. **Parameterarten bleiben eine offene Liste an einer Stelle** (`ProcessFormat::PARAM_TYPES`, `ParamInputs`; MASKS

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Models\CustomTable;
+
 /**
  * Ergebnis des ProcessValidator: Fehler und Warnungen je Pfad mit Code (maschinenlesbar für den Assistenten,
  * PROCESSES.md Frage 32) und die aus den Blöcken abgeleitete Wirkung.
@@ -18,6 +20,20 @@ final class ProcessValidation
 
     /** @var array<string, array{command: string, table: string|null}> */
     private array $derived = [];
+
+    /**
+     * Stellen des Dokuments (B-142 P5.3a, Nr. 99): je Pfad eines Blocks (`steps[1].then[0]`) die Tabelle des Treffers
+     * und was dort sichtbar ist (Parameter, Variablen), wie der Prüfer es beim Eintritt in den Block sieht. Der
+     * Formeleditor des Blockeditors prüft damit an der Stelle wie der Prüfer, ohne den Geltungsbereich nachzubauen.
+     *
+     * @var array<string, array{hit: ?CustomTable, scope: ProcessScope}>
+     */
+    public array $places = [];
+
+    public function place(string $path, ?CustomTable $hit, ProcessScope $scope): void
+    {
+        $this->places[$path] = ['hit' => $hit, 'scope' => $scope->fork()];
+    }
 
     public function error(string $path, string $code, string $message): void
     {

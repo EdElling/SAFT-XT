@@ -2550,10 +2550,13 @@ the structure of the run stays visible at a glance.
   step is open.
 
 The form enters the **effect** itself; the behaviour on a schedule (`schedule`) and the limits (`limits`) stay as they
-are in the JSON. If the run contains something the form cannot show, the form is locked, and the run can only be
-edited in the JSON or with the assistant. This applies to the commands `record.create_each`, `record.update_where`,
-`document.generate` and `record.restore`, to a condition inside a condition and to unknown keys. The dunning run of the
-music school fits the form, the invoice run does not. Personal runs have the same form, without an effect; their
+are in the JSON. If the form cannot show a single step, only this step is locked: it is called **"JSON only"**, shows its
+wording, can be moved and deleted and stays as it is in the JSON; you keep editing everything else in the form. This
+applies to the commands `record.create_each`, `record.update_where` and `record.restore` and to steps with unknown
+keys. *Generate document* (`document.generate`: template, record, store in the record, collective file, send by
+e-mail) and a condition inside a condition have a form. The whole form is locked only if the run does not have the
+fixed shape of selection, preview and "Per hit"; it can then be edited in the JSON or with the assistant. The dunning
+run and the invoice run of the music school fit the form. Personal runs have the same form, without an effect; their
 messages only go to the person who started the run.
 
 ### Check result and summary
@@ -2839,8 +2842,9 @@ collapsed at first and show the essentials, such as the fields, the title or the
 
 Which actions exist depends on the timing; the hints below "Timing" and below the action name the others. If you
 change the timing while actions exist, SAFT asks first and removes them. The form fills in the **effect** itself. If
-the JSON contains something the form cannot show (such as an unknown key), the form is locked and the rule can only
-be edited in the JSON. There is no condition of its own per action: all actions run when trigger and condition apply;
+the form cannot show an action (for example because of an unknown key), only this action is locked: it is called
+**"JSON only"**, can be moved and deleted and stays as it is in the JSON. The whole form is locked only if the JSON is
+not a rule of this shape. There is no condition of its own per action: all actions run when trigger and condition apply;
 a different condition needs a second rule. The check rejects a key such as `when` on an action.
 
 ### Conditions and values
@@ -3139,8 +3143,8 @@ process. The list shows per process name, active, version, **Open instances** (w
 ### Creating a process
 
 **"Create process"** asks for app, key, name, description and the definition as JSON in the format `saft-process/1`
-with `"kind": "process"`. There is no "Steps" form for processes yet as there is for runs; it will follow with the
-block editor. Below the JSON you find, as for a run, the **check result**, the **summary** in sentences ("Waits until
+with `"kind": "process"`. Above it is the "Steps" form (see the section
+"Steps" form of a process below). Below the JSON you find, as for a run, the **check result**, the **summary** in sentences ("Waits until
 …", "If …, then …") and the **effect**.
 
 ```json
@@ -3182,6 +3186,27 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
   whole piece is rolled back and the instance has failed.
 - **Not possible yet:** `preview` and personal processes; the check rejects them with a hint. The assistants do not
   build processes.
+
+### "Steps" form of a process
+
+Above the JSON there is, as for a run, the **"Steps"** form: form and JSON stay in step, the JSON is what is saved,
+and the form enters the effect itself. Unlike a run, a process has no fixed shape. The form has three parts, collapsed
+and with a short summary:
+
+- **Parameters:** as for a run.
+- **Trigger:** "By hand, on a schedule or as a subprocess" or "For a record" with table, the events (created,
+  changed), the fields and the condition (see the section Process for a record below).
+- **Steps:** in any order and nested: *Wait* (for a duration, until a point in time or until a record meets a
+  condition, with a deadline and the steps when the deadline passes), *Task for people* (approve or enter values),
+  *Condition*, *Repeat*, *Start subprocess*, *Selection* and *Per hit*, *Abort with message*, *End process* and the
+  commands of runs, including *Generate document*.
+
+At every place the choice of the type only offers what the process allows there: no waiting and no tasks per hit, no
+selection inside a repetition. At every place the formula editors know the record, the parameters and the results of
+earlier steps. A step the form cannot show appears as **"JSON only"**: with its wording, movable and deletable; this
+applies to the commands `record.create_each`, `record.update_where` and `record.restore`, to unknown keys and to steps
+deeper than five levels. A trigger or parameters the form does not know are locked as a part; the rest stays editable.
+The four processes of the music school fit the form completely.
 
 ### Process for a record
 

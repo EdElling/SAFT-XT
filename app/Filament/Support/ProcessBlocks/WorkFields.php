@@ -54,7 +54,7 @@ final class WorkFields
                 ->label($host->text('export_where'))
                 ->helperText($host->text('export_where_help'))
                 ->rows(2)
-                ->context(static fn (Get $get, mixed $livewire): ?FormulaContext => $host->tableSelectionContext($livewire, $table($get, $livewire)))
+                ->context(static fn (Get $get, mixed $livewire, Component $component): ?FormulaContext => $host->tableSelectionContext($livewire, $table($get, $livewire), $component))
                 ->live(debounce: ValuesFields::DEBOUNCE_MS)
                 ->afterStateUpdated($host->sync()),
             Select::make('fields')
@@ -78,15 +78,15 @@ final class WorkFields
                 Select::make('from_record')
                     ->label($host->text('import_from_record'))
                     ->helperText($host->text('import_from_record_help'))
-                    ->options(static function (?string $state, mixed $livewire) use ($host): array {
-                        $options = $host->recordTargets($livewire);
+                    ->options(static function (?string $state, mixed $livewire, Component $component) use ($host): array {
+                        $options = $host->recordTargets($livewire, $component);
 
                         return filled($state) && ! isset($options[$state]) ? [...$options, $state => $state] : $options;
                     })
                     ->required()
                     ->live()
-                    ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire) use ($host): void {
-                        $set('from_table', $host->recordTable($livewire, $state));
+                    ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire, Component $component) use ($host): void {
+                        $set('from_table', $host->recordTable($livewire, $state, $component));
                         $host->sync()($livewire);
                     }),
                 FileFields::field($host, 'from_field', 'from_table'),

@@ -168,6 +168,33 @@ final class ProcessScope
         return is_string($report['path'] ?? null) && $report['path'] !== '' ? ['path' => $report['path'], 'file' => (string) ($report['file'] ?? '')] : null;
     }
 
+    /**
+     * Was hier sichtbar ist, für den Formeleditor (B-142 P5.3a): Parameter mit Art und Tabelle, Datensätze und Mengen
+     * mit ihrer Tabelle, Ergebnisse (Aufgaben, Unterprozesse, Auswertungen, Arbeiten) mit ihren Feldern.
+     *
+     * @return array{params: array<string, array{type: string, table: ?string}>, records: array<string, CustomTable>, hits: array<string, CustomTable>, results: array<string, list<string>>, files: list<string>}
+     */
+    public function describe(): array
+    {
+        $records = $hits = [];
+
+        foreach ($this->variables as $name => $variable) {
+            if ($variable['kind'] === 'hits') {
+                $hits[$name] = $variable['table'];
+            } else {
+                $records[$name] = $variable['table'];
+            }
+        }
+
+        return [
+            'params' => array_map(static fn (array $param): array => ['type' => $param['type'], 'table' => $param['table']], $this->params),
+            'records' => $records,
+            'hits' => $hits,
+            'results' => array_map(static fn (array $task): array => array_keys($task['types']), $this->tasks),
+            'files' => array_keys($this->reports),
+        ];
+    }
+
     /** Kopie für die Schritte eines Treffers: Variablen darin gelten nur für ihn. */
     public function fork(): self
     {

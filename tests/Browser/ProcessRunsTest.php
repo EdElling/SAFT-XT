@@ -1531,21 +1531,34 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertSame(0, Menu::query()->where('route', ReportResource::VIEW_ROUTE)->count());
     }
 
-    /** LAU-35: Was das Formular nicht darstellen kann, sperrt es; das JSON gilt. */
-    public function test_a_run_beyond_the_form_locks_it_with_a_hint(): void
+    /** LAU-35: Was das Formular an einem Schritt nicht darstellen kann, sperrt nur diesen Schritt („Nur im JSON“); der Rest bleibt Formular (P5.3a). */
+    public function test_a_step_beyond_the_form_is_locked_alone_and_survives_saving(): void
     {
         $definition = $this->define(approve: false);
         $document = $this->dunningDocument();
-        $document['steps'][2]['do'][] = ['id' => 'deckel', 'block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => 'mahnstufe > 5', 'values' => ['mahnstufe' => '5']];
+        $foreign = ['id' => 'deckel', 'block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => 'mahnstufe > 5', 'values' => ['mahnstufe' => '5']];
+        $document['steps'][2]['do'][] = $foreign;
         $definition->latestVersion()?->update(['definition' => $document]);
 
         $this->browse(function (Browser $browser) use ($definition): void {
             $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
                 ->waitForText('Ablauf', 15);
             $this->expandSection($browser, 'data-run-form-section')
-                ->waitForText('Dieser Lauf enthält Angaben, die das Formular nicht darstellen kann.', 15)
-                ->assertSeeIn('[data-process-summary]', 'Rechnungen');
+                ->waitForTextIn('[data-run-form-part="each"]', '2 Schritte', 15)
+                ->assertDontSee('Dieser Lauf enthält Angaben, die das Formular nicht darstellen kann.');
+            $this->expandSection($browser, 'data-run-form-part="each"')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Nur im JSON: record.update_where', 15);
+            // Das Formular schreibt weiter: Vorschau aus, der gesperrte Schritt bleibt im Wortlaut.
+            $this->expandSection($browser, 'data-run-form-part="preview"')
+                ->waitFor('[data-run-form-part="preview"] button[role="switch"]', 15)
+                ->click('[data-run-form-part="preview"] button[role="switch"]')
+                ->waitForTextIn('[data-run-form-part="preview"]', 'Aus', 15);
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
         });
+
+        $saved = (array) $definition->refresh()->latestVersion()?->document();
+        $this->assertSame(['select', 'foreach'], array_column($saved['steps'], 'block'));
+        $this->assertEquals($foreign, $saved['steps'][1]['do'][1]);
     }
 
     /** Eingeklappten Abschnitt öffnen (Filament: Ereignis expand-section mit der id des Abschnitts). */

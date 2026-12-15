@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Processes\Forms\RawPart;
 use App\Processes\Rules\RuleDocumentForm;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -80,22 +81,32 @@ class RuleDocumentFormTest extends TestCase
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */
-    public static function foreign(): array
+    public static function lockedSteps(): array
     {
         return [
-            'unbekannter Schlüssel' => [['trigger' => ['table' => 't', 'events' => ['created']], 'phase' => 'before', 'steps' => [['id' => 'a', 'block' => 'set', 'values' => [], 'extra' => 1]]]],
-            'Wert nicht als Text' => [['trigger' => ['table' => 't', 'events' => ['created']], 'phase' => 'before', 'steps' => [['id' => 'a', 'block' => 'set', 'values' => ['x' => 1]]]]],
-            'Befehl vorher' => [['trigger' => ['table' => 't', 'events' => ['created']], 'phase' => 'before', 'steps' => [['id' => 'a', 'block' => 'command', 'command' => 'notify']]]],
-            'Kinder mit Tabelle' => [['trigger' => ['table' => 't', 'events' => ['created']], 'phase' => 'after', 'steps' => [['id' => 'a', 'block' => 'command', 'command' => 'record.update', 'children' => 'k', 'table' => 'x', 'values' => ['a' => '1']]]]],
-            'Auslöser manual-Format' => [['trigger' => ['on' => 'manual', 'table' => 't'], 'phase' => 'before', 'steps' => []]],
+            'unbekannter Schlüssel' => [['id' => 'a', 'block' => 'set', 'values' => [], 'extra' => 1]],
+            'Wert nicht als Text' => [['id' => 'a', 'block' => 'set', 'values' => ['x' => 1]]],
+            'Befehl vorher' => [['id' => 'a', 'block' => 'command', 'command' => 'notify']],
+            'Kinder mit Tabelle' => [['id' => 'a', 'block' => 'command', 'command' => 'record.update', 'children' => 'k', 'table' => 'x', 'values' => ['a' => '1']]],
         ];
     }
 
-    /** @param  array<string, mixed>  $document */
-    #[DataProvider('foreign')]
-    public function test_documents_the_form_cannot_show_stay_with_the_json(array $document): void
+    /** @param  array<string, mixed>  $block */
+    #[DataProvider('lockedSteps')]
+    public function test_a_step_the_form_cannot_show_is_locked_alone_and_keeps_its_wording(array $block): void
     {
-        $this->assertNull(RuleDocumentForm::state($document));
+        $document = ['format' => 'saft-process/1', 'kind' => 'rule', 'key' => 'r', 'effect' => [], 'trigger' => ['on' => 'record', 'table' => 't', 'events' => ['created']], 'phase' => 'before',
+            'steps' => [['id' => 'vorher', 'block' => 'set', 'values' => ['x' => '1']], $block]];
+        $state = RuleDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame(['set', RawPart::TYPE], array_column(array_values($state['steps']), 'type'));
+        $this->assertSame($document['steps'], RuleDocumentForm::document($state, $document)['steps']);
+    }
+
+    public function test_a_document_that_is_no_rule_of_the_form_stays_with_the_json(): void
+    {
+        $this->assertNull(RuleDocumentForm::state(['trigger' => ['on' => 'manual', 'table' => 't'], 'phase' => 'before', 'steps' => []]));
     }
 
     public function test_template_field_switches_to_value(): void

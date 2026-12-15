@@ -635,10 +635,12 @@ JSON of the personal run. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-an
 
 ### Nothing can be changed in the “Steps” form of a run.
 
-Then the run contains something the form cannot show; a note at the top of the form says so. This applies, for
-example, to runs that generate documents or create something per child record, and to a condition inside a condition.
+Then the run does not have the fixed shape of selection, preview and “Per hit”; a note at the top of the form says so.
 The run is not faulty because of that: it can be edited in the “Definition (JSON)” section or with the assistant, and
-summary and check result show it as usual (see [Administrator guide, chapter 17](ADMIN_GUIDE.md#steps-form)).
+summary and check result show it as usual. If the form cannot show just a single step, such as “create per child
+record”, only this step is locked: it is called “JSON only”, can be moved and deleted, and you keep editing everything
+else in the form. The same applies to rules and processes (see
+[Administrator guide, chapter 17](ADMIN_GUIDE.md#steps-form)).
 
 ### The “Assistant” button is missing on the page of a run.
 

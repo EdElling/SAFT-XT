@@ -6,9 +6,11 @@ namespace App\Filament\Resources\Processes\Schemas;
 
 use App\Filament\Resources\ProcessDefinitions\Schemas\ApprovalProblemSection;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
 use App\Filament\Support\AppSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
+use App\Processes\Forms\ProcessDocumentForm;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use Closure;
@@ -26,8 +28,8 @@ use Illuminate\Validation\Rule;
 /**
  * Formular eines Prozesses (B-142 P3.1, PROCESSES.md §12): Angaben der Definition und das JSON `saft-process/1`,
  * darunter live Prüfergebnis, Zusammenfassung in Sätzen und deklarierte Wirkung (dieselben Ansichten wie bei den
- * Läufen). Ein Formular für den Ablauf gibt es bewusst noch nicht: Es folgt mit dem Blockeditor (P5) aus den
- * Bausteinen von Nr. 84. Ein ungültiger Entwurf lässt sich speichern; freigeben lässt sich nur ein gültiger.
+ * Läufen). Seit B-142 P5.3a (Nr. 99) dazu das Formular „Ablauf“ (ProcessStepsForm) aus den Bausteinen von Nr. 84, im
+ * Gleichschritt mit dem JSON. Ein ungültiger Entwurf lässt sich speichern; freigeben lässt sich nur ein gültiger.
  */
 class ProcessForm
 {
@@ -60,7 +62,14 @@ class ProcessForm
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
             ]),
+            // Formular „Ablauf“ als Ansicht des JSON (B-142 P5.3a, Nr. 99).
+            ProcessStepsForm::section(),
+            // Beim Bearbeiten eingeklappt wie bei den Läufen: Formular, Prüfung und Zusammenfassung zeigen den Prozess.
+            // Die Ansichtsseite hat kein Formular „Ablauf“ und zeigt das JSON offen.
             Section::make(__('processes.flow.json_section'))
+                ->collapsible()
+                ->collapsed(static fn (?ProcessDefinition $record, mixed $livewire): bool => $record !== null
+                    && is_object($livewire) && in_array(SyncsProcessDocument::class, class_uses_recursive($livewire), true))
                 ->extraAttributes(['data-process-json-section' => true])
                 ->schema([
                     Text::make(__('processes.flow.json_help'))->color('gray'),
@@ -70,6 +79,12 @@ class ProcessForm
                         ->language(Language::Json)
                         ->required()
                         ->live(debounce: self::DEBOUNCE_MS)
+                        // Formular „Ablauf“ nachführen: gültiges JSON füllt es neu.
+                        ->afterStateUpdated(static function (mixed $livewire): void {
+                            if (is_object($livewire) && in_array(SyncsProcessDocument::class, class_uses_recursive($livewire), true)) {
+                                $livewire->processJsonChanged();
+                            }
+                        })
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             if (ProcessDefinitionForm::decode($value)['error'] !== null) {
                                 $fail(__('processes.ui.check.json_invalid', ['message' => (string) ProcessDefinitionForm::decode($value)['error']]));
@@ -87,6 +102,19 @@ class ProcessForm
                 View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => ProcessDefinitionForm::effect($get('document'))]),
             ]),
         ]);
+    }
+
+    /**
+     * Zustand des Formulars „Ablauf“ zu einem JSON: gesperrt nur, wenn es kein Prozess ist.
+     *
+     * @return array{flow: array<string, mixed>, flow_locked: bool}
+     */
+    public static function formState(string $json): array
+    {
+        $document = ProcessDefinitionForm::decode($json)['document'];
+        $state = $document === null ? null : ProcessDocumentForm::state($document);
+
+        return ['flow' => $state ?? [], 'flow_locked' => $state === null];
     }
 
     /** Gerüst beim Anlegen: ein Wartepunkt als Beispiel, damit die Schreibweise sichtbar ist. */

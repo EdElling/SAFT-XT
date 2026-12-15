@@ -1850,8 +1850,8 @@ steht in zwei Bausteinen:
   Klasse (`SelectPart`, `PreviewPart`, `ForeachPart`, `IfPart`, `CreatePart`, `UpdatePart`, `ChildrenPart`,
   `DeletePart`, `NotifyPart`, `SetPart`, `RejectPart`), das Register `BlockParts` (Liste von Blöcken ↔ Schritte, in
   jeder Tiefe) und `BlockIds` (stabile Kennungen). `RunDocumentForm` und `RuleDocumentForm` setzen daraus `state()` und
-  `document()` zusammen; ein Baustein, der einen Block nicht vollständig darstellt, liefert null, und das Formular ist
-  gesperrt. Unterschiede zwischen Regel und Lauf sind Optionen des Bausteins (`CreatePart(unlessLinked:, as:)`,
+  `document()` zusammen; ein Baustein, der einen Block nicht vollständig darstellt, liefert null; seit Nr. 99 ist dann nur
+  dieser Schritt gesperrt (`RawPart`). Unterschiede zwischen Regel und Lauf sind Optionen des Bausteins (`CreatePart(unlessLinked:, as:)`,
   `UpdatePart(targetOptional:)`, Empfänger von `NotifyPart`).
 - **Oberfläche:** `App\Filament\Support\ProcessBlocks` – `ValuesFields`, `CreateFields`, `TargetFields`,
   `NotifyFields`, `StepFields` (Liste von Schritten, Bedingung mit Zweigen), `ParamFields`, `SelectFields`,
@@ -1868,6 +1868,35 @@ steht in zwei Bausteinen:
 - **Plugin-API:** unverändert. Keine Migration.
 - **Tests:** `tests/Feature/Processes/RunDocumentFormTest.php`, `RunStepsFormTest.php`, unverändert
   `RuleWhenThenFormTest.php`; im Browser LAU-33 bis LAU-35 in `tests/Browser/ProcessRunsTest.php`.
+
+**Blockeditor für Prozesse und Sperre je Schritt (B-142 P5.3a, Nr. 99).**
+
+- **Dokument:** `ProcessDocumentForm` (`parts()`, `types(each:, repeat:)`, `state()`, `document()`) mit den Bausteinen
+  `WaitPart`, `HumanPart`, `RepeatPart`, `CallPart`, `FailPart`, `EndPart`, dazu `DocumentPart` (`document.generate`,
+  auch in Läufen), `Deadline` (Dauer oder Zeitpunkt), `ParamRows` (Parameter und `human.fields`) und `TriggerForm`
+  (Auslöser als Baustein mit Arten; eine weitere Art ist ein weiterer Fall dort und in `TriggerFields`).
+- **Sperre je Schritt:** `BlockParts::withRaw()` macht aus einem Block, den kein Baustein vollständig darstellt, einen
+  `RawPart` (Art `raw`, Block im Wortlaut); `inner()` und `writer()` geben das Register in die Zweige weiter, bis
+  `BlockParts::MAX_DEPTH`. `BlockIds::reserve()` kennt auch die Kennungen in gesperrten Schritten. Null liefert
+  `state()` nur noch, wenn die Gestalt des Dokuments nicht passt (kein Prozess, Lauf ohne feste Form, keine Regel).
+- **Stellen vom Prüfer:** `ProcessValidation::$places` nennt je Pfad eines Blocks (`steps[1].then[0]`, `''` für den
+  Anfang, `….until` einer Wiederholung) den Datensatz der Stelle und den `ProcessScope`. `ProcessBlockHost` bildet den
+  Zustandspfad eines Felds auf diesen Pfad ab (`documentPath()`) und fragt die Stelle; die Formelkontexte baut
+  `ProcessFormulaContexts` daraus (`ProcessScope::describe()`). Der Geltungsbereich wird nie nachgebaut.
+- **Oberfläche:** `FlowHost` (erweitert `RunHost`), `FlowFields`, `DeadlineFields`, `DocumentFields`, `TriggerFields`,
+  `StepPlace` (welche Arten eine Stelle anbietet). `StepFields::repeater()` nimmt Stelle und Tiefe und baut das Schema
+  als Closure, also nur für vorhandene Schritte. Host-Methoden mit Stelle bekommen `?Component $at`.
+- **Zustandsnamen:** Alle Bausteine eines Schritts teilen einen Zustand; gleiche Namen brauchen dieselbe Gestalt
+  (deshalb `inputs` für `human.fields` neben `fields` des Exports und `call_params` neben `params`).
+- **Gleichschritt:** `SyncsProcessDocument` (`flow`, `flow_locked`), `ProcessStepsForm`. Texte unter
+  `processes.ui.flow_form`, Rückfall auf `processes.ui.run_form`.
+- **Neuer Block eines Prozesses:** Baustein ins Register von `ProcessDocumentForm::parts()`, Felder in `FlowFields`,
+  Art in `StepPlace`, Text `types.<art>`; der Prüfer meldet Stelle und Feldnamen (Nr. 98).
+- **Prüfer:** Code `processes.inactive_table` für eine deaktivierte Tabelle der App (bisher `foreign_table`).
+- **Plugin-API:** unverändert. Keine Migration, kein neues Recht.
+- **Tests:** `ProcessDocumentFormTest`, `ProcessStepsFormTest`, angepasst `RunDocumentFormTest`, `RunStepsFormTest`,
+  `RuleWhenThenFormTest`, `tests/Unit/RuleDocumentFormTest.php`; im Browser PRZ-41 in
+  `tests/Browser/ProcessFlowsTest.php` und LAU-35 in `tests/Browser/ProcessRunsTest.php`.
 
 **Knopf einer Regel und persönliche Regel (B-142 P2.4, Nr. 82).**
 

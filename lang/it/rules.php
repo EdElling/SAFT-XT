@@ -188,6 +188,7 @@ return [
             'title' => 'Se … e … allora',
             'description' => 'Comporre la regola come una frase. Ogni modifica qui riscrive il JSON sottostante, e una modifica nel JSON compila di nuovo questo modulo.',
             'locked' => 'Questa regola contiene indicazioni che il modulo non può mostrare. Si può modificare solo nel JSON.',
+            'raw_locked' => 'Il modulo non può mostrare questo passaggio. Resta com’è nel JSON e si modifica solo lì; spostarlo ed eliminarlo è possibile anche qui.',
             'when' => 'Se',
             'phase' => 'Momento',
             'phases' => [
@@ -240,6 +241,7 @@ return [
                 'mail' => 'E-mail a …',
                 'task' => 'Compito per …',
                 'start' => 'Avvia processo',
+                'raw' => 'Solo nel JSON',
             ],
             'template' => [
                 'label' => 'Modello: il campo passa a un valore',

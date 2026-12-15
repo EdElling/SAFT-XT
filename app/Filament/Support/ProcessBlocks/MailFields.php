@@ -10,6 +10,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -53,9 +54,9 @@ final class MailFields
                 Select::make('address_field')
                     ->label($host->text('to_address_field'))
                     ->helperText($host->text('to_address_field_help'))
-                    ->placeholder(static fn (mixed $livewire): ?string => BlockTables::mailFields($host->base($livewire)) === [] ? $host->text('to_address_field_none') : null)
-                    ->options(static fn (mixed $livewire): array => BlockTables::mailFields($host->base($livewire)))
-                    ->disabled(static fn (mixed $livewire): bool => BlockTables::mailFields($host->base($livewire)) === [])
+                    ->placeholder(static fn (mixed $livewire, Component $component): ?string => BlockTables::mailFields($host->base($livewire, $component)) === [] ? $host->text('to_address_field_none') : null)
+                    ->options(static fn (mixed $livewire, Component $component): array => BlockTables::mailFields($host->base($livewire, $component)))
+                    ->disabled(static fn (mixed $livewire, Component $component): bool => BlockTables::mailFields($host->base($livewire, $component)) === [])
                     ->dehydrated(false)
                     ->visible($others)
                     ->live()
@@ -83,9 +84,9 @@ final class MailFields
             // Anhänge (B-142 P4.2): Dateien von Auswertungen aus „Zuerst“, nur in Läufen.
             ...($host instanceof RunHost ? [Select::make('attach')
                 ->label($host->text('mail_attach'))
-                ->helperText(static fn (mixed $livewire): string => $host->text($host->reportVariables($livewire) === [] ? 'mail_attach_none' : 'mail_attach_help'))
+                ->helperText(static fn (mixed $livewire, Component $component): string => $host->text($host->reportVariables($livewire, $component) === [] ? 'mail_attach_none' : 'mail_attach_help'))
                 ->multiple()
-                ->options(static fn (mixed $livewire): array => $host->reportVariables($livewire))
+                ->options(static fn (mixed $livewire, Component $component): array => $host->reportVariables($livewire, $component))
                 ->live()
                 ->afterStateUpdated($host->sync())] : []),
             Text::make($host->text('placeholders_help'))->color('gray'),

@@ -188,6 +188,7 @@ return [
             'title' => 'Si … et … alors',
             'description' => 'Composer la règle comme une phrase. Chaque modification ici réécrit le JSON ci-dessous, et une modification du JSON remplit à nouveau ce formulaire.',
             'locked' => 'Cette règle contient des indications que le formulaire ne peut pas afficher. Elle ne peut être modifiée que dans le JSON.',
+            'raw_locked' => 'Le formulaire ne peut pas afficher cette étape. Elle reste telle qu’elle figure dans le JSON et ne se modifie que là ; la déplacer et la supprimer est possible ici aussi.',
             'when' => 'Si',
             'phase' => 'Moment',
             'phases' => [
@@ -240,6 +241,7 @@ return [
                 'mail' => 'E-mail à …',
                 'task' => 'Tâche pour …',
                 'start' => 'Démarrer un processus',
+                'raw' => 'Uniquement dans le JSON',
             ],
             'template' => [
                 'label' => 'Modèle : le champ passe à une valeur',

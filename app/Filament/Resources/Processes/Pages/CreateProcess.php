@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Processes\Pages;
 use App\Apps\AppPermissions;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\Processes\Schemas\ProcessForm;
 use App\Models\ProcessDefinition;
@@ -25,12 +26,19 @@ use Illuminate\Support\Facades\DB;
 class CreateProcess extends CreateRecord
 {
     use LimitsFormWidth;
+    use SyncsProcessDocument;
 
     protected static string $resource = ProcessResource::class;
 
     protected function afterFill(): void
     {
-        $this->form->fill([...$this->form->getRawState(), 'document' => ProcessForm::template()]);
+        $document = ProcessForm::template();
+        $this->form->fill([...$this->form->getRawState(), 'document' => $document, ...ProcessForm::formState($document)]);
+    }
+
+    protected function processFormRecord(): ?ProcessDefinition
+    {
+        return null;
     }
 
     /** @param  array<string, mixed>  $data */

@@ -107,6 +107,17 @@ class ProcessValidatorTest extends ProcessTestCase
         ], self::errors($this->validate($document)));
     }
 
+    public function test_a_deactivated_table_of_the_app_is_reported_as_deactivated_and_not_as_foreign(): void
+    {
+        $this->table()->update(['is_active' => false]);
+
+        $errors = $this->validate($this->dunning())->errors;
+
+        $this->assertSame('steps[0].table processes.inactive_table', $errors[0]['path'].' '.$errors[0]['code']);
+        $this->assertSame(__('processes.validation.inactive_table', ['table' => 'rechnungen']), $errors[0]['message']);
+        $this->assertNotContains('processes.foreign_table', array_column($errors, 'code'));
+    }
+
     public function test_a_run_that_does_not_mark_its_hits_gets_a_warning(): void
     {
         $document = $this->dunning();

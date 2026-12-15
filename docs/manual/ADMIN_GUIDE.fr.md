@@ -2759,11 +2759,15 @@ visible d’un coup d’œil.
   repliés et indiquent l’essentiel dans leur titre ; une nouvelle étape est ouverte.
 
 Le formulaire inscrit lui-même l’**effet** ; le comportement selon la planification (`schedule`) et les limites
-(`limits`) restent tels qu’ils figurent dans le JSON. Si le traitement contient quelque chose que le formulaire ne peut
-pas afficher, celui-ci est verrouillé, et le traitement ne peut être modifié que dans le JSON ou avec l’assistant. Cela
-vaut pour les commandes `record.create_each`, `record.update_where`, `document.generate` et `record.restore`, pour une
-condition dans une condition et pour les clés inconnues. Le traitement de rappel de l’école de musique tient dans le
-formulaire, le traitement de facturation non. Les traitements personnels ont le même formulaire, sans effet ; leurs
+(`limits`) restent tels qu’ils figurent dans le JSON. Si le formulaire ne peut pas afficher une étape, seule cette étape est
+verrouillée : elle s’appelle **« Uniquement dans le JSON »**, montre son libellé exact, se déplace et se supprime et
+reste telle qu’elle figure dans le JSON ; tout le reste se modifie toujours dans le formulaire. Cela vaut pour les
+commandes `record.create_each`, `record.update_where` et `record.restore` et pour les étapes avec des clés inconnues.
+*Générer un document* (`document.generate` : modèle, enregistrement, déposer dans l’enregistrement, fichier collectif,
+envoyer par e-mail) et une condition dans une condition ont un formulaire. Le formulaire entier n’est verrouillé que
+si le traitement n’a pas la forme fixe sélection, aperçu et « Par résultat » ; il se modifie alors dans le JSON ou
+avec l’assistant. Le traitement de rappel et le traitement de facturation de l’école de musique tiennent dans le
+formulaire. Les traitements personnels ont le même formulaire, sans effet ; leurs
 messages ne vont qu’à la personne qui a démarré le traitement.
 
 ### Résultat de la vérification et résumé
@@ -3086,8 +3090,10 @@ il existe en plus *E-mail à …* (voir [E-mails et étapes sensibles](#e-mails-
 
 Les actions disponibles dépendent du moment ; les indications sous « Moment » et sous l’action nomment les autres. Si
 vous changez de moment alors que des actions existent, SAFT demande confirmation et les supprime. Le formulaire
-renseigne lui-même l’**effet**. Si le JSON contient quelque chose que le formulaire ne peut pas afficher (p. ex. une
-clé inconnue), le formulaire est verrouillé et la règle ne se modifie que dans le JSON. Il n’y a pas de condition propre
+renseigne lui-même l’**effet**. Si le formulaire ne peut pas afficher une action (p. ex. à cause d’une
+clé inconnue), seule cette action est verrouillée : elle s’appelle **« Uniquement dans le JSON »**, se déplace et se
+supprime et reste telle qu’elle figure dans le JSON. Le formulaire entier n’est verrouillé que si le JSON n’est pas
+une règle de cette forme. Il n’y a pas de condition propre
 à une action : toutes les actions s’exécutent quand le déclencheur et la condition s’appliquent ; une autre condition
 demande une deuxième règle. La vérification refuse une clé comme `when` sur une action.
 
@@ -3418,8 +3424,8 @@ qui peuvent lancer un processus. La liste montre par processus le nom, actif, la
 ### Créer un processus
 
 **« Créer processus »** demande l’app, la clé, le nom, la description et la définition en JSON au format
-`saft-process/1` avec `"kind": "process"`. Il n’existe pas encore de formulaire « Déroulement » pour les processus
-comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON figurent, comme pour un traitement, le
+`saft-process/1` avec `"kind": "process"`. Au-dessus figure le formulaire « Déroulement » (voir la section
+Formulaire « Déroulement » d’un processus ci-dessous). Sous le JSON figurent, comme pour un traitement, le
 **résultat du contrôle**, le **résumé** en phrases et l’**effet**.
 
 ```json
@@ -3461,6 +3467,30 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
   l’une échoue, tout le tronçon est annulé et l’instance a échoué.
 - **Pas encore possible :** `preview` et les processus personnels ; le contrôle les refuse avec une indication. Les
   assistants ne construisent pas de processus.
+
+### Formulaire « Déroulement » d’un processus
+
+Au-dessus du JSON figure, comme pour un traitement, le formulaire **« Déroulement »** : formulaire et JSON avancent
+ensemble, c’est le JSON qui est enregistré, et le formulaire inscrit lui-même l’effet. Contrairement à un traitement,
+un processus n’a pas de forme fixe. Le formulaire a trois parties, repliées et avec une indication brève :
+
+- **Paramètres :** comme pour un traitement.
+- **Déclencheur :** « À la main, selon un horaire ou comme sous-processus » ou « Pour un enregistrement » avec la
+  table, les événements (créé, modifié), les champs et la condition (voir la section Processus pour un enregistrement
+  ci-dessous).
+- **Étapes :** dans un ordre libre et imbriquées : *Attendre* (une durée, jusqu’à un moment précis ou jusqu’à ce
+  qu’un enregistrement remplisse une condition, avec un délai et les étapes à l’expiration du délai), *Tâche pour des
+  personnes* (valider ou saisir des indications), *Condition*, *Répéter*, *Démarrer un sous-processus*, *Sélection* et
+  *Par résultat*, *Interrompre avec un message*, *Terminer le processus* et les commandes des traitements, y compris
+  *Générer un document*.
+
+À chaque endroit, le choix du type ne propose que ce que le processus y autorise : par résultat, ni attente ni tâche ;
+dans une répétition, pas de sélection. À chaque endroit, les éditeurs de formules connaissent l’enregistrement, les
+paramètres et les résultats des étapes précédentes. Une étape que le formulaire ne peut pas afficher apparaît comme
+**« Uniquement dans le JSON »** : avec son libellé exact, déplaçable et supprimable ; cela vaut pour les commandes
+`record.create_each`, `record.update_where` et `record.restore`, pour les clés inconnues et pour les étapes à plus de
+cinq niveaux. Un déclencheur ou des paramètres que le formulaire ne connaît pas sont verrouillés en tant que partie ;
+le reste demeure modifiable. Les quatre processus de l’école de musique tiennent entièrement dans le formulaire.
 
 ### Processus pour un enregistrement
 
