@@ -49,21 +49,19 @@ class FlowFormAssistantTest extends ProcessTestCase
     public function test_the_button_and_the_entry_in_the_lists_need_the_permission_and_the_ai(): void
     {
         $this->actingAs($this->assistantPerson(['processes.manage', 'processes.assistant']));
-        Livewire::test(CreateProcess::class)->assertActionVisible('assistant')->assertSeeHtml('data-assistant-dock="flows"')->assertSet('assistantForced', false);
-        Livewire::withQueryParams(['assistant' => 1])->test(CreateProcess::class)->assertSet('assistantForced', true);
+        Livewire::test(CreateProcess::class)->assertActionVisible('assistant')->assertSeeHtml('data-assistant-dock="flows"');
 
+        // Kein eigener Knopf in den Listen (B-288): „Erstellen“ führt auf dieselbe Seite mit dem Knopf „Assistent“.
         foreach ([ListProcesses::class, ListProcessDefinitions::class, ListRules::class] as $list) {
-            Livewire::test($list)->assertActionVisible('createWithAssistant');
+            Livewire::test($list)->assertActionVisible('create')->assertActionDoesNotExist('createWithAssistant');
         }
 
         $this->actingAs($this->assistantPerson(['processes.manage'], 'ohne_ki'));
         Livewire::test(CreateProcess::class)->assertActionHidden('assistant')->assertDontSeeHtml('data-assistant-dock=');
-        Livewire::test(ListProcesses::class)->assertActionVisible('create')->assertActionHidden('createWithAssistant');
 
         config(['ai.provider' => null]);
         $this->actingAs($this->admin);
         Livewire::test(CreateProcess::class)->assertActionHidden('assistant');
-        Livewire::test(ListRules::class)->assertActionHidden('createWithAssistant');
     }
 
     public function test_a_new_process_for_a_record_is_built_at_level_zero_and_applied_with_its_derived_effect(): void

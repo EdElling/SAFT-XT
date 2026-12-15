@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Rules\Pages;
 
 use App\Apps\AppPermissions;
-use App\Filament\Actions\CreateWithAssistantAction;
 use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Concerns\HeaderActionsInTable;
 use App\Filament\Resources\Rules\RuleResource;
@@ -57,7 +56,6 @@ class ListRules extends ListRecords
     {
         return [
             CreateAction::make()->visible(static fn (): bool => auth()->user()?->can('create', ProcessDefinition::class) ?? false),
-            CreateWithAssistantAction::make(RuleResource::class),
             // persönliche Regel (B-142 P2.4, Nr. 51): mit *Eigene Automatisierungen*.
             Action::make('createPersonal')
                 ->label(__('rules.personal.create'))

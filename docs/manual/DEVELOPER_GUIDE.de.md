@@ -1870,10 +1870,10 @@ Automatisierung; Fragen, Warten auf „Übernehmen“ und Übernehmen stehen sei
   Typ `process.run`) und gibt ihn mit `formDocument(…, false)` fürs JSON zurück.
 - **Seiten:** Trait `App\Filament\Resources\Processes\Concerns\AssistsProcess` auf `CreateProcess` und
   `EditProcess`; die unveränderte Vorlage (`ProcessForm::template()`) geht als Prozess ohne Schritte an den
-  Assistenten. `App\Filament\Actions\CreateWithAssistantAction` ist der Knopf der drei Listen (`?assistant=1`
-  öffnet das Andockfenster, `assistantForced`).
+  Assistenten. Beim Anlegen steht das Andockfenster offen (`open` in `assistantDock()`); einen eigenen Knopf in den
+  Listen gibt es seit B-288 nicht mehr.
 - **Plugin-API:** unverändert. Keine Migration, kein neues Recht.
-- **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, im Browser PRZ-46 und PRZ-47 in
+- **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, im Browser PRZ-46 in
   `tests/Browser/ProcessFlowsTest.php`.
 
 **Anträge im Gespräch prüfen (B-051 P6b.2b, Nr. 101).** Ein vierter Eintrag in `LoopFormAssistant::PROFILES`, aber

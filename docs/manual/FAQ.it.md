@@ -769,8 +769,8 @@ anteprima (vedi [Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi
 ### L’assistente può costruirmi un processo?
 
 Sì. Su **«Crea processo»** e **«Modifica processo»** il pulsante **«Assistente»** apre un pannello quando l’IA è
-configurata e attivata e lei ha nell’app **«Assistente IA: Automazione»** e **«Processi: gestire»**; negli elenchi di
-regole, elaborazioni e processi **«Crea con l’assistente»** porta direttamente lì. Descriva che cosa avvia il processo,
+configurata e attivata e lei ha nell’app **«Assistente IA: Automazione»** e **«Processi: gestire»**; dall’elenco dei
+processi **«Crea»** porta lì. Descriva che cosa avvia il processo,
 che cosa attende, chi decide e che cosa accade poi. **«Applica»** lo inserisce nel modulo, si salva con «Crea» o
 «Salva» e viene eseguito solo dopo l’approvazione. Su richiesta l’assistente spiega un processo senza modificarlo. Non
 imposta una pianificazione; la crea lei dopo l’approvazione (vedi

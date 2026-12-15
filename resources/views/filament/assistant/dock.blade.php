@@ -15,7 +15,7 @@
     @php($openOptions = $assistant['awaits'] && $last !== null && (($entries[$last]['meta']['options'] ?? []) !== []))
     <div x-data="{
             open: $persist(@js($assistant['open'])).as(@js('saft-assistant-dock-'.$assistant['name'].($assistant['open'] ? '-new' : ''))),
-            init() { if (@js($assistant['force'] ?? false)) { this.open = true } this.mark(); this.$watch('open', () => this.mark()) },
+            init() { this.mark(); this.$watch('open', () => this.mark()) },
             mark() { document.documentElement.classList.toggle('saft-dock-open', this.open) },
             destroy() { document.documentElement.classList.remove('saft-dock-open') },
          }"

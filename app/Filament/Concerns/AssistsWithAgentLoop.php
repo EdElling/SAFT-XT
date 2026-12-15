@@ -33,9 +33,6 @@ trait AssistsWithAgentLoop
     /** Seit dem letzten Laden übernommen bzw. rückgängig gemacht: Hinweis unter der Antwort (nicht im Verlauf des Modells). */
     public ?string $assistantNote = null;
 
-    /** Aus der Liste mit „Mit Assistent erstellen“ geöffnet (`?assistant=1`): das Fenster steht offen. */
-    public bool $assistantForced = false;
-
     abstract protected function loopAssistant(): LoopFormAssistant;
 
     /** Gespeicherter Gegenstand; null beim Anlegen. */
@@ -200,7 +197,6 @@ trait AssistsWithAgentLoop
             return;
         }
 
-        $this->assistantForced = request()->boolean('assistant');
         $this->assistantSessionId = $this->loopAssistant()->latest($user, $this->assistantSubject())?->id;
         $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
     }
@@ -315,7 +311,6 @@ trait AssistsWithAgentLoop
                 default => __('assistant.submit_followup'),
             },
             'open' => $this->assistantSubject() === null,
-            'force' => $this->assistantForced,
         ];
     }
 

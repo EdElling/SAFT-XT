@@ -45,8 +45,7 @@ use Tests\DuskTestCase;
  * Zeitplan auf der Seite des Prozesses.
  * P3.4b (Nr. 90): Liste „Überwachung“ mit dem Recht „Prozesse: überwachen“, „Schritt wiederholen“ nach behobener
  * Ursache mit „Versuch 2“ im Protokoll, Rücknahme eines Prozesses samt Unterprozess nur an der obersten Instanz.
- * P6b.2a (Nr. 100): Assistent auf der Seite eines Prozesses (Übernehmen ins JSON, Blockeditor folgt, Rückgängig) und
- * „Mit Assistent erstellen“ in den Listen der Regeln, Läufe und Prozesse.
+ * P6b.2a (Nr. 100): Assistent auf der Seite eines Prozesses (Übernehmen ins JSON, Blockeditor folgt, Rückgängig).
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -632,40 +631,6 @@ class ProcessFlowsTest extends DuskTestCase
         // Übernehmen schreibt nur ins Formular; gespeichert wird erst mit „Speichern“.
         $this->assertSame(1, $definition->refresh()->versions()->count());
         $this->assertSame(['days' => 3], ((array) $definition->latestVersion()?->document())['steps'][0]['for']);
-    }
-
-    /**
-     * PRZ-47: „Mit Assistent erstellen“ in den Listen der Regeln, Läufe und Prozesse öffnet die Seite zum Erstellen mit
-     * offenem Andockfenster; ohne KI fehlt der Knopf (B-051 P6b.2a, Nr. 100).
-     */
-    public function test_create_with_assistant_opens_the_create_page_with_the_dock_open(): void
-    {
-        $this->browse(function (Browser $browser): void {
-            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
-            $browser->visit('/admin/processes')
-                ->waitForText('Prozesse', 15)
-                ->assertDontSee('Mit Assistent erstellen');
-        });
-
-        $this->enableAssistant();
-
-        $this->browse(function (Browser $browser): void {
-            foreach (['/admin/rules', '/admin/process-definitions'] as $list) {
-                $browser->visit($list)
-                    ->waitForText('Mit Assistent erstellen', 15);
-            }
-
-            $browser->visit('/admin/processes')
-                ->waitForText('Mit Assistent erstellen', 15);
-            // Der Knopf ist ein Link auf die Seite zum Erstellen.
-            $browser->clickLink('Mit Assistent erstellen')
-                ->waitForLocation('/admin/processes/create', 15)
-                ->waitFor('[data-assistant-dock-panel]', 15)
-                ->assertVisible('[data-assistant-dock-panel]')
-                ->assertSeeIn('[data-assistant-dock-panel]', 'Assistent für Prozesse')
-                ->assertSeeIn('[data-assistant-dock-intro]', 'Beschreiben Sie, was der Prozess tun soll')
-                ->assertQueryStringHas('assistant', '1');
-        });
     }
 
     private function enableAssistant(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProcessDefinitions\Pages;
 
-use App\Filament\Actions\CreateWithAssistantAction;
 use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Concerns\HeaderActionsInTable;
 use App\Filament\Concerns\RunListTabs;
@@ -46,7 +45,6 @@ class ListProcessDefinitions extends ListRecords
     {
         return [
             CreateAction::make()->visible(static fn (): bool => auth()->user()?->can('create', ProcessDefinition::class) ?? false),
-            CreateWithAssistantAction::make(ProcessDefinitionResource::class),
             // Persönlicher Lauf (Nr. 51): dasselbe Formular, als Eigentümerin, ohne Freigabe.
             Action::make('create_personal')
                 ->label(__('processes.ui.actions.create_personal'))

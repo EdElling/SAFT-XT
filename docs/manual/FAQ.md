@@ -743,8 +743,8 @@ nachfassen" (follow up an invoice). A process may run several times at once and 
 ### Can the assistant build a process for me?
 
 Yes. On **"Create process"** and **"Edit process"** the **"Assistant"** button opens a window when AI is set up and
-switched on and you have **"AI assistant: Automation"** and **"Processes: manage"** in the app; in the lists of rules,
-runs and processes **"Create with assistant"** leads straight there. Describe what starts the process, what it waits
+switched on and you have **"AI assistant: Automation"** and **"Processes: manage"** in the app; from the list of
+processes **"Create"** leads there. Describe what starts the process, what it waits
 for, who decides and what happens then. **"Apply"** puts it into the form, saving is done with "Create" or "Save", and
 it only runs after approval. On request the assistant explains a process without changing it. It does not set up a
 schedule; you create that after approval (see [Administrator guide, chapter 19](ADMIN_GUIDE.md#assistant-for-processes)).

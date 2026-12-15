@@ -13,7 +13,6 @@ return [
     'question' => 'Question:',
     'chat' => [
         'toggle' => 'Assistant',
-        'create_with' => 'Create with assistant',
         'close' => 'Close',
         'confirm' => 'Yes, do it',
         'confirm_text' => 'Yes, do it that way.',

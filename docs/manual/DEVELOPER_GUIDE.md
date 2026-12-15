@@ -1836,10 +1836,9 @@ waiting for "Apply" and applying now live once in the base:
   `process.run`) and returns it for the JSON with `formDocument(…, false)`.
 - **Pages:** trait `App\Filament\Resources\Processes\Concerns\AssistsProcess` on `CreateProcess` and
   `EditProcess`; the unchanged template (`ProcessForm::template()`) goes to the assistant as a process without steps.
-  `App\Filament\Actions\CreateWithAssistantAction` is the button of the three lists (`?assistant=1` opens the dock,
-  `assistantForced`).
+  On creating, the dock is open (`open` in `assistantDock()`); since B-288 the lists have no button of their own.
 - **Plugin API:** unchanged. No migration, no new permission.
-- **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, in the browser PRZ-46 and PRZ-47 in
+- **Tests:** `tests/Feature/Processes/FlowFormAssistantTest.php`, in the browser PRZ-46 in
   `tests/Browser/ProcessFlowsTest.php`.
 
 **Reviewing requests in a conversation (B-051 P6b.2b, no. 101).** A fourth entry in `LoopFormAssistant::PROFILES`,

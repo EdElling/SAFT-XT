@@ -770,7 +770,7 @@ meist einem Datensatz, und kann **warten**: Er ruht bis zu einem Zeitpunkt und m
 
 Ja. Auf **„Prozess erstellen“** und **„Prozess bearbeiten“** öffnet der Knopf **„Assistent“** ein Fenster, wenn die KI
 eingerichtet und eingeschaltet ist und Sie in der App **„KI-Assistent: Automatisierung“** und **„Prozesse: verwalten“**
-haben; in den Listen der Regeln, Läufe und Prozesse führt **„Mit Assistent erstellen“** direkt dorthin. Beschreiben Sie,
+haben; aus der Liste der Prozesse führt **„Erstellen“** dorthin. Beschreiben Sie,
 wodurch der Prozess startet, worauf er wartet, wer entscheidet und was dann geschieht. **„Übernehmen“** setzt ihn ins
 Formular, gespeichert wird mit „Erstellen“ bzw. „Speichern“, und er läuft erst nach der Freigabe. Auf Wunsch erklärt
 der Assistent einen Prozess, ohne ihn zu ändern. Einen Zeitplan richtet er nicht ein; den legen Sie nach der Freigabe

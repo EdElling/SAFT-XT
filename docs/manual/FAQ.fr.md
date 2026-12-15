@@ -796,8 +796,7 @@ même temps et n’a pas d’aperçu (voir [Guide de l’utilisateur 4.20](USER_
 
 Oui. Sur **« Créer un processus »** et **« Modifier le processus »**, le bouton **« Assistant »** ouvre un panneau
 lorsque l’IA est configurée et activée et que vous avez dans l’app **« Assistant IA : Automatisation »** et
-**« Processus: gérer »** ; dans les listes des règles, traitements et processus, **« Créer avec l’assistant »** y mène
-directement. Décrivez ce qui lance le processus, ce qu’il attend, qui décide et ce qui se passe ensuite.
+**« Processus: gérer »** ; depuis la liste des processus, **« Créer »** y mène. Décrivez ce qui lance le processus, ce qu’il attend, qui décide et ce qui se passe ensuite.
 **« Appliquer »** le place dans le formulaire, l’enregistrement se fait avec « Créer » ou « Enregistrer », et il ne
 s’exécute qu’après l’approbation. Sur demande, l’assistant explique un processus sans le modifier. Il ne configure pas
 de planification ; vous la créez après l’approbation (voir
