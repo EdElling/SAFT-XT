@@ -96,8 +96,10 @@ gehen als App von einer Installation zur nächsten. Was sich nicht konfigurieren
 - **Assistenten in den Editoren:** Table-Designer, Auswertungs-Editor, Dokumentvorlagen, Läufe und Regeln – ein Chat
   im Andockfenster neben dem Formular; Rückfragen werden mit Knöpfen beantwortet, Vorschläge wie jede Eingabe geprüft
   und mit *Übernehmen* angewendet
-- **Datenschutz:** die Modelle sehen das Datenmodell, nicht die Datensätze; bei Tabellen mit **Personendaten** erhalten
-  sie keine Feldwerte und kleine Anzahlen nur als „weniger als n“; jede Anfrage und jeder Werkzeugaufruf steht im
+- **Datenschutz:** die Modelle sehen das Datenmodell, nie Datensätze (Zeilen, Namen, Texte); der Assistent · Daten
+  erhält dazu nur Zahlen über die Datensätze, die die Person sehen darf (Anzahlen und Kennzahlen wie Summe, kleinster
+  und grösster Wert); bei Tabellen mit **Personendaten** sind auch diese eingeschränkt: kleine Anzahlen nur als
+  „weniger als n“, keine Kennzahlen aus einzelnen Werten; jede Anfrage und jeder Werkzeugaufruf steht im
   Änderungsprotokoll; Token-Budget je Sitzung und Tageslimit
 - **Anbieter:** Anthropic, Amazon Bedrock oder Google Vertex AI; Modell je Assistent, verschlüsselter API-Schlüssel,
   Verbindungstest; ohne eingerichtetes Modell arbeitet SAFT vollständig ohne KI

@@ -91,9 +91,11 @@ from one installation to the next. Plugins add what configuration cannot.
   data; each proposal is reviewed and applied as an app update with a backup beforehand
 - **Assistants in the editors:** table designer, report editor, document templates, runs and rules – a chat docked
   beside the form; questions are answered with buttons, proposals are checked like any input and applied with *Apply*
-- **Data protection:** the models see the data model, not the records; for tables marked as **personal data** they
-  get no field values and small counts only as “fewer than n”; every request and tool call is in the activity log;
-  token budget per session and daily limit
+- **Data protection:** the models see the data model, never records (rows, names, texts); Assistant · Data also gets
+  figures about the records the person may see (counts and statistics such as sum, smallest and largest value), and
+  nothing else; for tables marked as **personal data** even these are restricted: small counts only as “fewer than n”,
+  no statistics taken from single values; every request and tool call is in the activity log; token budget per session
+  and daily limit
 - **Providers:** Anthropic, Amazon Bedrock or Google Vertex AI; model per assistant, encrypted API key, connection
   test; without a configured model, SAFT works completely without AI
 
