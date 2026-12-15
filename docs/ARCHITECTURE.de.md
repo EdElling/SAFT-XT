@@ -3312,3 +3312,19 @@ durch Nr. n“ markiert.
     Sprache wird beim Schreiben aus dem Formular zum Text der Vorgabesprache (wie seit Nr. 84). Nebenbei: Der Prüfer
     meldet eine deaktivierte Tabelle der App als `processes.inactive_table` statt als fremd. Keine Migration, kein
     neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert.
+
+    *Nachtrag (15.12.2026, B-142 P5.3b, EdElling/SAFT-XT-planung#281, PROCESSES.md §12, §15; WORKFLOWS.md §9
+    Leitplanken 1, 6, 8, 10; CONFIG_PERSPECTIVE.md §8 Leitplanke 5):* Die Zusammenfassung in Sätzen hat keine Lücken
+    mehr. Eine Stelle für den Klartext, `SummaryText`, geteilt von `ProcessSummary` und `RuleSummary`: Tabellen,
+    Felder, Parameter (auch `param(x).feld`), Auswahlwerte und feste Werte mit Bezeichnung, anderes als Formel im
+    Wortlaut. Der Auslöser ist eine Methode mit Arten (Datensatz beim Speichern, Datensatz aus einer Regel, von Hand);
+    der Zeitplan steht nicht im Dokument und darum nicht in der Zusammenfassung. Bedingungen von `if` und `repeat`
+    stehen wie die der Auswahl als „Genaue Bedingung“ unter dem Satz; im Protokoll einer Instanz (`stepTexts()`) im
+    Satz selbst, im Andockfenster der Assistenten und im Dialog eines Knopfs hinter dem Satz
+    (`SummaryText::inline()`). Neu genannt: Titel einer Mitteilung, Angaben einer Aufgabe, Frist von `task.create`,
+    Datensatz und Parameter eines Unterprozesses und von `process.start`, der Datensatz bei `record`, eine abweichende
+    Fehlerbehandlung, `schedule.preview: skip`, Felder eines Exports, was `report.update` und `menu.update` ändern. In
+    Läufen und Prozessen beginnt jede Zeile gross; Regeln bleiben ein Satz „Wenn … dann …“, jetzt mit Werten im
+    Klartext. „Wird von Hand gestartet.“ entfällt im Startdialog und beim Vorschlag des Assistenten (`lines(...,
+    manualStart: false)`). Der Rückfall nimmt die Bezeichnung des Befehls aus dem Register. Keine Migration, kein
+    neues Recht, Plugin-API unverändert.

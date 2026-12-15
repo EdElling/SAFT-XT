@@ -203,7 +203,7 @@ class ProcessDocumentsTest extends DynamicDataTestCase
         $this->assertNotContains('record.search: gitarren_belege', $missing);
 
         $lines = array_column(app(ProcessSummary::class)->lines($this->invoices(['store' => true, 'collect' => 'zip'])), 'text');
-        $this->assertContains('erzeugt das Dokument „Rechnung“ für den Treffer. Legt es im Datensatz ab. Am Ende fasst er alle zu einer ZIP-Datei zum Herunterladen zusammen.', $lines);
+        $this->assertContains('Erzeugt das Dokument „Rechnung“ für den Treffer. Legt es im Datensatz ab. Am Ende fasst er alle zu einer ZIP-Datei zum Herunterladen zusammen.', $lines);
     }
 
     /**

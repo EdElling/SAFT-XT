@@ -94,6 +94,7 @@ final class StartProcessAction
                 'lines' => app(ProcessSummary::class)->lines(
                     $definition->currentVersion()?->document() ?? [],
                     $definition->getTranslation('description', app()->getLocale()) ?: null,
+                    manualStart: false,
                 ),
             ]),
         ]);

@@ -158,7 +158,7 @@ class ProcessSetCommandsTest extends ProcessTestCase
         $this->assertContains('processes.where_required', $codes($document));
 
         $lines = array_column(app(ProcessSummary::class)->lines($this->billing()), 'text');
-        $this->assertContains('legt je Datensatz aus „Lieferungen“ des Treffers, der eine Bedingung erfüllt, einen Datensatz in „Positionen“ an („Beleg“ auf den Datensatz @beleg, „Lieferung“ auf den Datensatz selbst, „Betrag“ auf den Wert von „Betrag“). Danach setzt er dort jeweils „Verrechnet“ auf 1.', $lines);
+        $this->assertContains('Legt je Datensatz aus „Lieferungen“ des Treffers, der eine Bedingung erfüllt, einen Datensatz in „Positionen“ an („Beleg“ auf den Datensatz @beleg, „Lieferung“ auf den Datensatz selbst, „Betrag“ auf den Wert von „Betrag“). Danach setzt er dort jeweils „Verrechnet“ auf 1.', $lines);
     }
 
     public function test_a_personal_run_reads_children_with_the_row_access_of_the_owner_and_counts_every_write(): void

@@ -1515,7 +1515,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->expandSection($browser, 'data-run-form-part="first"')
                 ->waitForTextIn('[data-run-form-part="first"]', 'Auswertung anlegen: Rechnungen Kopie → @neu', 15)
                 ->assertSeeIn('[data-run-form-part="first"]', 'Menüeintrag anlegen: {{@neu.title}}')
-                ->assertSeeIn('[data-process-summary]', 'legt die Auswertung „Rechnungen Kopie“ als Kopie von „Rechnungen je Status“ an.');
+                ->assertSeeIn('[data-process-summary]', 'Legt die Auswertung „Rechnungen Kopie“ als Kopie von „Rechnungen je Status“ an.');
 
             $browser->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-process-monitor][data-status="done"]', 20);

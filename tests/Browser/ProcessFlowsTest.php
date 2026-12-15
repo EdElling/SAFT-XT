@@ -78,7 +78,9 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertSee('Offene Instanzen');
             $this->clickRow($browser, 'Rechnung nachfassen')
                 ->waitFor('[data-process-summary]', 15)
-                ->assertSeeIn('[data-process-summary]', 'Wartet 3 Tage.');
+                ->assertSeeIn('[data-process-summary]', 'Wartet 3 Tage.')
+                // P5.3b: Die Seite der Definition sagt, wodurch der Prozess startet.
+                ->assertSeeIn('[data-process-summary]', 'Wird von Hand gestartet.');
             // Das JSON ist beim Bearbeiten eingeklappt (P5.3a); sein Hinweis nennt das Formular „Ablauf“.
             $this->expandSection($browser, 'data-process-json-section')
                 ->waitForText('Das Formular „Ablauf“ stellt denselben Prozess aus Bausteinen zusammen.', 15);
@@ -98,6 +100,8 @@ class ProcessFlowsTest extends DuskTestCase
             $this->rowAction($browser, 'Rechnung nachfassen', 'Starten')
                 ->waitForText('Was dieser Prozess tut', 10)
                 ->assertSee('Wartet 3 Tage.')
+                // Im Startdialog entfällt der Satz: Die Person startet gerade selbst.
+                ->assertDontSee('Wird von Hand gestartet.')
                 ->assertSee('Rechnung');
         });
     }

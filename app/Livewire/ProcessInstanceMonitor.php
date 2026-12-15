@@ -409,7 +409,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         $steps = (array) ($instance->document()['steps'] ?? []);
 
         return [
-            'lines' => app(ProcessSummary::class)->lines($instance->document()),
+            'lines' => app(ProcessSummary::class)->lines($instance->document(), manualStart: false),
             'trial' => $trial,
             'errors' => array_values(array_map(static fn (array $error): array => [
                 'text' => ProcessStepMessage::for((string) ($error['code'] ?? ''), isset($error['field']) ? (string) $error['field'] : null, $table) ?? (string) ($error['code'] ?? ''),

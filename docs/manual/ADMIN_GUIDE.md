@@ -2567,9 +2567,14 @@ another app, command not declared, invalid formula) prevent approval. **Warnings
 field of its selection. A second run would hit the same records again.” So mark processed records with a field that
 the selection excludes (for the dunning run `mahnstufe` and `gemahnt_am`).
 
-The **summary** describes the run in sentences: description, parameters with default, “Selects records from … by a
-condition” (the exact condition collapsed below), preview, for each hit the commands with fields and values, limits.
-The person starting the run sees the same sentences under “What this run does”.
+The **summary** describes the run in sentences: description, “Is started by hand.”, parameters with default, “Selects
+records from … by a condition”, preview, for each hit the commands with fields and values, limits. Conditions are not
+part of the sentence but collapsed below it as **“Exact condition”**: for the selection, for “If the condition
+applies:” and, in processes, for “Repeats until the condition holds”. Fixed values appear in plain text (labels of
+fields, parameters and choice values, “today”), calculated values as the formula. A notification names its title, a
+task its entries and its deadline, a subprocess its record and its parameters. The person starting the run sees the
+same sentences under “What this run does”, there without the sentence about the start. Rules read as one sentence
+“When … then …”, also with values in plain text (“set “Registration date” to today”).
 
 ### Versions and approval
 

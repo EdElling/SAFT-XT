@@ -2779,10 +2779,16 @@ inconnu, table d’une autre app, commande non déclarée, formule invalide) emp
 traitement toucherait à nouveau les mêmes enregistrements. » Marquez donc les enregistrements traités avec un champ que
 la sélection exclut (pour la relance `mahnstufe` et `gemahnt_am`).
 
-Le **résumé** décrit le traitement en phrases : description, paramètres avec valeur par défaut, « Sélectionne des
-enregistrements de … selon une condition » (la condition exacte repliée en dessous), aperçu, pour chaque résultat les
-commandes avec champs et valeurs, limites. La personne qui lance le traitement voit les mêmes phrases sous « Ce que
-fait ce traitement ».
+Le **résumé** décrit le traitement en phrases : description, « Est démarré à la main. », paramètres avec valeur par
+défaut, « Sélectionne des enregistrements de … selon une condition », aperçu, pour chaque résultat les commandes avec
+champs et valeurs, limites. Les conditions ne figurent pas dans la phrase, mais repliées en dessous comme
+**« Condition exacte »** : pour la sélection, pour « Si la condition s’applique : » et, dans les processus, pour
+« Répète jusqu’à ce que la condition soit vraie ». Les valeurs fixes sont en clair (libellés des champs, des paramètres
+et des valeurs de liste, « aujourd'hui »), les valeurs calculées sous forme de formule. Une notification indique son
+titre, une tâche ses données et son échéance, un sous-processus son enregistrement et ses paramètres. La personne qui
+lance le traitement voit les mêmes phrases sous « Ce que fait ce traitement », sans la phrase sur le démarrage. Les
+règles se lisent comme une seule phrase « Quand … alors … », elles aussi avec les valeurs en clair (« mettre « Date
+d’inscription » à aujourd'hui »).
 
 ### Versions et approbation
 

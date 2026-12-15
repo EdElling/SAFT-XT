@@ -3193,3 +3193,19 @@ no. n".
     language becomes the text of the default language when the form writes it (as since no. 84). On the side: the
     validator reports a deactivated table of the app as `processes.inactive_table` instead of as foreign. No migration,
     no new permission, no new read site, no new `.env` variable, plugin API unchanged.
+
+    *Addendum (15 December 2026, B-142 P5.3b, EdElling/SAFT-XT-planung#281, PROCESSES.md §12, §15; WORKFLOWS.md §9
+    guard rails 1, 6, 8, 10; CONFIG_PERSPECTIVE.md §8 guard rail 5):* The summary in sentences has no gaps left. One
+    place for plain text, `SummaryText`, shared by `ProcessSummary` and `RuleSummary`: tables, fields, parameters
+    (including `param(x).field`), choice values and fixed values by their label, anything else as the formula as
+    written. The trigger is one method with kinds (record on saving, record from a rule, by hand); the schedule is not
+    in the document and therefore not in the summary. Conditions of `if` and `repeat` stand below the sentence as
+    “Exact condition”, like those of the selection; in the log of an instance (`stepTexts()`) inside the sentence, in
+    the assistants’ dock and in the dialog of a button behind the sentence (`SummaryText::inline()`). Newly named: the
+    title of a notification, the entries of a task, the deadline of `task.create`, record and parameters of a
+    subprocess and of `process.start`, the record given by `record`, a deviating error handling,
+    `schedule.preview: skip`, the fields of an export, what `report.update` and `menu.update` change. In runs and
+    processes every line starts with a capital; rules stay one sentence “When … then …”, now with values in plain
+    text. “Is started by hand.” is left out in the start dialog and in a proposal of the assistant (`lines(...,
+    manualStart: false)`). The fallback takes the label of the command from the registry. No migration, no new
+    permission, plugin API unchanged.

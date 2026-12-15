@@ -11,6 +11,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
 use App\Models\User;
 use App\Processes\Rules\RuleSummary;
+use App\Processes\SummaryText;
 use App\Settings\AppSettings;
 use App\Work\WorkService;
 
@@ -85,7 +86,7 @@ final class RuleFormAssistant extends LoopFormAssistant
         }
 
         foreach ($definition === [] ? [] : app(RuleSummary::class)->lines($definition) as $line) {
-            $lines[] = ['text' => $line['text'], 'depth' => (int) $line['depth']];
+            $lines[] = ['text' => SummaryText::inline($line), 'depth' => (int) $line['depth']];
         }
 
         return $lines;

@@ -2691,9 +2691,15 @@ sconosciuto, tabella di un’altra app, comando non dichiarato, formula non vali
 troverebbe di nuovo gli stessi record.» Contrassegnate quindi i record elaborati con un campo che la selezione esclude
 (per i solleciti `mahnstufe` e `gemahnt_am`).
 
-Il **riepilogo** descrive l’elaborazione a parole: descrizione, parametri con valore predefinito, «Seleziona i record
-di … secondo una condizione» (la condizione esatta richiusa sotto), anteprima, per ogni risultato i comandi con campi e
-valori, limiti. Chi avvia l’elaborazione vede le stesse frasi sotto «Cosa fa questa elaborazione».
+Il **riepilogo** descrive l’elaborazione a parole: descrizione, «Viene avviato a mano.», parametri con valore
+predefinito, «Seleziona i record di … secondo una condizione», anteprima, per ogni risultato i comandi con campi e
+valori, limiti. Le condizioni non stanno nella frase, ma richiuse sotto come **«Condizione esatta»**: per la
+selezione, per «Se la condizione è vera:» e, nei processi, per «Ripete finché la condizione è vera». I valori fissi
+sono in chiaro (etichette di campi, parametri e valori di scelta, «oggi»), i valori calcolati come formula. Una
+notifica indica il titolo, un compito i dati e la scadenza, un sottoprocesso il record e i parametri. Chi avvia
+l’elaborazione vede le stesse frasi sotto «Cosa fa questa elaborazione», senza la frase sull’avvio. Le regole si
+leggono come un’unica frase «Quando … allora …», anch’esse con i valori in chiaro («imposta «Data di iscrizione» a
+oggi»).
 
 ### Versioni e approvazione
 

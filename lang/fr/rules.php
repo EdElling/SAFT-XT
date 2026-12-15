@@ -62,6 +62,14 @@ return [
         'cycle' => 'Cette règle peut se redéclencher par d’autres règles (:rules). C’est permis : la chaîne s’arrête après :max niveaux au plus, et une même règle ne s’exécute qu’une fois par enregistrement.',
     ],
     'summary' => [
+        // B-142 P5.3b: Werte im Klartext, Frist, Parameter, „Genaue Bedingung“.
+        'create_values' => 'crée un enregistrement dans « :table » (:fields)',
+        'where_detail' => '(seulement là où la condition est remplie)',
+        'start_params' => '(avec :params)',
+        'due_until' => '(à faire jusqu’à :until)',
+        'due_minutes' => '{1} (à faire dans 1 minute)|[2,*] (à faire dans :count minutes)',
+        'due_hours' => '{1} (à faire dans 1 heure)|[2,*] (à faire dans :count heures)',
+        'due_days' => '{1} (à faire dans 1 jour)|[2,*] (à faire dans :count jours)',
         'task' => 'crée la tâche « :title » pour :to (Mes tâches ; ne peut pas être annulé)',
         'trigger' => 'Quand un enregistrement de « :table » est :events',
         'events' => [
@@ -83,7 +91,6 @@ return [
         'unless_linked' => '(seulement si aucun n’est encore lié)',
         'update_master' => 'modifie :fields dans l’enregistrement lié « :relation » (:table)',
         'update_children' => 'modifie :fields dans les enregistrements enfants « :table »',
-        'where' => '(seulement où :where)',
         'notify' => 'envoie un message à :to : « :title » (irréversible)',
         'mail' => 'envoie un e-mail à :to : « :title »',
         'to_address' => 'l’adresse :address',

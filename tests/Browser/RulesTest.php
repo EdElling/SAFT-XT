@@ -172,7 +172,7 @@ class RulesTest extends DuskTestCase
                 ->waitFor('[data-process-summary]', 15)
                 ->assertSeeIn('[data-process-summary]', 'Prüft Spesen beim Speichern.')
                 ->assertSeeIn('[data-process-summary]', 'Wenn in „Spesen“ ein Datensatz angelegt oder geändert wird')
-                ->assertSeeIn('[data-process-summary]', 'setze Erfasst am auf today()');
+                ->assertSeeIn('[data-process-summary]', 'setze „Erfasst am“ auf heute');
 
             $browser->script('window.scrollTo(0, 0);');
             $this->clickVisibleButton($browser, 'Version 1 freigeben')

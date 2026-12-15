@@ -1575,7 +1575,11 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   `process_steps` (Block, Treffer, Befehl, Zustand, Dauer, bei Fehlern Code und Feld, nie Werte); ein Neustart nach
   Abbruch überspringt, was im Journal schon steht. `ProcessBudget` zählt die Grenzen.
 - **Sichten:** `ProcessSummary::lines($dokument, $beschreibung)` erzeugt die Zusammenfassung in Sätzen (Startdialog und
-  Resource). `Card::preview()` und `Card::instance()` sind die Karten eines Laufs; `Card::url()` führt auf die
+  Resource; mit `manualStart: false` ohne „Wird von Hand gestartet.“), `RuleSummary::lines()` die einer Regel. Beide
+  nehmen den Klartext für Tabellen, Felder, Parameter und Werte aus `SummaryText`; eine Zeile kann `detail` tragen
+  („Genaue Bedingung“), `SummaryText::inline()` hängt sie an, wo sich nichts aufklappen lässt. Ein neuer Block oder
+  Befehl bekommt seinen Satz in `ProcessSummary::sentence()` bzw. `command()` und Texte unter `processes.summary.*`
+  in allen vier Sprachen. `Card::preview()` und `Card::instance()` sind die Karten eines Laufs; `Card::url()` führt auf die
   Instanzseite bzw. mit `?process=<uuid>` auf die Datenansicht. Diese Ansicht filtert `ProcessHitsFilter` auf die
   eingefrorenen Treffer, mit den Zeilenrechten der Person; sie wird nicht gespeichert.
 - **Oberfläche:** Resource `ProcessDefinitions` (JSON mit Prüfergebnis, Zusammenfassung, Wirkung, Freigeben,

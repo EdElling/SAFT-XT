@@ -62,6 +62,14 @@ return [
         'cycle' => 'Questa regola può riattivarsi tramite altre regole (:rules). È permesso: la catena termina dopo al massimo :max livelli e la stessa regola viene eseguita una sola volta per record.',
     ],
     'summary' => [
+        // B-142 P5.3b: Werte im Klartext, Frist, Parameter, „Genaue Bedingung“.
+        'create_values' => 'crea un record in «:table» (:fields)',
+        'where_detail' => '(solo dove la condizione è soddisfatta)',
+        'start_params' => '(con :params)',
+        'due_until' => '(da svolgere entro :until)',
+        'due_minutes' => '{1} (da svolgere entro 1 minuto)|[2,*] (da svolgere entro :count minuti)',
+        'due_hours' => '{1} (da svolgere entro 1 ora)|[2,*] (da svolgere entro :count ore)',
+        'due_days' => '{1} (da svolgere entro 1 giorno)|[2,*] (da svolgere entro :count giorni)',
         'task' => 'crea il compito «:title» per :to (I miei compiti; non annullabile)',
         'trigger' => 'Quando un record di «:table» viene :events',
         'events' => [
@@ -83,7 +91,6 @@ return [
         'unless_linked' => '(solo se non ne è ancora collegato uno)',
         'update_master' => 'modifica :fields nel record collegato «:relation» (:table)',
         'update_children' => 'modifica :fields nei record figli «:table»',
-        'where' => '(solo dove :where)',
         'notify' => 'invia un messaggio a :to: «:title» (non annullabile)',
         'mail' => 'invia un’e-mail a :to: «:title»',
         'to_address' => 'l’indirizzo :address',

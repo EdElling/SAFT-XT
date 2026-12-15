@@ -2661,9 +2661,14 @@ anderen App, Befehl nicht deklariert, ungültige Formel) verhindern die Freigabe
 z. B. „Der Lauf ändert kein Feld seiner Auswahl. Ein zweiter Lauf träfe dieselben Datensätze noch einmal.“ Markieren Sie
 verarbeitete Datensätze darum mit einem Feld, das die Auswahl ausschliesst (beim Mahnlauf `mahnstufe` und `gemahnt_am`).
 
-Die **Zusammenfassung** beschreibt den Lauf in Sätzen: Beschreibung, Parameter mit Vorgabe, „Wählt Datensätze aus … nach
-einer Bedingung“ (die genaue Bedingung eingeklappt darunter), Vorschau, je Treffer die Befehle mit Feldern und Werten,
-Grenzen. Dieselben Sätze sieht die startende Person unter „Was dieser Lauf tut“.
+Die **Zusammenfassung** beschreibt den Lauf in Sätzen: Beschreibung, „Wird von Hand gestartet.“, Parameter mit Vorgabe,
+„Wählt Datensätze aus … nach einer Bedingung“, Vorschau, je Treffer die Befehle mit Feldern und Werten, Grenzen.
+Bedingungen stehen nicht im Satz, sondern eingeklappt darunter als **„Genaue Bedingung“**: bei der Auswahl, bei „Wenn
+die Bedingung zutrifft:“ und in Prozessen bei „Wiederholt, bis die Bedingung gilt“. Feste Werte stehen im Klartext
+(Bezeichnungen von Feldern, Parametern und Auswahlwerten, „heute“), gerechnete Werte als Formel. Eine Mitteilung nennt
+ihren Titel, eine Aufgabe ihre Angaben und ihre Frist, ein Unterprozess seinen Datensatz und seine Parameter. Dieselben
+Sätze sieht die startende Person unter „Was dieser Lauf tut“, dort ohne den Satz zum Start. Regeln lesen sich als ein
+Satz „Wenn … dann …“, ebenfalls mit Werten im Klartext („setze „Anmeldedatum“ auf heute“).
 
 ### Versionen und Freigabe
 

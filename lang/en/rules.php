@@ -62,6 +62,14 @@ return [
         'cycle' => 'This rule can trigger itself again through other rules (:rules). This is allowed: the chain ends after at most :max levels, and the same rule runs only once per record.',
     ],
     'summary' => [
+        // B-142 P5.3b: Werte im Klartext, Frist, Parameter, „Genaue Bedingung“.
+        'create_values' => 'create a record in “:table” (:fields)',
+        'where_detail' => '(only where the condition holds)',
+        'start_params' => '(with :params)',
+        'due_until' => '(due by :until)',
+        'due_minutes' => '{1} (due in 1 minute)|[2,*] (due in :count minutes)',
+        'due_hours' => '{1} (due in 1 hour)|[2,*] (due in :count hours)',
+        'due_days' => '{1} (due in 1 day)|[2,*] (due in :count days)',
         'task' => 'create the task “:title” for :to (My tasks; cannot be undone)',
         'trigger' => 'When a record in “:table” is :events',
         'events' => [
@@ -83,7 +91,6 @@ return [
         'unless_linked' => '(only if none is linked yet)',
         'update_master' => 'change :fields in the linked record “:relation” (:table)',
         'update_children' => 'change :fields in the child records “:table”',
-        'where' => '(only where :where)',
         'notify' => 'send a message to :to: “:title” (cannot be undone)',
         'mail' => 'send an email to :to: “:title”',
         'to_address' => 'the address :address',

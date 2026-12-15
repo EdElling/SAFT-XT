@@ -14,6 +14,7 @@ use App\Models\AssistantSession;
 use App\Models\User;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessSummary;
+use App\Processes\SummaryText;
 use App\Settings\AppSettings;
 use App\Work\WorkService;
 use Throwable;
@@ -106,7 +107,7 @@ final class ProcessFormAssistant extends LoopFormAssistant
 
         // Zusammenfassung in Sätzen, eingerückt wie im Formular.
         foreach ($definition === [] ? [] : app(ProcessSummary::class)->lines($definition) as $line) {
-            $lines[] = ['text' => $line['text'], 'depth' => (int) $line['depth']];
+            $lines[] = ['text' => SummaryText::inline($line), 'depth' => (int) $line['depth']];
         }
 
         return $lines;

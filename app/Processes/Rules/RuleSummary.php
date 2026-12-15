@@ -8,17 +8,20 @@ use App\DynamicData\CustomTableLookup;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
-use App\Support\Translations;
+use App\Processes\ProcessFormat;
+use App\Processes\SummaryText;
 
 /**
  * Zusammenfassung einer Regel in Sätzen, ohne KI (RULES.md §10.1, B-142 P2.1): Auslöser, Bedingung (eingeklappt als
  * „Genaue Bedingung“), dann je Block ein Satz. Läuft auch auf ungültigen Entwürfen; was sich nicht lesen lässt, fällt
  * weg. Der Satz „Wenn … und … dann …“ in einem Stück kommt mit dem Formular (P2.3). Phase nachher (P2.2): je Befehl ein
- * Satz; eine Mitteilung ist als nicht zurücknehmbar markiert (PROCESSES.md Frage 27).
+ * Satz; eine Mitteilung ist als nicht zurücknehmbar markiert (PROCESSES.md Frage 27). Werte stehen im Klartext wie bei
+ * Läufen und Prozessen (SummaryText, B-142 P5.3b), Feldnamen in Anführungszeichen; die Bedingung an Kind-Datensätzen
+ * als „Genaue Bedingung“.
  */
 final class RuleSummary
 {
-    public function __construct(private readonly CustomTableLookup $lookup) {}
+    public function __construct(private readonly CustomTableLookup $lookup, private readonly SummaryText $text) {}
 
     /**
      * @param  array<string, mixed>  $document
@@ -41,7 +44,7 @@ final class RuleSummary
         }
 
         $table->loadMissing('fields');
-        $fields = array_map(fn (mixed $name): string => $this->label($table, (string) $name), array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string')));
+        $fields = array_map(fn (mixed $name): string => '„'.$this->label($table, (string) $name).'“', array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string')));
         $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
         $manual = in_array(RuleFormat::MANUAL, $events, true);
         $line = $manual
@@ -68,17 +71,22 @@ final class RuleSummary
 
             if (($block['block'] ?? null) === RuleFormat::SET) {
                 foreach ((array) ($block['values'] ?? []) as $name => $value) {
-                    $lines[] = ['depth' => 1, 'text' => __('rules.summary.set', ['field' => $this->label($table, (string) $name), 'value' => is_scalar($value) ? (string) $value : ''])];
+                    $lines[] = ['depth' => 1, 'text' => __('rules.summary.set', [
+                        'field' => '„'.$this->label($table, (string) $name).'“',
+                        'value' => $this->text->value(is_scalar($value) ? (string) $value : '', $this->text->field($table->name, (string) $name), $table->name),
+                    ])];
                 }
             } elseif ($after && ($block['block'] ?? null) === RuleFormat::COMMAND) {
                 $line = $this->command($block, $table);
 
                 if ($line !== null) {
-                    $lines[] = ['depth' => 1, 'text' => $line];
+                    // Bedingung an Kind-Datensätzen im Wortlaut als „Genaue Bedingung“.
+                    $where = isset($block['children']) && is_string($block['where'] ?? null) ? trim($block['where']) : '';
+                    $lines[] = $where === '' ? ['depth' => 1, 'text' => $line] : ['depth' => 1, 'text' => $line, 'detail' => $where];
                 }
             } elseif (($block['block'] ?? null) === RuleFormat::REJECT) {
                 $message = $block['message'] ?? null;
-                $lines[] = ['depth' => 1, 'text' => __('rules.summary.reject', ['message' => is_array($message) ? Translations::pick($message) : (is_string($message) ? $message : '')])];
+                $lines[] = ['depth' => 1, 'text' => __('rules.summary.reject', ['message' => SummaryText::text($message)])];
             }
         }
 
@@ -89,26 +97,27 @@ final class RuleSummary
     private function command(array $block, CustomTable $base): ?string
     {
         $named = fn (mixed $name): ?CustomTable => is_string($name) ? $this->lookup->byName($name)?->loadMissing('fields') : null;
-        $fields = fn (CustomTable $table): string => implode(', ', array_map(fn (mixed $name): string => $this->label($table, (string) $name), array_keys((array) ($block['values'] ?? []))));
+        // Felder mit Werten; Formeln rechnet die Regel am auslösenden Datensatz, bei Kind-Datensätzen am Kind.
+        $fields = fn (CustomTable $table, ?string $context): string => $this->text->values((array) ($block['values'] ?? []), $table->name, $context);
 
         switch ($block['command'] ?? null) {
             case RuleFormat::CREATE:
                 $target = $named($block['table'] ?? null);
 
-                return $target === null ? null : __('rules.summary.create', ['table' => $target->label])
+                return $target === null ? null : __(($block['values'] ?? []) === [] ? 'rules.summary.create' : 'rules.summary.create_values', ['table' => $target->label, 'fields' => $fields($target, $base->name)])
                     .(is_string($block['unless_linked'] ?? null) ? ' '.__('rules.summary.unless_linked') : '');
 
             case RuleFormat::UPDATE:
                 if (isset($block['children'])) {
                     $children = $named($block['children']);
 
-                    return $children === null ? null : __('rules.summary.update_children', ['table' => $children->label, 'fields' => $fields($children)])
-                        .(is_string($block['where'] ?? null) && trim($block['where']) !== '' ? ' '.__('rules.summary.where', ['where' => trim($block['where'])]) : '');
+                    return $children === null ? null : __('rules.summary.update_children', ['table' => $children->label, 'fields' => $fields($children, $children->name)])
+                        .(is_string($block['where'] ?? null) && trim($block['where']) !== '' ? ' '.__('rules.summary.where_detail') : '');
                 }
 
                 $target = $named($block['table'] ?? null);
 
-                return $target === null ? null : __('rules.summary.update_master', ['relation' => $this->label($base, (string) ($block['record'] ?? '')), 'table' => $target->label, 'fields' => $fields($target)]);
+                return $target === null ? null : __('rules.summary.update_master', ['relation' => $this->label($base, (string) ($block['record'] ?? '')), 'table' => $target->label, 'fields' => $fields($target, $base->name)]);
 
             case RuleFormat::NOTIFY:
             case RuleFormat::TASK:
@@ -121,12 +130,23 @@ final class RuleSummary
                     isset($to['user']) && is_string($to['user']) ? __('rules.summary.to_user', ['field' => $this->label($base, $to['user'])]) : null,
                     isset($to['address']) && is_string($to['address']) ? __('rules.summary.to_address', ['address' => $to['address']]) : null,
                 ]);
-                $title = $block[$block['command'] === RuleFormat::MAIL ? 'subject' : 'title'] ?? '';
+                $title = SummaryText::text($block[$block['command'] === RuleFormat::MAIL ? 'subject' : 'title'] ?? null);
                 $text = __(match ($block['command']) {
                     RuleFormat::TASK => 'rules.summary.task',
                     RuleFormat::MAIL => 'rules.summary.mail',
                     default => 'rules.summary.notify',
-                }, ['to' => implode(', ', $who), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
+                }, ['to' => implode(', ', $who), 'title' => $title]);
+
+                // Frist der Aufgabe (B-142 P5.3b): Zeitpunkt oder Dauer.
+                if ($block['command'] === RuleFormat::TASK) {
+                    $timeout = $block['timeout'] ?? null;
+
+                    if (is_string($timeout)) {
+                        $text .= ' '.__('rules.summary.due_until', ['until' => $this->text->term($timeout, $base->name)]);
+                    } elseif (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
+                        $text .= ' '.trans_choice('rules.summary.due_'.$unit, $timeout[$unit], ['count' => $timeout[$unit]]);
+                    }
+                }
 
                 // E-Mail nach aussen (B-142 P4.1, Nr. 91): heikel, darum mit Hinweis.
                 return $block['command'] === RuleFormat::MAIL ? $text.' '.__('processes.summary.sensitive') : $text;
@@ -135,7 +155,16 @@ final class RuleSummary
                 $key = is_string($block['process'] ?? null) ? $block['process'] : '';
                 $process = ProcessDefinition::startTarget($base->app_id, $key);
 
-                return __('rules.summary.start', ['process' => $process?->displayName() ?? $key]);
+                $text = __('rules.summary.start', ['process' => $process?->displayName() ?? $key]);
+                $params = is_array($block['params'] ?? null) ? $block['params'] : [];
+
+                if ($params === []) {
+                    return $text;
+                }
+
+                $declared = (array) (($process?->currentVersion() ?? $process?->latestVersion())?->document()['params'] ?? []);
+
+                return $text.' '.__('rules.summary.start_params', ['params' => $this->text->arguments($params, $declared, $base->name)]);
         }
 
         return null;

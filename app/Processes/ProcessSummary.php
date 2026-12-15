@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Commands\CommandRegistry;
 use App\Commands\CommandRisk;
-use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Export\ExportFormat;
-use App\DynamicData\Schema\FieldType;
-use App\Models\CustomField;
 use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
-use App\Support\Translations;
 use App\Work\WorkRegistry;
 
 /**
@@ -20,41 +17,35 @@ use App\Work\WorkRegistry;
  * Verschachtelung. Läuft auch auf ungültigen Entwürfen; was sich nicht lesen lässt, fällt weg. Zuerst steht die
  * Beschreibung der Definition; die Bedingung der Auswahl folgt nur als eingeklappte „Genaue Bedingung“ (`detail`).
  * Feste Werte erscheinen im Klartext (Auswahlwerte mit Bezeichnung, Parameter mit ihrer Bezeichnung, today() als
- * „heute“), andere Formeln, wie sie geschrieben sind.
+ * „heute“), andere Formeln, wie sie geschrieben sind (SummaryText, geteilt mit RuleSummary). Bedingungen von `if` und
+ * `repeat` stehen wie die der Auswahl als „Genaue Bedingung“ darunter; im Protokoll (stepTexts) im Satz selbst.
+ * Jede Zeile beginnt gross (B-142 P5.3b).
  */
 final class ProcessSummary
 {
-    /** @var array<string, string> Name => Bezeichnung der Parameter der gerade beschriebenen Definition */
-    private array $params = [];
-
-    public function __construct(private readonly CustomTableLookup $lookup) {}
+    public function __construct(private readonly SummaryText $text) {}
 
     /**
      * @param  array<string, mixed>  $document
+     * @param  bool  $manualStart  den Satz zum Start von Hand zeigen
      * @return list<array{depth: int, text: string, detail?: string}>
      */
-    public function lines(array $document, ?string $description = null): array
+    public function lines(array $document, ?string $description = null, bool $manualStart = true): array
     {
         $lines = [];
         $params = array_values(array_filter((array) ($document['params'] ?? []), 'is_array'));
-        $this->params = [];
-
-        foreach ($params as $param) {
-            if (is_string($param['name'] ?? null)) {
-                $this->params[$param['name']] = Translations::pick(is_array($param['label'] ?? null) || is_string($param['label'] ?? null) ? $param['label'] : null, $param['name']);
-            }
-        }
+        $this->text->useParams($params);
 
         if (filled($description)) {
             $lines[] = ['depth' => 0, 'text' => trim((string) $description)];
         }
 
-        // Prozess, der für einen Datensatz läuft (B-142 P3.2, Nr. 87): zuerst, wodurch er startet.
-        $trigger = is_array($document['trigger'] ?? null) ? $document['trigger'] : [];
-        $recordTable = ($trigger['on'] ?? null) === ProcessFormat::ON_RECORD && is_string($trigger['table'] ?? null) ? $trigger['table'] : null;
+        // Zuerst, wodurch die Definition startet (B-142 P3.2, Nr. 87; P5.3b: auch von Hand).
+        $recordTable = self::recordTable($document);
 
-        if ($recordTable !== null) {
-            $lines[] = $this->trigger($trigger, $recordTable);
+        // „Wird von Hand gestartet“ entfällt, wo die Person gerade selbst startet (Startdialog, Vorschlag des Assistenten).
+        if ($recordTable !== null || $manualStart) {
+            $lines[] = $this->trigger($document);
         }
 
         if ($params !== []) {
@@ -62,6 +53,12 @@ final class ProcessSummary
         }
 
         $this->blocks((array) ($document['steps'] ?? []), 0, $recordTable, $lines);
+
+        // Nach Zeitplan ohne Bestätigung (B-142 P1b.1); der Zeitplan selbst steht nicht im Dokument.
+        if ((((array) ($document['schedule'] ?? []))['preview'] ?? null) === ProcessFormat::PREVIEW_SKIP) {
+            $lines[] = ['depth' => 0, 'text' => (string) __('processes.summary.schedule_skip')];
+        }
+
         $limits = (array) ($document['limits'] ?? []);
 
         foreach (['max_records' => 'records', 'max_notifications' => 'notifications', 'max_mails' => 'mails', 'expire_hours' => 'expire'] as $key => $kind) {
@@ -82,6 +79,7 @@ final class ProcessSummary
     public function stepTexts(array $document): array
     {
         $texts = [];
+        $this->text->useParams((array) ($document['params'] ?? []));
         $walk = function (array $blocks, ?string $hitTable) use (&$walk, &$texts): void {
             foreach ($blocks as $block) {
                 if (! is_array($block)) {
@@ -89,7 +87,7 @@ final class ProcessSummary
                 }
 
                 if (is_string($block['id'] ?? null)) {
-                    $texts[$block['id']] = (string) $this->sentence($block, $hitTable);
+                    $texts[$block['id']] = (string) $this->sentence($block, $hitTable, true);
                 }
 
                 if (($block['block'] ?? null) === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
@@ -103,7 +101,7 @@ final class ProcessSummary
                 }
             }
         };
-        $walk((array) ($document['steps'] ?? []), null);
+        $walk((array) ($document['steps'] ?? []), self::recordTable($document));
 
         return $texts;
     }
@@ -156,17 +154,10 @@ final class ProcessSummary
                 continue;
             }
 
-            $where = trim((string) ($block['where'] ?? ''));
-            $withDetail = ($block['block'] ?? null) === ProcessFormat::SELECT
-                || in_array($block['command'] ?? null, [ProcessFormat::UPDATE_WHERE, ProcessFormat::CREATE_EACH], true);
-            // Wartepunkt auf einen Datensatz: die Bedingung im Wortlaut als „Genaue Bedingung“.
-            if (($block['block'] ?? null) === ProcessFormat::WAIT && is_string($block['when'] ?? null)) {
-                [$withDetail, $where] = [true, trim($block['when'])];
-            }
-
-            $lines[] = $withDetail && $where !== ''
-                ? ['depth' => $depth, 'text' => $text, 'detail' => $where]
-                : ['depth' => $depth, 'text' => $text];
+            $detail = self::detail($block);
+            $lines[] = $detail === null
+                ? ['depth' => $depth, 'text' => $text]
+                : ['depth' => $depth, 'text' => $text, 'detail' => $detail];
 
             if (($block['block'] ?? null) === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
                 $hitTable = $block['table'];
@@ -220,78 +211,165 @@ final class ProcessSummary
         }
     }
 
-    /** @param  array<mixed>  $block */
-    private function sentence(array $block, ?string $hitTable): ?string
+    /**
+     * Tabelle des Datensatzes, für den die Definition läuft (`trigger.on: record`), sonst null.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private static function recordTable(array $document): ?string
     {
-        return match ($block['block'] ?? null) {
+        $trigger = is_array($document['trigger'] ?? null) ? $document['trigger'] : [];
+
+        return ($trigger['on'] ?? null) === ProcessFormat::ON_RECORD && is_string($trigger['table'] ?? null) ? $trigger['table'] : null;
+    }
+
+    /**
+     * Bedingung eines Blocks im Wortlaut, als eingeklappte „Genaue Bedingung“ unter seinem Satz.
+     *
+     * @param  array<mixed>  $block
+     */
+    private static function detail(array $block): ?string
+    {
+        $formula = match ($block['block'] ?? null) {
+            ProcessFormat::SELECT => $block['where'] ?? null,
+            ProcessFormat::WAIT => $block['when'] ?? null,
+            ProcessFormat::IF => $block['condition'] ?? null,
+            ProcessFormat::REPEAT => $block['until'] ?? null,
+            ProcessFormat::COMMAND => in_array($block['command'] ?? null, [ProcessFormat::UPDATE_WHERE, ProcessFormat::CREATE_EACH, ProcessFormat::EXPORT_START], true) ? ($block['where'] ?? null) : null,
+            default => null,
+        };
+
+        return is_string($formula) && trim($formula) !== '' ? trim($formula) : null;
+    }
+
+    /**
+     * Satz eines Blocks, gross begonnen. Im Protokoll ($protocol) stehen die Bedingungen von `if` und `repeat` im Satz,
+     * weil es dort keine „Genaue Bedingung“ gibt.
+     *
+     * @param  array<mixed>  $block
+     */
+    private function sentence(array $block, ?string $hitTable, bool $protocol = false): ?string
+    {
+        $text = match ($block['block'] ?? null) {
             ProcessFormat::SELECT => $this->select($block),
-            ProcessFormat::PREVIEW => (string) __('processes.summary.preview', ['fields' => $this->fields($block['show'] ?? [], $hitTable)]),
-            ProcessFormat::FOREACH => (string) __('processes.summary.foreach'),
-            ProcessFormat::IF => (string) __('processes.summary.if', ['condition' => (string) ($block['condition'] ?? '')]),
+            ProcessFormat::PREVIEW => array_filter((array) ($block['show'] ?? []), 'is_string') === []
+                ? (string) __('processes.summary.preview_plain')
+                : (string) __('processes.summary.preview', ['fields' => $this->text->fields($block['show'] ?? [], $hitTable)]),
+            // Die Vorgabe „weiter mit dem nächsten Treffer“ steht nicht da, nur die Abweichung.
+            ProcessFormat::FOREACH => in_array($block['on_error'] ?? null, ['pause', 'fail'], true)
+                ? (string) __('processes.summary.foreach_on_error', ['action' => __('processes.summary.on_error.'.$block['on_error'])])
+                : (string) __('processes.summary.foreach'),
+            ProcessFormat::IF => $protocol
+                ? (string) __('processes.summary.if', ['condition' => (string) ($block['condition'] ?? '')])
+                : (string) __('processes.summary.if_detail'),
             ProcessFormat::COMMAND => $this->command($block, $hitTable),
             // Prozesse (B-142 P3.1).
             ProcessFormat::WAIT => $this->wait($block, $hitTable),
-            ProcessFormat::HUMAN => $this->human($block),
-            ProcessFormat::FAIL => (string) __('processes.summary.fail', ['message' => is_string($block['message'] ?? null) ? $block['message'] : '']),
+            ProcessFormat::HUMAN => $this->human($block, $hitTable),
+            ProcessFormat::FAIL => (string) __('processes.summary.fail', ['message' => SummaryText::text($block['message'] ?? null)]),
             ProcessFormat::END => (string) __('processes.summary.end'),
             // B-142 P3.4a.
-            ProcessFormat::REPEAT => (string) __('processes.summary.repeat', ['until' => (string) ($block['until'] ?? '')]),
-            ProcessFormat::CALL => $this->call($block),
+            ProcessFormat::REPEAT => $protocol
+                ? (string) __('processes.summary.repeat', ['until' => (string) ($block['until'] ?? '')])
+                : (string) __('processes.summary.repeat_detail'),
+            ProcessFormat::CALL => $this->call($block, $hitTable),
             default => null,
         };
+
+        return $text === null ? null : mb_ucfirst($text);
     }
 
     /**
-     * „Wartet, bis Rolle „Einkauf“ freigibt (Aufgabe „…“), längstens bis …“ (B-142 P3.3); bei `as` mit dem Namen des
-     * Ergebnisses.
+     * „Wartet, bis Rolle „Einkauf“ „…“ freigibt oder ablehnt. Längstens bis …“ (B-142 P3.3); beim Eingeben mit den
+     * Angaben, bei `as` mit dem Namen des Ergebnisses.
      *
      * @param  array<mixed>  $block
      */
-    private function human(array $block): string
+    private function human(array $block, ?string $hitTable): string
     {
-        $title = $block['title'] ?? '';
-        $text = __('processes.summary.human_'.(($block['kind'] ?? null) === 'input' ? 'input' : 'approve'), [
-            'to' => $this->recipients((array) ($block['to'] ?? [])),
-            'title' => is_array($title) ? Translations::pick($title) : (string) $title,
+        $input = ($block['kind'] ?? null) === 'input';
+        $text = __('processes.summary.human_'.($input ? 'input' : 'approve'), [
+            'to' => $this->recipients((array) ($block['to'] ?? []), $hitTable),
+            'title' => SummaryText::text($block['title'] ?? null),
         ]);
-        $timeout = $block['timeout'] ?? null;
 
-        if (is_string($timeout)) {
-            $text .= ' '.__('processes.summary.timeout_until', ['until' => $timeout]);
-        } elseif (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
-            $text .= ' '.trans_choice('processes.summary.timeout_'.$unit, $timeout[$unit], ['count' => $timeout[$unit]]);
+        $fields = array_values(array_filter(array_map(
+            static fn (mixed $field): ?string => is_array($field) && is_string($field['name'] ?? null) ? '„'.SummaryText::text($field['label'] ?? null, $field['name']).'“' : null,
+            $input ? (array) ($block['fields'] ?? []) : [],
+        )));
+
+        if ($fields !== []) {
+            $text .= ' '.__('processes.summary.human_fields', ['fields' => implode(', ', $fields)]);
         }
 
-        return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.human_as', ['name' => '@'.$block['as']]) : $text;
+        $text .= $this->deadline($block['timeout'] ?? null, 'timeout', $hitTable);
+
+        return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.report_as', ['as' => $block['as']]) : $text;
     }
 
     /**
-     * „Startet den Prozess „Zahlung überwachen“ und wartet, bis er endet.“ (B-142 P3.4a); bei `as` mit dem Ergebnis.
+     * Frist als Zusatz: „ Längstens bis „Fällig am“.“ bzw. „ Längstens 5 Tage.“ ($key `timeout`), „ Fällig bis …“
+     * ($key `due`). Leer, wenn es keine gibt.
+     */
+    private function deadline(mixed $timeout, string $key, ?string $hitTable): string
+    {
+        if (is_string($timeout)) {
+            return ' '.__("processes.summary.{$key}_until", ['until' => $this->text->term($timeout, $hitTable)]);
+        }
+
+        if (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
+            return ' '.trans_choice("processes.summary.{$key}_{$unit}", $timeout[$unit], ['count' => $timeout[$unit]]);
+        }
+
+        return '';
+    }
+
+    /**
+     * „Startet den Prozess „Zahlung überwachen“ und wartet, bis er endet. Für den Datensatz „Rechnung“. Mit „Tage“ auf
+     * 10.“ (B-142 P3.4a); bei `as` mit dem Ergebnis, bei `on_error: continue` mit dem Hinweis.
      *
      * @param  array<mixed>  $block
      */
-    private function call(array $block): string
+    private function call(array $block, ?string $hitTable): string
     {
         $key = is_string($block['process'] ?? null) ? $block['process'] : '';
-        $name = $key === '' ? '–' : (ProcessDefinition::startTarget(null, $key)?->displayName() ?? $key);
-        $text = __(($block['wait'] ?? true) ? 'processes.summary.call_wait' : 'processes.summary.call', ['process' => $name]);
+        $target = ProcessDefinition::startTarget(null, $key);
+        $waits = (bool) ($block['wait'] ?? true);
+        $text = __($waits ? 'processes.summary.call_wait' : 'processes.summary.call', ['process' => $key === '' ? '–' : ($target?->displayName() ?? $key)]);
 
-        return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.human_as', ['name' => '@'.$block['as']]) : $text;
+        if (isset($block['record'])) {
+            $text .= ' '.__('processes.summary.call_record', ['record' => $this->text->record($block['record'], $hitTable)]);
+        }
+
+        if (is_array($block['params'] ?? null) && $block['params'] !== []) {
+            $declared = (array) (($target?->currentVersion() ?? $target?->latestVersion())?->document()['params'] ?? []);
+            $text .= ' '.__('processes.summary.call_params', ['params' => $this->text->arguments($block['params'], $declared, $hitTable)]);
+        }
+
+        if ($waits && ($block['on_error'] ?? null) === 'continue') {
+            $text .= ' '.__('processes.summary.call_continue');
+        }
+
+        return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.report_as', ['as' => $block['as']]) : $text;
     }
 
-    /** @param  array<mixed>  $to */
-    private function recipients(array $to): string
+    /**
+     * Empfänger in Worten; `user` ist eine Formel, meist ein Benutzerfeld des Treffers (dann mit seiner Bezeichnung).
+     *
+     * @param  array<mixed>  $to
+     */
+    private function recipients(array $to, ?string $hitTable = null): string
     {
         return implode(', ', array_filter([
             ($to['starter'] ?? false) ? __('processes.summary.to.starter') : null,
             isset($to['role']) ? __('processes.summary.to.role', ['role' => (string) $to['role']]) : null,
-            isset($to['user']) ? __('processes.summary.to.user', ['user' => (string) $to['user']]) : null,
+            isset($to['user']) ? __('processes.summary.to.user', ['user' => $this->text->term((string) $to['user'], $hitTable)]) : null,
             isset($to['address']) ? __('processes.summary.to.address', ['address' => (string) $to['address']]) : null,
         ])) ?: '–';
     }
 
     /**
-     * „Wartet 10 Tage.“ bzw. „Wartet bis add_days(param(rechnung).faellig_am, 10).“ (die Formel im Wortlaut).
+     * „Wartet 10 Tage.“ bzw. „Wartet bis „Stichtag“.“; eine gerechnete Formel im Wortlaut.
      *
      * @param  array<mixed>  $block
      */
@@ -301,19 +379,10 @@ final class ProcessSummary
         if (isset($block['when'])) {
             $table = is_string($block['table'] ?? null) ? $block['table'] : $hitTable;
             $text = isset($block['record'])
-                ? __('processes.summary.wait_when_other', ['table' => $this->table($table), 'record' => $this->value((string) (is_scalar($block['record']) ? $block['record'] : ''), null)])
-                : __('processes.summary.wait_when', ['table' => $this->table($table)]);
-            $timeout = $block['timeout'] ?? null;
+                ? __('processes.summary.wait_when_other', ['record' => $this->text->record($block['record'], $hitTable)])
+                : __('processes.summary.wait_when', ['table' => $this->text->table($table)]);
 
-            if (is_string($timeout)) {
-                return $text.' '.__('processes.summary.timeout_until', ['until' => $timeout]);
-            }
-
-            if (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
-                return $text.' '.trans_choice('processes.summary.timeout_'.$unit, $timeout[$unit], ['count' => $timeout[$unit]]);
-            }
-
-            return $text;
+            return $text.$this->deadline($block['timeout'] ?? null, 'timeout', $table);
         }
 
         $for = is_array($block['for'] ?? null) ? $block['for'] : [];
@@ -323,30 +392,38 @@ final class ProcessSummary
             return trans_choice('processes.summary.wait_'.$unit, $for[$unit], ['count' => $for[$unit]]);
         }
 
-        return (string) __('processes.summary.wait_until', ['until' => is_string($block['until'] ?? null) ? $block['until'] : '…']);
+        return (string) __('processes.summary.wait_until', ['until' => is_string($block['until'] ?? null) ? $this->text->term($block['until'], $hitTable) : '…']);
     }
 
     /**
-     * „Startet für einen Datensatz von „Rechnungen“, wenn er angelegt oder geändert wird (bei Änderung von „Status“)
-     * und die Bedingung gilt.“ Ohne Ereignisse: „… wenn eine Regel ihn startet.“
+     * Auslöser als eigener Baustein mit Arten (WORKFLOWS.md §9 Nr. 1): für einen Datensatz beim Speichern („Startet
+     * für einen Datensatz von „Rechnungen“, wenn er angelegt oder geändert wird (bei Änderung von „Status“) und die
+     * Bedingung gilt.“), für einen Datensatz aus einer Regel, sonst von Hand. Der Zeitplan steht nicht im Dokument.
      *
-     * @param  array<mixed>  $trigger
+     * @param  array<string, mixed>  $document
      * @return array{depth: int, text: string, detail?: string}
      */
-    private function trigger(array $trigger, string $table): array
+    private function trigger(array $document): array
     {
+        $table = self::recordTable($document);
+
+        if ($table === null) {
+            return ['depth' => 0, 'text' => (string) __('processes.summary.trigger_manual')];
+        }
+
+        $trigger = (array) $document['trigger'];
         $events = array_values(array_intersect(ProcessFormat::TRIGGER_EVENTS, (array) ($trigger['events'] ?? [])));
         $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
 
         if ($events === []) {
-            return ['depth' => 0, 'text' => (string) __('processes.summary.trigger_rule', ['table' => $this->table($table)])];
+            return ['depth' => 0, 'text' => (string) __('processes.summary.trigger_rule', ['table' => $this->text->table($table)])];
         }
 
         $fields = array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string'));
         $text = __('processes.summary.trigger', [
-            'table' => $this->table($table),
+            'table' => $this->text->table($table),
             'events' => implode(' '.__('processes.summary.or').' ', array_map(static fn (string $event): string => (string) __('processes.summary.trigger_events.'.$event), $events)),
-        ]).($fields === [] ? '' : ' '.__('processes.summary.trigger_fields', ['fields' => $this->fields($fields, $table)]))
+        ]).($fields === [] ? '' : ' '.__('processes.summary.trigger_fields', ['fields' => $this->text->fields($fields, $table)]))
             .($when === '' ? '' : ' '.__('processes.summary.trigger_when'));
 
         return $when === '' ? ['depth' => 0, 'text' => $text] : ['depth' => 0, 'text' => $text, 'detail' => $when];
@@ -355,12 +432,12 @@ final class ProcessSummary
     /** @param  array<string, mixed>  $block */
     private function select(array $block): string
     {
-        $table = $this->table($block['table'] ?? null);
+        $table = $this->text->table($block['table'] ?? null);
         $where = trim((string) ($block['where'] ?? ''));
         $text = __($where === '' ? 'processes.summary.select_all' : 'processes.summary.select', ['table' => $table]);
         $order = array_filter((array) ($block['order'] ?? []), 'is_string');
 
-        return $order === [] ? $text : $text.' '.__('processes.summary.order', ['fields' => $this->fields($order, is_string($block['table'] ?? null) ? $block['table'] : null)]);
+        return $order === [] ? $text : $text.' '.__('processes.summary.order', ['fields' => $this->text->fields($order, is_string($block['table'] ?? null) ? $block['table'] : null)]);
     }
 
     /** @param  array<string, mixed>  $block */
@@ -373,16 +450,16 @@ final class ProcessSummary
         }
 
         if ($command === 'notify') {
-            return __('processes.summary.notify', ['to' => $this->recipients((array) ($block['to'] ?? []))]);
+            $title = SummaryText::text($block['title'] ?? null);
+
+            return __($title === '' ? 'processes.summary.notify' : 'processes.summary.notify_title', ['to' => $this->recipients((array) ($block['to'] ?? []), $hitTable), 'title' => $title]);
         }
 
         // E-Mail nach aussen (B-142 P4.1, Nr. 91): heikel, darum mit Hinweis.
         if ($command === ProcessFormat::MAIL) {
-            $subject = $block['subject'] ?? '';
-
             $attach = array_values(array_filter((array) ($block['attach'] ?? []), 'is_string'));
 
-            return __('processes.summary.mail', ['to' => $this->recipients((array) ($block['to'] ?? [])), 'subject' => is_array($subject) ? Translations::pick($subject) : (string) $subject])
+            return __('processes.summary.mail', ['to' => $this->recipients((array) ($block['to'] ?? []), $hitTable), 'subject' => SummaryText::text($block['subject'] ?? null)])
                 .($attach === [] ? '' : ' '.__('processes.summary.mail_attach', ['files' => implode(', ', $attach)]))
                 .' '.__('processes.summary.sensitive');
         }
@@ -409,27 +486,29 @@ final class ProcessSummary
             return $this->structure($block, $command);
         }
 
-        // To-do in „Meine Aufgaben“ (B-142 P3.3).
+        // To-do in „Meine Aufgaben“ (B-142 P3.3), mit Frist.
         if ($command === ProcessFormat::TASK) {
-            $title = $block['title'] ?? '';
-
-            return __('processes.summary.task', ['to' => $this->recipients((array) ($block['to'] ?? [])), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
+            return __('processes.summary.task', ['to' => $this->recipients((array) ($block['to'] ?? []), $hitTable), 'title' => SummaryText::text($block['title'] ?? null)])
+                .$this->deadline($block['timeout'] ?? null, 'due', $hitTable);
         }
 
         $table = is_string($block['table'] ?? null) ? $block['table'] : null;
         $onHit = $command !== 'record.create' && ($table === null || $table === $hitTable) && ! isset($block['record']);
         $values = is_array($block['values'] ?? null) ? $block['values'] : [];
-        $key = $onHit ? 'hit' : 'other';
+        // Welcher Datensatz (B-142 P5.3b): der Treffer, der genannte (`record`) oder einer der Tabelle.
+        $key = $onHit ? 'hit' : (isset($block['record']) ? 'record' : 'other');
+        $target = ['table' => $this->text->table($table ?? $hitTable), 'record' => $this->text->record($block['record'] ?? null, $hitTable)];
 
         return match ($command) {
-            'record.create' => __('processes.summary.create', ['table' => $this->table($table), 'fields' => $this->values($values, $table, $hitTable)]),
-            'record.update' => __('processes.summary.update.'.$key, ['table' => $this->table($table), 'fields' => $this->values($values, $table ?? $hitTable, $hitTable)]),
-            'record.delete' => __('processes.summary.delete.'.$key, ['table' => $this->table($table)]),
-            'record.restore' => __('processes.summary.restore.'.$key, ['table' => $this->table($table)]),
-            ProcessFormat::UPDATE_WHERE => __('processes.summary.update_where', ['table' => $this->table($table), 'fields' => $this->values($values, $table, $hitTable)]),
+            'record.create' => __('processes.summary.create', ['table' => $this->text->table($table), 'fields' => $this->text->values($values, $table, $hitTable)]),
+            'record.update' => __('processes.summary.update.'.$key, [...$target, 'fields' => $this->text->values($values, $table ?? $hitTable, $hitTable)]),
+            'record.delete' => __('processes.summary.delete.'.$key, $target),
+            'record.restore' => __('processes.summary.restore.'.$key, $target),
+            ProcessFormat::UPDATE_WHERE => __('processes.summary.update_where', ['table' => $this->text->table($table), 'fields' => $this->text->values($values, $table, $hitTable)]),
             ProcessFormat::CREATE_EACH => $this->createEach($block, $table, $values),
-            ProcessFormat::DOCUMENT => $this->document($block),
-            default => __('processes.summary.command', ['command' => $command]),
+            ProcessFormat::DOCUMENT => $this->document($block, $hitTable),
+            // Rückfall: die Bezeichnung des Befehls aus der Registry, sonst sein Schlüssel.
+            default => __('processes.summary.command', ['command' => app(CommandRegistry::class)->has($command) ? app(CommandRegistry::class)->get($command)->label() : $command]),
         };
     }
 
@@ -442,21 +521,22 @@ final class ProcessSummary
     {
         $table = is_string($block['table'] ?? null) ? $block['table'] : null;
         $key = ($table === null || $table === $hitTable) && ! isset($block['record']) ? 'hit' : 'other';
-        $field = $this->fields([$block['field'] ?? ''], $table ?? $hitTable);
+        $field = $this->text->fields([$block['field'] ?? ''], $table ?? $hitTable);
+        $record = isset($block['record']) ? ' '.__('processes.summary.file_record', ['record' => $this->text->record($block['record'], $hitTable)]) : '';
 
         if ($command === ProcessFormat::FILE_DETACH) {
             $files = is_string($block['name'] ?? null) ? __('processes.summary.file_named', ['name' => $block['name']]) : __('processes.summary.file_all');
 
-            return __('processes.summary.file_detach.'.$key, ['files' => $files, 'field' => $field, 'table' => $this->table($table)]);
+            return __('processes.summary.file_detach.'.$key, ['files' => $files, 'field' => $field, 'table' => $this->text->table($table ?? $hitTable)]).$record;
         }
 
         $from = is_array($block['from'] ?? null) ? $block['from'] : null;
         $source = match (true) {
-            $from !== null && is_string($from['name'] ?? null) => __('processes.summary.file_source.from_name', ['name' => $from['name'], 'field' => $this->fields([$from['field'] ?? ''], $from['table'] ?? $hitTable), 'table' => $this->table($from['table'] ?? $hitTable)]),
-            $from !== null => __('processes.summary.file_source.from', ['field' => $this->fields([$from['field'] ?? ''], $from['table'] ?? $hitTable), 'table' => $this->table($from['table'] ?? $hitTable)]),
+            $from !== null && is_string($from['name'] ?? null) => __('processes.summary.file_source.from_name', ['name' => $from['name'], 'field' => $this->text->fields([$from['field'] ?? ''], $from['table'] ?? $hitTable), 'table' => $this->text->table($from['table'] ?? $hitTable)]),
+            $from !== null => __('processes.summary.file_source.from', ['field' => $this->text->fields([$from['field'] ?? ''], $from['table'] ?? $hitTable), 'table' => $this->text->table($from['table'] ?? $hitTable)]),
             default => __('processes.summary.file_source.report', ['name' => (string) ($block['report'] ?? '?')]),
         };
-        $text = __('processes.summary.file_attach.'.$key, ['source' => $source, 'field' => $field, 'table' => $this->table($table)]);
+        $text = __('processes.summary.file_attach.'.$key, ['source' => $source, 'field' => $field, 'table' => $this->text->table($table ?? $hitTable)]).$record;
 
         return ($block['replace'] ?? false) === true ? $text.' '.__('processes.summary.file_replace') : $text;
     }
@@ -470,19 +550,28 @@ final class ProcessSummary
     {
         $text = match ($command) {
             ProcessFormat::EXPORT_START => __(trim((string) ($block['where'] ?? '')) === '' ? 'processes.summary.export_start' : 'processes.summary.export_start_where', [
-                'table' => $this->table($block['table'] ?? null),
+                'table' => $this->text->table($block['table'] ?? null),
                 'format' => ExportFormat::tryFrom((string) ($block['format'] ?? 'xlsx'))?->label() ?? (string) $block['format'],
             ]),
             ProcessFormat::IMPORT_START => __('processes.summary.import_start', [
-                'table' => $this->table($block['table'] ?? null),
-                'field' => $this->fields([((array) ($block['from'] ?? []))['field'] ?? ''], ((array) ($block['from'] ?? []))['table'] ?? $hitTable),
-                'source' => $this->table(((array) ($block['from'] ?? []))['table'] ?? $hitTable),
+                'table' => $this->text->table($block['table'] ?? null),
+                'field' => $this->text->fields([((array) ($block['from'] ?? []))['field'] ?? ''], ((array) ($block['from'] ?? []))['table'] ?? $hitTable),
+                'source' => $this->text->table(((array) ($block['from'] ?? []))['table'] ?? $hitTable),
             ]),
             default => __('processes.summary.work_start', ['work' => $this->workLabel($block['type'] ?? null)]),
         };
 
         if (($block['wait'] ?? false) === true) {
             $text = rtrim($text, '.').' '.__('processes.summary.work_wait');
+
+            if (($block['on_error'] ?? null) === 'continue') {
+                $text .= ' '.__('processes.summary.work_continue');
+            }
+        }
+
+        // Felder des Exports (B-142 P5.3b); ohne Angabe alle.
+        if ($command === ProcessFormat::EXPORT_START && array_filter((array) ($block['fields'] ?? []), 'is_string') !== []) {
+            $text .= ' '.__('processes.summary.export_fields', ['fields' => $this->text->fields($block['fields'], is_string($block['table'] ?? null) ? $block['table'] : null)]);
         }
 
         if (is_string($block['as'] ?? null)) {
@@ -498,16 +587,13 @@ final class ProcessSummary
 
     /**
      * „legt die Auswertung „Präsenz {{param(semester)}}“ an (Kopie von „Präsenz“); Ergebnis als @neu.“ bzw. „ändert den
-     * Menüeintrag „Berichte“. (Ändert die Struktur der App, lässt sich nicht zurücknehmen.)“
+     * Menüeintrag „Berichte“. Ändert: Bezeichnung. (Ändert die Struktur der App, lässt sich nicht zurücknehmen.)“
      *
      * @param  array<string, mixed>  $block
      */
     private function structure(array $block, string $command): string
     {
         $report = static fn (mixed $key): string => (is_string($key) && ! str_starts_with($key, '@') ? Report::query()->keyed($key)->value('name') : null) ?? (is_scalar($key) ? (string) $key : '?');
-        $label = static function (mixed $label): string {
-            return is_array($label) ? Translations::pick($label) : (string) $label;
-        };
         $menu = static fn (mixed $key): string => (string) ((is_string($key) ? Menu::query()->keyed($key)->first()?->getTranslation('label', app()->getLocale()) : null) ?? (is_scalar($key) ? $key : '?'));
 
         $text = match ($command) {
@@ -515,10 +601,19 @@ final class ProcessSummary
             ProcessFormat::REPORT_UPDATE => __('processes.summary.report_update', ['report' => $report($block['report'] ?? null)]),
             ProcessFormat::REPORT_DELETE => __('processes.summary.report_delete', ['report' => $report($block['report'] ?? null)]),
             ProcessFormat::MENU_CREATE => __(isset($block['report']) ? 'processes.summary.menu_create_report' : (isset($block['table']) ? 'processes.summary.menu_create_table' : 'processes.summary.menu_create'), [
-                'menu' => $label($block['label'] ?? '?'), 'report' => $report($block['report'] ?? null), 'table' => $this->table($block['table'] ?? null),
+                'menu' => SummaryText::text($block['label'] ?? null, '?'), 'report' => $report($block['report'] ?? null), 'table' => $this->text->table($block['table'] ?? null),
             ]),
             default => __('processes.summary.menu_update', ['menu' => $menu($block['menu'] ?? null)]),
         };
+
+        // Was sich ändert (B-142 P5.3b): die Angaben des Blocks ausser seinem Ziel.
+        if ($command === ProcessFormat::REPORT_UPDATE || $command === ProcessFormat::MENU_UPDATE) {
+            $changes = array_values(array_intersect(['name', 'label', 'description', 'shared', 'definition', 'parent', 'icon', 'position'], array_keys($block)));
+
+            if ($changes !== []) {
+                $text .= ' '.__('processes.summary.changes', ['what' => implode(', ', array_map(static fn (string $key): string => (string) __('processes.summary.change.'.$key), $changes))]);
+            }
+        }
 
         if (is_string($block['as'] ?? null)) {
             $text .= ' '.__('processes.summary.report_as', ['as' => $block['as']]);
@@ -549,13 +644,13 @@ final class ProcessSummary
     {
         $children = is_string($block['children'] ?? null) ? $block['children'] : null;
         $text = __(trim((string) ($block['where'] ?? '')) === '' ? 'processes.summary.create_each' : 'processes.summary.create_each_where', [
-            'children' => $this->table($children),
-            'table' => $this->table($table),
-            'fields' => $this->values($values, $table, $children),
+            'children' => $this->text->table($children),
+            'table' => $this->text->table($table),
+            'fields' => $this->text->values($values, $table, $children),
         ]);
         $then = is_array($block['then'] ?? null) ? $block['then'] : [];
 
-        return $then === [] ? $text : $text.' '.__('processes.summary.create_each_then', ['fields' => $this->values($then, $children, $children)]);
+        return $then === [] ? $text : $text.' '.__('processes.summary.create_each_then', ['fields' => $this->text->values($then, $children, $children)]);
     }
 
     /**
@@ -563,13 +658,13 @@ final class ProcessSummary
      *
      * @param  array<string, mixed>  $block
      */
-    private function document(array $block): string
+    private function document(array $block, ?string $hitTable): string
     {
         $template = is_string($block['template'] ?? null) ? $block['template'] : '?';
         $record = is_string($block['record'] ?? null) ? trim($block['record']) : null;
         $text = $record === null
             ? __('processes.summary.document.hit', ['template' => $template])
-            : __('processes.summary.document.other', ['template' => $template, 'record' => $this->value($record, null)]);
+            : __('processes.summary.document.other', ['template' => $template, 'record' => $this->text->record($record, $hitTable)]);
 
         if (($block['store'] ?? false) === true) {
             $text .= ' '.__('processes.summary.document.store');
@@ -592,116 +687,13 @@ final class ProcessSummary
     {
         $type = (string) ($param['type'] ?? '');
         $name = (string) ($param['name'] ?? '?');
-        $text = '„'.($this->params[$name] ?? $name).'“ ('.(in_array($type, ProcessFormat::PARAM_TYPES, true) ? __('processes.ui.param_types.'.$type) : $type);
+        $kind = match (true) {
+            $type === ProcessFormat::RECORD_PARAM && is_string($param['table'] ?? null) => __('processes.summary.param_record', ['table' => $this->text->table($param['table'])]),
+            in_array($type, ProcessFormat::PARAM_TYPES, true) => __('processes.ui.param_types.'.$type),
+            default => $type,
+        };
         $default = $param['default'] ?? null;
 
-        return $text.(is_scalar($default) ? ', '.__('processes.summary.default', ['default' => $this->value((string) $default, null)]) : '').')';
-    }
-
-    /**
-     * Feld und Wert je Eintrag von `values`: „Status“ auf „In Bearbeitung“.
-     *
-     * @param  array<mixed>  $values  Feld => Formel
-     */
-    private function values(array $values, ?string $table, ?string $context = null): string
-    {
-        $parts = [];
-
-        foreach ($values as $name => $formula) {
-            $field = $this->fields([(string) $name], $table);
-            $parts[] = is_scalar($formula) || $formula === null
-                ? __('processes.summary.value', ['field' => $field, 'value' => $this->value((string) $formula, $this->field($table, (string) $name), $context)])
-                : $field;
-        }
-
-        return $parts === [] ? '–' : implode(', ', $parts);
-    }
-
-    /**
-     * Formel als Klartext, wenn sie ein fester Wert ist: Text (bei Auswahlfeldern die Bezeichnung), Zahl, ja/nein, leer,
-     * Parameter, heute/jetzt. Sonst die Formel selbst.
-     */
-    private function value(string $formula, ?CustomField $field, ?string $context = null): string
-    {
-        $formula = trim($formula);
-
-        // Variable (@beleg, @kunde.name), der Datensatz selbst (id) und ein Feld des Datensatzes, in dessen Kontext der
-        // Wert gerechnet wird (Treffer bzw. Kind bei create_each).
-        if (preg_match('/^@([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?$/', $formula, $m) === 1) {
-            return isset($m[2]) && $m[2] !== 'id'
-                ? __('processes.summary.variable_field', ['field' => $m[2], 'name' => '@'.$m[1]])
-                : __('processes.summary.variable', ['name' => '@'.$m[1]]);
-        }
-
-        if ($context !== null && $formula === 'id') {
-            return (string) __('processes.summary.self');
-        }
-
-        if ($context !== null && preg_match('/^[a-z][a-z0-9_]*$/', $formula) === 1 && ($source = $this->field($context, $formula)) !== null) {
-            return __('processes.summary.field_value', ['field' => $source->label]);
-        }
-
-        if (preg_match("/^'((?:[^']|'')*)'$/s", $formula, $m) === 1) {
-            return '„'.$this->choice(str_replace("''", "'", $m[1]), $field).'“';
-        }
-
-        if (preg_match('/^param\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$/', $formula, $m) === 1) {
-            return __('processes.summary.param_value', ['param' => $this->params[$m[1]] ?? $m[1]]);
-        }
-
-        return match (strtolower($formula)) {
-            '' , 'null' => (string) __('processes.summary.empty'),
-            'true' => (string) __('processes.summary.yes'),
-            'false' => (string) __('processes.summary.no'),
-            'today()' => (string) __('processes.summary.today'),
-            'now()' => (string) __('processes.summary.now'),
-            default => is_numeric($formula) ? $formula : __('processes.summary.formula', ['formula' => $formula]),
-        };
-    }
-
-    /** Bezeichnung eines Auswahlwerts, sonst der Wert. */
-    private function choice(string $value, ?CustomField $field): string
-    {
-        if ($field === null || $field->type !== FieldType::Select) {
-            return $value;
-        }
-
-        foreach ((array) ($field->optionsArray()['options'] ?? []) as $option) {
-            if (is_array($option) && (string) ($option['value'] ?? '') === $value) {
-                $label = $option['label'] ?? null;
-
-                return Translations::pick(is_array($label) || is_string($label) ? $label : null, $value);
-            }
-        }
-
-        return $value;
-    }
-
-    private function field(?string $table, string $name): ?CustomField
-    {
-        return $table === null ? null : $this->lookup->byName($table)?->fields->firstWhere('name', $name);
-    }
-
-    private function table(mixed $name): string
-    {
-        if (! is_string($name) || $name === '') {
-            return '–';
-        }
-
-        return $this->lookup->byName($name)->label ?? $name;
-    }
-
-    /** Bezeichnungen der Felder, sonst ihre Namen. */
-    private function fields(mixed $names, ?string $table): string
-    {
-        $names = array_values(array_filter((array) $names, 'is_string'));
-
-        if ($names === []) {
-            return '–';
-        }
-
-        $labels = $table === null ? [] : ($this->lookup->byName($table)?->fields->pluck('label', 'name')->all() ?? []);
-
-        return implode(', ', array_map(static fn (string $name): string => '„'.($labels[ltrim($name, '-')] ?? $name).'“', $names));
+        return '„'.$this->text->paramLabel($name).'“ ('.$kind.(is_scalar($default) ? ', '.__('processes.summary.default', ['default' => $this->text->value((string) $default)]) : '').')';
     }
 }

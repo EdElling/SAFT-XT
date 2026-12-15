@@ -62,6 +62,14 @@ return [
         'cycle' => 'Diese Regel kann sich über andere Regeln selbst wieder auslösen (:rules). Das ist erlaubt: Die Kette endet nach höchstens :max Ebenen, und dieselbe Regel läuft je Datensatz nur einmal.',
     ],
     'summary' => [
+        // B-142 P5.3b: Werte im Klartext, Frist, Parameter, „Genaue Bedingung“.
+        'create_values' => 'lege in „:table“ einen Datensatz an (:fields)',
+        'where_detail' => '(nur, wo die Bedingung zutrifft)',
+        'start_params' => '(mit :params)',
+        'due_until' => '(fällig bis :until)',
+        'due_minutes' => '{1} (fällig in 1 Minute)|[2,*] (fällig in :count Minuten)',
+        'due_hours' => '{1} (fällig in 1 Stunde)|[2,*] (fällig in :count Stunden)',
+        'due_days' => '{1} (fällig in 1 Tag)|[2,*] (fällig in :count Tagen)',
         'task' => 'lege für :to die Aufgabe „:title“ an (Meine Aufgaben; lässt sich nicht zurücknehmen)',
         'trigger' => 'Wenn in „:table“ ein Datensatz :events wird',
         'events' => [
@@ -83,7 +91,6 @@ return [
         'unless_linked' => '(nur, wenn noch keiner verknüpft ist)',
         'update_master' => 'ändere im verknüpften Datensatz „:relation“ (:table) :fields',
         'update_children' => 'ändere in den Kind-Datensätzen „:table“ :fields',
-        'where' => '(nur, wo :where)',
         'notify' => 'sende eine Nachricht an :to: „:title“ (lässt sich nicht zurücknehmen)',
         'mail' => 'sende eine E-Mail an :to: „:title“',
         'to_address' => 'die Adresse :address',

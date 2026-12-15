@@ -1546,7 +1546,11 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
   (block, hit, command, state, duration, on errors code and field, never values); a restart after an abort skips what
   the journal already holds. `ProcessBudget` counts the limits.
 - **Views:** `ProcessSummary::lines($document, $description)` produces the summary in sentences (start dialog and
-  resource). `Card::preview()` and `Card::instance()` are the cards of a run; `Card::url()` leads to the instance page
+  resource; with `manualStart: false` without “Is started by hand.”), `RuleSummary::lines()` that of a rule. Both
+  take the plain text for tables, fields, parameters and values from `SummaryText`; a line may carry `detail`
+  (“Exact condition”), `SummaryText::inline()` appends it where nothing can be expanded. A new block or command gets
+  its sentence in `ProcessSummary::sentence()` or `command()` and texts under `processes.summary.*` in all four
+  languages. `Card::preview()` and `Card::instance()` are the cards of a run; `Card::url()` leads to the instance page
   or, with `?process=<uuid>`, to the data view. `ProcessHitsFilter` filters this view to the frozen hits, with the
   person's row access; it is not saved.
 - **Interface:** resource `ProcessDefinitions` (JSON with check result, summary, effect, approve, instances),

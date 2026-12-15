@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Processes\Rules\RuleButton;
 use App\Processes\Rules\RuleRegistry;
 use App\Processes\Rules\RuleSummary;
+use App\Processes\SummaryText;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
@@ -163,7 +164,7 @@ final class RuleButtonActions
     {
         $document = collect(app(RuleRegistry::class)->buttons((int) $rule->custom_table_id))
             ->first(static fn (array $one): bool => $one['definition']->id === $rule->id)['document'] ?? [];
-        $lines = array_map(static fn (array $line): string => str_repeat('&nbsp;&nbsp;&nbsp;', $line['depth']).e($line['text']), app(RuleSummary::class)->lines($document));
+        $lines = array_map(static fn (array $line): string => str_repeat('&nbsp;&nbsp;&nbsp;', $line['depth']).e($line['depth'] > 0 ? SummaryText::inline($line) : $line['text']), app(RuleSummary::class)->lines($document));
 
         return new HtmlString(implode('<br>', [
             ...$lines,

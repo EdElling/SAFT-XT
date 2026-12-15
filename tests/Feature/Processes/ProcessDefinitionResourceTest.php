@@ -119,8 +119,8 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
         $this->assertSame('Mahnt überfällige Rechnungen.', $texts[0], 'Zuerst steht die Beschreibung.');
         $this->assertContains('Parameter: „Stichtag“ (Datum, Vorgabe heute), „gebuehr“ (Zahl, Vorgabe 5).', $texts);
         $this->assertContains(['depth' => 0, 'text' => 'Wählt Datensätze aus „Rechnungen“ nach einer Bedingung. Sortiert nach „Fällig am“.', 'detail' => $document['steps'][0]['where']], $lines);
-        $this->assertContains('setzt „Mahnstufe“ auf das Ergebnis von mahnstufe + 1, „Gemahnt am“ auf den Wert von „Stichtag“, „Gebühr“ auf 7.5, „Status“ auf „Noch offen“.', $texts);
-        $this->assertContains('benachrichtigt die startende Person.', $texts);
+        $this->assertContains('Setzt „Mahnstufe“ auf das Ergebnis von mahnstufe + 1, „Gemahnt am“ auf den Wert von „Stichtag“, „Gebühr“ auf 7.5, „Status“ auf „Noch offen“.', $texts);
+        $this->assertContains('Benachrichtigt die startende Person: „Rechnung {{nummer}}: dritte Mahnung“.', $texts);
     }
 
     public function test_approving_shows_the_declared_effect_and_activates_the_run(): void

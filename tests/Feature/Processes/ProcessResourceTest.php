@@ -172,7 +172,7 @@ class ProcessResourceTest extends ProcessTestCase
             ['id' => 'e', 'block' => 'end'],
         ]])), 'text');
 
-        foreach (['Wartet 3 Tage.', 'Wartet 1 Stunde.', 'Wartet bis param(rechnung).faellig_am.', 'Bricht mit der Meldung „Nicht bezahlt“ ab.', 'Beendet den Prozess.'] as $text) {
+        foreach (['Wartet 3 Tage.', 'Wartet 1 Stunde.', 'Wartet bis „Fällig am“ von „rechnung“.', 'Bricht mit der Meldung „Nicht bezahlt“ ab.', 'Beendet den Prozess.'] as $text) {
             $this->assertContains($text, $texts);
         }
     }
