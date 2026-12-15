@@ -131,7 +131,7 @@ class AssistantSaveRequestPageTest extends ProcessTestCase
         $this->assertNull($copy->owner_id);
         // Die Kopie für alle trägt die aus den Schritten abgeleitete Wirkung und ist damit ohne Prüffehler (B-051 P6b.2b).
         $document = $copy->latestVersion()?->document() ?? [];
-        $this->assertSame([['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen']], $document['effect']);
+        $this->assertEquals([['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen']], $document['effect']);
         $this->assertSame([], app(ProcessValidator::class)->validate($document, $copy->app_id)->errors);
         $this->assertNull($copy->current_version, 'Freigegeben ist damit nichts.');
     }

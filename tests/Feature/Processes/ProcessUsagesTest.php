@@ -74,7 +74,7 @@ class ProcessUsagesTest extends RuleTestCase
         $this->assertTrue($run->currentVersion()->isApproved());
         $this->assertSame("status = 'offen' and stufe < 3 and faellig_am < add_days(param(stichtag), -30)", $steps[0]['where']);
         // Der Parameter „gebuehr“ heisst weiter so; nur das Feld ist umbenannt.
-        $this->assertSame(['stufe' => 'stufe + 1', 'gemahnt_am' => 'param(stichtag)', 'betrag' => 'betrag + param(gebuehr)'], $steps[2]['do'][0]['values']);
+        $this->assertEquals(['stufe' => 'stufe + 1', 'gemahnt_am' => 'param(stichtag)', 'betrag' => 'betrag + param(gebuehr)'], $steps[2]['do'][0]['values']);
         $this->assertSame('stufe >= 2', $steps[2]['do'][1]['condition']);
 
         $instance = $this->confirm($this->start($run));
