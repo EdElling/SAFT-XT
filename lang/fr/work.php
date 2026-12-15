@@ -28,7 +28,7 @@ return [
         'bulk_records' => 'Modification groupée',
         'app_backup' => 'Sauvegarder l’app',
         'app_restore' => 'Restaurer l’app',
-        'process' => 'Traitement',
+        'process' => 'Traitement ou processus',
         'undo' => 'Annulation',
         'test_data' => 'Créer des données de test',
         'test_data_remove' => 'Supprimer les données de test',

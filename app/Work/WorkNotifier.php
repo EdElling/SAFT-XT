@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\App;
 
 /**
  * Benachrichtigt die startende Person (Glocke), wenn ihre Arbeit fertig oder fehlgeschlagen ist und sie nicht im
- * Browser zugesehen hat – sofort, ohne Queue, in ihrer Sprache.
+ * Browser zugesehen hat – sofort, ohne Queue, in ihrer Sprache. Eine Art mit `ConcludesItself` (die Stücke eines Laufs
+ * oder Prozesses, B-270) bestimmt die Mitteilung selbst oder verzichtet darauf.
  */
 final class WorkNotifier
 {
@@ -31,6 +32,18 @@ final class WorkNotifier
 
         try {
             App::setLocale(AppLocale::forUser($user));
+            $type = app(WorkRegistry::class)->has($item->type) ? $item->type() : null;
+
+            if ($type instanceof ConcludesItself && $item->status === WorkItem::DONE) {
+                $own = $type->conclusion($item);
+
+                if ($own !== null) {
+                    Bell::send($user, $own);
+                }
+
+                return;
+            }
+
             $notification = Notification::make()
                 ->title(__('work.notifications.'.$item->status, ['work' => $item->typeLabel()]))
                 ->body((string) $item->message)

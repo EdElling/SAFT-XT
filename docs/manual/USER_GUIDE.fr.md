@@ -999,7 +999,9 @@ lancer.
    indiqué ; ils sont traités eux aussi et ne peuvent pas être désélectionnés.
 3. **Confirmer :** **« Confirmer et traiter N »** lance le traitement en arrière-plan. Vous pouvez quitter la page ; la
    page du traitement montre la progression et à la fin le résultat (traités, avec erreur, désélectionnés).
-   **« Annuler »** met fin au traitement ; les résultats déjà traités le restent.
+   **« Annuler »** met fin au traitement ; les résultats déjà traités le restent. Si vous avez quitté la page, la
+   cloche vous signale, avec le nom du traitement, qu’il attend la confirmation de l’aperçu, qu’il est terminé, qu’il
+   a échoué ou qu’il est suspendu ; **« Ouvrir »** mène à la page du traitement.
 
 **La page du traitement (instance) :** Chaque lancement est une **instance** avec un état (*Attend l’aperçu*,
 *En cours*, *Suspendu*, *Terminé*, *Échoué*, *Annulé*), des paramètres, des compteurs et un **protocole** par résultat
@@ -1336,7 +1338,9 @@ vous les lancez sous **Automatisation › Processus**. Vous y voyez les processu
    continue en quelques minutes.
 3. **Résultat :** Le protocole sur la page de l’instance montre chaque étape, y compris le point d’attente et la
    branche prise par une condition. Si une étape échoue après un délai d’attente, vous recevez une notification dans
-   la cloche avec un lien vers l’instance.
+   la cloche avec un lien vers l’instance. Si vous avez quitté la page, la cloche vous signale, avec le nom du
+   processus, qu’il est terminé, qu’il a échoué ou qu’il est suspendu. Tant qu’il se trouve à un point d’attente, elle
+   ne signale rien : il n’est alors pas terminé ; une tâche pour vous s’annonce elle-même.
 
 **« Annuler »** met fin à l’instance ; ce qu’elle a fait jusque-là est conservé. Les processus n’ont pas d’aperçu comme
 les traitements. Après un délai d’attente, le processus n’agit plus en votre nom,

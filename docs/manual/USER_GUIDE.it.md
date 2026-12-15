@@ -944,7 +944,9 @@ Le elaborazioni sono configurate dall’amministrazione (manuale di amministrazi
    anch’essi e non si possono deselezionare.
 3. **Confermare:** **«Conferma ed elabora N»** avvia l’elaborazione in background. Potete lasciare la pagina; la
    pagina dell’elaborazione mostra l’avanzamento e alla fine il risultato (elaborati, con errore, deselezionati).
-   **«Interrompi»** termina l’elaborazione; i risultati già elaborati restano elaborati.
+   **«Interrompi»** termina l’elaborazione; i risultati già elaborati restano elaborati. Se avete lasciato la pagina,
+   la campanella segnala, con il nome dell’elaborazione, che attende la conferma dell’anteprima, che è terminata, che
+   non è riuscita o che è sospesa; **«Apri»** porta alla pagina dell’elaborazione.
 
 **La pagina dell’elaborazione (istanza):** Ogni avvio è un’**istanza** con uno stato (*In attesa dell’anteprima*,
 *In corso*, *Sospeso*, *Concluso*, *Non riuscito*, *Annullato*), parametri, contatori e un **protocollo** per risultato
@@ -1269,7 +1271,9 @@ processi sono predisposti dall’amministrazione (Guida dell’amministratore, c
    minuti.
 3. **Risultato:** Il protocollo nella pagina dell’istanza mostra ogni passaggio, compreso il punto di attesa e il ramo
    preso da una condizione. Se un passaggio non riesce dopo un tempo di attesa, ricevete una notifica nella campanella
-   con un link all’istanza.
+   con un link all’istanza. Se avete lasciato la pagina, la campanella segnala, con il nome del processo, che è
+   terminato, che non è riuscito o che è sospeso. Finché si trova a un punto di attesa non segnala nulla: non è ancora
+   terminato; un compito per voi si annuncia da sé.
 
 **«Interrompi»** termina l’istanza; ciò che ha fatto finora rimane. I processi non hanno un’anteprima come le
 elaborazioni. Dopo un tempo di attesa il processo non agisce più a vostro nome, ma con i diritti

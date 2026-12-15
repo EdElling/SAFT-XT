@@ -947,7 +947,9 @@ Sie die Läufe, die Sie starten dürfen.
    Anzahl darunter; sie werden mitverarbeitet und lassen sich nicht abwählen.
 3. **Bestätigen:** **„Bestätigen und N verarbeiten“** startet die Verarbeitung im Hintergrund. Sie dürfen die Seite
    verlassen; die Seite des Laufs zeigt den Fortschritt und am Ende das Ergebnis (verarbeitet, mit Fehler,
-   abgewählt). **„Abbrechen“** beendet den Lauf; bereits verarbeitete Treffer bleiben verarbeitet.
+   abgewählt). **„Abbrechen“** beendet den Lauf; bereits verarbeitete Treffer bleiben verarbeitet. Haben Sie die
+   Seite verlassen, meldet die Glocke mit dem Namen des Laufs, wenn er auf die Bestätigung der Vorschau wartet,
+   fertig, fehlgeschlagen oder angehalten ist; **„Öffnen“** führt auf die Seite des Laufs.
 
 **Die Seite des Laufs (Instanz):** Jeder Start ist eine **Instanz** mit Zustand (*Wartet auf die Vorschau*, *Läuft*,
 *Angehalten*, *Fertig*, *Fehlgeschlagen*, *Abgebrochen*), Parametern, Zählern und einem **Protokoll** je Treffer und
@@ -1268,7 +1270,9 @@ sehen Sie die Prozesse, die Sie starten dürfen.
    Minuten weiter.
 3. **Ergebnis:** Das Protokoll auf der Seite der Instanz zeigt jeden Schritt, auch den Wartepunkt und welchen Zweig
    eine Bedingung genommen hat. Scheitert ein Schritt nach einer Wartezeit, erhalten Sie eine Mitteilung in der Glocke
-   mit einem Link auf die Instanz.
+   mit einem Link auf die Instanz. Haben Sie die Seite verlassen, meldet die Glocke mit dem Namen des Prozesses, wenn
+   er fertig, fehlgeschlagen oder angehalten ist. Solange er an einem Wartepunkt steht, meldet sie nichts: Er ist
+   dann nicht fertig; eine Aufgabe für Sie meldet sich selbst mit „Neue Aufgabe“.
 
 **„Abbrechen“** beendet die Instanz; was sie bisher getan hat, bleibt bestehen. Eine Vorschau wie
 beim Lauf gibt es bei Prozessen nicht. Nach einer Wartezeit handelt der Prozess nicht mehr in Ihrem Namen, sondern mit

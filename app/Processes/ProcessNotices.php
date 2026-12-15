@@ -156,6 +156,44 @@ final class ProcessNotices
     }
 
     /**
+     * Ein Stück ist zu Ende, ohne dass die startende Person zugesehen hat (B-270, Nachtrag zu Nr. 86): Die Mitteilung
+     * richtet sich nach dem Zustand der Instanz, nicht nach dem der Arbeit, und nennt den Namen. Null = keine Mitteilung:
+     * an einem Wartepunkt eines Prozesses (Warten ist kein Ergebnis; eine Aufgabe meldet sich selbst), bei einer
+     * Vorschau nach Zeitplan (waitingForConfirmation()), bei einem Halt des Assistenten (AdHocActor::notify()), bei
+     * Abbruch und Verfall (eigene Mitteilungen) und bei Instanzen, die niemand wissentlich gestartet hat
+     * (stoppedUnattended() entscheidet dort allein). In der Sprache der Person, die der Aufrufer gesetzt hat.
+     */
+    public static function pieceConcluded(ProcessInstance $instance): ?Notification
+    {
+        if ($instance->triggered() || $instance->origin === ProcessInstance::CALL) {
+            return null;
+        }
+
+        $kind = $instance->isProcess() ? 'process' : 'run';
+        $name = ['name' => $instance->displayName()];
+
+        $notification = match (true) {
+            $instance->status === ProcessInstance::DONE => Notification::make()
+                ->title(__("processes.notifications.{$kind}_done", $name))->body((string) $instance->message)->success(),
+            $instance->status === ProcessInstance::FAILED => Notification::make()
+                ->title(__("processes.notifications.{$kind}_failed", $name))->body((string) $instance->message)->danger(),
+            $instance->status === ProcessInstance::PAUSED && ! ($instance->isAdHoc() && $instance->isHeld()) => Notification::make()
+                ->title(__("processes.notifications.{$kind}_paused", $name))->body((string) $instance->message)->warning(),
+            $instance->status === ProcessInstance::WAITING && ! $instance->isProcess() && ! $instance->scheduled() && ! $instance->isHeld() => Notification::make()
+                ->title(__('processes.notifications.scheduled_waiting', $name))
+                ->body(trans_choice('processes.messages.preview_ready', count($instance->hitVersions()), ['count' => count($instance->hitVersions())])
+                    .($instance->expires_at === null ? '' : ' '.__('processes.notifications.expires', ['date' => AppLocale::dateTime($instance->expires_at) ?? '–'])))
+                ->info(),
+            default => null,
+        };
+
+        return $notification?->actions([
+            Action::make('open')->label(__('processes.notifications.open'))
+                ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+        ]);
+    }
+
+    /**
      * Flüchtige Instanz nach einem Wartepunkt stehen geblieben (B-051 P6a.2a, Frage 31): Die Person (falls aktiv) und die
      * Verwaltung der App erfahren es ohne KI; der Assistent fasst erst zusammen, wenn die Person im Gespräch fragt.
      */

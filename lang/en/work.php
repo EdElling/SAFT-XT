@@ -28,7 +28,7 @@ return [
         'bulk_records' => 'Bulk edit',
         'app_backup' => 'Back up app',
         'app_restore' => 'Restore app',
-        'process' => 'Run',
+        'process' => 'Run or process',
         'undo' => 'Undo',
         'test_data' => 'Create test data',
         'test_data_remove' => 'Remove test data',

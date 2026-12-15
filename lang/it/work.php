@@ -28,7 +28,7 @@ return [
         'bulk_records' => 'Modifica multipla',
         'app_backup' => 'Backup dell’app',
         'app_restore' => 'Ripristinare l’app',
-        'process' => 'Elaborazione',
+        'process' => 'Elaborazione o processo',
         'undo' => 'Annullamento',
         'test_data' => 'Creare dati di test',
         'test_data_remove' => 'Rimuovere i dati di test',

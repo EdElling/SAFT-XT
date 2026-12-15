@@ -895,7 +895,9 @@ you may start.
    records you may not see, only their number is shown below; they are processed as well and cannot be deselected.
 3. **Confirm:** **“Confirm and process N”** starts the processing in the background. You may leave the page; the
    run's page shows the progress and at the end the result (processed, with error, deselected). **“Cancel”** ends the
-   run; hits already processed stay processed.
+   run; hits already processed stay processed. If you have left the page, the bell tells you with the name of the
+   run when it is waiting for the preview to be confirmed, is done, has failed or is paused; **“Open”** leads to the
+   run's page.
 
 **The run's page (instance):** Every start is an **instance** with a state (*Waiting for the preview*, *Running*,
 *Paused*, *Done*, *Failed*, *Cancelled*), parameters, counters and a **protocol** per hit and step. On an error the
@@ -1189,7 +1191,9 @@ see the processes you may start.
    minutes.
 3. **Result:** The log on the page of the instance shows every step, including the wait point and which branch a
    condition took. If a step fails after a waiting time, you get a notification in the bell with a link to the
-   instance.
+   instance. If you have left the page, the bell tells you with the name of the process when it is done, has failed
+   or is paused. While it stands at a wait point the bell says nothing: it is not done then; a task for you
+   announces itself with "New task".
 
 **"Cancel"** ends the instance; what it has done so far remains. Processes have no preview as runs do.
 After a waiting time the process no longer acts in your name but with the rights the administration approved for it;

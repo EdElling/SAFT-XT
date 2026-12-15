@@ -28,7 +28,7 @@ return [
         'bulk_records' => 'Sammeländerung',
         'app_backup' => 'App sichern',
         'app_restore' => 'App wiederherstellen',
-        'process' => 'Lauf',
+        'process' => 'Lauf oder Prozess',
         'undo' => 'Rücknahme',
         'test_data' => 'Testdaten erzeugen',
         'test_data_remove' => 'Testdaten entfernen',
