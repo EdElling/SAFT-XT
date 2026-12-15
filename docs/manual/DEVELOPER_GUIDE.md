@@ -1428,7 +1428,9 @@ $table, $viewId)` is the one place that resolves a person's view: super admin an
 `?view=` only if `Menu::visibleFor()` returns the entry; otherwise default, union of the visible restricted entries
 or `allReadOnly`. `DynamicFormBuilder::components(…, $view)` leaves out fields not shown and locks read-only ones; the
 data page actions (`DynamicRecordActions::create/edit/view/copy/history/rowActions`, `RecordCopier`, `HistoryUndo`) pass the
-view on. In
+view on. Bulk edit and import receive `DataView::lockedNames($table, $creating)` as `$locked` (parameter `locked` of
+`BulkRecordsWork` and `RecordImportWork`, `RecordImporter::fields/template/analyze/columns`); undoing a bulk edit checks
+`BulkUndoActions::fitsView()`. In
 the write path `WriteOptions::inView($view)` carries it (only a restricted one; `nested()` and `WriteOptions::rule()`
 without), and `App\DynamicData\Write\ViewWriteGuard`, as the second phase after "read-only?", checks the fields that
 were set (`DataView::blocked()`): non-empty values when creating, `getDirty()` when updating; rejection with

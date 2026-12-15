@@ -1,6 +1,6 @@
 # Konzept: Datensätze auswählen und Sammeländerung in SAFT XT
 
-Stand: 15.12.2026 (B-284 Rücknahme nach Umbenennen eines Felds, §13 Frage 4) · 04.12.2026 (Felder des Haupt-Datensatzes B-166 E2, §12 Frage 7; Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
+Stand: 15.12.2026 (B-265/E2 Sammeländerung in einer Ansicht mit eigenem Formular, §14 Nachtrag) · 15.12.2026 (B-284 Rücknahme nach Umbenennen eines Felds, §13 Frage 4) · 04.12.2026 (Felder des Haupt-Datensatzes B-166 E2, §12 Frage 7; Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
 (ersetzt B-024)
 
 > **Überarbeitung 27.11.2026:** Seit dem Entwurf vom 23.11.2026 gibt es Fundament 2 und die Nummernkreise. Der
@@ -727,3 +727,9 @@ Zwei Anpassungen:
 2. **Fachvorgänge als Arbeit (V14).** Das Entwicklerhandbuch empfiehlt für Fachvorgänge über viele Datensätze eine
    eigene `WorkType`, die die Sammelaktion nur startet. So lassen sie sich mit `DescribesParameters` (B-142 R3b) später
    auch aus Läufen starten. Der Pilot „Lektionen erzeugen“ bleibt im Request.
+
+*Nachtrag 15.12.2026 (B-265/E2, EdElling/SAFT-XT-planung#246, ARCHITECTURE Nr. 103):* In einer Ansicht mit eigenem
+Formular bietet „Ändern …“ nur die Felder an, die die Ansicht änderbar zeigt. Die übrigen gehen als `locked` in die
+Parameter der Arbeit (derselbe Weg wie die Verknüpfung einer Detailtabelle), die eine Änderung daran ablehnt. Eine
+Sammeländerung, die ein dort gesperrtes Feld gesetzt hat, geht in dieser Ansicht nicht zurück; Löschen und
+Wiederherstellen sind nicht eingeschränkt.

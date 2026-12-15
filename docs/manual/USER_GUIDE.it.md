@@ -531,7 +531,8 @@ compilarlo al di fuori di SAFT e reimportarlo. Il pulsante compare se l’import
   `*`. Anche un’esportazione della tabella è adatta come modello.
 - **Importa file …:** Excel (.xlsx) o CSV, al massimo 20 MB e 100’000 righe. La prima riga contiene le intestazioni
   delle colonne – l’etichetta del campo in una delle lingue attive o il suo nome tecnico. Le colonne senza campo
-  corrispondente, ad es. campi calcolati di un’esportazione, vengono ignorate e indicate.
+  corrispondente, ad es. campi calcolati di un’esportazione, vengono ignorate e indicate. Se la voce di menu mostra un
+  modulo proprio, il modello contiene solo i suoi campi modificabili; anche le colonne di altri campi vengono ignorate.
 - **Controllo:** SAFT controlla il file come nell’inserimento manuale: campi obbligatori, lunghezza, intervallo di
   valori, e-mail/URL, valori univoci (anche all’interno del file) e regole della tabella. Fino a 2’000 righe avviene
   subito nella finestra: se qualcosa non va, compare un elenco con riga, colonna e motivo e **non** viene creato nulla;
@@ -837,7 +838,8 @@ la tariffa di tutti i corsi di una materia.
    pagine. Vengono modificati solo i record che il filtro mostra.
 2. **«Modifica …»** nella barra sopra la tabella apre la finestra. Spuntate i campi da modificare e scegliete per ognuno
    come: **impostare** (un valore per tutti, con il solito campo di inserimento), **svuotare**, **calcolare**,
-   **sostituire** o **formula** (vedi sotto). Tutti gli altri campi restano invariati.
+   **sostituire** o **formula** (vedi sotto). Tutti gli altri campi restano invariati. Se la
+   voce di menu mostra un modulo proprio, la finestra propone solo i suoi campi modificabili.
 3. L’**anteprima** sotto mostra fino a dieci record che cambiano, con *prima → dopo*, conta quelli invariati e dà
    avvisi, p. es. sugli intervalli di numerazione. Se un calcolo non riesce, il motivo appare in rosso nell’esempio.
 4. **«Solo verificare»** controlla tutti i record selezionati senza modificare nulla; la finestra resta aperta.

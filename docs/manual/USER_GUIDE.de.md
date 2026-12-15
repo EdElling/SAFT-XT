@@ -539,7 +539,8 @@ Rolle die Rechte **Anlegen** und **Importieren** hat.
   `*` markiert. Auch ein Export der Tabelle eignet sich als Vorlage.
 - **Datei importieren …:** Excel (.xlsx) oder CSV, höchstens 20 MB und 100'000 Zeilen. In der ersten Zeile stehen die
   Spaltenüberschriften – die Bezeichnung des Felds in einer der aktiven Sprachen oder sein technischer Name. Spalten ohne
-  passendes Feld, z. B. berechnete Felder aus einem Export, werden übergangen und genannt.
+  passendes Feld, z. B. berechnete Felder aus einem Export, werden übergangen und genannt. Zeigt der Menüeintrag ein
+  eigenes Formular, enthält die Vorlage nur dessen änderbare Felder; Spalten anderer Felder werden ebenso übergangen.
 - **Prüfung:** SAFT prüft die Datei wie beim Erfassen von Hand: Pflichtfelder, Länge, Wertebereich, E-Mail/URL,
   eindeutige Werte (auch innerhalb der Datei) und die Regeln der Tabelle. Bis 2'000 Zeilen geschieht das sofort im
   Dialog: Ist etwas nicht in Ordnung, erscheint eine Liste mit Zeile, Spalte und Grund, und es wird **nichts**
@@ -840,7 +841,8 @@ Tarif aller Kurse eines Fachs um 5 %.
    Geändert werden nur Datensätze, die der Filter gerade zeigt.
 2. **„Ändern …“** in der Leiste über der Tabelle öffnet den Dialog. Haken Sie die Felder an, die geändert werden
    sollen, und wählen Sie je Feld die Art: **setzen** (ein Wert für alle, mit dem gewohnten Eingabefeld), **leeren**,
-   **rechnen**, **ersetzen** oder **Formel** (siehe unten). Alle anderen Felder bleiben, wie sie sind.
+   **rechnen**, **ersetzen** oder **Formel** (siehe unten). Alle anderen Felder bleiben, wie sie sind. Zeigt der
+   Menüeintrag ein eigenes Formular, bietet der Dialog nur dessen änderbare Felder an.
 3. Die **Vorschau** darunter zeigt bis zu zehn Datensätze, die sich ändern, mit *vorher → nachher*, zählt die
    unveränderten und gibt Hinweise, z. B. zu Nummernkreisen. Scheitert eine Rechnung, steht der Grund rot im Beispiel.
 4. **„Nur prüfen“** prüft alle ausgewählten Datensätze, ohne etwas zu ändern; der Dialog bleibt offen.

@@ -341,8 +341,11 @@ gewählten Felder, einzelne davon **nur lesen**. Das ist eine **Ansicht, keine B
   Adresse), gilt: Sieht die Person einen Eintrag ohne eigenes Formular, das volle Formular; sieht sie nur Einträge
   mit eigenem Formular, deren Felder zusammen; sieht sie keinen Eintrag, ist alles nur lesbar. **Super-Admins** und
   wer die Tabelle im Table-Designer verwaltet, haben immer das volle Formular.
-- **Noch nicht in einer Ansicht mit eigenem Formular:** „Ändern …“ (Sammeländerung) und „Import“ werden dort
-  vorerst nicht angeboten. Detailtabellen darunter zeigen ihr eigenes Formular.
+- **Sammeländerung und Import in der Ansicht:** „Ändern …“ bietet nur die Felder an, die die Ansicht änderbar zeigt;
+  eine Sammeländerung, die ein anderes Feld gesetzt hat, lässt sich dort nicht zurücknehmen. Die Importvorlage
+  enthält nur die Felder, die beim Anlegen einzugeben sind; Spalten anderer Felder in einer Datei werden als
+  „übergangen“ genannt und bleiben leer. Ist in der Ansicht alles nur lesbar, fehlen beide. Detailtabellen darunter
+  zeigen ihr eigenes Formular.
 
 **Grenzen einer Ansicht:**
 

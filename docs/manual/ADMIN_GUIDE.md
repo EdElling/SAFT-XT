@@ -328,8 +328,10 @@ them **read-only**. This is a **view, not a permission**.
   entry without its own form, the full form; if they only see entries with their own form, their fields combined; if
   they see no entry, everything is read-only. **Super admins** and whoever manages the table in the table designer
   always get the full form.
-- **Not yet in a view with its own form:** "Change …" (bulk edit) and "Import" are not offered there for now. Detail
-  tables below show their own form.
+- **Bulk edit and import in the view:** "Change …" only offers the fields the view shows as editable; a bulk edit
+  that set another field cannot be undone there. The import template only contains the fields entered when creating;
+  columns of other fields in a file are listed as "skipped" and stay empty. If everything is read-only in the view,
+  both are missing. Detail tables below show their own form.
 
 **Limits of a view:**
 

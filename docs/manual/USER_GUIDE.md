@@ -507,7 +507,8 @@ in outside SAFT and read it back in. The button appears if import is allowed for
   An export of the table is also suitable as a template.
 - **Import file …:** Excel (.xlsx) or CSV, at most 20 MB and 100,000 rows. The first row contains the column headings –
   the label of the field in one of the active languages or its technical name. Columns without a matching field, e.g.
-  computed fields from an export, are skipped and listed.
+  computed fields from an export, are skipped and listed. If the menu entry shows its own form, the template only
+  contains its editable fields; columns of other fields are skipped as well.
 - **Check:** SAFT checks the file as when entering data by hand: required fields, length, range, email/URL, unique
   values (also within the file) and the rules of the table. Up to 2,000 rows this happens at once in the dialog: if
   something is wrong, a list with row, column and reason appears and **nothing** is created; otherwise the second step
@@ -794,7 +795,8 @@ a subject by 5 %.
    Only records the filter currently shows are changed.
 2. **“Change …”** in the bar above the table opens the dialog. Tick the fields to change and choose how per field:
    **set** (one value for all, with the usual input field), **clear**, **calculate**, **replace** or **formula** (see
-   below). All other fields stay as they are.
+   below). All other fields stay as they are. If the menu entry shows its own form, the dialog only offers its
+   editable fields.
 3. The **preview** below shows up to ten records that change, with *before → after*, counts the unchanged ones and
    gives hints, e.g. about number sequences. If a calculation fails, the reason is shown in red in the example.
 4. **“Check only”** checks all selected records without changing anything; the dialog stays open.

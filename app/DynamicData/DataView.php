@@ -200,6 +200,16 @@ final readonly class DataView
     }
 
     /**
+     * Namen der Felder, die in dieser Ansicht nicht zu ändern sind (Sammeländerung, Import); leer ohne Einschränkung.
+     *
+     * @return list<string>
+     */
+    public function lockedNames(CustomTable $table, bool $creating): array
+    {
+        return array_map(static fn (CustomField $field): string => $field->name, $this->blocked($table, $table->fields->pluck('name')->all(), $creating));
+    }
+
+    /**
      * @return list<string>|null
      */
     public function columnNames(CustomTable $table): ?array

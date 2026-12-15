@@ -41,8 +41,12 @@ final class BulkUndoActions
 
     public const string HISTORY = 'bulkHistory';
 
-    /** Kopfaktion der Liste: Seitenfenster mit den letzten Sammelaktionen der Person (bzw. aller, siehe Rechte). */
-    public static function history(CustomTable $table): Action
+    /**
+     * Kopfaktion der Liste: Seitenfenster mit den letzten Sammelaktionen der Person (bzw. aller, siehe Rechte).
+     *
+     * @param  list<string>  $locked  in der Ansicht nicht änderbare Felder (DataView::lockedNames(), B-265)
+     */
+    public static function history(CustomTable $table, array $locked = []): Action
     {
         return Action::make(self::HISTORY)
             ->label(__('data.bulk.undo.history'))
@@ -61,7 +65,7 @@ final class BulkUndoActions
                     'what' => self::describe($head, $table),
                     'count' => $head->count,
                     'state' => self::state($head),
-                    'undoable' => BulkChangeAccess::canUndo(self::user(), $head),
+                    'undoable' => BulkChangeAccess::canUndo(self::user(), $head) && self::fitsView($head, $table, $locked),
                     'records' => DynamicDataPage::urlFor($table->name, bulk: $head->id),
                 ])->all(),
                 'action' => self::UNDO,
@@ -69,11 +73,27 @@ final class BulkUndoActions
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('data.bulk.undo.close'))
             // Die Bestätigung öffnet aus dem Seitenfenster heraus; Filament sucht sie unter dessen Aktionen.
-            ->registerModalActions([self::undo($table)]);
+            ->registerModalActions([self::undo($table, $locked)]);
     }
 
-    /** Bestätigung und Start der Rücknahme (gemeinsame Arbeit „Rücknahme“, Nr. 50). */
-    public static function undo(CustomTable $table): Action
+    /**
+     * Eine Sammeländerung, die ein in der Ansicht nicht änderbares Feld gesetzt hat, geht dort nicht zurück (B-265);
+     * Löschen und Wiederherstellen ändern keine Felder.
+     *
+     * @param  list<string>  $locked
+     */
+    public static function fitsView(BulkChangeHead $head, CustomTable $table, array $locked): bool
+    {
+        return $locked === [] || $head->operation !== BulkChangeHead::UPDATE
+            || array_intersect((new BulkUndo($head, $table))->fields(), $locked) === [];
+    }
+
+    /**
+     * Bestätigung und Start der Rücknahme (gemeinsame Arbeit „Rücknahme“, Nr. 50).
+     *
+     * @param  list<string>  $locked
+     */
+    public static function undo(CustomTable $table, array $locked = []): Action
     {
         $head = static fn (array $arguments): ?BulkChangeHead => BulkChangeHead::query()
             ->where('custom_table_id', $table->id)
@@ -97,7 +117,7 @@ final class BulkUndoActions
             ->label(__('data.bulk.undo.action'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('warning')
-            ->authorize(static fn (array $arguments): bool => ($found = $head($arguments)) !== null && BulkChangeAccess::canUndo(self::user(), $found))
+            ->authorize(static fn (array $arguments): bool => ($found = $head($arguments)) !== null && BulkChangeAccess::canUndo(self::user(), $found) && self::fitsView($found, $table, $locked))
             ->modalIcon('heroicon-o-arrow-uturn-left')
             ->modalHeading(__('data.bulk.undo.heading'))
             ->modalContent(static fn (array $arguments) => ($found = $head($arguments)) === null ? null : view('filament.data.bulk-undo-confirm', [
@@ -124,11 +144,11 @@ final class BulkUndoActions
             ->modalWidth(Width::TwoExtraLarge)
             // Aus der Liste geöffnet: danach auch das Seitenfenster schliessen (die Liste wäre veraltet).
             ->cancelParentActions()
-            ->action(static function (array $arguments, mixed $livewire) use ($head): void {
+            ->action(static function (array $arguments, mixed $livewire) use ($head, $table, $locked): void {
                 $found = $head($arguments);
                 $user = self::user();
 
-                if ($found === null || ! BulkChangeAccess::canUndo($user, $found)) {
+                if ($found === null || ! BulkChangeAccess::canUndo($user, $found) || ! self::fitsView($found, $table, $locked)) {
                     Notification::make()->danger()->title(__('work.bulk.undo.not_allowed'))->send();
 
                     return;

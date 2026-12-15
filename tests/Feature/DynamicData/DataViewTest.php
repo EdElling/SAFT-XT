@@ -8,6 +8,8 @@ use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\DataView;
 use App\DynamicData\History\HistoryUndo;
+use App\DynamicData\Import\RecordImporter;
+use App\DynamicData\Ui\BulkUndoActions;
 use App\DynamicData\Ui\HistoryUndoActions;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\ViewWriteGuard;
@@ -17,19 +19,26 @@ use App\Filament\Pages\DynamicDataPage;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Schemas\MenuForm;
+use App\Models\Activity;
+use App\Models\BulkChange as BulkChangeHead;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\WorkItem;
+use App\Work\Types\BulkRecordsWork;
+use App\Work\Types\RecordImportWork;
+use App\Work\WorkService;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
-use App\Models\Activity;
+use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Permission\Models\Permission;
 
 /**
- * Ansicht eines Menüeintrags mit Feldern im Formular und „nur lesen“ (B-265/E1, ARCHITECTURE Nr. 103): Auflösung je
- * Person, Formular und Durchsetzung im Schreibweg.
+ * Ansicht eines Menüeintrags mit Feldern im Formular und „nur lesen“ (B-265, ARCHITECTURE Nr. 103): Auflösung je
+ * Person, Formular, Sammeländerung, Import und Durchsetzung im Schreibweg.
  */
 class DataViewTest extends DynamicDataTestCase
 {
@@ -281,8 +290,95 @@ class DataViewTest extends DynamicDataTestCase
             ->assertActionHidden(TestAction::make('create')->table())
             ->assertActionHidden(TestAction::make('copyRow')->table($record))
             ->assertActionHidden(TestAction::make('editRow')->table($record))
-            ->assertActionDoesNotExist(TestAction::make('bulkEdit')->table()->bulk())
+            ->assertActionHidden(TestAction::make('bulkEdit')->table()->bulk())
+            ->assertActionDoesNotExist(TestAction::make('import_file')->table())
             ->assertActionVisible(TestAction::make('viewRow')->table($record));
+    }
+
+    public function test_bulk_edit_in_a_view_offers_and_accepts_only_its_editable_fields(): void
+    {
+        $record = $this->record();
+        $this->actingAs($this->user);
+        $bulk = TestAction::make('bulkEdit')->table()->bulk();
+
+        Livewire::withQueryParams(['view' => $this->restricted->id])->test(DynamicDataPage::class, ['table' => 'projekte'])
+            ->selectTableRecords([$record->getKey()])
+            ->mountAction($bulk)
+            ->assertSchemaComponentExists('changes.status.on', 'mountedActionSchema0')
+            ->assertSchemaComponentDoesNotExist('changes.budget.on', 'mountedActionSchema0')
+            ->assertSchemaComponentDoesNotExist('changes.anzahl.on', 'mountedActionSchema0')
+            ->fillForm(['changes' => ['status' => ['on' => true, 'op' => 'set', 'status' => 'erledigt']]])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('1 Datensatz geändert.');
+
+        $record->refresh();
+        $this->assertSame('erledigt', $record->status);
+        $work = WorkItem::query()->where('type', BulkRecordsWork::KEY)->sole();
+        $this->assertContains('budget', $work->parameters['locked'], 'Die Arbeit kennt die gesperrten Felder.');
+
+        // Auch eine selbst gebaute Änderung eines gesperrten Felds lehnt die Arbeit ab.
+        $forged = app(WorkService::class)->startAndDrive(BulkRecordsWork::KEY, [
+            'table_id' => $this->table->id, 'changes' => ['budget' => ['op' => 'set', 'value' => '1.00']],
+            'locked' => $work->parameters['locked'], 'record_ids' => [$record->getKey()], 'dry_run' => false,
+        ], $this->user);
+        $this->assertNotSame(WorkItem::DONE, $forged->status);
+        $this->assertSame('100.00', (string) $record->refresh()->budget);
+    }
+
+    public function test_bulk_undo_in_a_view_refuses_changes_of_fields_it_cannot_change(): void
+    {
+        $record = $this->record();
+        $this->actingAs($this->user);
+        $run = fn (array $changes): BulkChangeHead => BulkChangeHead::query()->where('run', (string) app(WorkService::class)->startAndDrive(BulkRecordsWork::KEY, [
+            'table_id' => $this->table->id, 'changes' => $changes, 'locked' => [], 'record_ids' => [$record->getKey()], 'dry_run' => false,
+        ], $this->user)->result['run'])->sole();
+
+        $budget = $run(['budget' => ['op' => 'set', 'value' => '5.00']]);
+        $status = $run(['status' => ['op' => 'set', 'value' => 'erledigt']]);
+        $locked = $this->resolve($this->restricted->id)->lockedNames($this->table, false);
+
+        $this->assertFalse(BulkUndoActions::fitsView($budget, $this->table, $locked));
+        $this->assertTrue(BulkUndoActions::fitsView($status, $this->table, $locked));
+        $this->assertTrue(BulkUndoActions::fitsView($budget, $this->table, []), 'Ohne Einschränkung wie bisher.');
+
+        Livewire::withQueryParams(['view' => $this->restricted->id])->test(DynamicDataPage::class, ['table' => 'projekte'])
+            ->assertActionHidden(TestAction::make(BulkUndoActions::UNDO)->arguments(['head' => $budget->id]))
+            ->assertActionVisible(TestAction::make(BulkUndoActions::UNDO)->arguments(['head' => $status->id]));
+    }
+
+    public function test_import_in_a_view_takes_only_its_editable_fields(): void
+    {
+        $this->table->update(['import_enabled' => true]);
+        $this->role->givePermissionTo(DataPermissions::name('projekte', 'import'));
+        $this->actingAs($this->user->refresh());
+        $locked = $this->resolve($this->restricted->id)->lockedNames($this->table->refresh(), true);
+
+        $path = app(RecordImporter::class)->template($this->table, $locked);
+        $reader = new Reader;
+        $reader->open($path);
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $this->assertSame(['Titel *', 'Status'], array_map(fn ($c) => $c->getValue(), $row->getCells()));
+
+                break 2;
+            }
+        }
+        $reader->close();
+        unlink($path);
+
+        $upload = UploadedFile::fake()->createWithContent('projekte.csv', "Titel;Budget;Status\nBeta;5;offen\n");
+        Livewire::withQueryParams(['view' => $this->restricted->id])->test(DynamicDataPage::class, ['table' => 'projekte'])
+            ->mountAction(TestAction::make('import_file')->table())
+            ->fillForm(['file' => $upload])
+            ->goToNextWizardStep()
+            ->assertActionDataSet(['summary' => ['rows' => 1, 'columns' => ['Titel', 'Status'], 'ignored' => ['Budget'], 'checked' => true]])
+            ->callMountedAction()
+            ->assertNotified('1 Datensatz importiert.');
+
+        $created = DynamicRecord::forTable($this->table)->where('titel', 'Beta')->sole();
+        $this->assertNull($created->budget, 'Die Spalte des nur lesbaren Felds bleibt übergangen.');
+        $this->assertSame($locked, WorkItem::query()->where('type', RecordImportWork::KEY)->sole()->parameters['locked']);
     }
 
     public function test_menu_editor_saves_and_loads_the_form_of_the_view(): void

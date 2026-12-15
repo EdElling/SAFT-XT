@@ -37,7 +37,8 @@ use Illuminate\Support\Facades\Auth;
  *   wird abgebrochen, löscht abort() die bereits angelegten Datensätze endgültig. Am Ende ein Protokolleintrag „importiert“.
  *
  * Parameter: table_id, file (Name der hochgeladenen Datei), source (Name der Kopie im Ordner), rows (Datenzeilen laut
- * Assistent, für den Fortschritt). Aus dem Befehl `import.start` (B-142 P4.3, Nr. 93) dazu run (Kennung der Instanz),
+ * Assistent, für den Fortschritt), locked (in der Ansicht nicht änderbare Felder, B-265: ihre Spalten gelten als
+ * übergangen). Aus dem Befehl `import.start` (B-142 P4.3, Nr. 93) dazu run (Kennung der Instanz),
  * declared (deklarierte Wirkung, ohne Zeilenrecht) und max_rows (Rest der Grenze „Datensätze“): Dann schreibt die
  * Arbeit mit Herkunft „process“, Kennung und Protokoll, damit die Rücknahme die Datensätze findet; nur der Befehl setzt
  * sie. Menge und „erledigt“ zählen nur die eingespielten Datensätze; die Prüfphase nennt
@@ -154,7 +155,7 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
             throw new BusinessRuleException(__('work.import.file_missing'));
         }
 
-        [$columns, , $missing] = $this->importer->columns($table, $source, $fileName, self::runsRules($step->parameters));
+        [$columns, , $missing] = $this->importer->columns($table, $source, $fileName, self::runsRules($step->parameters), array_values(array_map('strval', (array) ($step->parameters['locked'] ?? []))));
 
         return ($step->state['phase'] ?? self::CHECK) === self::IMPORT
             ? $this->import($step, $table, $columns, $source, $fileName)

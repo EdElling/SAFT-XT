@@ -491,10 +491,10 @@ class DynamicDataPage extends Page implements HasTable
                 $this->resetTableViewAction(),
                 DynamicRecordActions::create($customTable, [], $view),
                 DynamicRecordActions::export($customTable, $columns),
-                // Eingeschränkte Ansicht (B-265/E1): Import erst mit den Feldern der Ansicht (E2).
-                ...($view->restricted() ? [] : [DynamicRecordActions::import($customTable)]),
+                // Eingeschränkte Ansicht (B-265): Vorlage, Import und Sammeländerung nur mit den änderbaren Feldern.
+                ...($view->allowsCreate() ? [DynamicRecordActions::import($customTable, $view)] : []),
                 // B-133 S3: letzte Sammeländerungen mit „Rückgängig“.
-                BulkUndoActions::history($customTable),
+                BulkUndoActions::history($customTable, $view->lockedNames($customTable, false)),
                 ...app(PluginRegistry::class)->dataActions($customTable, DataAction::TABLE),
             ])
             ->recordActions([
@@ -506,8 +506,8 @@ class DynamicDataPage extends Page implements HasTable
             // Datensätze sind nur mit dem Papierkorb-Filter zu sehen; jede Aktion nimmt nur die passenden (Wiederherstellen
             // die gelöschten, die übrigen die nicht gelöschten).
             ->toolbarActions([
-                // Eingeschränkte Ansicht (B-265/E1): Sammeländerung erst mit den Feldern der Ansicht (E2).
-                ...($view->restricted() ? [] : [BulkRecordActions::edit($customTable)]),
+                // Eingeschränkte Ansicht (B-265): nur Felder, die dort zu ändern sind.
+                BulkRecordActions::edit($customTable, $view->lockedNames($customTable, false)),
                 DynamicRecordActions::exportSelected($customTable, $columns),
                 DynamicRecordActions::documentBulk($customTable),
                 BulkRecordActions::delete($customTable),
@@ -526,7 +526,7 @@ class DynamicDataPage extends Page implements HasTable
      */
     public function undoBulkChangeAction(): Action
     {
-        return BulkUndoActions::undo($this->customTable());
+        return BulkUndoActions::undo($this->customTable(), $this->dataView()->lockedNames($this->customTable(), false));
     }
 
     /**

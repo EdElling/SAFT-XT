@@ -556,7 +556,9 @@ un modèle vide, le remplir en dehors de SAFT et le réimporter. Le bouton appar
   sont marqués d’un `*`. Un export de la table convient aussi comme modèle.
 - **Importer un fichier … :** Excel (.xlsx) ou CSV, au plus 20 Mo et 100 000 lignes. La première ligne contient les
   en-têtes de colonnes – le libellé du champ dans l’une des langues actives ou son nom technique. Les colonnes sans champ
-  correspondant, p. ex. des champs calculés issus d’un export, sont ignorées et indiquées.
+  correspondant, p. ex. des champs calculés issus d’un export, sont ignorées et indiquées. Si l’entrée de menu affiche
+  un formulaire propre, le modèle ne contient que ses champs modifiables ; les colonnes d’autres champs sont aussi
+  ignorées.
 - **Contrôle :** SAFT contrôle le fichier comme lors d’une saisie manuelle : champs obligatoires, longueur, plage de
   valeurs, e-mail/URL, valeurs uniques (aussi à l’intérieur du fichier) et règles de la table. Jusqu’à 2 000 lignes,
   cela se fait tout de suite dans la boîte de dialogue : si quelque chose ne va pas, une liste avec ligne, colonne et
@@ -883,7 +885,8 @@ semestre ou augmenter de 5 % le tarif de tous les cours d’une branche.
    sur toutes les pages. Seuls les enregistrements que le filtre affiche sont modifiés.
 2. **« Modifier … »** dans la barre au-dessus du tableau ouvre la boîte de dialogue. Cochez les champs à modifier et
    choisissez pour chacun comment : **définir** (une valeur pour tous, avec le champ de saisie habituel), **vider**,
-   **calculer**, **remplacer** ou **formule** (voir ci-dessous). Tous les autres champs restent inchangés.
+   **calculer**, **remplacer** ou **formule** (voir ci-dessous). Tous les autres champs restent inchangés. Si
+   l’entrée de menu affiche un formulaire propre, la boîte de dialogue ne propose que ses champs modifiables.
 3. L’**aperçu** en dessous montre jusqu’à dix enregistrements qui changent, avec *avant → après*, compte ceux qui
    restent inchangés et donne des remarques, p. ex. sur les plages de numéros. Si un calcul échoue, la raison apparaît
    en rouge dans l’exemple.

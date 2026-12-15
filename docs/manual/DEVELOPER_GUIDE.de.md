@@ -1454,7 +1454,9 @@ $tabelle, $viewId)` ist die eine Stelle, die die Ansicht einer Person auflöst: 
 voll; `?view=` nur, wenn `Menu::visibleFor()` den Eintrag liefert; sonst Vorgabe, Vereinigung der sichtbaren
 eingeschränkten Einträge oder `allReadOnly`. `DynamicFormBuilder::components(…, $view)` lässt nicht gezeigte Felder
 weg und sperrt nur lesbare; die Aktionen der Datenseite (`DynamicRecordActions::create/edit/view/copy/history/rowActions`,
-`RecordCopier`, `HistoryUndo`) reichen die Ansicht durch. Im Schreibweg trägt `WriteOptions::inView($view)` sie (nur eine
+`RecordCopier`, `HistoryUndo`) reichen die Ansicht durch. Sammeländerung und Import bekommen `DataView::lockedNames($tabelle, $anlegen)` als `$locked` (Parameter
+`locked` von `BulkRecordsWork` und `RecordImportWork`, `RecordImporter::fields/template/analyze/columns`), die Rücknahme
+einer Sammeländerung prüft `BulkUndoActions::fitsView()`. Im Schreibweg trägt `WriteOptions::inView($view)` sie (nur eine
 eingeschränkte; `nested()` und `WriteOptions::rule()` ohne), und `App\DynamicData\Write\ViewWriteGuard` prüft als
 zweite Phase nach „nur lesbar?“ die gesetzten Felder (`DataView::blocked()`): Anlegen nicht leere Werte, Ändern
 `getDirty()`; Ablehnung mit `BusinessRuleException` Code `dynamic.view_read_only`. Plugins (`DataTable`,

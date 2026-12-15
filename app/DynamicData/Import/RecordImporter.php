@@ -42,21 +42,27 @@ final class RecordImporter
     public function __construct(private readonly RecordChecker $checker) {}
 
     /**
-     * Felder, die sich importieren lassen: aktiv, keine berechneten Felder, keine Systemspalten.
+     * Felder, die sich importieren lassen: aktiv, keine berechneten Felder, keine Systemspalten, keine gesperrten.
      *
+     * @param  list<string>  $locked  in der Ansicht nicht änderbare Felder (DataView::lockedNames(), B-265)
      * @return list<CustomField>
      */
-    public function fields(CustomTable $table): array
+    public function fields(CustomTable $table, array $locked = []): array
     {
         return $table->fields()->where('is_active', true)->orderBy('sort_order')->get()
             // Berechnete Felder füllt SAFT, Dateien lassen sich nicht aus einer Tabelle importieren.
-            ->reject(fn (CustomField $field): bool => in_array($field->type, [FieldType::Computed, FieldType::File], true))
+            ->reject(fn (CustomField $field): bool => in_array($field->type, [FieldType::Computed, FieldType::File], true)
+                || in_array($field->name, $locked, true))
             ->values()
             ->all();
     }
 
-    /** Leere Excel-Vorlage mit allen importierbaren Feldern; Pflichtfelder mit „ *“. Pfad einer temporären Datei. */
-    public function template(CustomTable $table): string
+    /**
+     * Leere Excel-Vorlage mit allen importierbaren Feldern; Pflichtfelder mit „ *“. Pfad einer temporären Datei.
+     *
+     * @param  list<string>  $locked
+     */
+    public function template(CustomTable $table, array $locked = []): string
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'saft-template-');
         $writer = new Writer;
@@ -64,7 +70,7 @@ final class RecordImporter
         $writer->getCurrentSheet()->setName(mb_substr(preg_replace('/[\\\\\/?*\[\]:]/', ' ', (string) $table->label) ?: 'Daten', 0, 31));
         $writer->addRow(Row::fromValues(array_map(
             fn (CustomField $field): string => $field->label.($field->is_required ? self::REQUIRED_MARK : ''),
-            $this->fields($table),
+            $this->fields($table, $locked),
         )));
         $writer->close();
 
@@ -75,10 +81,12 @@ final class RecordImporter
      * Prüft eine Datei, ohne etwas zu speichern. Bis $checkRows Datenzeilen (null = alle) werden Werte gewandelt und wie
      * beim Erfassen geprüft; darüber werden die Zeilen nur noch gezählt (checked = false), vollständig prüft dann die
      * Arbeit. Die Höchstzahl der Zeilen gilt immer.
+     *
+     * @param  list<string>  $locked
      */
-    public function analyze(CustomTable $table, string $path, string $fileName, ?int $checkRows = null): RecordImportAnalysis
+    public function analyze(CustomTable $table, string $path, string $fileName, ?int $checkRows = null, array $locked = []): RecordImportAnalysis
     {
-        [$columns, $ignored, $missing] = $this->columns($table, $path, $fileName);
+        [$columns, $ignored, $missing] = $this->columns($table, $path, $fileName, locked: $locked);
         $messages = [];
         $errorCount = 0;
         $unique = [];
@@ -124,14 +132,16 @@ final class RecordImporter
      * Kopfzeile der Datei → Felder: zugeordnete Spalten (Index in der Zeile => Feld), übergangene Überschriften und
      * Pflichtfelder ohne Spalte, die SAFT nicht selbst füllt.
      *
+     *
+     * @param  list<string>  $locked
      * @return array{0: array<int, CustomField>, 1: list<string>, 2: list<string>}
      *
      * $rules: Der Import führt Regeln aus (Schalter „Regeln nicht ausführen“, B-142 P2.3); ein Pflichtfeld, das eine
-     * Regel beim Anlegen setzt, braucht dann keine Spalte.
+     * Regel beim Anlegen setzt, braucht dann keine Spalte. Spalten gesperrter Felder ($locked) gelten als übergangen.
      *
      * @throws BusinessRuleException Format nicht unterstützt, Datei zu gross oder leer
      */
-    public function columns(CustomTable $table, string $path, string $fileName, bool $rules = true): array
+    public function columns(CustomTable $table, string $path, string $fileName, bool $rules = true, array $locked = []): array
     {
         $format = self::format($fileName);
         $maxBytes = (int) config('dynamic_data.import.max_file_mb') * 1024 * 1024;
@@ -140,7 +150,7 @@ final class RecordImporter
             throw new BusinessRuleException(__('import.problems.file_too_large', ['max' => (int) config('dynamic_data.import.max_file_mb')]));
         }
 
-        $fields = $this->fields($table);
+        $fields = $this->fields($table, $locked);
 
         foreach ((new SpreadsheetReader($path, $format))->rows() as $cells) {
             [$columns, $ignored] = $this->mapHeaders($cells, $fields);

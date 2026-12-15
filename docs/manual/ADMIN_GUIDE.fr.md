@@ -357,8 +357,11 @@ que les champs choisis, certains en **lecture seule**. C’est une **vue, pas un
   raccourcie) : la personne voit une entrée sans formulaire propre → le formulaire complet ; elle ne voit que des
   entrées avec formulaire propre → leurs champs réunis ; elle ne voit aucune entrée → tout est en lecture seule. Les
   **super-administrateurs** et qui gère la table dans le concepteur de tables ont toujours le formulaire complet.
-- **Pas encore dans une vue avec formulaire propre :** « Modifier … » (modification groupée) et « Import » n’y sont
-  pas proposés pour l’instant. Les tables de détail en dessous affichent leur propre formulaire.
+- **Modification groupée et import dans la vue :** « Modifier … » ne propose que les champs que la vue affiche
+  comme modifiables ; une modification groupée qui a fixé un autre champ ne peut pas y être annulée. Le modèle
+  d’import ne contient que les champs à saisir à la création ; les colonnes d’autres champs dans un fichier sont
+  indiquées comme « ignorées » et restent vides. Si tout est en lecture seule dans la vue, les deux manquent. Les
+  tables de détail en dessous affichent leur propre formulaire.
 
 **Limites d’une vue :**
 

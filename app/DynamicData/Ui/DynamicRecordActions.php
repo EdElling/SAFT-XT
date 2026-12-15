@@ -186,15 +186,21 @@ final class DynamicRecordActions
             ->implode(', ');
     }
 
-    public static function import(CustomTable $table): ActionGroup
+    /**
+     * Vorlage und Import aus einer Datei. In einer eingeschränkten Ansicht (B-265) nur mit den Feldern, die dort beim
+     * Anlegen zu ändern sind: Die Vorlage lässt die übrigen weg, ihre Spalten in einer Datei gelten als übergangen.
+     */
+    public static function import(CustomTable $table, ?DataView $view = null): ActionGroup
     {
+        $locked = $view?->lockedNames($table, true) ?? [];
+
         return ActionGroup::make([
             Action::make('import_template')
                 ->label(__('data.import.template'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->authorize(fn (): bool => DataAccess::canImport($table))
-                ->action(function () use ($table): StreamedResponse {
-                    $path = app(RecordImporter::class)->template($table);
+                ->action(function () use ($table, $locked): StreamedResponse {
+                    $path = app(RecordImporter::class)->template($table, $locked);
 
                     return response()->streamDownload(function () use ($path): void {
                         readfile($path);
@@ -225,11 +231,11 @@ final class DynamicRecordActions
                             Hidden::make('summary'),
                         ])
                         // Bis check_rows Zeilen prüft der Assistent die Datei vollständig; grössere prüft die Arbeit.
-                        ->afterValidation(function (Get $get, Set $set) use ($table): void {
+                        ->afterValidation(function (Get $get, Set $set) use ($table, $locked): void {
                             try {
                                 $file = self::uploaded($get('file'));
                                 $checkRows = (int) config('dynamic_data.import.check_rows');
-                                $analysis = app(RecordImporter::class)->analyze($table, $file->getRealPath(), $file->getClientOriginalName(), $checkRows > 0 ? $checkRows : null);
+                                $analysis = app(RecordImporter::class)->analyze($table, $file->getRealPath(), $file->getClientOriginalName(), $checkRows > 0 ? $checkRows : null, $locked);
                             } catch (BusinessRuleException $e) {
                                 Notification::make()->danger()->title($e->getMessage())->persistent()->send();
 
@@ -277,7 +283,7 @@ final class DynamicRecordActions
                 ])
                 // Als Arbeit (Fundament 2, F3b): die Datei wandert in den Ordner der Arbeit, die Aktion arbeitet kurz mit.
                 // Fertig → Meldung wie bisher; sonst zur Seite der Arbeit, die prüft, einspielt und bei Fehlern alles zurücknimmt.
-                ->action(function (array $data, mixed $livewire) use ($table): void {
+                ->action(function (array $data, mixed $livewire) use ($table, $locked): void {
                     try {
                         $file = self::uploaded($data['file'] ?? null);
                         $name = $file->getClientOriginalName();
@@ -287,6 +293,7 @@ final class DynamicRecordActions
                             'file' => $name,
                             'source' => $source,
                             'rows' => (int) ($data['summary']['rows'] ?? 0),
+                            ...($locked === [] ? [] : ['locked' => $locked]),
                             ...(($data['without_rules'] ?? false) && self::canSkipRules($table) ? ['rules' => false] : []),
                         ], auth()->user(), app(CurrentApp::class)->id(auth()->user()), files: [$source => $file->getRealPath()]);
                     } catch (BusinessRuleException $e) {

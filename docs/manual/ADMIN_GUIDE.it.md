@@ -347,8 +347,11 @@ scelti, alcuni in **sola lettura**. È una **vista, non un’autorizzazione**.
   vede una voce senza modulo proprio → il modulo completo; vede solo voci con modulo proprio → i loro campi insieme;
   non vede alcuna voce → tutto in sola lettura. I **super-amministratori** e chi gestisce la tabella nel designer di
   tabelle hanno sempre il modulo completo.
-- **Non ancora in una vista con modulo proprio:** «Modifica …» (modifica multipla) e «Importa» per ora non vi sono
-  proposti. Le tabelle di dettaglio sottostanti mostrano il proprio modulo.
+- **Modifica multipla e importazione nella vista:** «Modifica …» propone solo i campi che la vista mostra come
+  modificabili; una modifica multipla che ha impostato un altro campo non vi si può annullare. Il modello di
+  importazione contiene solo i campi da inserire alla creazione; le colonne di altri campi in un file sono indicate
+  come «ignorate» e restano vuote. Se nella vista tutto è in sola lettura, mancano entrambi. Le tabelle di dettaglio
+  sottostanti mostrano il proprio modulo.
 
 **Limiti di una vista:**
 

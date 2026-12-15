@@ -246,6 +246,36 @@ class MenuAdminTest extends DuskTestCase
         });
     }
 
+    /** MEN-15 */
+    public function test_bulk_edit_in_her_view_offers_only_editable_fields(): void
+    {
+        app(DynamicSchemaService::class)->updateTable($this->kunden, ['bulk_enabled' => true]);
+        $entry = $this->dataEntry();
+        $entry->update(['view_config' => [...$entry->view_config, 'form' => [$this->fieldId($this->kunden, 'ort')], 'read_only' => []]]);
+        $person = $this->activeUser('erfassung@example.com');
+        $person->givePermissionTo([DataPermissions::name('kunden', 'view'), DataPermissions::name('kunden', 'update')]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $id = DynamicRecord::forTableName('kunden')->newQuery()->sole()->getKey();
+
+        $this->browse(function (Browser $browser) use ($id): void {
+            $this->login($browser, 'erfassung@example.com')
+                ->clickAtXPath("//a[contains(@class, 'fi-sidebar-item-btn')][normalize-space(.)='Kundenliste']")
+                ->waitFor('th.fi-ta-header-cell-firma', 15)
+                ->clickAtXPath("(//input[contains(@class, 'fi-ta-record-checkbox')][@value='{$id}'])[1]")->pause(300)
+                ->clickAtXPath("//button[contains(normalize-space(.), 'Ändern …')]")->waitFor('[data-bulk-preview]', 15)->pause(300)
+                ->assertPresent('input[id="mountedActionSchema0.changes.firma.on"]')
+                ->assertPresent('input[id="mountedActionSchema0.changes.ort.on"]')
+                ->assertMissing('input[id="mountedActionSchema0.changes.land.on"]')
+                ->click('input[id="mountedActionSchema0.changes.ort.on"]')->pause(800)
+                ->type('input[id="mountedActionSchema0.changes.ort.ort"]', 'Hamburg')->pause(800);
+            $this->clickVisibleButton($browser, '1 Datensatz ändern')
+                ->waitForText('1 Datensatz geändert.', 20);
+        });
+
+        $record = DynamicRecord::forTableName('kunden')->newQuery()->sole();
+        $this->assertSame(['Hamburg', 'DE'], [$record->ort, $record->land]);
+    }
+
     /** MEN-06 */
     public function test_deleting_a_group_warns_and_removes_its_children(): void
     {
