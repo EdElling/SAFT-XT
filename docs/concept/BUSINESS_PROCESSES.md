@@ -1,6 +1,7 @@
 # Konzept: Vorgänge – Benutzerführung entlang der Geschäftsprozesse in SAFT XT
 
-Stand: 16.12.2026 (erste Fassung, Stand der Diskussion vom 16.12.2026) · Status: **Konzept, nicht eingeplant**.
+Stand: 16.12.2026 (Abschnitt 9 mit der Musikschule-Demo 1.13 abgeglichen; daraus Abschnitte 3, 5, 11, 12 und 13
+nachgeführt) · 16.12.2026 (erste Fassung, Stand der Diskussion vom 16.12.2026) · Status: **Konzept, nicht eingeplant**.
 Dieses Dokument beschreibt eine Ebene über Tabellen, Ansichten, Regeln, Läufen, Prozessen und Auswertungen: den
 **Vorgang**, der einen Geschäftsprozess als Folge von Stationen zeigt und unerfahrene Personen auf Wunsch Schritt
 für Schritt hindurchführt · Backlog: B-297 (EdElling/SAFT-XT-planung#300) · Bezug:
@@ -27,8 +28,8 @@ für Schritt hindurchführt · Backlog: B-297 (EdElling/SAFT-XT-planung#300) · 
 
 Die Oberfläche von SAFT XT folgt heute den Daten: Das Menü zeigt Tabellen und Ansichten, daneben stehen
 Auswertungen und die Automatisierung. Wer eine App benutzt, muss den Geschäftsprozess dahinter schon kennen: dass
-nach dem Erfassen eines Schülers die Einteilung folgt, dass der Vertrag von selbst entsteht, dass am Monatsende
-zuerst die Präsenzen stimmen müssen und dann der Rechnungslauf kommt. Dieses Wissen steht in Anleitungen oder in
+nach dem Erfassen eines Schülers Kontaktperson und Anmeldung folgen, dass Rechnungen am Semesterbeginn aus dem
+Rechnungslauf entstehen und erst mit dem Versenden überwacht werden, dass danach der Mahnlauf kommt. Dieses Wissen steht in Anleitungen oder in
 den Köpfen. Die Frage vom 16.12.2026: Wie wird die datengetriebene Oberfläche um eine Führung entlang der
 Geschäftsprozesse ergänzt, auf der Basis dessen, was schon gebaut und konzipiert ist?
 
@@ -77,7 +78,7 @@ Es fehlt:
   Automatisierung bündeln nur Läufe und Prozesse.
 - **Die Reihenfolge über Bausteine hinweg.** Das Fachkonzept beschreibt sie als freien Text, den nur „App
   gestalten“ liest.
-- **Die Führung.** Niemand sagt nach dem Speichern: „Als Nächstes die Einteilung.“
+- **Die Führung.** Niemand sagt nach dem Speichern: „Als Nächstes die Anmeldung zu einem Kurs.“
 
 ## 3. Der Vorgang und seine Stationen
 
@@ -90,6 +91,7 @@ erkennt man, dass es erledigt ist), optional eine zuständige Rolle der App und 
 | Art | Verweist auf | Zeigt | Knopf |
 |---|---|---|---|
 | **Erfassen / Bearbeiten** | Menüeintrag mit Ansicht (später Maske) | Zuständige, offene Fälle | „Erfassen“, „Liste öffnen“ |
+| **Seite** | anderer Menüeintrag, namentlich die Seite eines Plugins („Präsenz erfassen“, „Stundenplan“) | Name und Beschreibung | „Öffnen“ |
 | **Automatisch** | Regel, Lauf oder Prozess | Zusammenfassung in Klartext, letzter Lauf, nächster Termin, laufende Instanzen (die Kachel aus Nr. 107) | „Starten“, „Vorschau öffnen“ oder keiner |
 | **Aufgabe** | Aufgabe eines Prozesses | wer entscheidet, wie viele offen | „Meine Aufgaben“ |
 | **Kontrolle** | Auswertung oder Ansicht | Kennzahl oder Trefferzahl | „Öffnen“ |
@@ -99,8 +101,12 @@ erkennt man, dass es erledigt ist), optional eine zuständige Rolle der App und 
 Festlegungen:
 
 - **Offene Fälle sind die Trefferzahl einer Ansicht.** Eine Station kann eine Ansicht nennen, deren Treffer
-  „offen“ bedeuten („Schüler ohne Einteilung“). Die Zahl zählt mit den Zeilenrechten der Person. Mehr Mechanik gibt
+  „offen“ bedeuten („Rechnungen im Entwurf“). Die Zahl zählt mit den Zeilenrechten der Person. Mehr Mechanik gibt
   es nicht; ein späteres Zustandsmodell (B-281) kann dieselbe Stelle bedienen, ohne dass sich die Station ändert.
+  **Voraussetzung, die heute fehlt:** Die Ansicht am Menüeintrag (`DataView`) kennt Spalten, Formularfelder und
+  „nur lesen“, aber keinen festen Filter. Sie braucht eine Bedingung in der Formelsprache, wie das `when` einer
+  Regel (`status = 'entwurf'`), keine zweite Filtersprache (CONFIG_PERSPECTIVE Leitplanke 5). Das ist Teil von V1
+  und für sich nützlich („Offene Rechnungen“ als Menüeintrag).
 - **Linear.** Die Stationen haben eine Reihenfolge, keine Bedingungen und keine Sprünge. Wo ein Geschäftsprozess
   sich teilt („bei Ablehnung …“), steht eine Station „Weiter mit Vorgang“ oder ein Satz im Hinweistext. Die Person
   entscheidet.
@@ -115,18 +121,23 @@ Festlegungen:
 ## 4. Die Seite eines Vorgangs
 
 ```
-Anmeldung bis erste Rechnung · Musikschule                       [Geführt starten]
+Semesterabrechnung · Musikschule                    Semester: [HS 2026 ▾]   [Geführt starten]
 
- (1) Schüler erfassen ─▶ (2) Einteilen ─▶ (3) Vertrag ─▶ (4) Rechnungslauf ─▶ (5) Zahlung
-     Sekretariat            Schulleitung     automatisch     Sekretariat         automatisch
-     [Erfassen]             4 offen          bei Einteilung  monatlich, 01.01.   12 laufen
-                            [Liste öffnen]                   [Vorschau öffnen]   3 gemahnt
+ (1) Anmeldungen ─▶ (2) Rechnungen ─▶ (3) Rechnungen   ─▶ (4) Versenden ─▶ (5) Zahlung    ─▶ (6) Zahlungen
+     prüfen            erzeugen          kontrollieren                        überwachen        erfassen
+     Musikschule       Musikschule       Musikschule       Musikschule       automatisch       Musikschule
+     84 ohne Rechnung  Lauf, zuletzt     84 im Entwurf                       12 laufen         [Erfassen]
+     [Liste öffnen]    01.08.            [Liste öffnen]                      3 erinnert
+                       [Vorschau öffnen]
 
- ▸ (2) Einteilen: Die Schulleitung weist dem Schüler Lehrperson, Fach und Lektion zu.
-       Erledigt, sobald eine Belegung besteht. Danach entsteht der Vertrag von selbst.
+ ▸ (3) Rechnungen kontrollieren: Prüfen Sie Stichproben der erzeugten Rechnungen und das PDF aller
+       Rechnungen. Erledigt, wenn keine Rechnung des Semesters mehr im Entwurf steht.
 
- Gehört dazu: Auswertung „Offene Posten“ · Vorlage „Vertrag“ · Handbuch „Anmeldung“
+ Gehört dazu: Auswertung „Offene Rechnungen je Kontaktperson“ · Vorlage „Semesterrechnung“ · Handbuch
 ```
+
+Die Skizze zeigt den Vorgang 9.2 mit den Objekten der Musikschule-Demo; die Zähler setzen Ansichten mit Bedingung
+voraus (Abschnitt 3).
 
 - Auf breiten Bildschirmen stehen die Stationen nebeneinander, auf schmalen untereinander. Ein Klick auf eine
   Station klappt Hinweistext und Einzelheiten auf.
@@ -147,11 +158,11 @@ Personen durch Routinearbeiten führt.
 Liste steht eine Leiste:
 
 ```
-Vorgang „Anmeldung bis erste Rechnung“ · Schritt 1 von 5: Schüler erfassen          [Abbrechen]
-Erfassen Sie Stammdaten und Erziehungsberechtigte. Pflicht sind Name, Geburtsdatum und Fach.
+Vorgang „Schüler aufnehmen“ · Schritt 1 von 3: Schüler erfassen                     [Abbrechen]
+Erfassen Sie die Stammdaten. Kontaktpersonen und Rechnungsempfänger folgen im nächsten Schritt.
 ────────────────────────────────────────────────────────────────────────────────────────────
   … das gewöhnliche Formular der Ansicht …
-                                                       [Speichern und weiter: Einteilen ▸]
+                                                 [Speichern und weiter: Kontaktperson ▸]
 ```
 
 - **Dieselben Formulare.** Der Durchgang rahmt die vorhandene Seite, er baut kein eigenes Formular (MASKS
@@ -160,10 +171,14 @@ Erfassen Sie Stammdaten und Erziehungsberechtigte. Pflicht sind Name, Geburtsdat
   als den Datensatz, der geöffnet wird, oder als Vorgabe für ein Beziehungsfeld (die neue Belegung zeigt auf den
   eben erfassten Schüler). Das ist die einzige zusätzliche Angabe gegenüber Abschnitt 3 und nennt Felder über ihren
   Schlüssel.
+- **Ein Wert geht mit.** Periodische Vorgänge führen keinen Datensatz mit, sondern eine Angabe (das Semester, der
+  Stichtag). Ein Vorgang kann darum Parameter haben, beschrieben wie die eines Laufs (`ParamInputs`); der Durchgang
+  fragt sie am Anfang ab und gibt sie an den Startdialog eines Laufs und an die Bedingung einer Ansicht weiter
+  (Befund aus Abschnitt 9).
 - **Automatische Stationen** zeigen im Durchgang, was jetzt von selbst geschieht oder geschehen ist („Der Vertrag
   wurde erstellt“ mit Link), oder den Startdialog des Laufs aus `ParamInputs`.
 - **Wechsel der Zuständigkeit beendet den Durchgang.** Folgt eine Station einer anderen Rolle, endet er mit „Als
-  Nächstes: Einteilen (Schulleitung)“. Eine Übergabe als Aufgabe ist Sache eines Prozesses oder eines Musters
+  Nächstes: Präsenz erfassen (Lehrperson)“. Eine Übergabe als Aufgabe ist Sache eines Prozesses oder eines Musters
   („Angabe einholen“), nicht des Vorgangs; die Abschlussseite kann den Start eines solchen Musters anbieten.
 - **Unterbrechen und fortsetzen.** Ein Durchgang ist ein kleiner Zustand je Person: Vorgang, Station, mitgeführte
   Datensätze. Er lässt sich abbrechen und unter „Angefangen“ fortsetzen; gespeicherte Daten bleiben in jedem Fall.
@@ -181,10 +196,10 @@ Der Durchgang ist die Stelle, an der später eine **Aktionsmaske** (MASKS Art C)
 Dieselbe Definition, verschiedene Sichten:
 
 - **Fallbezogen** (Anmeldung, Antrag, Auftrag): Ein Datensatz durchläuft die Stationen. Zusätzlich zur Seite steht
-  am Datensatz „Station 2 von 5, als Nächstes: Einteilen“. Das setzt voraus, dass sich aus dem Datensatz ablesen
-  lässt, wo er steht: über die Ansichten der Stationen (er ist Treffer von „ohne Einteilung“) oder später über das
+  am Datensatz „Station 2 von 3, als Nächstes: Zu einem Kurs anmelden“. Das setzt voraus, dass sich aus dem Datensatz ablesen
+  lässt, wo er steht: über die Ansichten der Stationen (er ist Treffer von „ohne aktive Anmeldung“) oder später über das
   Zustandsmodell. Der Abschnitt „Workflows“ am Datensatz (Nr. 104) ist der Ort dafür.
-- **Periodisch** (Monatsabschluss, Semesterwechsel): Die Seite wirkt als Checkliste mit Läufen und Kontrollen. Der
+- **Periodisch** (Semesterabrechnung, Mahnwesen, Semesterwechsel): Die Seite wirkt als Checkliste mit Läufen und Kontrollen. Der
   Durchgang ist hier die natürliche Form; „erledigt“ je Periode ergibt sich aus dem letzten Lauf und den Zählern,
   nicht aus Haken.
 - **Einzelschritt** (Stammdatenpflege, Umbuchung): eine Station allein. Sie steht als Vorgang im Menü, damit sie
@@ -221,18 +236,111 @@ Dieselbe Definition, verschiedene Sichten:
 
 ## 9. Beispiele aus der Musikschule
 
-Als Prüfstein vor jeder Umsetzung; die Stationen sind mit dem Stand der Demo-App abzugleichen.
+Abgeglichen am 16.12.2026 mit der Demo-App (`musikschule.saft-app.json`, Stand 1.13) und dem Plugin
+`musikschule-planung`. Die Demo hat zwei Rollen: „Musikschule“ (Verwaltung, alle Rechte der App) und „Lehrperson“
+(liest Stammdaten, erfasst Präsenzen, sieht den Stundenplan). Verrechnet wird je Semester. Rechnungen kennen
+„Entwurf“, „Versendet“ und „Storniert“; „bezahlt“ ergibt sich aus dem berechneten Feld „Offen“. Anmeldungen kennen
+„Warteliste“, „Aktiv“ und „Abgemeldet“.
 
-1. **Anmeldung bis erste Rechnung** (fallbezogen): Schüler erfassen → Einteilen → Vertrag (automatisch) →
-   Rechnungslauf → Zahlung überwachen (automatisch). Wechselt zweimal die Rolle; Durchgang nur für Station 1.
-2. **Monatsabschluss** (periodisch): Präsenzen prüfen (Kontrolle) → Rechnungslauf mit Vorschau → Rechnungen
-   kontrollieren (Auswertung) → Versand → Mahnlauf. Eine Rolle, der ganze Vorgang als Durchgang.
-3. **Zahlungsaufschub** (fallbezogen mit Aufgabe): Antrag erfassen → Entscheid der Schulleitung (Aufgabe) →
-   Benachrichtigung (automatisch). Bei Ablehnung: „Weiter mit Vorgang Mahnwesen“.
-4. **Lehrperson erfassen** (Einzelschritt).
+Legende: **vorhanden** heisst, das Objekt gibt es in der Demo; *fehlt* heisst, die Station bräuchte etwas Neues.
 
-Zu klären am Beispiel: Reichen sechs Stationsarten? Welche Ansichten für „offen“ fehlen der Demo? Wo wäre eine
-Maske nötig, damit der Durchgang nicht holpert?
+### 9.1 Schüler aufnehmen (fallbezogen, Rolle Musikschule)
+
+| Nr. | Station | Art | Objekt in der Demo |
+|---|---|---|---|
+| 1 | Schüler erfassen | Erfassen | Tabelle „Schüler“: **vorhanden** |
+| 2 | Kontaktperson erfassen und zuordnen, Rechnungsempfänger bestimmen | Erfassen | „Kontaktpersonen“, „Schüler-Kontakte“, Feld „Rechnung an“: **vorhanden**; übernimmt den Schüler als Vorgabe |
+| 3 | Zu einem Kurs anmelden | Erfassen | „Anmeldungen“: **vorhanden**; übernimmt den Schüler. Hinweise des Plugins zu Warteliste und Raumgrösse greifen im gewöhnlichen Formular |
+| 4 | Instrument mieten (bei Bedarf) | Weiter mit Vorgang | 9.5 |
+| 5 | Rechnung folgt mit der Semesterabrechnung | Weiter mit Vorgang | 9.2 |
+
+Offen an Station 3: „Schüler ohne aktive Anmeldung“ lässt sich nicht als Bedingung über die Felder des Schülers
+ausdrücken (Bedingung über Kind-Datensätze), ausser über ein berechnetes Feld „Anzahl aktive Anmeldungen“. Einfach
+ist dagegen „Anmeldungen auf Warteliste“. Der ganze Vorgang liegt bei einer Rolle und ist ein Durchgang.
+
+### 9.2 Semesterabrechnung (periodisch, Rolle Musikschule, Parameter: Semester)
+
+| Nr. | Station | Art | Objekt in der Demo |
+|---|---|---|---|
+| 1 | Anmeldungen prüfen | Kontrolle | Ansicht „aktiv und ohne Rechnung“ (`status = 'aktiv' and rechnung = ''`): *Ansicht mit Bedingung fehlt* |
+| 2 | Rechnungen erzeugen | Automatisch | Lauf „Rechnungslauf“ mit Vorschau, erzeugt die Semesterrechnung als PDF: **vorhanden** |
+| 3 | Rechnungen kontrollieren | Kontrolle | Ansicht „Rechnungen im Entwurf“: *fehlt*; bei Bedarf Muster „Freigabe einholen“ am Datensatz: **vorhanden** |
+| 4 | Rechnungen versenden | Erfassen / Ausserhalb | Status von Hand oder per Sammeländerung auf „Versendet“; der Versand selbst geschieht ausserhalb. *Kein benannter Schritt vorhanden* |
+| 5 | Zahlungseingang überwachen | Automatisch | Prozess „Zahlung überwachen“, startet beim Versenden von selbst: **vorhanden** |
+| 6 | Zahlungen erfassen | Erfassen | Tabelle „Zahlungen“: **vorhanden** |
+| 7 | Offene Posten | Kontrolle | Auswertung „Offene Rechnungen je Kontaktperson“: **vorhanden** |
+
+Dazu gehört: Auswertung „Einnahmen je Fach und Semester“, Vorlage „Semesterrechnung“. Station 4 ist der schwächste
+Punkt: „Versenden“ ist in der Demo ein Wechsel im Statusfeld ohne eigenen Namen. Als Station bräuchte es eine Regel
+mit Knopf (Nr. 82) oder später einen Übergang des Zustandsmodells.
+
+### 9.3 Mahnwesen (periodisch, Rolle Musikschule, Parameter: Stichtag)
+
+| Nr. | Station | Art | Objekt in der Demo |
+|---|---|---|---|
+| 1 | Offene Posten sichten | Kontrolle | Auswertung „Offene Rechnungen je Kontaktperson“: **vorhanden** |
+| 2 | Mahnen | Automatisch | Lauf „Mahnlauf“ mit Vorschau; vor der dritten Mahnung eine Mitteilung: **vorhanden** |
+| 3 | Einzelfall auf Wiedervorlage | Automatisch | Prozess „Rechnung nachfassen“: **vorhanden** |
+| 4 | Zahlungsaufschub beantragen und entscheiden | Automatisch (mit Aufgaben) | Prozess „Zahlungsaufschub“: **vorhanden** |
+
+„Zahlungsaufschub“ ist kein eigener Vorgang: Der Prozess enthält Antrag, Entscheid und Mitteilung schon als
+Aufgaben. Ein Vorgang beschreibt das Innere eines Prozesses nicht nach; die Station zeigt dessen Zusammenfassung
+und später das Ablaufbild (B-287).
+
+### 9.4 Semester vorbereiten und Unterricht (periodisch, zwei Rollen)
+
+| Nr. | Station | Art | Rolle | Objekt in der Demo |
+|---|---|---|---|---|
+| 1 | Semester und Ferien anlegen | Erfassen | Musikschule | Tabellen „Semester“, „Ferien“: **vorhanden** |
+| 2 | Kurse ins nächste Semester übernehmen | Automatisch | Musikschule | Aktion des Plugins an der Liste „Kurse“: **vorhanden**, aber *nicht als Station ansprechbar* |
+| 3 | Kurse prüfen (Lehrperson, Raum, Zeit) | Kontrolle | Musikschule | Tabelle „Kurse“, Auswertung „Belegung je Kurs“: **vorhanden** |
+| 4 | Lektionen erzeugen | Automatisch | Musikschule | Aktion des Plugins: **vorhanden**, *nicht ansprechbar* |
+| 5 | Stundenplan | Seite | beide | Seite des Plugins: **vorhanden** |
+| 6 | Präsenz erfassen | Seite | Lehrperson | Seite des Plugins: **vorhanden** |
+| 7 | Präsenz und Honorar auswerten | Kontrolle | Musikschule | Auswertungen „Präsenzquote je Schüler“, „Unterrichtsstunden und Honorar je Lehrperson“: **vorhanden** |
+
+Der einzige Vorgang der Demo mit Rollenwechsel. Die Lehrperson sieht die Stationen 1 bis 4 und 7 abgeblendet und
+bedient 5 und 6.
+
+### 9.5 Weitere
+
+- **Instrument vermieten:** „Mietinstrumente“ → „Mietverträge“ (unterschriebener Vertrag als Datei, die Unterschrift
+  ausserhalb) → Rechnungsposition „Instrumentenmiete“ von Hand, weil der Rechnungslauf laut Beschreibung nur
+  Anmeldungen verrechnet.
+- **Lehrperson aufnehmen:** Lehrperson erfassen → Unterrichtsfächer zuordnen → Benutzer verknüpfen (Feld
+  „Benutzer“) → als Mitglied der App mit Rolle „Lehrperson“ eintragen. Kein Einzelschritt, und die letzte Station
+  liegt in der App-Verwaltung.
+- **Vorspiel organisieren:** „Veranstaltungen“ → „Auftritte“.
+- **Echte Einzelschritte:** Zahlung erfassen, Ferien erfassen.
+
+### 9.6 Befunde
+
+1. **Ansichten mit Bedingung fehlen ganz.** Kein Menüeintrag der Demo hat einen Filter, weil `DataView` keinen
+   kennt. Ohne ihn gibt es keine Zähler (Abschnitt 3). Gebraucht würden: Anmeldungen ohne Rechnung, Anmeldungen
+   auf Warteliste, Rechnungen im Entwurf, versendete Rechnungen mit offenem Betrag.
+2. **Bedingungen über Kind-Datensätze** („Schüler ohne Anmeldung“) gehen nur über ein berechnetes Feld. Für V1
+   genügt das; es ist als Grenze zu nennen.
+3. **Aktionen eines Plugins sind keine Stationen.** „Kurse übernehmen“ und „Lektionen erzeugen“ sind Knöpfe an
+   einer Liste. Als Befehle des Katalogs (B-214, MASKS Leitplanke 5) wären sie als Lauf startbar und damit
+   Station. Bis dahin bleibt nur eine Station „Erfassen“ auf die Liste mit Hinweistext „Knopf … verwenden“.
+   Seiten eines Plugins gehen als Stationsart „Seite“ (in Abschnitt 3 ergänzt).
+4. **Ein Wechsel im Statusfeld ist kein benannter Schritt** (9.2 Station 4). Lösung heute: Regel mit Knopf;
+   später das Zustandsmodell. Das spricht dafür, B-281 nicht zu weit hinter die Vorgänge zu legen.
+5. **Periodische Vorgänge führen einen Wert mit, keinen Datensatz** (Semester, Stichtag). Vorgänge brauchen
+   Parameter (in Abschnitt 5 ergänzt).
+6. **Die Übernahme des Datensatzes trägt.** In 9.1 und 9.5 genügt ein mitgeführter Datensatz (der Schüler, das
+   Instrument, die Lehrperson) als Vorgabe für ein Beziehungsfeld. Mehrere braucht keines der Beispiele.
+7. **Kind-Listen am Datensatz konkurrieren mit Stationen.** Kontakte und Anmeldungen lassen sich schon heute am
+   Schüler-Datensatz als Kind-Listen erfassen. Der Durchgang muss entscheiden, ob Station 2 und 3 eigene Formulare
+   öffnen oder auf dem Schüler-Datensatz bleiben und zur Kind-Liste führen. Offen (Abschnitt 13).
+8. **Ein Prozess mit Aufgaben ist eine Station**, kein Vorgang (9.3). Die Stationsart „Aufgabe“ braucht kein
+   Beispiel der Demo; sie bleibt für Vorgänge, in denen eine Aufgabe zwischen manuellen Schritten liegt, ist aber
+   für V1 entbehrlich.
+9. **Rollenwechsel sind in der Demo selten** (nur 9.4). Für die Demo zählt darum der Durchgang mehr als die
+   abgeblendeten Stationen; den Wechsel der Zuständigkeit prüft eher die Lager-Demo oder das Fachkonzept
+   „Vorhaben“ ([VORHABEN_SOLUTION.md](../projects/VORHABEN_SOLUTION.md)).
+10. **Eine Station liegt ausserhalb der Daten der App** (Mitglied mit Rolle eintragen, 9.5). Sie ist als „Seite“
+    ansprechbar, aber nur für Personen, die die App verwalten.
 
 ## 10. Abgrenzung
 
@@ -255,9 +363,9 @@ Grobe Schätzung, nicht eingeplant. Insgesamt XL; aufgeteilt wird erst bei der Z
 
 | Etappe | Inhalt | Aufwand |
 |---|---|---|
-| **V1** | Vorgang und Stationen (ohne Übernahme des Datensatzes), Formular mit Prüfer, Seite mit Zählern, Menüzweig, Recht, Nutzungen | L |
+| **V1** | Bedingung an der Ansicht eines Menüeintrags (Voraussetzung für Zähler, Abschnitt 3); Vorgang und Stationen (ohne Übernahme des Datensatzes), Formular mit Prüfer, Seite mit Zählern, Menüzweig, Recht, Nutzungen | L bis XL; die Bedingung an der Ansicht lässt sich als eigene Etappe vorziehen |
 | **V2** | Teil in `saft-app/1` mit Änderungsplan, Vorgänge der Demo-Apps, Verweis ins App-Handbuch | M |
-| **V3** | Geführter Durchgang: Leiste, Übernahme des Datensatzes, Unterbrechen und Fortsetzen | L |
+| **V3** | Geführter Durchgang: Leiste, Parameter des Vorgangs, Übernahme des Datensatzes, Unterbrechen und Fortsetzen | L |
 | **V4** | KI: Schritt in „App gestalten“, Kontext des Daten-Assistenten, Formular-Assistent | M bis L |
 | **V5** | Sicht am Datensatz für fallbezogene Vorgänge | M, sinnvoll zusammen mit B-281 |
 
@@ -276,7 +384,10 @@ Zusätzlich zu WORKFLOWS.md Abschnitt 9, CONFIG_PERSPECTIVE.md Abschnitt 8 und M
    genau das.
 3. **Zusammenfassungen in Klartext bleiben an einer Stelle** (`SummaryText`); eine Station zeigt sie, sie
    formuliert nichts nach.
-4. **Zähler sind Treffer von Ansichten** mit den Rechten der Person. Kein zweiter Zählmechanismus je Seite.
+4. **Zähler sind Treffer von Ansichten** mit den Rechten der Person. Kein zweiter Zählmechanismus je Seite. Bekommt
+   die Ansicht eines Menüeintrags einen Filter, dann als Bedingung der Formelsprache.
+7. **Was ein Plugin als Arbeitsschritt anbietet, ist ein Befehl des Katalogs oder eine Seite mit Menüeintrag**,
+   kein Knopf, der nur an einer Liste hängt (Befund 9.6 Nr. 3).
 5. **Gruppen der Automatisierung werden nicht zu Vorgängen ausgebaut** und bekommen keine Reihenfolge von
    Schritten.
 6. **Kein Statusfeld voraussetzen** (CONFIG_PERSPECTIVE Leitplanke 6): Wo eine Station „offen“ bestimmt, ist es
@@ -289,8 +400,12 @@ Zusätzlich zu WORKFLOWS.md Abschnitt 9, CONFIG_PERSPECTIVE.md Abschnitt 8 und M
 2. Zeigt die Seite Zähler sofort oder erst auf Klick (Abfragebudget bei vielen Stationen)?
 3. Geführter Durchgang: eigene kleine Tabelle je Person oder Zustand in der Sitzung? Wie lange lebt ein
    angefangener Durchgang?
-4. Übernahme des Datensatzes: genügen „öffnen“ und „Vorgabe für ein Beziehungsfeld“, oder braucht es mehrere
-   mitgeführte Datensätze je Durchgang?
+4. Übernahme des Datensatzes: „öffnen“ und „Vorgabe für ein Beziehungsfeld“ mit einem mitgeführten Datensatz
+   genügen den Beispielen der Musikschule (9.6 Nr. 6). Gilt das auch für Lager und „Vorhaben“?
 5. Verweise auf Vorgänge anderer Apps (wie B-276 für Prozesse)?
 6. Soll ein Vorgang im Portal (PORTAL.md) als geführte Strecke für Besucher dienen können?
-7. Reihenfolge gegenüber Masken (B-248), Startseiten (B-279) und Zustandsmodell (B-281).
+7. Reihenfolge gegenüber Masken (B-248), Startseiten (B-279) und Zustandsmodell (B-281). Der Abgleich mit der
+   Musikschule (9.6 Nr. 4) spricht dafür, das Zustandsmodell näher an die Vorgänge zu rücken.
+8. Durchgang bei Kind-Datensätzen: eigenes Formular je Station oder Führung zur Kind-Liste am Haupt-Datensatz
+   (9.6 Nr. 7)?
+9. Bekommt die Demo eine dritte Rolle (Schulleitung, Buchhaltung), damit sie den Wechsel der Zuständigkeit zeigt?
