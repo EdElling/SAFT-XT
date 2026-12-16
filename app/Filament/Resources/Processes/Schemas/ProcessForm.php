@@ -11,6 +11,7 @@ use App\Filament\Support\AppSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\Forms\ProcessDocumentForm;
+use App\Processes\Patterns\ProcessPatterns;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use Closure;
@@ -65,6 +66,15 @@ class ProcessForm
                     // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
+                // Herkunft aus einem mitgelieferten Muster (B-272 W2, Nr. 106): eine neuere Fassung nur als Hinweis.
+                Text::make(static fn (?ProcessDefinition $record): string => self::patternOrigin($record) ?? '')
+                    ->color('gray')
+                    ->columnSpanFull()
+                    ->visible(static fn (?ProcessDefinition $record): bool => self::patternOrigin($record) !== null),
+                Text::make(static fn (?ProcessDefinition $record): string => self::patternNewer($record) ?? '')
+                    ->color('warning')
+                    ->columnSpanFull()
+                    ->visible(static fn (?ProcessDefinition $record): bool => self::patternNewer($record) !== null),
             ]),
             // Formular „Ablauf“ als Ansicht des JSON (B-142 P5.3a, Nr. 99).
             ProcessStepsForm::section(),
@@ -106,6 +116,22 @@ class ProcessForm
                 View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => ProcessDefinitionForm::effect($get('document'))]),
             ]),
         ]);
+    }
+
+    /** „Muster: Freigabe einholen, Fassung 1“ für eine Kopie eines mitgelieferten Musters. */
+    public static function patternOrigin(?ProcessDefinition $record): ?string
+    {
+        $pattern = app(ProcessPatterns::class)->get($record?->pattern);
+
+        return $pattern === null || $record === null ? null : __('process_patterns.ui.origin').': '.__('process_patterns.ui.origin_value', ['pattern' => $pattern->name(), 'version' => (int) $record->pattern_version]);
+    }
+
+    public static function patternNewer(?ProcessDefinition $record): ?string
+    {
+        $newer = $record === null ? null : app(ProcessPatterns::class)->newerVersion($record);
+        $pattern = app(ProcessPatterns::class)->get($record?->pattern);
+
+        return $newer === null || $pattern === null ? null : __('process_patterns.ui.newer', ['pattern' => $pattern->name(), 'version' => $newer]);
     }
 
     /**

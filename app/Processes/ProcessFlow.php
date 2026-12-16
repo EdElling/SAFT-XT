@@ -638,13 +638,17 @@ final class ProcessFlow
 
         if ($task->status === HumanTask::DONE) {
             $result = (array) ($task->result ?? []);
-            $outcome = $task->kind === HumanTask::APPROVE ? (($result['approved'] ?? false) ? 'approved' : 'rejected') : 'entered';
+            $outcome = match ($task->kind) {
+                HumanTask::APPROVE => ($result['approved'] ?? false) ? 'approved' : 'rejected',
+                HumanTask::CONFIRM => 'confirmed',
+                default => 'entered',
+            };
             // Im Protokoll wer und wie, ohne Werte (Nr. 53).
             $this->journal($instance, $id, null, ProcessStep::DONE, ['woken' => 'task', 'by' => $task->completed_by, 'outcome' => $outcome]);
 
             if (isset($block['as'])) {
                 $types = $task->kind === HumanTask::APPROVE ? ProcessFormat::APPROVE_RESULT
-                    : collect((array) ($task->fields ?? []))->filter(static fn (mixed $field): bool => is_array($field))->mapWithKeys(static fn (array $field): array => [(string) $field['name'] => (string) $field['type']])->all();
+                    : ($task->kind === HumanTask::CONFIRM ? ProcessFormat::CONFIRM_RESULT : collect((array) ($task->fields ?? []))->filter(static fn (mixed $field): bool => is_array($field))->mapWithKeys(static fn (array $field): array => [(string) $field['name'] => (string) $field['type']])->all());
                 $variables[(string) $block['as']] = ['kind' => 'task', 'types' => $types, 'values' => $result];
                 $scope->withTask((string) $block['as'], $types, $result);
             }

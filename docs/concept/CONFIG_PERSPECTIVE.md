@@ -1,6 +1,6 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: bestimmte Personen als Empfänger, B-262, Nr. 105) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4, 6 und 7: Start von Hand am Datensatz, Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Abschnitt 8 Leitplanken 3, 4, 5 und 7: Formular einer Ansicht, B-265/E1, Nr. 103) · 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+Stand: 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: mitgelieferte Muster, B-272/W2, Nr. 106) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: bestimmte Personen als Empfänger, B-262, Nr. 105) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4, 6 und 7: Start von Hand am Datensatz, Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Abschnitt 8 Leitplanken 3, 4, 5 und 7: Formular einer Ansicht, B-265/E1, Nr. 103) · 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
 und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue
@@ -205,7 +205,9 @@ Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9 
    (B-272/W1, #288, Nr. 104):* `options_of` eines Parameters ist ein Objekt `{table, field}`; der Prüfer meldet es an
    `ProcessReferences`, Umbenennen führt es nach. *Stand 16.12.2026 (B-262, #243, Nr. 105):* Fest gewählte
    Personen (`to.users`) sind keine Verweise auf das Datenmodell; fällt eine weg, meldet es der Prüfer als Hinweis. Die
-   Nutzungen einer Person anzuzeigen ist B-292 (EdElling/SAFT-XT-planung#292).
+   Nutzungen einer Person anzuzeigen ist B-292 (EdElling/SAFT-XT-planung#292). *Stand 16.12.2026 (B-272/W2, #293,
+   Nr. 106):* Eine Kopie eines Musters ist ein gewöhnlicher Prozess; ihre Verweise auf die Tabelle meldet der Prüfer
+   wie bei jedem anderen, die Herkunft (`pattern`) ist kein Verweis.
 4. **Stabile Schlüssel statt IDs** in allem, was zur App-Definition gehört; jedes neue konfigurierbare Objekt gehört
    ins Format `saft-app/1` mit Export, Import und Vergleich. *Stand 15.12.2026 (B-265/E1, Nr. 103):* `form` und
    `read_only` einer Ansicht reisen als Feld-Schlüssel im Ziel des Menüeintrags. *Stand 16.12.2026 (W1, Nr. 104):*
@@ -213,7 +215,9 @@ Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9 
    Auswahlliste nennt Tabelle und Feld beim Namen. Eine Person steht nie im Dokument (keine Vorgabe). *Stand 16.12.2026
    (B-262, #243, Nr. 105):* Ausnahme sind fest gewählte Empfänger (`to.users`, IDs). Sie gelten nur in einer
    Installation und reisen nicht in `saft-app/1`: Der Export lässt sie weg und nennt die Definitionen, das Installieren
-   übernimmt keine, das Aktualisieren behält die der Installation je Block.
+   übernimmt keine, das Aktualisieren behält die der Installation je Block. *Stand 16.12.2026 (W2, Nr. 106):* Kopien
+   reisen als Prozesse unter `automations` mit Schlüssel, ohne Herkunft; das Muster selbst hat einen stabilen
+   Schlüssel und eine Fassung im Code. Muster aus Paketen sind B-296 (#297).
 5. **Eine Bedingung, ein Mechanismus.** „Feld unter Bedingung gesperrt, Pflicht oder unsichtbar“ entsteht nicht
    getrennt in Regeln und Masken; Bedingungen sind Formeln derselben Sprache, durchgesetzt wird im Schreibweg.
    *Stand 15.12.2026 (B-265/E1, Nr. 103):* „Nur lesen“ einer Ansicht ist unbedingt (keine zweite
@@ -227,7 +231,8 @@ Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9 
    je Person nur auf der Datenseite. *Stand 16.12.2026 (W1, Nr. 104):* Die Prüfung einer Person als Parameter
    läuft als diese Person (`App\Auth\AsPerson`), unabhängig davon, wer oder was den Prozess startet. *Stand 16.12.2026
    (B-262, Nr. 105):* Ob eine fest gewählte Person bekommt, entscheidet ihr eigener Zustand (aktiv, Mitglied, Leserecht),
-   nicht wer auslöst.
+   nicht wer auslöst. *Stand 16.12.2026 (W2, Nr. 106):* Die Muster nennen Empfänger nur über `starter`, eine Rolle oder
+   einen Parameter „Person“, nie über eine feste Person; wer handelt, bestimmt die Instanz wie bei jedem Prozess.
 8. **Plugins erweitern die Designer über Verzeichnisse.** Auswahllisten für Befehle, Karten, Feldarten und
    Verbindungen kommen aus einer Registrierung, nicht aus einer festen Liste im Formular.
 

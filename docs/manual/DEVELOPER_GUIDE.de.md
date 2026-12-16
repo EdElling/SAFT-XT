@@ -2453,6 +2453,32 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   Installation je Block-`id` wieder ein; `withPeople()` für den Hinweis im Export-Dialog.
 - **Tests:** `FixedRecipientsTest`, `RuleFormAssistantTest`.
 
+**Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
+
+- **Muster:** `App\Processes\Patterns\ProcessPattern` (abstrakt: `key()`, `version()`, `assignees()`, `usesDays()`,
+  `params()`, `steps()`, `document(PatternSettings)`), vier Klassen `ApprovalPattern`, `InputPattern`,
+  `FollowUpPattern`, `AcknowledgePattern`, eingetragen in `config('processes.patterns')`. Texte je Sprache in
+  `lang/*/process_patterns.php`; die Kopie trägt sie je Sprache (`AppLocale::available()`), der Datensatz heisst
+  `{{feld}} (Tabelle)` mit dem ersten Feld aus `RecordChoices::displayFields()`. `PatternSettings` (Tabelle,
+  `person`/`role`, Rolle, Tage) baut `to` und die Vorgabe `add_days(today(), n)`.
+- **Einschalten:** `App\Processes\Patterns\ProcessPatterns::enable(user, pattern, settings, key, name, description,
+  roles, approve)` prüft `canManage`, Tabelle (aktiv, nicht angebunden, `process_patterns.table`), Rolle, Schlüssel und
+  Namen unter den Kopien (`key_taken`, `name_taken`), legt in einer Transaktion `ProcessDefinition` (inaktiv, `pattern`,
+  `pattern_version`) und Version 1 an (`effect` aus `ProcessValidator::derivedEffect()`), vergibt
+  `processes.run.<key>` an die Rollen (`GrantablePermissions::filter`, nur mit `roles.update`) und gibt danach optional
+  über `ProcessApproval::approve()` frei; scheitert das, bleibt der Entwurf (`PatternResult::problem`).
+  `suggestKey()`, `copies()`, `readingRoles()`, `newerVersion()`.
+- **Oberfläche:** `App\Filament\Resources\Processes\Actions\EnablePatternAction::make()` (Kopfaktion in
+  `ListProcesses`, mit App und Tabelle) und `forTable()` (in `EditCustomTable`, Tabelle aus der Seite). Herkunft in
+  `ProcessForm` (`patternOrigin()`, `patternNewer()`).
+- **Aufgabenart `confirm`:** `HumanTask::CONFIRM`, `ProcessFormat::HUMAN_KINDS`, Ergebnis
+  `ProcessFormat::CONFIRM_RESULT` (`comment`); `HumanTasks::result()`, `ViewMyTask` (Aktion `confirm`),
+  `ProcessFlow` (Ausgang `confirmed`), `RecordWorkflows`, `HumanPart`, `ProcessSummary` (`summary.human_confirm`),
+  Assistent (`FlowFormProfile`). `ProcessValidator::holdPoints()` zählt nur `approve`.
+- **Datenbank:** Migration 168 (`process_definitions.pattern`, `pattern_version`).
+- **Protokoll:** `ProcessStepsTable` mit leerem Zustand `processes.ui.steps.empty`.
+- **Tests:** `ProcessPatternsTest`, `DemoSeedersTest` (Musikschule 1.14), Browser `ProcessFlowsTest` (PRZ-56, PRZ-57).
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

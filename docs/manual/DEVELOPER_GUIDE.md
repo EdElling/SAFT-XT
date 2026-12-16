@@ -2414,6 +2414,32 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   installation back per block `id`; `withPeople()` for the note in the export dialog.
 - **Tests:** `FixedRecipientsTest`, `RuleFormAssistantTest`.
 
+**Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
+
+- **Patterns:** `App\Processes\Patterns\ProcessPattern` (abstract: `key()`, `version()`, `assignees()`, `usesDays()`,
+  `params()`, `steps()`, `document(PatternSettings)`), four classes `ApprovalPattern`, `InputPattern`,
+  `FollowUpPattern`, `AcknowledgePattern`, registered in `config('processes.patterns')`. Texts per language in
+  `lang/*/process_patterns.php`; the copy carries them per language (`AppLocale::available()`), the record is named
+  `{{field}} (Table)` with the first field from `RecordChoices::displayFields()`. `PatternSettings` (table,
+  `person`/`role`, role, days) builds `to` and the default `add_days(today(), n)`.
+- **Enabling:** `App\Processes\Patterns\ProcessPatterns::enable(user, pattern, settings, key, name, description,
+  roles, approve)` checks `canManage`, the table (active, not connected, `process_patterns.table`), role, key and name
+  among the copies (`key_taken`, `name_taken`), creates `ProcessDefinition` (inactive, `pattern`, `pattern_version`) and
+  version 1 in one transaction (`effect` from `ProcessValidator::derivedEffect()`), grants `processes.run.<key>` to the
+  roles (`GrantablePermissions::filter`, only with `roles.update`) and optionally approves afterwards via
+  `ProcessApproval::approve()`; if that fails, the draft remains (`PatternResult::problem`). `suggestKey()`,
+  `copies()`, `readingRoles()`, `newerVersion()`.
+- **UI:** `App\Filament\Resources\Processes\Actions\EnablePatternAction::make()` (header action in `ListProcesses`,
+  with app and table) and `forTable()` (in `EditCustomTable`, table from the page). Origin in `ProcessForm`
+  (`patternOrigin()`, `patternNewer()`).
+- **Task kind `confirm`:** `HumanTask::CONFIRM`, `ProcessFormat::HUMAN_KINDS`, result `ProcessFormat::CONFIRM_RESULT`
+  (`comment`); `HumanTasks::result()`, `ViewMyTask` (action `confirm`), `ProcessFlow` (outcome `confirmed`),
+  `RecordWorkflows`, `HumanPart`, `ProcessSummary` (`summary.human_confirm`), assistant (`FlowFormProfile`).
+  `ProcessValidator::holdPoints()` counts only `approve`.
+- **Database:** migration 168 (`process_definitions.pattern`, `pattern_version`).
+- **Log:** `ProcessStepsTable` with the empty state `processes.ui.steps.empty`.
+- **Tests:** `ProcessPatternsTest`, `DemoSeedersTest` (music school 1.14), browser `ProcessFlowsTest` (PRZ-56, PRZ-57).
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

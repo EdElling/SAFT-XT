@@ -27,6 +27,7 @@ return [
     'kinds' => [
         'approve' => 'Approbation',
         'input' => 'Saisie',
+        'confirm' => 'Confirmation',
         'todo' => 'À faire',
     ],
     'status' => [
@@ -40,6 +41,8 @@ return [
         'approve_heading' => 'Approuver la tâche',
         'reject' => 'Refuser',
         'reject_heading' => 'Refuser la tâche',
+        'confirm' => 'Pris connaissance',
+        'confirm_heading' => 'Confirmer la prise de connaissance',
         'input' => 'Remplir',
         'input_submit' => 'Envoyer',
         'done' => 'Effectuée',
@@ -60,5 +63,6 @@ return [
     'result' => [
         'approved' => 'Approuvée',
         'rejected' => 'Refusée',
+        'confirmed' => 'Pris connaissance',
     ],
 ];

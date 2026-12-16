@@ -288,7 +288,8 @@ final class ProcessSummary
     private function human(array $block, ?string $hitTable): string
     {
         $input = ($block['kind'] ?? null) === 'input';
-        $text = __('processes.summary.human_'.($input ? 'input' : 'approve'), [
+        $kind = in_array($block['kind'] ?? null, ProcessFormat::HUMAN_KINDS, true) ? (string) $block['kind'] : 'approve';
+        $text = __('processes.summary.human_'.$kind, [
             'to' => $this->recipients((array) ($block['to'] ?? []), $hitTable),
             'title' => SummaryText::text($block['title'] ?? null),
         ]);

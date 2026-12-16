@@ -845,6 +845,19 @@ Via the icon **"Workflows"** in the row or the button at the bottom of the detai
 assignees, below them the last ten finished ones with their result. A workflow you started is withdrawn there with
 **"Withdraw"**. See [User guide 4.23](USER_GUIDE.md#423-workflows-at-the-record).
 
+### Are there ready-made workflows I only need to enable?
+
+Yes, four patterns: **Request approval**, **Request information**, **Remind me** and **Acknowledge**. **"Enable
+pattern"** is at the top of *Automation › Processes* and in the table designer when editing a table. You choose the
+pattern, who is responsible (a person at start or a role), the deadline and the roles that may start it; SAFT creates
+a copy as a process and approves it right away. See
+[Administrator guide, Supplied patterns](ADMIN_GUIDE.md#supplied-patterns).
+
+### Why does the log of a process say "No steps yet"?
+
+A step appears in the log only once it is done. While the process waits for its first task or for a point in time,
+none is recorded yet; the page shows the status at the top ("Waiting for task" with "Open task").
+
 ### Can I undo a process?
 
 Yes, once it has ended (finished, failed or cancelled) and you started it or you manage or monitor the processes of

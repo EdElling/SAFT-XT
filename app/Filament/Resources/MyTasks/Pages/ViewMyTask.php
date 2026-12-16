@@ -66,6 +66,15 @@ class ViewMyTask extends ViewRecord
                 ->modalSubmitActionLabel(__('human_tasks.actions.reject'))
                 ->schema([Textarea::make('comment')->label(__('human_tasks.fields.comment'))->rows(3)->maxLength(2000)])
                 ->action(fn (array $data, Action $action) => $this->complete(['approved' => false, 'comment' => $data['comment'] ?? ''], $action)),
+            Action::make('confirm')
+                ->label(__('human_tasks.actions.confirm'))
+                ->icon('heroicon-o-check')
+                ->color('success')
+                ->visible(fn (): bool => $this->can(HumanTask::CONFIRM))
+                ->modalHeading(__('human_tasks.actions.confirm_heading'))
+                ->modalSubmitActionLabel(__('human_tasks.actions.confirm'))
+                ->schema([Textarea::make('comment')->label(__('human_tasks.fields.comment'))->rows(3)->maxLength(2000)])
+                ->action(fn (array $data, Action $action) => $this->complete(['comment' => $data['comment'] ?? ''], $action)),
             Action::make('input')
                 ->label(__('human_tasks.actions.input'))
                 ->icon('heroicon-o-pencil-square')
@@ -204,6 +213,12 @@ class ViewMyTask extends ViewRecord
             $comment = trim((string) ($result['comment'] ?? ''));
 
             return __(($result['approved'] ?? false) ? 'human_tasks.result.approved' : 'human_tasks.result.rejected').($comment === '' ? '' : ': '.$comment);
+        }
+
+        if ($task->kind === HumanTask::CONFIRM) {
+            $comment = trim((string) ($result['comment'] ?? ''));
+
+            return __('human_tasks.result.confirmed').($comment === '' ? '' : ': '.$comment);
         }
 
         $labels = collect((array) ($task->fields ?? []))->filter(static fn (mixed $field): bool => is_array($field))

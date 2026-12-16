@@ -27,6 +27,7 @@ return [
     'kinds' => [
         'approve' => 'Approval',
         'input' => 'Input',
+        'confirm' => 'Confirm',
         'todo' => 'To do',
     ],
     'status' => [
@@ -40,6 +41,8 @@ return [
         'approve_heading' => 'Approve task',
         'reject' => 'Reject',
         'reject_heading' => 'Reject task',
+        'confirm' => 'Noted',
+        'confirm_heading' => 'Confirm you have taken note',
         'input' => 'Fill in',
         'input_submit' => 'Submit',
         'done' => 'Done',
@@ -60,5 +63,6 @@ return [
     'result' => [
         'approved' => 'Approved',
         'rejected' => 'Rejected',
+        'confirmed' => 'Noted',
     ],
 ];

@@ -27,6 +27,7 @@ return [
     'kinds' => [
         'approve' => 'Approvazione',
         'input' => 'Inserimento',
+        'confirm' => 'Conferma',
         'todo' => 'Da fare',
     ],
     'status' => [
@@ -40,6 +41,8 @@ return [
         'approve_heading' => 'Approva il compito',
         'reject' => 'Respingi',
         'reject_heading' => 'Respingi il compito',
+        'confirm' => 'Preso visione',
+        'confirm_heading' => 'Confermare la presa visione',
         'input' => 'Compila',
         'input_submit' => 'Invia',
         'done' => 'Svolto',
@@ -60,5 +63,6 @@ return [
     'result' => [
         'approved' => 'Approvato',
         'rejected' => 'Respinto',
+        'confirmed' => 'Preso visione',
     ],
 ];

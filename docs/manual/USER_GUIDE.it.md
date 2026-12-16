@@ -1327,6 +1327,7 @@ compiti»** della dashboard mostra quelli aperti, la scadenza più vicina per pr
   - **Inserimento:** **«Compila»** apre i campi di cui il processo ha bisogno (p. es. motivo e numero di giorni);
     **«Invia»** li trasmette.
   - **Da fare:** **«Svolto»** quando avete eseguito il compito.
+  - **Presa visione:** **«Preso visione»** con un’osservazione; un compito di questo tipo non si può respingere.
 - **Chi svolge:** se un compito va a un ruolo, lo vedono tutti coloro che hanno quel ruolo; chi lo svolge per primo lo
   svolge per tutti. Il processo prosegue subito. Nella cronologia dei record comparite come persona che l’ha
   avviato; il processo lavora però con i diritti che l’amministrazione gli ha approvato.
@@ -1417,6 +1418,17 @@ un record»), lo avviate direttamente nell’elenco dei dati.
 
 Chi vede il record vede la sezione «Workflow»; il nome di un workflow come link all’istanza solo chi può vederla. Potete
 avviare solo i workflow per cui avete il diritto.
+
+**Workflow frequenti:** spesso l’amministrazione ha attivato uno dei modelli forniti. Che cosa indicate all’avvio e che
+cosa ricevete dopo:
+
+- **Chiedere un’approvazione:** persona responsabile (se richiesta), scadenza e osservazione. La persona riceve «Si
+  prega di approvare: …»; nella campanella vi viene comunicato «Approvato: …» o «Respinto: …» con la sua osservazione.
+- **Chiedere un’informazione:** persona responsabile (se richiesta), la vostra domanda e scadenza. La risposta arriva
+  nella campanella come «Informazione ricevuta: …».
+- **Ricordamelo:** data e osservazione. In quel giorno la campanella vi ricorda il record con «Promemoria: …».
+- **Presa visione:** un’osservazione. Il ruolo conferma con «Preso visione»; ne siete informati con la sua
+  osservazione.
 
 ---
 

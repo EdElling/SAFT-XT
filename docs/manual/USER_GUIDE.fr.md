@@ -1398,6 +1398,8 @@ plus proche d’abord, et leur nombre dans l’en-tête.
   - **Saisie :** **« Remplir »** ouvre les champs dont le processus a besoin (p. ex. motif et nombre de jours) ;
     **« Envoyer »** les transmet.
   - **À faire :** **« Effectuée »** une fois la tâche accomplie.
+  - **Prise de connaissance :** **« Pris connaissance »** avec une remarque ; une telle tâche ne peut pas être
+    refusée.
 - **Qui effectue :** si une tâche est attribuée à un rôle, toutes les personnes ayant ce rôle la voient ; la première
   qui l’effectue l’effectue pour tous. Le processus continue alors immédiatement. Dans l’historique des
   enregistrements, vous apparaissez comme la personne qui l’a déclenché ; le processus travaille toutefois avec les
@@ -1494,6 +1496,17 @@ depuis un enregistrement »), vous le démarrez directement dans la liste des do
 Toutes les personnes qui voient l’enregistrement voient la section « Workflows » ; le nom d’un workflow comme lien vers
 l’instance, seulement celles qui peuvent la voir. Vous ne pouvez démarrer que les workflows pour lesquels vous avez le
 droit.
+
+**Workflows fréquents :** souvent, l’administration a activé l’un des modèles fournis. Ce que vous indiquez au
+lancement et ce que vous recevez ensuite :
+
+- **Demander une approbation :** personne responsable (si demandée), échéance et remarque. La personne reçoit
+  « Veuillez approuver : … » ; vous apprenez dans la cloche « Approuvé : … » ou « Refusé : … » avec sa remarque.
+- **Demander une information :** personne responsable (si demandée), votre question et échéance. La réponse arrive
+  dans la cloche comme « Information reçue : … ».
+- **Me le rappeler :** date et remarque. Ce jour-là, la cloche vous le rappelle avec « Rappel : … ».
+- **Prise de connaissance :** une remarque. Le rôle confirme avec « Pris connaissance » ; vous en êtes informé avec
+  sa remarque.
 
 ---
 

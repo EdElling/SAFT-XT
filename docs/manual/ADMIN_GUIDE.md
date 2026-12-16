@@ -638,8 +638,9 @@ rules.
 offered. If there are several relations from the same table (e.g. "Customer" and "Invoice to"), they can be chosen
 individually.
 
-**Further buttons:** *Open data* (to the data view) and *Create menu entry*. It asks for the group and also creates a
-further entry if the table should appear in a second place in the menu.
+**Further buttons:** *Open data* (to the data view), *Create menu entry* and *Enable pattern*. The second asks for the
+group and also creates a further entry if the table should appear in a second place in the menu; the third turns a
+supplied pattern into a workflow for this table (see [Supplied patterns](#supplied-patterns)).
 
 **What is possible – and what is not:**
 
@@ -3385,12 +3386,55 @@ summary and the parameters of the process. A typical pattern is "Request approva
   the last ten finished ones with their result. Visible to everyone who reads the record; the links only for those who
   may see the instance or task. **"Withdraw"** cancels the instance (open tasks lapse) and is available to the starting
   person and to whoever monitors or manages the processes.
-- **Not included:** connected tables, personal processes and supplied patterns (to follow).
+- **Not included:** connected tables and personal processes.
+
+### Supplied patterns
+
+SAFT ships four common workflows as **patterns**. You enable a pattern for a table; SAFT then creates a **copy** as an
+ordinary process for a record, with `"manual": true` and the parameters of the pattern. You then edit the copy like
+any other process; the pattern itself does not change.
+
+| Pattern | Flow | Responsible |
+|---|---|---|
+| **Request approval** | task "Please approve: …" until the deadline; the person who started learns "Approved" or "Rejected" with the remark | a person chosen at start, or a role |
+| **Request information** | task "Please provide information: …" with the question from the start dialog until the deadline; the answer goes to the person who started | a person chosen at start, or a role |
+| **Remind me** | waits until the chosen date and then reminds the person who started in the bell | – |
+| **Acknowledge** | task "Please take note: …" that can only be confirmed (`"kind": "confirm"`); the person who started learns it with the remark | a role |
+
+The texts name the record by the first display field and the table, e.g. "Please approve: R-2026-001 (Invoices)", and
+exist in all languages.
+
+**Enabling:** **"Enable pattern"** is at the top of **Automation › Processes** (there you first choose app and table)
+and in the **Table designer** when editing a table (for that table). The dialog asks for:
+
+- **Pattern** with its description. If it is already enabled for the table, a hint names the existing copies; another
+  one needs a different name.
+- **Responsible:** "Person, chosen at start" (the start dialog asks for the person, see parameter "Person") or "Role"
+  with a role of the app.
+- **Deadline in days (default):** the start dialog suggests today plus this many days; the person starting can change
+  the date.
+- **Key, name and description:** prefilled (key e.g. `approval_rechnungen`, for another copy `approval_rechnungen_2`),
+  name and description per language. The key is fixed afterwards; the permission *Start process* derives from it.
+- **May start:** roles of the app that get the permission *Start process*. Suggested are the roles that read the
+  table; they are offered only if you may edit the roles of the app (permission "Roles: edit").
+- **Approve and activate right away** (default on): you approve the copy with your rights as with "Approve version 1".
+  Without the tick, or if approval fails because of your rights, an inactive draft is created; the message names the
+  reason.
+- **How it runs:** the summary of the copy as the start dialog will show it later.
+
+Enabling requires *Processes: manage* in the app. The dialog does not offer connected or inactive tables.
+
+**Origin:** the page of the copy shows **"Pattern: Request approval, version 1"** among its details. If a later SAFT
+update brings a newer version of the pattern, a hint appears there; the copy does not change.
+
+**In app packages:** a copy is an ordinary process and travels in the package under `automations`, without a note of
+its origin. The music school ships "Request approval" for invoices (role "Musikschule") and "Remind me" for students.
 
 ### Steps for people
 
 With the block **`human`** a process waits for a person: an **approval** (`"kind": "approve"`, approve or reject with
-a remark) or an **input** (`"kind": "input"` with `fields`). The task appears for the assignees under **My tasks**
+a remark), an **input** (`"kind": "input"` with `fields`) or an **acknowledgement** (`"kind": "confirm"`, only confirm
+with a remark, no rejecting). The task appears for the assignees under **My tasks**
 ([User guide 4.21](USER_GUIDE.md#421-my-tasks)), in the widget of the same name and in the bell; once it is done, the
 process continues immediately. The example **"Zahlungsaufschub"** (payment deferral) of the music school asks the
 starting person for reason and days and submits the request to the role "Musikschule":
@@ -3432,14 +3476,17 @@ starting person for reason and days and submits the request to the role "Musiksc
 - **`fields`** (only for `input`): the same description as `params` (name, type, label per language, required,
   default, for "record" table and display fields); the task's form is that of the start dialog.
 - **`as`:** afterwards the result is available as a variable: `@name.approved` (true/false) and `@name.comment` for an
-  approval, `@name.<field>` for an input – across later wait points too.
+  approval, `@name.comment` for an acknowledgement, `@name.<field>` for an input – across later wait points too. An
+  acknowledgement does not count as an approval: before a sensitive command the check still requires an approval
+  (`approve`).
 - **`timeout` and `on_timeout`:** as for `wait` with `when`. With `on_timeout` the task shows "Expired" after the
   deadline and the blocks below run. Without `on_timeout` SAFT reminds the assignees and the management once in the
   bell; the task stays open, the instance keeps waiting.
 - **Who acts afterwards:** the piece after completion works with the process's effect; the activity log shows the
   person who completed it. After the next wait point it shows nobody again.
 - **Instance page:** status "Waiting for task" with **"Waiting for the task …"** and **"Open task"**; the log names who
-  approved, rejected or entered, without the values. "Continue now" does not exist at a task – complete it as the
+  approved, rejected, entered or took note, without the values. A step appears in the log only once it is done; while
+  the instance waits for its first task, the log shows "No steps yet". "Continue now" does not exist at a task – complete it as the
   management. If the instance is cancelled or fails, its open tasks are cancelled.
 - **Not in `foreach`:** `human` and `wait` never stand in a `foreach`; rules and runs do not know `human`.
 

@@ -2467,6 +2467,8 @@ final class ProcessValidator
 
         if ($kind === 'approve') {
             $types = ProcessFormat::APPROVE_RESULT;
+        } elseif ($kind === 'confirm') {
+            $types = ProcessFormat::CONFIRM_RESULT;
         }
 
         if (array_key_exists('timeout', $block)) {

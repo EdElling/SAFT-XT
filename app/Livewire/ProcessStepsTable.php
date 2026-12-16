@@ -124,6 +124,8 @@ class ProcessStepsTable extends Component implements HasActions, HasSchemas, Has
                     ->default()
                     ->query(static fn (Builder $query): Builder => $loops === [] ? $query : $query->where(static fn (Builder $query): Builder => $query->whereNotIn('block', $loops)->orWhere('status', '!=', ProcessStep::DONE))),
             ])
+            ->emptyStateHeading(__('processes.ui.steps.empty'))
+            ->emptyStateDescription(__('processes.ui.steps.empty_hint'))
             ->paginated([25, 50, 100]);
     }
 

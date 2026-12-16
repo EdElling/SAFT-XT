@@ -903,6 +903,19 @@ Avec l’icône **« Workflows »** dans la ligne ou le bouton en bas des détai
 puis les dix derniers terminés avec leur résultat. Un workflow que vous avez démarré se retire là avec **« Retirer »**.
 Voir [Guide de l’utilisateur 4.23](USER_GUIDE.fr.md#423-workflows-sur-un-enregistrement).
 
+### Existe-t-il des workflows prêts à l’emploi qu’il suffit d’activer ?
+
+Oui, quatre modèles : **Demander une approbation**, **Demander une information**, **Me le rappeler** et **Prise de
+connaissance**. **« Activer un modèle »** se trouve en haut de *Automatisation › Processus* et dans le Concepteur de
+tables lors de la modification d’une table. Vous choisissez le modèle, les responsables (personne au lancement ou
+rôle), l’échéance et les rôles qui peuvent lancer ; SAFT crée une copie comme processus et l’approuve aussitôt. Voir
+[Guide d’administration, Modèles fournis](ADMIN_GUIDE.fr.md#modèles-fournis).
+
+### Pourquoi le journal d’un processus affiche-t-il « Pas encore d’étapes » ?
+
+Une étape n’apparaît dans le journal qu’une fois terminée. Si le processus attend sa première tâche ou une échéance,
+aucune n’est encore inscrite ; la page indique l’état en haut (« Attend une tâche » avec « Ouvrir la tâche »).
+
 ### Puis-je révoquer un processus ?
 
 Oui, dès qu’il est terminé (terminé, échoué ou annulé) et que vous l’avez lancé ou que vous gérez ou surveillez les

@@ -76,6 +76,9 @@ use RuntimeException;
  *
  * Automatisierungen im Paket (1.13, B-142 P5.1, Nr. 97): Läufe, Prozesse und die Regel kommen mit der App-Definition
  * (inaktiv, ohne Freigabe), samt Startrechten der Rolle „Musikschule“; der Seeder gibt sie nur noch frei.
+ *
+ * Mitgelieferte Muster (1.14, B-272 W2, Nr. 106): „Freigabe einholen“ für Rechnungen (Rolle „Musikschule“) und
+ * „Wiedervorlage an mich“ für Schüler als gewöhnliche Prozesse mit Start von Hand am Datensatz.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

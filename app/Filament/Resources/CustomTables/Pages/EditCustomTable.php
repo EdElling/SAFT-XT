@@ -20,6 +20,7 @@ use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Pages\DynamicDataPage;
 use App\Filament\Resources\CustomTables\CustomTableResource;
+use App\Filament\Resources\Processes\Actions\EnablePatternAction;
 use App\Filament\Support\CreateMenuEntryAction;
 use App\Models\CustomTable;
 use App\Models\User;
@@ -193,6 +194,7 @@ class EditCustomTable extends EditRecord
                 ->visible(fn (CustomTable $record): bool => DataAccess::current($record, 'view'))
                 ->url(fn (CustomTable $record): string => DynamicDataPage::getUrl(['table' => $record->name])),
             CreateMenuEntryAction::make(),
+            EnablePatternAction::forTable(),
             Action::make('dropTable')
                 ->label(__('common.delete_permanently'))
                 ->icon('heroicon-o-trash')

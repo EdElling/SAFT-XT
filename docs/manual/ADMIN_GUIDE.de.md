@@ -668,8 +668,10 @@ Datensatz erscheinen (siehe [Anwenderhandbuch 4.3](USER_GUIDE.de.md#43-verknüpf
 Verknüpfungsfelder anderer Tabellen, die auf diese Tabelle zeigen. Gibt es mehrere Verknüpfungen aus derselben
 Tabelle (z. B. „Kunde“ und „Rechnung an“), sind sie einzeln wählbar.
 
-**Weitere Schaltflächen:** *Daten öffnen* (zur Datenansicht) und *Menüeintrag anlegen*. Diese fragt nach der
-Gruppe und legt auch einen weiteren Eintrag an, wenn die Tabelle an einer zweiten Stelle im Menü erscheinen soll.
+**Weitere Schaltflächen:** *Daten öffnen* (zur Datenansicht), *Menüeintrag anlegen* und *Muster einschalten*. Die
+zweite fragt nach der Gruppe und legt auch einen weiteren Eintrag an, wenn die Tabelle an einer zweiten Stelle im Menü
+erscheinen soll; die dritte macht aus einem mitgelieferten Muster einen Workflow für diese Tabelle (siehe
+[Mitgelieferte Muster](#mitgelieferte-muster)).
 
 **Was geht – und was nicht:**
 
@@ -3518,12 +3520,58 @@ Parameter des Prozesses. Typisch ist ein Muster wie „Freigabe einholen“:
   die letzten zehn abgeschlossenen mit Ergebnis. Sichtbar für alle, die den Datensatz lesen; die Links nur für die,
   die Instanz oder Aufgabe sehen dürfen. **„Zurückziehen“** bricht die Instanz ab (offene Aufgaben entfallen) und
   steht der startenden Person und der Überwachung bzw. Verwaltung der Prozesse zu.
-- **Nicht dabei:** angebundene Tabellen, persönliche Prozesse und mitgelieferte Muster (folgen).
+- **Nicht dabei:** angebundene Tabellen und persönliche Prozesse.
+
+### Mitgelieferte Muster
+
+Vier häufige Workflows bringt SAFT als **Muster** mit. Sie schalten ein Muster für eine Tabelle ein; SAFT legt dann
+eine **Kopie** als gewöhnlichen Prozess für einen Datensatz an, mit `"manual": true` und den Parametern des Musters.
+Die Kopie bearbeiten Sie danach wie jeden anderen Prozess; das Muster selbst ändert sich dadurch nicht.
+
+| Muster | Ablauf | Zuständig |
+|---|---|---|
+| **Freigabe einholen** | Aufgabe „Bitte freigeben: …“ bis zur Frist; die startende Person erfährt „Freigegeben“ oder „Abgelehnt“ mit der Bemerkung | eine Person, beim Start gewählt, oder eine Rolle |
+| **Angabe einholen** | Aufgabe „Bitte Angabe machen: …“ mit der Frage aus dem Startdialog bis zur Frist; die Antwort geht an die startende Person | eine Person, beim Start gewählt, oder eine Rolle |
+| **Wiedervorlage an mich** | wartet bis zum gewählten Datum und erinnert dann die startende Person in der Glocke | – |
+| **Zur Kenntnis mit Bestätigung** | Aufgabe „Bitte zur Kenntnis nehmen: …“, die nur bestätigt werden kann (`"kind": "confirm"`); die startende Person erfährt es mit der Bemerkung | eine Rolle |
+
+Die Texte nennen den Datensatz mit dem ersten Feld der Anzeige und der Tabelle, etwa „Bitte freigeben: R-2026-001
+(Rechnungen)“, und liegen in allen Sprachen vor.
+
+**Einschalten:** **„Muster einschalten“** steht oben in **Automatisierung › Prozesse** (dort wählen Sie zuerst App und
+Tabelle) und im **Table-Designer** beim Bearbeiten einer Tabelle (für diese Tabelle). Der Dialog fragt:
+
+- **Muster** mit seiner Beschreibung. Ist es für die Tabelle schon eingeschaltet, nennt ein Hinweis die vorhandenen
+  Kopien; eine weitere braucht einen anderen Namen.
+- **Zuständig:** „Person, beim Start gewählt“ (der Startdialog fragt nach der Person, siehe Parameter „Person“) oder
+  „Rolle“ mit einer Rolle der App.
+- **Frist in Tagen (Vorgabe):** Der Startdialog schlägt heute plus so viele Tage vor; die startende Person kann das Datum
+  ändern.
+- **Schlüssel, Name und Beschreibung:** vorbelegt (Schlüssel etwa `approval_rechnungen`, bei einer weiteren Kopie
+  `approval_rechnungen_2`), Name und Beschreibung je Sprache. Der Schlüssel ist danach fest; aus ihm entsteht das Recht
+  *Prozess starten*.
+- **Starten dürfen:** Rollen der App, die das Recht *Prozess starten* bekommen. Vorgeschlagen sind die Rollen, die die
+  Tabelle lesen; angeboten werden sie nur, wenn Sie die Rollen der App bearbeiten dürfen (Recht „Rollen: bearbeiten“).
+- **Gleich freigeben und aktivieren** (Vorgabe ein): Sie geben die Kopie mit Ihren Rechten frei wie mit „Version 1
+  freigeben“. Ohne Häkchen, oder wenn die Freigabe an Ihren Rechten scheitert, entsteht ein inaktiver Entwurf; die
+  Meldung nennt den Grund.
+- **So läuft es ab:** die Zusammenfassung der Kopie, wie sie der Startdialog später zeigt.
+
+Wer einschaltet, braucht *Prozesse: verwalten* in der App. Angebundene Tabellen und inaktive Tabellen bietet der Dialog
+nicht an.
+
+**Herkunft:** Die Seite der Kopie zeigt unter den Angaben **„Muster: Freigabe einholen, Fassung 1“**. Bringt ein
+späteres Update von SAFT eine neuere Fassung des Musters, steht dort ein Hinweis; die Kopie ändert sich dadurch nicht.
+
+**In App-Paketen:** Eine Kopie ist ein gewöhnlicher Prozess und reist im Paket unter `automations` mit, ohne Vermerk
+der Herkunft. Die Musikschule bringt „Freigabe einholen“ für Rechnungen (Rolle „Musikschule“) und „Wiedervorlage an
+mich“ für Schüler mit.
 
 ### Schritte für Menschen
 
 Mit dem Block **`human`** wartet ein Prozess auf einen Menschen: eine **Freigabe** (`"kind": "approve"`, freigeben
-oder ablehnen mit Bemerkung) oder eine **Eingabe** (`"kind": "input"` mit `fields`). Die Aufgabe erscheint bei den
+oder ablehnen mit Bemerkung), eine **Eingabe** (`"kind": "input"` mit `fields`) oder eine **Kenntnisnahme**
+(`"kind": "confirm"`, nur bestätigen mit Bemerkung, kein Ablehnen). Die Aufgabe erscheint bei den
 Zugewiesenen unter **Meine Aufgaben** ([Anwenderhandbuch 4.21](USER_GUIDE.de.md#421-meine-aufgaben)), im
 gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sofort weiter. Das Beispiel
 **„Zahlungsaufschub“** der Musikschule fragt die startende Person nach Grund und Tagen und legt den Antrag der Rolle
@@ -3566,14 +3614,17 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
 - **`fields`** (nur bei `input`): dieselbe Beschreibung wie `params` (Name, Art, Bezeichnung je Sprache, Pflicht,
   Vorgabe, bei „Datensatz“ Tabelle und Anzeigefelder); das Formular der Aufgabe ist das des Startdialogs.
 - **`as`:** Das Ergebnis steht danach als Variable bereit: `@name.approved` (wahr/falsch) und `@name.comment` bei
-  einer Freigabe, `@name.<feld>` bei einer Eingabe – auch über spätere Wartepunkte hinweg.
+  einer Freigabe, `@name.comment` bei einer Kenntnisnahme, `@name.<feld>` bei einer Eingabe – auch über spätere
+  Wartepunkte hinweg. Eine Kenntnisnahme gilt nicht als Freigabe: Vor einem heiklen Befehl verlangt die Prüfung
+  weiterhin eine Freigabe (`approve`).
 - **`timeout` und `on_timeout`:** wie bei `wait` mit `when`. Mit `on_timeout` steht die Aufgabe nach der Frist auf
   „Abgelaufen“, und die Blöcke darunter laufen. Ohne `on_timeout` erinnert SAFT die Zugewiesenen und die Verwaltung
   einmal in der Glocke; die Aufgabe bleibt offen, die Instanz wartet weiter.
 - **Wer handelt danach:** Das Stück nach dem Erledigen arbeitet mit der Wirkung des Prozesses; im Änderungsprotokoll
   steht die Person, die erledigt hat. Nach dem nächsten Wartepunkt steht dort wieder niemand.
 - **Instanzseite:** Zustand „Wartet auf Aufgabe“ mit **„Wartet auf die Aufgabe …“** und **„Zur Aufgabe“**; das Protokoll
-  nennt, wer freigegeben, abgelehnt oder eingegeben hat, ohne die Werte. „Jetzt fortsetzen“ gibt es an einer Aufgabe
+  nennt, wer freigegeben, abgelehnt, eingegeben oder zur Kenntnis genommen hat, ohne die Werte. Ein Schritt steht
+  erst im Protokoll, wenn er erledigt ist; wartet die Instanz auf ihre erste Aufgabe, zeigt es „Noch keine Schritte“. „Jetzt fortsetzen“ gibt es an einer Aufgabe
   nicht – erledigen Sie sie als Verwaltung. Wird die Instanz abgebrochen oder schlägt sie fehl, werden ihre offenen
   Aufgaben abgebrochen.
 - **Nicht in `foreach`:** `human` und `wait` stehen nie in einem `foreach`; Regeln und Läufe kennen `human` nicht.

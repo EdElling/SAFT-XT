@@ -3535,3 +3535,41 @@ no. n".
     `ParamInputs::peopleSelect()`, `ProcessSummary::people()`, `DefinitionAutomations::withPeople()`. No migration, no
     new permission, no new read site, no new `.env` variable, plugin API unchanged. Follow-up issues B-291 (row access
     for all recipients) and B-292 (usages of a person, EdElling/SAFT-XT-planung#292).
+106. **Supplied patterns: templates in code, one copy per table as an ordinary process, task kind `confirm`**
+    (16.12.2026, B-272/W2, EdElling/SAFT-XT-planung#293, WORKFLOWS.md §3.2 item 4 and §3.6; WORKFLOWS.md §9
+    guardrails 3, 5, 7, 8, 9 and 12, CONFIG_PERSPECTIVE.md §8 guardrails 3, 4 and 7, MASKS.md §11 guardrails 6 and 7;
+    addendum to no. 88, 97 and 104). Decided (go 16.12.2026) and implemented:
+    1. **Patterns in code:** four classes under `App\Processes\Patterns` (request approval, request information,
+       remind me, acknowledge), registered in `config('processes.patterns')`, with key and version. Their texts are in
+       `lang/*/process_patterns.php`; the copy carries name, description, titles and parameters per available
+       language. A pattern produces a complete `saft-process/1` document (`trigger.on: record` with `manual: true`,
+       parameters, steps, effect from `derivedEffect()`) that the validator accepts without errors or warnings.
+    2. **Enabling = copy:** `ProcessPatterns::enable()` creates an ordinary `ProcessDefinition` of kind `process` (key
+       `<pattern>_<table>`, further ones with `_2` …), grants `processes.run.<key>` to the chosen roles (only with
+       `roles.update`, via `GrantablePermissions`) and, if wanted, approves it right away via `ProcessApproval`
+       (default on). If approval fails because of the person's rights, an inactive draft remains and the message names
+       the reason (state as a note, not an error). Permission: *Processes: manage* in the app, no new permission. Not
+       for connected or inactive tables.
+    3. **One dialog in two places:** "Enable pattern" in *Automation › Processes* (with app and table) and in the
+       table designer (the page's table), built from existing building blocks (`AppSelect`, `TranslatableInputs`,
+       summary `ProcessSummary`).
+    4. **Responsible:** a person at start (parameter `person`, no. 104) or a role of the app; "acknowledge" only to a
+       role, "remind me" to the person who started. `to` stays an object (guardrail 12); a copy carries no person IDs.
+    5. **Origin without coupling:** `process_definitions.pattern` and `pattern_version` (migration 168) record the
+       origin. If the pattern is newer than the copy, the page shows a note; the copy never changes silently (taking
+       over: B-295). A second copy for the same table is allowed but needs a different name.
+    6. **Task kind `confirm`:** next to `approve` and `input`, result `{comment}`, in "My tasks" only "Noted". It does
+       not count as an approval: `holdPoints()` still counts only `approve`.
+    7. **No status field** (guardrail 5): the result lives in the instance, in the "Workflows" section and in the
+       message to the person who started.
+    8. **App packages** carry concrete copies under `automations` without origin; patterns from packages and plugins
+       are B-296. The music school (1.14) ships "Request approval" for invoices and "Remind me" for students.
+    9. **Assistant:** knows `confirm` when drafting but does not propose patterns; that belongs to P6b.3.
+    *Why:* common flows without JSON and without the block editor, and still nothing second: the copy is a process like
+    any other, with validator, approval, permissions, summary and export. Templates in code stay translated and tested;
+    the copy decouples them from later versions.
+    *Consequence:* new classes `App\Processes\Patterns\*`, `EnablePatternAction`; `HumanTask::CONFIRM`,
+    `ProcessFormat::CONFIRM_RESULT`; migration 168; `lang/*/process_patterns.php`. No new read site, no new permission,
+    no new `.env` variable, plugin API unchanged. The log of an instance without steps shows "No steps yet". Follow-up
+    issues B-293 (`saft_min` by components, EdElling/SAFT-XT-planung#294), B-294 (permission comparison in the change
+    plan, #295), B-295 (take over a newer version, #296), B-296 (patterns from packages and plugins, #297).

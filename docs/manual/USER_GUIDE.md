@@ -1244,6 +1244,7 @@ ones, the next deadline first, with their number in the heading.
   - **Input:** **"Fill in"** opens the fields the process needs (e.g. reason and number of days); **"Submit"** sends
     them.
   - **To-do:** **"Done"** once you have carried out the task.
+  - **Take note:** **"Noted"** with a remark; such a task cannot be rejected.
 - **Who completes:** if a task goes to a role, everyone with that role sees it; whoever completes first completes for
   everyone. The process then continues immediately. In the history of the records you appear as the person who
   triggered it; the process, however, works with the rights the administration approved for it.
@@ -1331,6 +1332,16 @@ start it directly in the data list.
 
 Everyone who sees the record sees the "Workflows" section; the name of a workflow as a link to the instance only those
 who may see it. You can start only workflows you have the permission for.
+
+**Common workflows:** often the administration has enabled one of the supplied patterns. What you enter at the start
+and what you get afterwards:
+
+- **Request approval:** responsible person (if asked), deadline and remark. The person gets "Please approve: …"; you
+  learn in the bell "Approved: …" or "Rejected: …" with their remark.
+- **Request information:** responsible person (if asked), your question and deadline. The answer arrives in the bell as
+  "Information received: …".
+- **Remind me:** date and remark. On that day the bell reminds you with "Reminder: …".
+- **Acknowledge:** a remark. The role confirms with "Noted"; you learn it with their remark.
 
 ---
 

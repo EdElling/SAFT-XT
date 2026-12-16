@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Processes\Pages;
 use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Concerns\HeaderActionsInTable;
 use App\Filament\Concerns\RunListTabs;
+use App\Filament\Resources\Processes\Actions\EnablePatternAction;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Models\ProcessDefinition;
 use App\Models\User;
@@ -57,6 +58,7 @@ class ListProcesses extends ListRecords
     {
         return [
             CreateAction::make()->visible(static fn (): bool => auth()->user()?->can('create', ProcessDefinition::class) ?? false),
+            EnablePatternAction::make(),
         ];
     }
 }

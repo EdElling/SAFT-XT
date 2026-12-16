@@ -215,7 +215,7 @@ final class StepFields
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
             RawPart::TYPE => self::rawLabel($state),
             WaitPart::TYPE => self::waitLabel($host, $state),
-            HumanPart::TYPE => trim($host->text('human_kinds.'.(($state['kind'] ?? null) === 'input' ? 'input' : 'approve')).': '.self::localized($state['title'] ?? null), ': '),
+            HumanPart::TYPE => trim($host->text('human_kinds.'.(in_array($state['kind'] ?? null, ProcessFormat::HUMAN_KINDS, true) ? $state['kind'] : 'approve')).': '.self::localized($state['title'] ?? null), ': '),
             RepeatPart::TYPE => trim((string) ($state['until'] ?? '')),
             CallPart::TYPE => trim((string) (ProcessDefinition::startTarget(null, $state['process'] ?? null)?->displayName() ?? ($state['process'] ?? '')).(filled($state['as'] ?? null) ? ' → @'.$state['as'] : '')),
             SelectPart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').' → @'.(filled($state['as'] ?? null) ? $state['as'] : SelectPart::DEFAULT_AS)),

@@ -64,7 +64,7 @@ final class HumanPart implements BlockPart
 
     public function block(array $state, BlockParts $parts, BlockIds $ids): array
     {
-        $kind = ($state['kind'] ?? null) === 'input' ? 'input' : 'approve';
+        $kind = in_array($state['kind'] ?? null, ProcessFormat::HUMAN_KINDS, true) ? (string) $state['kind'] : 'approve';
         $timeout = Deadline::value('timeout', $state);
         $onTimeout = $timeout === null ? [] : $parts->writer()->blocks($state['on_timeout'] ?? [], $ids);
 

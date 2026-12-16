@@ -874,6 +874,20 @@ Con l’icona **«Workflow»** nella riga o il pulsante in fondo ai dettagli: qu
 sotto gli ultimi dieci conclusi con il loro esito. Un workflow avviato da voi si ritira lì con **«Ritira»**. Vedi
 [Guida dell’utente 4.23](USER_GUIDE.it.md#423-workflow-su-un-record).
 
+### Esistono workflow pronti che devo solo attivare?
+
+Sì, quattro modelli: **Chiedere un’approvazione**, **Chiedere un’informazione**, **Ricordamelo** e **Presa visione**.
+**«Attivare un modello»** si trova in alto in *Automazione › Processi* e nel Table-Designer durante la modifica di una
+tabella. Scegliete modello, responsabili (persona all’avvio o ruolo), scadenza e i ruoli che possono avviare; SAFT crea
+una copia come processo e la approva subito. Vedi
+[Guida all’amministrazione, Modelli forniti](ADMIN_GUIDE.it.md#modelli-forniti).
+
+### Perché il protocollo di un processo mostra «Ancora nessun passo»?
+
+Un passo compare nel protocollo solo quando è concluso. Se il processo attende il suo primo compito o una scadenza,
+non ne è ancora registrato nessuno; lo stato lo mostra la pagina in alto («In attesa di un compito» con «Apri il
+compito»).
+
 ### Posso revocare un processo?
 
 Sì, quando è terminato (terminato, fallito o interrotto) e l’avete avviato voi oppure gestite o monitorate i processi

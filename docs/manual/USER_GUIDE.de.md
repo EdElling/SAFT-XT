@@ -1327,6 +1327,8 @@ Anzahl.
   - **Eingabe:** **„Ausfüllen“** öffnet die Felder, die der Prozess braucht (z. B. Grund und Anzahl Tage);
     **„Absenden“** schickt sie ab.
   - **Erledigen:** **„Erledigt“**, wenn Sie die Aufgabe ausgeführt haben.
+  - **Zur Kenntnis nehmen:** **„Zur Kenntnis genommen“** mit einer Bemerkung; ablehnen lässt sich eine solche Aufgabe
+    nicht.
 - **Wer erledigt:** Geht eine Aufgabe an eine Rolle, sehen sie alle mit dieser Rolle; wer zuerst erledigt, erledigt
   für alle. Danach läuft der Prozess sofort weiter. Im Verlauf der Datensätze stehen Sie als Person, die das
   ausgelöst hat; der Prozess arbeitet aber mit den Rechten, die die Administration für ihn freigegeben hat.
@@ -1418,6 +1420,17 @@ am Datensatz“), starten Sie ihn direkt in der Datenliste.
 
 Den Abschnitt „Workflows“ sehen alle, die den Datensatz sehen; den Namen eines Workflows als Link zur Instanz nur, wer
 sie sehen darf. Starten können Sie nur Workflows, für die Sie das Recht haben.
+
+**Häufige Workflows:** Oft hat die Administration eines der mitgelieferten Muster eingeschaltet. Was Sie beim Start
+angeben und was Sie danach bekommen:
+
+- **Freigabe einholen:** zuständige Person (falls gefragt), Frist und Bemerkung. Die Person bekommt „Bitte freigeben:
+  …“; Sie erfahren in der Glocke „Freigegeben: …“ oder „Abgelehnt: …“ mit ihrer Bemerkung.
+- **Angabe einholen:** zuständige Person (falls gefragt), Ihre Frage und Frist. Die Antwort kommt als „Angabe erhalten:
+  …“ in die Glocke.
+- **Wiedervorlage an mich:** Datum und Bemerkung. An diesem Tag erinnert die Glocke mit „Wiedervorlage: …“.
+- **Zur Kenntnis mit Bestätigung:** eine Bemerkung. Die Rolle bestätigt mit „Zur Kenntnis genommen“; Sie erfahren es
+  mit ihrer Bemerkung.
 
 ---
 

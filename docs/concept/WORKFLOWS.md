@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 16.12.2026 (B-262 #243: Stand-Vermerke an den Leitplanken 7 und 12 in Abschnitt 9, ARCHITECTURE Nr. 105) · 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 16.12.2026 (W2 umgesetzt: Abschnitt 3.6, Abschnitt 8, Stand-Vermerke an den Leitplanken 3, 5, 7, 8, 9 und 12 in Abschnitt 9, Fragen 1 und 2 entschieden; B-272/W2 #293, ARCHITECTURE Nr. 106) · 16.12.2026 (B-262 #243: Stand-Vermerke an den Leitplanken 7 und 12 in Abschnitt 9, ARCHITECTURE Nr. 105) · 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -99,7 +99,7 @@ einmal, von der Verwaltung der App. „Ad hoc“ ist der Anlass, nicht der Ablau
 | Freigabe einholen | `human approve` an Person oder Rolle mit Frist, Ergebnis an die startende Person |
 | Angabe einholen | `human input` mit einem Textfeld bzw. Feldern der Vorlage |
 | Wiedervorlage an mich | `wait until`, dann `notify` an `starter` (nahe an `task.create`) |
-| Zur Kenntnis mit Bestätigung | `human approve` ohne Ablehnen, an eine Rolle |
+| Zur Kenntnis mit Bestätigung | `human approve` ohne Ablehnen, an eine Rolle (umgesetzt als eigene Art `confirm`, 3.6) |
 
 ### 3.3 Festlegungen für den Einstieg
 
@@ -132,6 +132,25 @@ aus 3.2 und die Obergrenze aus 3.3, Punkt 4 (mitgelieferte Muster) folgt mit W2:
 - **Abschnitt „Workflows“:** Dialog am Datensatz mit laufenden (Zustand, seit wann, Zuständige, Link zur Aufgabe) und
   den letzten zehn abgeschlossenen Instanzen (Ergebnis). Sichtbar für alle, die den Datensatz lesen; Zurückziehen
   ist Abbrechen mit den bestehenden Rechten (startende Person, Überwachung, Verwaltung).
+
+### 3.6 Stand nach W2
+
+*Stand 16.12.2026 (B-272/W2, EdElling/SAFT-XT-planung#293, ARCHITECTURE Nr. 106).* Umgesetzt ist Punkt 4 aus 3.2:
+
+- **Vier Muster im Code** (`App\Processes\Patterns`, `config/processes.php`), Texte in vier Sprachen. Eine Kopie
+  ist ein gewöhnlicher Prozess für einen Datensatz mit `trigger.manual: true`; der Prüfer nimmt jede Kopie ohne
+  Warnung an.
+- **„Muster einschalten“** in *Automatisierung › Prozesse* und im Table-Designer: Muster, Zuständig (Person beim
+  Start oder Rolle), Frist als Vorgabe, Schlüssel, Name und Beschreibung je Sprache, Rollen mit Startrecht, „Gleich
+  freigeben und aktivieren“ (Vorgabe ein, sonst bzw. bei fehlenden Rechten ein inaktiver Entwurf).
+- **„Zur Kenntnis“** ist eine eigene Aufgabenart `confirm` (nur bestätigen, mit Bemerkung), die nicht als Freigabe
+  zählt.
+- **Herkunft** in `pattern` und `pattern_version`; eine neuere Fassung des Musters ist ein Hinweis an der Kopie, kein
+  stilles Update (Übernehmen: B-295, #296).
+- **Recht:** Abweichend von 3.3 bleibt das Startrecht je Kopie (`processes.run.<key>`), vergeben im Dialog an Rollen;
+  das Recht je Gruppe folgt mit W4 an derselben Stelle.
+- **Musikschule 1.14** bringt zwei Kopien mit (Freigabe für Rechnungen an die Rolle „Musikschule“, Wiedervorlage für
+  Schüler).
 
 ### 3.4 Später: mehrere Zuständige, Vertretung
 
@@ -300,7 +319,7 @@ wenn die Umsetzung unmittelbar bevorsteht.
 | Etappe | Inhalt | Issue | Aufwand | Braucht |
 |---|---|---|---|---|
 | W1 | Start am Datensatz mit Dialog, Parameterart „Person“, Abschnitt „Workflows“ am Datensatz (**erledigt 16.12.2026**, #288, Nr. 104) | B-272 (#257) | M | P3 |
-| W2 | Mitgelieferte Muster, Einschalten je Tabelle | B-272 (#257) | M | W1, P5 (Vorlagen in `saft-app/1`) |
+| W2 | Mitgelieferte Muster, Einschalten je Tabelle (**erledigt 16.12.2026**, #293, Nr. 106) | B-272 (#257) | M | W1, P5 (Vorlagen in `saft-app/1`) |
 | W3 | Gruppen, Seite „Automatisierung“ mit Kacheln und zwei Sichten | B-273 (#258) | M–L | P3.4 (überwachen), P5 |
 | W4 | Startrecht je Gruppe, Pflege von beiden Seiten, Matrix | B-273 (#258) | M | W3 |
 | W5 | Einmal ausführen ohne KI, Geltung als Merkmal, Aufbewahrung | B-275 (#260) | M | P6a.2 |
@@ -342,14 +361,16 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    Leitplanke 4). Startdialog, Aufgabe und Zeitplan lesen dieselbe Beschreibung; keine zweite Stelle, die Parameter
    rendert oder prüft. *Stand 16.12.2026 (W1, Nr. 104):* „Person“ und die Auswahlliste sind Einträge dieser Liste;
    `ParamInputs` rendert sie, `ProcessService::params()` prüft sie bei jedem Start, `ParamOptions` liefert die
-   Auswahl an einer Stelle.
+   Auswahl an einer Stelle. *Stand 16.12.2026 (W2, Nr. 106):* Muster erzeugen nur Parameter dieser Liste (Person,
+   Datum, Text); keine eigene Art für Muster.
 4. **Instanz und Datensatz.** `record_table_id` und `record_key` sind die Verbindung, über die „Workflows am
    Datensatz“ später liest. Was in P3.4 Instanzen für einen Datensatz erzeugt (`call`, Unterprozess je Treffer),
    trägt den Datensatz mit. *Stand 16.12.2026 (W1, Nr. 104):* Der Abschnitt „Workflows“ liest genau darüber
    (Index auf beiden Spalten, Migration 167).
 5. **Kein Statusfeld voraussetzen, kein Statusmodell vorwegnehmen.** Beispiele, Vorlagen und Assistenten dürfen ein
    Auswahlfeld „Status“ benutzen; die Engine bekommt keine Sonderbehandlung dafür, und es entsteht keine
-   Feldeigenschaft „Übergänge“ (PROCESSES Frage 3 wird mit 7.2 entschieden).
+   Feldeigenschaft „Übergänge“ (PROCESSES Frage 3 wird mit 7.2 entschieden). *Stand 16.12.2026 (W2, Nr. 106):* Die
+   Muster setzen kein Feld; ihr Ergebnis steht in der Instanz, im Abschnitt „Workflows“ und in der Mitteilung.
 6. **Bedingungen bleiben Formeln mit bekannten Abhängigkeiten.** Keine zweite Bedingungssprache, kein Auslöser, dessen
    Bedingung SAFT nicht analysieren kann. Der Abonnement-Mechanismus (`process_waits`, „ohne Abonnement keine
    Abfrage“) bleibt die eine Stelle im Schreibweg, die auf Datensätze wartet.
@@ -362,12 +383,17 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    16.12.2026 (W1, Nr. 104):* Den Start am Datensatz entscheidet `ProcessPermissions::canStartForRecord()`, das
    Zurückziehen die bestehende Prüfung für das Abbrechen; kein neues Recht. *Stand 16.12.2026 (B-262, #243, Nr. 105):* Wer
    als fest gewählte Person bekommt, prüft eine Stelle (`FixedRecipients` über `PersonChoices`) bei Auswahl, Prüfung
-   und Versand; kein neues Recht.
+   und Versand; kein neues Recht. *Stand 16.12.2026 (W2, Nr. 106):* Einschalten prüft `ProcessPermissions::canManage`,
+   die Rollen mit Startrecht `GrantablePermissions`; kein neues Recht.
 8. **Listen und Menüs nicht allein nach Art gliedern.** Neue Übersichten (P5, „App gestalten“ Schritt „Aktionen“)
    lassen Platz für eine Gruppe; in `saft-app/1` sind Definitionen ein eigener Teil mit stabilen Schlüsseln, der um
-   ein Attribut „Gruppe“ und um die Objektarten „Gruppe“ und „Ereignis“ erweiterbar ist (MASKS Leitplanke 7).
+   ein Attribut „Gruppe“ und um die Objektarten „Gruppe“ und „Ereignis“ erweiterbar ist (MASKS Leitplanke 7). *Stand
+   16.12.2026 (W2, Nr. 106):* Eine Kopie steht in der Liste der Prozesse wie jeder andere; „Muster“ ist eine Herkunft
+   (`pattern`), keine Art und keine Gruppe.
 9. **Name und Beschreibung je Sprache an jeder Definition** bleiben Pflichtbestandteil der Bedienung, auch bei
-   Definitionen aus Worten (P6a.2, P6b.2): Kacheln, Muster und die Matrix leben davon.
+   Definitionen aus Worten (P6a.2, P6b.2): Kacheln, Muster und die Matrix leben davon. *Stand 16.12.2026 (W2,
+   Nr. 106):* Der Dialog belegt beides je Sprache vor; der Name ist Pflicht und je Tabelle eindeutig unter den
+   Kopien.
 10. **Geltung und Herkunft getrennt halten.** „Flüchtig“ ist eine Eigenschaft der Instanz (eingefrorene Definition),
     `assistant` eine Herkunft. Die Entscheidung zu Frage 34 (Akteur nach einem Wartepunkt in Ad-hoc-Instanzen, P6a.2)
     gilt für jede flüchtige Instanz, nicht nur für die des Assistenten.
@@ -377,14 +403,19 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
 12. **`human … to` bleibt ein Objekt.** Zuweisung und Ergebnis (`@name.approved`, `@name.<feld>`) werden nicht so
     verengt, dass ein Modus „alle“ oder „nacheinander“ das Format bräche. *Stand 16.12.2026 (B-262, #243, Nr. 105):*
     `to` bekommt `users` (fest gewählte Personen) als weiteren Schlüssel; mehrere Personen sind bei einer Aufgabe ein
-    Pool wie eine Rolle. Ein Modus „alle“ oder „nacheinander“ (B-277) bleibt ein eigener Schlüssel daneben.
+    Pool wie eine Rolle. Ein Modus „alle“ oder „nacheinander“ (B-277) bleibt ein eigener Schlüssel daneben. *Stand
+    16.12.2026 (W2, Nr. 106):* Die Muster nutzen `user` (Parameter „Person“) oder `role`; die neue Art `confirm` hat
+    das Ergebnis `@name.comment` und ändert an `to` nichts.
 
 ## 10. Offene Fragen
 
 1. **Muster über alle Tabellen:** Kopie je Tabelle aus einer Vorlage (Vorschlag für den Einstieg) oder ein Auslöser
-   „beliebige Tabelle der App“? Letzteres nur, solange das Muster liest und benachrichtigt?
+   „beliebige Tabelle der App“? Letzteres nur, solange das Muster liest und benachrichtigt? *Entschieden 16.12.2026
+   (W2, Nr. 106):* Kopie je Tabelle; ein Auslöser über alle Tabellen bleibt offen, bis ein Fall ihn braucht.
 2. **Woher kommen Muster:** mit SAFT ausgeliefert, im App-Paket, beides? Wie werden ausgelieferte Muster aktualisiert,
-   wenn eine Kopie je Tabelle angepasst wurde?
+   wenn eine Kopie je Tabelle angepasst wurde? *Entschieden 16.12.2026 (W2, Nr. 106):* Mit SAFT ausgeliefert, im Code
+   mit Fassung; App-Pakete tragen konkrete Kopien. Eine neuere Fassung ist ein Hinweis an der Kopie, nie ein stilles
+   Update; Übernehmen ist B-295 (#296), Muster aus Paketen und Plugins B-296 (#297).
 3. **Zurückziehen** durch die startende Person: Abbrechen der Instanz mit eigenem Recht, oder nur über die Verwaltung?
    *Entschieden 16.12.2026 (W1, Nr. 104):* Abbrechen ohne eigenes Recht; die startende Person darf es wie bisher, dazu
    Überwachung und Verwaltung.

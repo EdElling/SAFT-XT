@@ -24,7 +24,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.13",
+        "version": "1.14",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.18.0"
@@ -6242,6 +6242,8 @@
                 "musikschule-planung.lessons",
                 "musikschule-planung.rollover",
                 "musikschule-planung.timetable",
+                "processes.run.approval_musikschule_rechnungen",
+                "processes.run.follow_up_musikschule_schueler",
                 "processes.run.mahnlauf",
                 "processes.run.offene_rechnungen_ueberwachen",
                 "processes.run.rechnung_nachfassen",
@@ -7107,6 +7109,208 @@
                                 "collect": "pdf"
                             }
                         ]
+                    }
+                ]
+            }
+        },
+        {
+            "key": "9e3cebbc-994d-478a-9702-ea7feb0dcb98",
+            "name": "approval_musikschule_rechnungen",
+            "kind": "process",
+            "label": {
+                "de": "Freigabe einholen",
+                "en": "Request approval",
+                "fr": "Demander une approbation",
+                "it": "Chiedere un’approvazione"
+            },
+            "description": {
+                "de": "Eine Person oder Rolle gibt den Datensatz bis zu einer Frist frei oder lehnt ab; das Ergebnis geht an die startende Person.",
+                "en": "A person or role approves or rejects the record by a deadline; the result goes to the person who started it.",
+                "fr": "Une personne ou un rôle approuve ou refuse l’enregistrement avant une échéance ; le résultat est envoyé à la personne qui l’a lancé.",
+                "it": "Una persona o un ruolo approva o respinge il record entro una scadenza; il risultato va alla persona che l’ha avviato."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "process",
+                "trigger": {
+                    "on": "record",
+                    "table": "musikschule_rechnungen",
+                    "manual": true
+                },
+                "params": [
+                    {
+                        "name": "due",
+                        "type": "date",
+                        "required": true,
+                        "default": "add_days(today(), 5)",
+                        "label": {
+                            "de": "Frist",
+                            "en": "Deadline",
+                            "fr": "Échéance",
+                            "it": "Scadenza"
+                        }
+                    },
+                    {
+                        "name": "note",
+                        "type": "text",
+                        "label": {
+                            "de": "Bemerkung",
+                            "en": "Note",
+                            "fr": "Remarque",
+                            "it": "Osservazione"
+                        }
+                    }
+                ],
+                "effect": [
+                    {
+                        "command": "notify"
+                    },
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_rechnungen"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "approval",
+                        "block": "human",
+                        "kind": "approve",
+                        "to": {
+                            "role": "Musikschule"
+                        },
+                        "title": {
+                            "de": "Bitte freigeben: {{rechnungsnummer}} (Rechnungen)",
+                            "en": "Please approve: {{rechnungsnummer}} (Invoices)",
+                            "fr": "Veuillez approuver : {{rechnungsnummer}} (Factures)",
+                            "it": "Si prega di approvare: {{rechnungsnummer}} (Fatture)"
+                        },
+                        "text": "{{param(note)}}",
+                        "timeout": "param(due)",
+                        "as": "approval"
+                    },
+                    {
+                        "id": "result",
+                        "block": "if",
+                        "condition": "@approval.approved",
+                        "then": [
+                            {
+                                "id": "approved",
+                                "block": "command",
+                                "command": "notify",
+                                "to": {
+                                    "starter": true
+                                },
+                                "title": {
+                                    "de": "Freigegeben: {{rechnungsnummer}} (Rechnungen)",
+                                    "en": "Approved: {{rechnungsnummer}} (Invoices)",
+                                    "fr": "Approuvé : {{rechnungsnummer}} (Factures)",
+                                    "it": "Approvato: {{rechnungsnummer}} (Fatture)"
+                                },
+                                "text": "{{@approval.comment}}"
+                            }
+                        ],
+                        "else": [
+                            {
+                                "id": "rejected",
+                                "block": "command",
+                                "command": "notify",
+                                "to": {
+                                    "starter": true
+                                },
+                                "title": {
+                                    "de": "Abgelehnt: {{rechnungsnummer}} (Rechnungen)",
+                                    "en": "Rejected: {{rechnungsnummer}} (Invoices)",
+                                    "fr": "Refusé : {{rechnungsnummer}} (Factures)",
+                                    "it": "Respinto: {{rechnungsnummer}} (Fatture)"
+                                },
+                                "text": "{{@approval.comment}}"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "key": "26b472dc-4a62-4fc2-b4d2-eeeec72d075e",
+            "name": "follow_up_musikschule_schueler",
+            "kind": "process",
+            "label": {
+                "de": "Wiedervorlage an mich",
+                "en": "Remind me",
+                "fr": "Me le rappeler",
+                "it": "Ricordamelo"
+            },
+            "description": {
+                "de": "An einem gewählten Datum erinnert SAFT die startende Person an den Datensatz.",
+                "en": "On a chosen date SAFT reminds the person who started it of the record.",
+                "fr": "À une date choisie, SAFT rappelle l’enregistrement à la personne qui l’a lancé.",
+                "it": "In una data scelta SAFT ricorda il record alla persona che l’ha avviato."
+            },
+            "sort_order": 0,
+            "log_verbose": false,
+            "document": {
+                "format": "saft-process/1",
+                "kind": "process",
+                "trigger": {
+                    "on": "record",
+                    "table": "musikschule_schueler",
+                    "manual": true
+                },
+                "params": [
+                    {
+                        "name": "remind_on",
+                        "type": "date",
+                        "required": true,
+                        "default": "add_days(today(), 7)",
+                        "label": {
+                            "de": "Wiedervorlage am",
+                            "en": "Remind on",
+                            "fr": "Rappel le",
+                            "it": "Promemoria il"
+                        }
+                    },
+                    {
+                        "name": "note",
+                        "type": "text",
+                        "label": {
+                            "de": "Bemerkung",
+                            "en": "Note",
+                            "fr": "Remarque",
+                            "it": "Osservazione"
+                        }
+                    }
+                ],
+                "effect": [
+                    {
+                        "command": "notify"
+                    },
+                    {
+                        "command": "record.search",
+                        "table": "musikschule_schueler"
+                    }
+                ],
+                "steps": [
+                    {
+                        "id": "wait",
+                        "block": "wait",
+                        "until": "param(remind_on)"
+                    },
+                    {
+                        "id": "remind",
+                        "block": "command",
+                        "command": "notify",
+                        "to": {
+                            "starter": true
+                        },
+                        "title": {
+                            "de": "Wiedervorlage: {{vorname}} (Schüler)",
+                            "en": "Reminder: {{vorname}} (Students)",
+                            "fr": "Rappel : {{vorname}} (Élèves)",
+                            "it": "Promemoria: {{vorname}} (Allievi)"
+                        },
+                        "text": "{{param(note)}}"
                     }
                 ]
             }

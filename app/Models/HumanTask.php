@@ -26,10 +26,15 @@ class HumanTask extends BaseHumanTask
     /** Eingeben: Felder nach einer Beschreibung wie `params`. */
     public const string INPUT = 'input';
 
+    /**
+     * Bestätigen (B-272 W2, Nr. 106): nur „Zur Kenntnis genommen“, mit Bemerkung, ohne Ablehnen; zählt nicht als Freigabe.
+     */
+    public const string CONFIRM = 'confirm';
+
     /** To-do aus `task.create`: nur „Erledigt“, niemand wartet. */
     public const string TODO = 'todo';
 
-    public const array KINDS = [self::APPROVE, self::INPUT, self::TODO];
+    public const array KINDS = [self::APPROVE, self::INPUT, self::CONFIRM, self::TODO];
 
     public const string OPEN = 'open';
 

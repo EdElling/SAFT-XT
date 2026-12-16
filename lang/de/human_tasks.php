@@ -27,6 +27,7 @@ return [
     'kinds' => [
         'approve' => 'Freigabe',
         'input' => 'Eingabe',
+        'confirm' => 'Bestätigen',
         'todo' => 'Erledigen',
     ],
     'status' => [
@@ -40,6 +41,8 @@ return [
         'approve_heading' => 'Aufgabe freigeben',
         'reject' => 'Ablehnen',
         'reject_heading' => 'Aufgabe ablehnen',
+        'confirm' => 'Zur Kenntnis genommen',
+        'confirm_heading' => 'Zur Kenntnis nehmen',
         'input' => 'Ausfüllen',
         'input_submit' => 'Absenden',
         'done' => 'Erledigt',
@@ -60,5 +63,6 @@ return [
     'result' => [
         'approved' => 'Freigegeben',
         'rejected' => 'Abgelehnt',
+        'confirmed' => 'Zur Kenntnis genommen',
     ],
 ];

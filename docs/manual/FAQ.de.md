@@ -876,6 +876,19 @@ den Datensatz wegen einer Einschränkung nicht, erschiene die Aufgabe bei ihr ni
 darunter die letzten zehn abgeschlossenen mit Ergebnis. Einen Workflow, den Sie gestartet haben, ziehen Sie dort mit
 **„Zurückziehen“** zurück. Siehe [Anwenderhandbuch 4.23](USER_GUIDE.de.md#423-workflows-am-datensatz).
 
+### Gibt es fertige Workflows, die ich nur einschalten muss?
+
+Ja, vier Muster: **Freigabe einholen**, **Angabe einholen**, **Wiedervorlage an mich** und **Zur Kenntnis mit
+Bestätigung**. **„Muster einschalten“** steht oben in *Automatisierung › Prozesse* und im Table-Designer beim
+Bearbeiten einer Tabelle. Sie wählen Muster, Zuständige (Person beim Start oder Rolle), Frist und die Rollen, die
+starten dürfen; SAFT legt eine Kopie als Prozess an und gibt sie gleich frei. Siehe
+[Administratorhandbuch, Mitgelieferte Muster](ADMIN_GUIDE.de.md#mitgelieferte-muster).
+
+### Warum steht im Protokoll eines Prozesses „Noch keine Schritte“?
+
+Ein Schritt steht erst im Protokoll, wenn er erledigt ist. Wartet der Prozess auf seine erste Aufgabe oder auf einen
+Zeitpunkt, ist noch keiner eingetragen; den Zustand zeigt die Seite oben („Wartet auf Aufgabe“ mit „Zur Aufgabe“).
+
 ### Kann ich einen Prozess zurücknehmen?
 
 Ja, wenn er zu Ende ist (beendet, fehlgeschlagen oder abgebrochen) und Sie ihn gestartet haben oder die Prozesse der

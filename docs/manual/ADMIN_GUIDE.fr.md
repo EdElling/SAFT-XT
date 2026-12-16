@@ -697,8 +697,10 @@ sélectionné (voir [Guide utilisateur 4.3](USER_GUIDE.fr.md#43-tables-liées--l
 champs de liaison d’autres tables qui pointent vers cette table. S’il existe plusieurs liaisons provenant de la même
 table (p. ex. « Client » et « Facturer à »), elles peuvent être choisies séparément.
 
-**Autres boutons :** *Ouvrir les données* (vers la vue des données) et *Créer une entrée de menu*. Celui-ci demande
-le groupe et crée aussi une entrée supplémentaire si la table doit apparaître à un deuxième endroit du menu.
+**Autres boutons :** *Ouvrir les données* (vers la vue des données), *Créer une entrée de menu* et *Activer un
+modèle*. Le deuxième demande le groupe et crée aussi une entrée supplémentaire si la table doit apparaître à un
+deuxième endroit du menu ; le troisième fait d’un modèle fourni un workflow pour cette table (voir
+[Modèles fournis](#modèles-fournis)).
 
 **Ce qui est possible – et ce qui ne l’est pas :**
 
@@ -3684,12 +3686,59 @@ dialogue montre le résumé et les paramètres du processus. Un modèle typique 
   l’enregistrement ; les liens seulement pour celles qui peuvent voir l’instance ou la tâche. **« Retirer »** annule
   l’instance (les tâches ouvertes tombent) et revient à la personne qui a démarré et à la surveillance ou la gestion
   des processus.
-- **Pas inclus :** tables connectées, processus personnels et modèles fournis (à venir).
+- **Pas inclus :** tables connectées et processus personnels.
+
+### Modèles fournis
+
+SAFT fournit quatre workflows fréquents comme **modèles**. Vous activez un modèle pour une table ; SAFT crée alors une
+**copie** sous forme de processus ordinaire pour un enregistrement, avec `"manual": true` et les paramètres du modèle.
+Vous modifiez ensuite la copie comme tout autre processus ; le modèle lui-même n’en change pas.
+
+| Modèle | Déroulement | Responsable |
+|---|---|---|
+| **Demander une approbation** | tâche « Veuillez approuver : … » jusqu’à l’échéance ; la personne qui a lancé apprend « Approuvé » ou « Refusé » avec la remarque | une personne choisie au lancement, ou un rôle |
+| **Demander une information** | tâche « Veuillez fournir l’information : … » avec la question du dialogue de lancement jusqu’à l’échéance ; la réponse va à la personne qui a lancé | une personne choisie au lancement, ou un rôle |
+| **Me le rappeler** | attend jusqu’à la date choisie, puis rappelle l’enregistrement à la personne qui a lancé dans la cloche | – |
+| **Prise de connaissance** | tâche « Veuillez prendre connaissance : … », qui peut seulement être confirmée (`"kind": "confirm"`) ; la personne qui a lancé en est informée avec la remarque | un rôle |
+
+Les textes nomment l’enregistrement avec le premier champ affiché et la table, p. ex. « Veuillez approuver :
+R-2026-001 (Rechnungen) », et existent dans toutes les langues.
+
+**Activer :** **« Activer un modèle »** se trouve en haut de **Automatisation › Processus** (vous y choisissez d’abord
+l’app et la table) et dans le **Concepteur de tables** lors de la modification d’une table (pour cette table). Le
+dialogue demande :
+
+- **Modèle** avec sa description. S’il est déjà activé pour la table, une remarque nomme les copies existantes ; une
+  autre copie doit avoir un autre nom.
+- **Responsable :** « Personne choisie au lancement » (le dialogue de lancement demande la personne, voir le paramètre
+  « Personne ») ou « Rôle » avec un rôle de l’app.
+- **Échéance en jours (par défaut) :** le dialogue de lancement propose aujourd’hui plus ce nombre de jours ; la
+  personne qui lance peut changer la date.
+- **Clé, nom et description :** préremplis (clé p. ex. `approval_rechnungen`, pour une autre copie
+  `approval_rechnungen_2`), nom et description par langue. La clé est ensuite fixe ; elle donne le droit
+  *Lancer le processus*.
+- **Peuvent lancer :** rôles de l’app qui reçoivent le droit *Lancer le processus*. Sont proposés les rôles qui lisent
+  la table ; ils ne sont offerts que si vous pouvez modifier les rôles de l’app (droit « Rôles : modifier »).
+- **Approuver et activer tout de suite** (coché par défaut) : vous approuvez la copie avec vos droits, comme avec
+  « Approuver la version 1 ». Sans la coche, ou si l’approbation échoue faute de droits, un brouillon inactif est créé ;
+  le message en donne la raison.
+- **Déroulement :** le résumé de la copie, tel que le dialogue de lancement le montrera.
+
+Qui active a besoin de *Processus : gérer* dans l’app. Le dialogue ne propose ni tables connectées ni tables inactives.
+
+**Origine :** la page de la copie indique sous les informations **« Modèle : Demander une approbation, version 1 »**.
+Si une mise à jour ultérieure de SAFT apporte une version plus récente du modèle, une remarque l’indique ; la copie
+n’en change pas.
+
+**Dans les paquets d’app :** une copie est un processus ordinaire et voyage dans le paquet sous `automations`, sans
+mention de l’origine. L’école de musique fournit « Demander une approbation » pour les factures (rôle « Musikschule »)
+et « Me le rappeler » pour les élèves.
 
 ### Étapes pour des personnes
 
 Avec le bloc **`human`**, un processus attend une personne : une **approbation** (`"kind": "approve"`, approuver ou
-refuser avec une remarque) ou une **saisie** (`"kind": "input"` avec `fields`). La tâche apparaît chez les
+refuser avec une remarque), une **saisie** (`"kind": "input"` avec `fields`) ou une **prise de connaissance**
+(`"kind": "confirm"`, seulement confirmer avec une remarque, pas de refus). La tâche apparaît chez les
 destinataires sous **Mes tâches** ([Guide de l’utilisateur 4.21](USER_GUIDE.fr.md#421-mes-tâches)), dans le widget du
 même nom et dans la cloche ; une fois effectuée, le processus continue immédiatement. L’exemple **« Zahlungsaufschub »**
 (report de paiement) de l’école de musique demande à la personne qui lance le motif et le nombre de jours et soumet la
@@ -3733,7 +3782,9 @@ demande au rôle « Musikschule » :
   obligatoire, valeur par défaut, pour « Enregistrement » table et champs affichés) ; le formulaire de la tâche est
   celui de la boîte de lancement.
 - **`as` :** le résultat est ensuite disponible comme variable : `@nom.approved` (vrai/faux) et `@nom.comment` pour une
-  approbation, `@nom.<champ>` pour une saisie – aussi au-delà des points d’attente suivants.
+  approbation, `@nom.comment` pour une prise de connaissance, `@nom.<champ>` pour une saisie – aussi au-delà des
+  points d’attente suivants. Une prise de connaissance ne vaut pas approbation : avant une commande délicate, le
+  contrôle exige toujours une approbation (`approve`).
 - **`timeout` et `on_timeout` :** comme pour `wait` avec `when`. Avec `on_timeout`, la tâche est « Expirée » après
   l’échéance et les blocs en dessous s’exécutent. Sans `on_timeout`, SAFT rappelle une fois la tâche aux destinataires
   et à la gestion dans la cloche ; la tâche reste ouverte, l’instance continue d’attendre.
@@ -3741,8 +3792,10 @@ demande au rôle « Musikschule » :
   modifications indique la personne qui a effectué la tâche. Après le point d’attente suivant, il n’indique de nouveau
   personne.
 - **Page de l’instance :** état « Attend une tâche » avec **« Attend la tâche … »** et **« Ouvrir la tâche »** ; le
-  journal nomme qui a approuvé, refusé ou saisi, sans les valeurs. « Poursuivre maintenant » n’existe pas pour une
-  tâche – effectuez-la en tant que gestion. Si l’instance est annulée ou échoue, ses tâches ouvertes sont annulées.
+  journal nomme qui a approuvé, refusé, saisi ou pris connaissance, sans les valeurs. Une étape n’apparaît dans le
+  journal qu’une fois terminée ; si l’instance attend sa première tâche, il affiche « Pas encore d’étapes ».
+  « Poursuivre maintenant » n’existe pas pour une tâche – effectuez-la en tant que gestion. Si l’instance est annulée
+  ou échoue, ses tâches ouvertes sont annulées.
 - **Pas dans `foreach` :** `human` et `wait` ne figurent jamais dans un `foreach` ; les règles et les traitements ne
   connaissent pas `human`.
 

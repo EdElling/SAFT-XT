@@ -3666,3 +3666,44 @@ durch Nr. n“ markiert.
     `ParamInputs::peopleSelect()`, `ProcessSummary::people()`, `DefinitionAutomations::withPeople()`. Keine Migration,
     kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert. Folge-Issues B-291
     (Zeilenrechte aller Empfänger) und B-292 (Nutzungen einer Person, EdElling/SAFT-XT-planung#292).
+106. **Mitgelieferte Muster: Vorlagen im Code, Kopie je Tabelle als gewöhnlicher Prozess, Aufgabenart `confirm`**
+    (16.12.2026, B-272/W2, EdElling/SAFT-XT-planung#293, WORKFLOWS.md §3.2 Punkt 4 und §3.6; WORKFLOWS.md §9
+    Leitplanken 3, 5, 7, 8, 9 und 12, CONFIG_PERSPECTIVE.md §8 Leitplanken 3, 4 und 7, MASKS.md §11 Leitplanken 6 und 7;
+    Nachtrag zu Nr. 88, 97 und 104). Entschieden (Go 16.12.2026) und umgesetzt:
+    1. **Muster im Code:** vier Klassen unter `App\Processes\Patterns` (Freigabe einholen, Angabe einholen,
+       Wiedervorlage an mich, Zur Kenntnis mit Bestätigung), eingetragen in `config('processes.patterns')`, mit
+       Schlüssel und Fassung. Die Texte stehen in `lang/*/process_patterns.php`; die Kopie trägt Name, Beschreibung,
+       Titel und Parameter je verfügbarer Sprache. Ein Muster erzeugt ein vollständiges `saft-process/1`-Dokument
+       (`trigger.on: record` mit `manual: true`, Parameter, Schritte, Wirkung aus `derivedEffect()`), das der Prüfer
+       ohne Fehler und Warnung annimmt.
+    2. **Einschalten = Kopie:** `ProcessPatterns::enable()` legt eine gewöhnliche `ProcessDefinition` der Art `process`
+       an (Schlüssel `<muster>_<tabelle>`, weitere mit `_2` …), vergibt `processes.run.<key>` an die gewählten Rollen
+       (nur mit `roles.update`, über `GrantablePermissions`) und gibt sie auf Wunsch gleich über `ProcessApproval` frei
+       (Vorgabe ein). Scheitert die Freigabe an den Rechten der Person, bleibt ein inaktiver Entwurf mit dem Grund in
+       der Meldung (Zustand als Hinweis, nicht als Fehler). Recht: *Prozesse: verwalten* in der App, kein neues Recht.
+       Nicht für angebundene oder inaktive Tabellen.
+    3. **Ein Dialog an zwei Orten:** „Muster einschalten“ in *Automatisierung › Prozesse* (mit App und Tabelle) und im
+       Table-Designer (Tabelle der Seite), gebaut aus vorhandenen Bausteinen (`AppSelect`, `TranslatableInputs`,
+       Zusammenfassung `ProcessSummary`).
+    4. **Zuständig:** Person beim Start (Parameter `person`, Nr. 104) oder eine Rolle der App; „Zur Kenntnis“ nur an
+       eine Rolle, „Wiedervorlage“ an die startende Person. `to` bleibt ein Objekt (Leitplanke 12), eine Kopie trägt
+       keine Personen-IDs.
+    5. **Herkunft ohne Kopplung:** `process_definitions.pattern` und `pattern_version` (Migration 168) merken die
+       Herkunft. Ist das Muster neuer als die Kopie, zeigt die Seite einen Hinweis; die Kopie ändert sich nie still
+       (Übernehmen: B-295). Eine zweite Kopie für dieselbe Tabelle ist erlaubt, braucht aber einen anderen Namen.
+    6. **Aufgabenart `confirm`:** neben `approve` und `input`, Ergebnis `{comment}`, in „Meine Aufgaben“ nur „Zur
+       Kenntnis genommen“. Sie gilt nicht als Freigabe: `holdPoints()` zählt weiter nur `approve`.
+    7. **Kein Statusfeld** (Leitplanke 5): Das Ergebnis lebt in der Instanz, im Abschnitt „Workflows“ und in der
+       Mitteilung an die startende Person.
+    8. **App-Pakete** tragen konkrete Kopien unter `automations` ohne Herkunft; Muster aus Paketen und Plugins sind
+       B-296. Die Musikschule (1.14) bringt „Freigabe einholen“ für Rechnungen und „Wiedervorlage an mich“ für Schüler.
+    9. **Assistent:** kennt `confirm` beim Entwerfen, schlägt aber keine Muster vor; das gehört zu P6b.3.
+    *Warum:* Häufige Abläufe ohne JSON und ohne Blockeditor, und trotzdem nichts Zweites: Die Kopie ist ein Prozess wie
+    jeder andere, mit Prüfer, Freigabe, Rechten, Zusammenfassung und Export. Vorlagen im Code bleiben übersetzt und
+    getestet; die Kopie entkoppelt sie von späteren Fassungen.
+    *Folge:* Neue Klassen `App\Processes\Patterns\*`, `EnablePatternAction`; `HumanTask::CONFIRM`,
+    `ProcessFormat::CONFIRM_RESULT`; Migration 168; `lang/*/process_patterns.php`. Keine neue Lesestelle, kein neues
+    Recht, keine neue `.env`-Variable, Plugin-API unverändert. Das Protokoll einer Instanz zeigt ohne Schritte „Noch
+    keine Schritte“. Folge-Issues B-293 (`saft_min` nach Bestandteilen, EdElling/SAFT-XT-planung#294), B-294
+    (Rechtevergleich im Änderungsplan, #295), B-295 (neuere Fassung übernehmen, #296), B-296 (Muster aus Paketen und
+    Plugins, #297).

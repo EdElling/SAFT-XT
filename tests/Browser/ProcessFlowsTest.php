@@ -47,6 +47,7 @@ use Tests\DuskTestCase;
  * P3.4b (Nr. 90): Liste „Überwachung“ mit dem Recht „Prozesse: überwachen“, „Schritt wiederholen“ nach behobener
  * Ursache mit „Versuch 2“ im Protokoll, Rücknahme eines Prozesses samt Unterprozess nur an der obersten Instanz.
  * P6b.2a (Nr. 100): Assistent auf der Seite eines Prozesses (Übernehmen ins JSON, Blockeditor folgt, Rückgängig).
+ * B-272 W2 (Nr. 106): Muster einschalten in der Liste der Prozesse und im Table-Designer, Herkunft, „Zur Kenntnis genommen“.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -701,6 +702,103 @@ class ProcessFlowsTest extends DuskTestCase
         });
 
         $this->assertEqualsCanonicalizing([(string) $this->invoice, (string) $second], $definition->instances()->pluck('record_key')->map(static fn (mixed $key): string => (string) $key)->all());
+    }
+
+    /**
+     * PRZ-56 (B-272 W2): „Muster einschalten“ unter „Automatisierung › Prozesse“: App, Tabelle und Muster, „So läuft es
+     * ab“, die Kopie ist freigegeben und zeigt ihre Herkunft; ein zweites Mal nennt der Dialog die vorhandene Kopie und
+     * schlägt Name „(2)“ und Schlüssel „_2“ vor.
+     */
+    public function test_a_pattern_is_enabled_from_the_process_list_and_shows_its_origin(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/processes')->waitForText('Muster einschalten', 15);
+            $this->openPatternDialog($browser);
+            $this->pickOption($browser, self::MODAL.'table', 'Rechnungen');
+            $browser->pause(600)->select('select[id="'.self::MODAL.'pattern"]', 'approval')
+                ->waitForText('So läuft es ab', 15)
+                ->assertSee('Person, beim Start gewählt')
+                ->assertSee('Gleich freigeben und aktivieren');
+            $this->assertSame('approval_rechnungen', $browser->inputValue('[id="'.self::MODAL.'key"]'));
+            $this->clickVisibleButton($browser, 'Einschalten')
+                ->waitForText('Muster eingeschaltet', 15);
+
+            $definition = ProcessDefinition::query()->where('key', 'approval_rechnungen')->sole();
+            $browser->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitForText('Freigabe einholen, Fassung 1', 15);
+
+            $browser->visit('/admin/processes')->waitForText('Muster einschalten', 15);
+            $this->openPatternDialog($browser);
+            $this->pickOption($browser, self::MODAL.'table', 'Rechnungen');
+            $browser->pause(600)->select('select[id="'.self::MODAL.'pattern"]', 'approval')
+                ->waitForText('Für diese Tabelle ist das Muster schon eingeschaltet: „Freigabe einholen“.', 15);
+            $this->assertSame('approval_rechnungen_2', $browser->inputValue('[id="'.self::MODAL.'key"]'));
+        });
+
+        $definition = ProcessDefinition::query()->where('key', 'approval_rechnungen')->sole();
+        $this->assertSame(['approval', 1, 1, true], [$definition->pattern, $definition->pattern_version, $definition->current_version, $definition->is_active]);
+    }
+
+    /**
+     * PRZ-57 (B-272 W2): Im Table-Designer „Zur Kenntnis mit Bestätigung“ an eine Rolle einschalten, am Datensatz starten;
+     * das Protokoll der Instanz sagt „Noch keine Schritte“, die Rolle hat in „Meine Aufgaben“ nur „Zur Kenntnis
+     * genommen“, die startende Person bekommt die Bemerkung.
+     */
+    public function test_an_acknowledgement_is_enabled_in_the_table_designer_and_confirmed_by_the_role(): void
+    {
+        $role = Role::query()->create(['name' => 'Leitung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo(DataPermissions::name('rechnungen', 'view'));
+        $this->standardUser(self::LEADER)->assignRole($role);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/table-designer/'.$this->table()->id.'/edit')
+                ->waitForText('Muster einschalten', 15);
+            $this->openPatternDialog($browser);
+            $browser->select('select[id="'.self::MODAL.'pattern"]', 'acknowledge')
+                ->waitFor('select[id="'.self::MODAL.'role"]', 15)
+                ->select('select[id="'.self::MODAL.'role"]', 'Leitung')
+                ->waitForText('So läuft es ab', 15)
+                ->assertDontSee('Person, beim Start gewählt');
+            $this->clickVisibleButton($browser, 'Einschalten')
+                ->waitForText('Muster eingeschaltet', 15);
+
+            $browser->visit('/admin/data/rechnungen')->waitForText('R-1', 15);
+            $this->rowAction($browser, 'R-1', 'Workflow starten')
+                ->waitForText('Was dieser Prozess tut', 15)
+                ->type('[id="'.self::MODAL.'p'.ProcessDefinition::query()->where('key', 'acknowledge_rechnungen')->value('id').'.note"]', 'Bitte ansehen')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Starten')
+                ->waitForText('„Zur Kenntnis mit Bestätigung“ gestartet', 15);
+
+            $instance = ProcessInstance::query()->sole();
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-wait-task]', 20)
+                ->assertSee('Noch keine Schritte');
+            $browser->driver->manage()->deleteAllCookies();
+
+            $this->login($browser, self::LEADER)->visit('/admin/my-tasks');
+            $this->clickRow($browser, 'Bitte zur Kenntnis nehmen: R-1 (Rechnungen)')
+                ->waitForText('Bitte ansehen', 15)
+                ->assertDontSee('Ablehnen');
+            $this->clickVisibleButton($browser, 'Zur Kenntnis genommen')
+                ->waitFor('.fi-modal-window textarea', 10)
+                ->type('.fi-modal-window textarea', 'Gesehen')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Zur Kenntnis genommen')
+                ->waitForText('Aufgabe erledigt', 15);
+        });
+
+        $this->assertEquals(['comment' => 'Gesehen'], HumanTask::query()->sole()->result);
+        $this->assertSame(ProcessInstance::DONE, ProcessInstance::query()->sole()->status);
+        $this->assertTrue($this->admin->notifications()->get()->contains(static fn ($n): bool => ($n->data['title'] ?? null) === 'Zur Kenntnis genommen: R-1 (Rechnungen)' && ($n->data['body'] ?? null) === 'Gesehen'));
+    }
+
+    /** Den Dialog „Muster einschalten“ öffnen (Kopfaktion; auf schmalen Seiten im Menü der Aktionen). */
+    private function openPatternDialog(Browser $browser): Browser
+    {
+        $this->clickVisibleButton($browser, 'Muster einschalten');
+
+        return $browser->waitForText('Einschalten', 15)->pause(600);
     }
 
     private function enableAssistant(): void

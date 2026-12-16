@@ -293,6 +293,7 @@ final class HumanTasks
                 'approved' => (bool) ($data['approved'] ?? false),
                 'comment' => mb_substr(trim((string) ($data['comment'] ?? '')), 0, 2000),
             ],
+            HumanTask::CONFIRM => ['comment' => mb_substr(trim((string) ($data['comment'] ?? '')), 0, 2000)],
             HumanTask::INPUT => app(ProcessService::class)->params(
                 array_values(array_filter((array) ($task->fields ?? []), 'is_array')),
                 $data,

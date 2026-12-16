@@ -49,6 +49,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $request_result_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property string|null $pattern
+ * @property int|null $pattern_version
  * @property App $app
  * @property CustomTable|null $custom_table
  * @property User|null $user
@@ -80,6 +82,7 @@ class ProcessDefinition extends Model
         'request_decided_by' => 'int',
         'request_decided_at' => 'datetime',
         'request_result_id' => 'int',
+        'pattern_version' => 'int',
     ];
 
     protected $fillable = [
@@ -106,6 +109,8 @@ class ProcessDefinition extends Model
         'request_decided_by',
         'request_decided_at',
         'request_result_id',
+        'pattern',
+        'pattern_version',
     ];
 
     public function app(): BelongsTo

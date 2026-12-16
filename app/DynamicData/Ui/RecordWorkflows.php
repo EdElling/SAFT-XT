@@ -143,12 +143,12 @@ final class RecordWorkflows
     /** Ergebnis einer abgeschlossenen Instanz: der Zustand, bei einer Freigabe die Entscheidung mit Bemerkung. */
     private static function result(ProcessInstance $instance): string
     {
-        $approval = $instance->human_tasks->filter(static fn (HumanTask $task): bool => $task->kind === HumanTask::APPROVE && $task->status === HumanTask::DONE)->sortByDesc('completed_at')->first();
+        $approval = $instance->human_tasks->filter(static fn (HumanTask $task): bool => in_array($task->kind, [HumanTask::APPROVE, HumanTask::CONFIRM], true) && $task->status === HumanTask::DONE)->sortByDesc('completed_at')->first();
         $text = (string) __('processes.status.'.$instance->displayStatus());
 
         if ($approval !== null) {
             $result = (array) ($approval->result ?? []);
-            $text .= ' · '.__(($result['approved'] ?? false) ? 'processes.record.approved' : 'processes.record.rejected');
+            $text .= ' · '.__($approval->kind === HumanTask::CONFIRM ? 'processes.record.confirmed' : (($result['approved'] ?? false) ? 'processes.record.approved' : 'processes.record.rejected'));
             $comment = trim((string) ($result['comment'] ?? ''));
             $text .= $comment === '' ? '' : ': '.$comment;
         }

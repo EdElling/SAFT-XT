@@ -674,8 +674,9 @@ nelle regole.
 collegamento di altre tabelle che puntano a questa tabella. Se esistono più collegamenti dalla stessa tabella (ad es.
 «Cliente» e «Fatturare a»), si possono scegliere singolarmente.
 
-**Altri pulsanti:** *Apri i dati* (verso la vista dei dati) e *Crea voce di menu*. Quest’ultimo chiede il gruppo e
-crea anche una voce aggiuntiva se la tabella deve comparire in un secondo punto del menu.
+**Altri pulsanti:** *Apri i dati* (verso la vista dei dati), *Crea voce di menu* e *Attivare un modello*. Il
+secondo chiede il gruppo e crea anche una voce aggiuntiva se la tabella deve comparire in un secondo punto del menu; il
+terzo trasforma un modello fornito in un workflow per questa tabella (vedi [Modelli forniti](#modelli-forniti)).
 
 **Cosa si può fare – e cosa no:**
 
@@ -3551,12 +3552,58 @@ dialogo **«Workflow»** del record e come azione di gruppo per i record selezio
   dieci concluse con il loro esito. Visibile a chi legge il record; i link solo a chi può vedere l’istanza o il
   compito. **«Ritira»** annulla l’istanza (i compiti aperti decadono) e spetta alla persona che ha avviato e a chi
   sorveglia o gestisce i processi.
-- **Non incluso:** tabelle collegate, processi personali e modelli forniti (in seguito).
+- **Non incluso:** tabelle collegate e processi personali.
+
+### Modelli forniti
+
+SAFT fornisce quattro workflow frequenti come **modelli**. Attivate un modello per una tabella; SAFT crea allora una
+**copia** come processo ordinario per un record, con `"manual": true` e i parametri del modello. In seguito modificate
+la copia come ogni altro processo; il modello stesso non cambia.
+
+| Modello | Svolgimento | Responsabile |
+|---|---|---|
+| **Chiedere un’approvazione** | compito «Si prega di approvare: …» entro la scadenza; la persona che ha avviato riceve «Approvato» o «Respinto» con l’osservazione | una persona, scelta all’avvio, o un ruolo |
+| **Chiedere un’informazione** | compito «Si prega di fornire l’informazione: …» con la domanda del dialogo di avvio entro la scadenza; la risposta va alla persona che ha avviato | una persona, scelta all’avvio, o un ruolo |
+| **Ricordamelo** | attende fino alla data scelta e ricorda poi il record alla persona che ha avviato nella campanella | – |
+| **Presa visione** | compito «Si prega di prendere visione: …», che si può solo confermare (`"kind": "confirm"`); la persona che ha avviato ne è informata con l’osservazione | un ruolo |
+
+I testi indicano il record con il primo campo della visualizzazione e la tabella, per esempio «Si prega di approvare:
+R-2026-001 (Rechnungen)», e sono disponibili in tutte le lingue.
+
+**Attivare:** **«Attivare un modello»** si trova in alto in **Automazione › Processi** (lì scegliete prima app e
+tabella) e nel **Table-Designer** durante la modifica di una tabella (per questa tabella). Il dialogo chiede:
+
+- **Modello** con la sua descrizione. Se è già attivo per la tabella, un avviso indica le copie esistenti; un’altra
+  copia richiede un altro nome.
+- **Responsabile:** «Persona scelta all’avvio» (il dialogo di avvio chiede la persona, vedi parametro «Persona») o
+  «Ruolo» con un ruolo dell’app.
+- **Scadenza in giorni (predefinita):** il dialogo di avvio propone oggi più questo numero di giorni; la persona che
+  avvia può cambiare la data.
+- **Chiave, nome e descrizione:** precompilati (chiave per esempio `approval_rechnungen`, per un’altra copia
+  `approval_rechnungen_2`), nome e descrizione per lingua. La chiave è poi fissa; da essa nasce il diritto
+  *Avviare il processo*.
+- **Possono avviare:** ruoli dell’app che ricevono il diritto *Avviare il processo*. Sono proposti i ruoli che leggono
+  la tabella; sono offerti solo se potete modificare i ruoli dell’app (diritto «Ruoli: modificare»).
+- **Approvare e attivare subito** (predefinito attivo): approvate la copia con i vostri diritti come con «Approva la
+  versione 1». Senza la spunta, o se l’approvazione non riesce per i vostri diritti, nasce una bozza inattiva; il
+  messaggio ne indica il motivo.
+- **Svolgimento:** il riepilogo della copia, come lo mostrerà poi il dialogo di avvio.
+
+Chi attiva ha bisogno di *Processi: gestire* nell’app. Il dialogo non offre tabelle collegate né tabelle inattive.
+
+**Origine:** la pagina della copia mostra sotto le indicazioni **«Modello: Chiedere un’approvazione, versione 1»**. Se
+un aggiornamento successivo di SAFT porta una versione più recente del modello, lì compare un avviso; la copia non
+cambia.
+
+**Nei pacchetti delle app:** una copia è un processo ordinario e viaggia nel pacchetto sotto `automations`, senza
+indicazione dell’origine. La scuola di musica fornisce «Chiedere un’approvazione» per le fatture (ruolo «Musikschule») e
+«Ricordamelo» per gli allievi.
 
 ### Passaggi per le persone
 
 Con il blocco **`human`** un processo attende una persona: un’**approvazione** (`"kind": "approve"`, approvare o
-respingere con un’osservazione) o un **inserimento** (`"kind": "input"` con `fields`). Il compito compare presso i
+respingere con un’osservazione), un **inserimento** (`"kind": "input"` con `fields`) o una **presa visione**
+(`"kind": "confirm"`, solo confermare con un’osservazione, senza respingere). Il compito compare presso i
 destinatari sotto **I miei compiti** ([Guida dell’utente 4.21](USER_GUIDE.it.md#421-i-miei-compiti)), nel widget
 omonimo e nella campanella; una volta svolto, il processo prosegue subito. L’esempio **«Zahlungsaufschub»**
 (dilazione di pagamento) della scuola di musica chiede alla persona che avvia motivo e giorni e sottopone la richiesta
@@ -3600,15 +3647,18 @@ al ruolo «Musikschule»:
   valore predefinito, per «Record» tabella e campi visualizzati); il modulo del compito è quello della finestra di
   avvio.
 - **`as`:** il risultato è poi disponibile come variabile: `@nome.approved` (vero/falso) e `@nome.comment` per
-  un’approvazione, `@nome.<campo>` per un inserimento – anche oltre i punti di attesa successivi.
+  un’approvazione, `@nome.comment` per una presa visione, `@nome.<campo>` per un inserimento – anche oltre i punti di
+  attesa successivi. Una presa visione non vale come approvazione: prima di un comando delicato il controllo continua a
+  richiedere un’approvazione (`approve`).
 - **`timeout` e `on_timeout`:** come per `wait` con `when`. Con `on_timeout` il compito è «Scaduto» dopo la scadenza e
   i blocchi sottostanti vengono eseguiti. Senza `on_timeout` SAFT ricorda una volta il compito ai destinatari e alla
   gestione nella campanella; il compito resta aperto, l’istanza continua ad attendere.
 - **Chi agisce dopo:** il pezzo dopo lo svolgimento lavora con l’effetto del processo; il registro delle modifiche
   indica la persona che ha svolto il compito. Dopo il punto di attesa successivo non indica di nuovo nessuno.
 - **Pagina dell’istanza:** stato «In attesa di un compito» con **«In attesa del compito …»** e **«Apri il compito»**;
-  il protocollo indica chi ha approvato, respinto o inserito, senza i valori. «Proseguire ora» non esiste per un
-  compito – svolgetelo come gestione. Se l’istanza viene annullata o non riesce, i suoi compiti aperti vengono
+  il protocollo indica chi ha approvato, respinto, inserito o preso visione, senza i valori. Un passo compare nel
+  protocollo solo quando è concluso; se l’istanza attende il suo primo compito, mostra «Ancora nessun passo».
+  «Proseguire ora» non esiste per un compito – svolgetelo come gestione. Se l’istanza viene annullata o non riesce, i suoi compiti aperti vengono
   annullati.
 - **Non in `foreach`:** `human` e `wait` non stanno mai in un `foreach`; regole ed elaborazioni non conoscono `human`.
 

@@ -98,13 +98,19 @@ final class ProcessFormat
     /** Ergebnis eines Unterprozesses als Variable (`@name.done`, `@name.status`, `@name.started`). */
     public const array CALL_RESULT = ['done' => 'boolean', 'status' => 'text', 'started' => 'boolean'];
 
-    /** Schlüssel eines Blocks `human`; `kind` ist `approve` oder `input` (dann mit `fields` wie `params`). */
+    /**
+     * Schlüssel eines Blocks `human`; `kind` ist `approve`, `input` (dann mit `fields` wie `params`) oder `confirm`
+     * (B-272 W2: zur Kenntnis nehmen ohne Ablehnen).
+     */
     public const array HUMAN_KEYS = ['id', 'block', 'kind', 'to', 'title', 'text', 'fields', 'timeout', 'on_timeout', 'as'];
 
-    public const array HUMAN_KINDS = ['approve', 'input'];
+    public const array HUMAN_KINDS = ['approve', 'input', 'confirm'];
 
     /** Ergebnis einer Freigabe als Variable (`@name.approved`, `@name.comment`). */
     public const array APPROVE_RESULT = ['approved' => 'boolean', 'comment' => 'text'];
+
+    /** Ergebnis einer Bestätigung als Variable (`@name.comment`); eine Bestätigung ist keine Freigabe (Nr. 106). */
+    public const array CONFIRM_RESULT = ['comment' => 'text'];
 
     /**
      * To-do für Menschen ohne Warten (B-142 P3.3, Frage 26): legt eine Aufgabe in „Meine Aufgaben“ an; in Regeln
