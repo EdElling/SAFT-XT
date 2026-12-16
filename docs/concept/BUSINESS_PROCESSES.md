@@ -175,8 +175,8 @@ Erfassen Sie die Stammdaten. Kontaktpersonen und Rechnungsempfänger folgen im n
   Stichtag). Ein Vorgang kann darum Parameter haben, beschrieben wie die eines Laufs (`ParamInputs`); der Durchgang
   fragt sie am Anfang ab und gibt sie an den Startdialog eines Laufs und an die Bedingung einer Ansicht weiter
   (Befund aus Abschnitt 9).
-- **Automatische Stationen** zeigen im Durchgang, was jetzt von selbst geschieht oder geschehen ist („Der Vertrag
-  wurde erstellt“ mit Link), oder den Startdialog des Laufs aus `ParamInputs`.
+- **Automatische Stationen** zeigen im Durchgang, was jetzt von selbst geschieht oder geschehen ist („Die Zahlung
+  wird jetzt überwacht“ mit Link), oder den Startdialog des Laufs aus `ParamInputs`.
 - **Wechsel der Zuständigkeit beendet den Durchgang.** Folgt eine Station einer anderen Rolle, endet er mit „Als
   Nächstes: Präsenz erfassen (Lehrperson)“. Eine Übergabe als Aufgabe ist Sache eines Prozesses oder eines Musters
   („Angabe einholen“), nicht des Vorgangs; die Abschlussseite kann den Start eines solchen Musters anbieten.
