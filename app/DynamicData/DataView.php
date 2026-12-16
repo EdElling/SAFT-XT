@@ -55,7 +55,7 @@ final readonly class DataView
      */
     public static function resolve(?User $user, CustomTable $table, ?int $requested): self
     {
-        $entries = Menu::query()
+        $entries = static fn () => Menu::query()
             ->where('route', DataMenu::ROUTE)
             ->where('route_parameters->table', $table->name)
             ->where('is_active', true)
@@ -64,12 +64,13 @@ final readonly class DataView
             ->get();
 
         if ($user === null || self::seesAll($user, $table)) {
-            $menu = $requested === null ? null : $entries->firstWhere('id', $requested);
+            $menu = $requested === null ? null : $entries()->firstWhere('id', $requested);
 
             return $menu === null ? new self : self::fromMenu($menu, withForm: false);
         }
 
-        $visible = $entries->isEmpty() ? $entries : $entries->whereIn('id', Menu::query()->visibleFor($user)->whereKey($entries->modelKeys())->pluck('id')->all())->values();
+        $entries = $entries();
+        $visible = Menu::visibleAmong($entries, $user);
         $menu = $requested === null ? null : $visible->firstWhere('id', $requested);
 
         if ($menu !== null) {

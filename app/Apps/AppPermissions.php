@@ -57,15 +57,13 @@ final class AppPermissions
      */
     public static function appIds(User $user, string $permission): array
     {
-        $apps = App::query()->orderBy('sort_order')->orderBy('id')->get(['id', 'is_active']);
+        $apps = App::orderedIds();
 
         if ($user->isSuperAdmin() || self::everywhere($user, $permission)) {
-            return $apps->pluck('id')->map(static fn (mixed $id): int => (int) $id)->values()->all();
+            return $apps;
         }
 
-        return $apps
-            ->filter(static fn (App $app): bool => self::viaAppRole($user, $permission, (int) $app->id))
-            ->pluck('id')->map(static fn (mixed $id): int => (int) $id)->values()->all();
+        return array_values(array_filter($apps, static fn (int $appId): bool => self::viaAppRole($user, $permission, $appId)));
     }
 
     /**

@@ -48,6 +48,9 @@ class App extends BaseApp
     /** Schlüssel des Anfrage-Caches der inaktiven Apps. */
     private const string INACTIVE_CACHE = 'saft.apps.inactive';
 
+    /** Schlüssel des Anfrage-Caches der App-IDs in der Reihenfolge der Seite „Apps“. */
+    private const string ORDER_CACHE = 'saft.apps.order';
+
     protected static function booted(): void
     {
         // Je Request ermittelte aktuelle App (CurrentApp, scoped) verwerfen, sobald sich eine App ändert.
@@ -68,8 +71,21 @@ class App extends BaseApp
             }
         });
 
-        static::saved(static fn (): mixed => request()->attributes->remove(self::INACTIVE_CACHE));
-        static::deleted(static fn (): mixed => request()->attributes->remove(self::INACTIVE_CACHE));
+        static::saved(static fn () => self::forgetStates());
+        static::deleted(static fn () => self::forgetStates());
+    }
+
+    /** @return list<int> IDs aller Apps in der Reihenfolge der Seite „Apps“ (einmal je Anfrage gelesen) */
+    public static function orderedIds(): array
+    {
+        $attributes = request()->attributes;
+
+        if (! $attributes->has(self::ORDER_CACHE)) {
+            $attributes->set(self::ORDER_CACHE, self::query()->toBase()->orderBy('sort_order')->orderBy('id')->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)->values()->all());
+        }
+
+        return $attributes->get(self::ORDER_CACHE);
     }
 
     /** @return list<int> IDs der deaktivierten Apps (einmal je Anfrage gelesen) */
@@ -91,6 +107,7 @@ class App extends BaseApp
     public static function forgetStates(): void
     {
         request()->attributes->remove(self::INACTIVE_CACHE);
+        request()->attributes->remove(self::ORDER_CACHE);
     }
 
     /** @return array{inactive: list<int>, restoring: list<int>} */

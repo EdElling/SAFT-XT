@@ -275,6 +275,28 @@ class Menu extends BaseMenu implements DerivesAppId
     }
 
     /**
+     * Dieselbe Regel wie visibleFor(), auf bereits geladene Einträge angewandt – ohne weitere Abfrage für die Rechte
+     * (Abfragebudget der Datenseite, B-150).
+     *
+     * @param  Collection<int, self>  $menus
+     * @return Collection<int, self>
+     */
+    public static function visibleAmong(Collection $menus, User $user): Collection
+    {
+        if ($menus->isEmpty() || $user->isSuperAdmin()) {
+            return $menus;
+        }
+
+        $permissions = $user->getAllPermissions()->pluck('name')->all();
+        $hidden = self::hiddenDataEntriesFor($user);
+
+        return $menus
+            ->filter(static fn (self $menu): bool => ($menu->permission_name === null || in_array($menu->permission_name, $permissions, true))
+                && ! in_array((int) $menu->id, $hidden, true))
+            ->values();
+    }
+
+    /**
      * Additiv wie die Rechte: Sichtbar bleibt ein Eintrag, wenn ein direktes Recht oder mindestens
      * eine Rolle mit dem Leserecht ihn nicht ausblendet.
      *
