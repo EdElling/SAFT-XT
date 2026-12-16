@@ -817,6 +817,25 @@ twice. If the button is missing, the process ended itself (message, deadline or 
 you did not start it yourself; then the administration helps. If a subprocess failed, retry the step at the calling
 process.
 
+### How do I have a record approved by a particular person?
+
+With a process for a record that is started by hand: trigger "For a record" with the toggle **"Start by hand on the
+record"**, a parameter of type **"Person"** and a task "Approve or reject" to this parameter. The data list then shows
+**"Start workflow"** in the row; you choose the person in the dialog. See
+[Administrator guide, Starting by hand at the record](ADMIN_GUIDE.md#starting-by-hand-at-the-record).
+
+### Why is a person missing from the "Person" choice?
+
+Only active people with access to the app who may read the record are offered, also according to their row access.
+With several marked records they must be able to read all of them. If they lack read access to the table or do not see
+the record because of a restriction, the task would not appear for them; that is why they are not offered.
+
+### Where do I see which workflows are running on a record?
+
+Via the icon **"Workflows"** in the row or the button at the bottom of the details: running ones with status and
+assignees, below them the last ten finished ones with their result. A workflow you started is withdrawn there with
+**"Withdraw"**. See [User guide 4.23](USER_GUIDE.md#423-workflows-at-the-record).
+
 ### Can I undo a process?
 
 Yes, once it has ended (finished, failed or cancelled) and you started it or you manage or monitor the processes of

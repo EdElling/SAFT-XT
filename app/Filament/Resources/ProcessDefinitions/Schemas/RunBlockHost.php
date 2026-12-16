@@ -133,6 +133,19 @@ final class RunBlockHost implements RunHost
         return $targets;
     }
 
+    public function personParams(mixed $livewire, ?Component $at = null): array
+    {
+        $targets = [];
+
+        foreach (RunFormulaContexts::params($this->run($livewire)) as $param) {
+            if ($param['type'] === ProcessFormat::PERSON_PARAM) {
+                $targets['param('.$param['name'].')'] = (string) __('processes.ui.run_form.person_param', ['label' => $param['label']]);
+            }
+        }
+
+        return $targets;
+    }
+
     /** Leer beim Treffer; sonst die Tabelle der Verknüpfung, der Variablen bzw. des Parameters „Datensatz“. */
     public function recordTable(mixed $livewire, ?string $record, ?Component $at = null): string
     {

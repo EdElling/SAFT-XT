@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -111,6 +111,27 @@ einmal, von der Verwaltung der App. „Ad hoc“ ist der Anlass, nicht der Ablau
   je Muster und Tabelle.
 - **Tabellenübergreifende Muster** („für jede Tabelle der App“) wären ein neuer Auslöser und berühren Prüfer und
   deklarierte Wirkung; erst bei Bedarf (Frage 1).
+
+### 3.5 Stand nach W1
+
+*Stand 16.12.2026 (B-272/W1, EdElling/SAFT-XT-planung#288, ARCHITECTURE Nr. 104).* Umgesetzt sind die Punkte 1 bis 3
+aus 3.2 und die Obergrenze aus 3.3, Punkt 4 (mitgelieferte Muster) folgt mit W2:
+
+- **Start von Hand:** `trigger.manual: true` am Prozess für einen Datensatz; „Workflow starten“ in der Zeile, im
+  Dialog „Workflows“ und als Sammelaktion, mit Zusammenfassung und den Parametern aus `ParamInputs`. Ohne `events`
+  startet der Prozess nur von Hand oder über eine Regel. Je Datensatz eine Instanz; wo der Prozess schon läuft oder
+  der Datensatz für die startende Person nicht sichtbar ist, wird übersprungen und gezählt. Höchstens 50 Datensätze
+  je Klick (`config/processes.php`).
+- **Recht:** wie bisher `processes.run.<key>`, dazu das Leserecht auf die Tabelle; das Recht „Workflows starten“ je
+  Gruppe aus 3.3 kommt mit W4 an derselben Stelle (`ProcessPermissions::canStartForRecord()`) dazu.
+- **Parameterart „Person“:** nur aktive Mitglieder der App, die den Datensatz lesen dürfen (auch ihre Zeilenrechte),
+  geprüft bei jedem Start; keine Vorgabe. Im Blockeditor ist ein solcher Parameter Empfänger einer Aufgabe,
+  Mitteilung oder E-Mail.
+- **Auswahlliste (B-236, #210):** `options` mit festen Werten oder `options_of` mit einem Auswahlfeld, für Parameter
+  der Art „Text“. Mehrfachauswahl bleibt offen, bis die Formelsprache Listen kennt.
+- **Abschnitt „Workflows“:** Dialog am Datensatz mit laufenden (Zustand, seit wann, Zuständige, Link zur Aufgabe) und
+  den letzten zehn abgeschlossenen Instanzen (Ergebnis). Sichtbar für alle, die den Datensatz lesen; Zurückziehen
+  ist Abbrechen mit den bestehenden Rechten (startende Person, Überwachung, Verwaltung).
 
 ### 3.4 Später: mehrere Zuständige, Vertretung
 
@@ -278,7 +299,7 @@ wenn die Umsetzung unmittelbar bevorsteht.
 
 | Etappe | Inhalt | Issue | Aufwand | Braucht |
 |---|---|---|---|---|
-| W1 | Start am Datensatz mit Dialog, Parameterart „Person“, Abschnitt „Workflows“ am Datensatz | B-272 (#257) | M | P3 |
+| W1 | Start am Datensatz mit Dialog, Parameterart „Person“, Abschnitt „Workflows“ am Datensatz (**erledigt 16.12.2026**, #288, Nr. 104) | B-272 (#257) | M | P3 |
 | W2 | Mitgelieferte Muster, Einschalten je Tabelle | B-272 (#257) | M | W1, P5 (Vorlagen in `saft-app/1`) |
 | W3 | Gruppen, Seite „Automatisierung“ mit Kacheln und zwei Sichten | B-273 (#258) | M–L | P3.4 (überwachen), P5 |
 | W4 | Startrecht je Gruppe, Pflege von beiden Seiten, Matrix | B-273 (#258) | M | W3 |
@@ -311,15 +332,21 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    ARCHITECTURE Nr. 99):* Im Blockeditor ist der Auslöser der Baustein `TriggerForm` mit `TriggerFields`; eine neue
    Art ist ein weiterer Fall an diesen zwei Orten. *Stand 15.12.2026 (P6b.2a, #282, ARCHITECTURE Nr. 100):* Das
    Entwurfswerkzeug `draft_trigger` des Assistenten für Prozesse liest und schreibt den Auslöser über `TriggerForm`;
-   eine neue Art braucht dort nur ihre Beschreibung im Werkzeug.
+   eine neue Art braucht dort nur ihre Beschreibung im Werkzeug. *Stand 16.12.2026 (W1, #288, Nr. 104):* Der Start
+   von Hand am Datensatz ist keine neue Art, sondern die Angabe `manual` an der Art `record`, an denselben Stellen
+   (`TriggerForm`, `TriggerFields`, Zusammenfassung, `draft_trigger`).
 2. **Kein Start von Hand über Hilfsobjekte verfestigen.** Der Regel-Knopf mit `process.start` bleibt, wird aber nicht
-   zum einzigen vorgesehenen Weg ausgebaut (kein Dialog am Regel-Knopf als Ersatz für W1).
+   zum einzigen vorgesehenen Weg ausgebaut (kein Dialog am Regel-Knopf als Ersatz für W1). *Stand 16.12.2026 (W1,
+   Nr. 104):* Eingehalten; der Dialog hängt am Prozess, der Regel-Knopf bleibt unverändert.
 3. **Parameterarten bleiben eine offene Liste an einer Stelle** (`ProcessFormat::PARAM_TYPES`, `ParamInputs`; MASKS
    Leitplanke 4). Startdialog, Aufgabe und Zeitplan lesen dieselbe Beschreibung; keine zweite Stelle, die Parameter
-   rendert oder prüft.
+   rendert oder prüft. *Stand 16.12.2026 (W1, Nr. 104):* „Person“ und die Auswahlliste sind Einträge dieser Liste;
+   `ParamInputs` rendert sie, `ProcessService::params()` prüft sie bei jedem Start, `ParamOptions` liefert die
+   Auswahl an einer Stelle.
 4. **Instanz und Datensatz.** `record_table_id` und `record_key` sind die Verbindung, über die „Workflows am
    Datensatz“ später liest. Was in P3.4 Instanzen für einen Datensatz erzeugt (`call`, Unterprozess je Treffer),
-   trägt den Datensatz mit.
+   trägt den Datensatz mit. *Stand 16.12.2026 (W1, Nr. 104):* Der Abschnitt „Workflows“ liest genau darüber
+   (Index auf beiden Spalten, Migration 167).
 5. **Kein Statusfeld voraussetzen, kein Statusmodell vorwegnehmen.** Beispiele, Vorlagen und Assistenten dürfen ein
    Auswahlfeld „Status“ benutzen; die Engine bekommt keine Sonderbehandlung dafür, und es entsteht keine
    Feldeigenschaft „Übergänge“ (PROCESSES Frage 3 wird mit 7.2 entschieden).
@@ -331,7 +358,9 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    Gruppenrecht später an einer Stelle dazu. Keine neuen Rechte je Definition über `processes.run.<key>` und das
    Recht je Regel-Knopf hinaus. *Stand 15.12.2026 (P6b.2b, #284, ARCHITECTURE Nr. 101):* Wer einen Antrag im
    Gespräch prüfen darf, entscheidet `ProcessRequests::canDecide` (über `ProcessPermissions::canManage`), dazu das
-   vorhandene Recht des Assistenten; die Seite und das Profil fragen dieselbe Stelle, kein neues Recht.
+   vorhandene Recht des Assistenten; die Seite und das Profil fragen dieselbe Stelle, kein neues Recht. *Stand
+   16.12.2026 (W1, Nr. 104):* Den Start am Datensatz entscheidet `ProcessPermissions::canStartForRecord()`, das
+   Zurückziehen die bestehende Prüfung für das Abbrechen; kein neues Recht.
 8. **Listen und Menüs nicht allein nach Art gliedern.** Neue Übersichten (P5, „App gestalten“ Schritt „Aktionen“)
    lassen Platz für eine Gruppe; in `saft-app/1` sind Definitionen ein eigener Teil mit stabilen Schlüsseln, der um
    ein Attribut „Gruppe“ und um die Objektarten „Gruppe“ und „Ereignis“ erweiterbar ist (MASKS Leitplanke 7).
@@ -353,6 +382,8 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
 2. **Woher kommen Muster:** mit SAFT ausgeliefert, im App-Paket, beides? Wie werden ausgelieferte Muster aktualisiert,
    wenn eine Kopie je Tabelle angepasst wurde?
 3. **Zurückziehen** durch die startende Person: Abbrechen der Instanz mit eigenem Recht, oder nur über die Verwaltung?
+   *Entschieden 16.12.2026 (W1, Nr. 104):* Abbrechen ohne eigenes Recht; die startende Person darf es wie bisher, dazu
+   Überwachung und Verwaltung.
 4. **Gruppe:** eigene Tabelle (Vorschlag) oder die Menüstruktur der App? Gilt sie auch für Regeln (für die Matrix)?
 5. **Gruppenrecht und Recht je Definition:** additiv, oder kann die Definition das geerbte Recht entziehen?
 6. **Ereignis und berechnetes Feld:** Ist das Ereignis ein verborgenes berechnetes Feld, oder ein sichtbares Feld mit

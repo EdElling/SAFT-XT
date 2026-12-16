@@ -15,6 +15,8 @@ use App\Livewire\ProcessInstanceMonitor;
 use App\Livewire\ProcessStepsTable;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
+use App\Models\User;
+use App\Processes\ParamOptions;
 use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
 use App\Support\Translations;
@@ -183,6 +185,13 @@ class ViewProcessInstance extends ViewRecord
 
             if (($spec['type'] ?? null) === ProcessFormat::RECORD_PARAM && (is_int($value) || is_string($value)) && $value !== '') {
                 $value = app(RecordChoices::class)->labelOf((string) ($spec['table'] ?? ''), $value) ?? $value;
+            }
+
+            // Person mit Namen, Auswahlliste mit Bezeichnung (B-272 W1).
+            if (($spec['type'] ?? null) === ProcessFormat::PERSON_PARAM && is_numeric($value)) {
+                $value = User::query()->find((int) $value)->name ?? $value;
+            } elseif (is_scalar($value) && ($choices = ParamOptions::choices($spec)) !== null) {
+                $value = $choices[(string) $value] ?? $value;
             }
 
             return Translations::pick((array) ($spec['label'] ?? []), $name).': '.($value === null || $value === '' ? '–' : (is_scalar($value) ? (string) $value : '…'));

@@ -872,6 +872,27 @@ tentative n’a été enregistré, rien n’est donc créé en double. Si le bou
 lui-même (message, délai ou nombre maximal de répétitions), ou vous ne l’avez pas lancé vous-même ; l’administration
 vous aide alors. Si un sous-processus a échoué, répétez l’étape au processus appelant.
 
+### Comment faire approuver un enregistrement par une personne précise ?
+
+Avec un processus pour un enregistrement que l’on démarre à la main : déclencheur « Pour un enregistrement » avec
+l’interrupteur **« Démarrer à la main sur l’enregistrement »**, un paramètre de type **« Personne »** et une tâche
+« Approuver ou refuser » adressée à ce paramètre. La liste des données montre alors **« Démarrer un workflow »** dans la
+ligne ; vous choisissez la personne dans le dialogue. Voir
+[Guide de l’administrateur, Démarrage manuel depuis un enregistrement](ADMIN_GUIDE.fr.md#démarrage-manuel-depuis-un-enregistrement).
+
+### Pourquoi une personne manque-t-elle dans la sélection « Personne » ?
+
+Seules les personnes actives ayant accès à l’app et pouvant lire l’enregistrement sont proposées, aussi selon leurs
+droits sur les lignes. Avec plusieurs enregistrements cochés, elles doivent pouvoir les lire tous. S’il leur manque le
+droit de lecture sur la table ou si une restriction leur cache l’enregistrement, la tâche ne leur apparaîtrait pas ;
+c’est pourquoi elles ne sont pas proposées.
+
+### Où vois-je quels workflows s’exécutent sur un enregistrement ?
+
+Avec l’icône **« Workflows »** dans la ligne ou le bouton en bas des détails : ceux en cours avec état et responsables,
+puis les dix derniers terminés avec leur résultat. Un workflow que vous avez démarré se retire là avec **« Retirer »**.
+Voir [Guide de l’utilisateur 4.23](USER_GUIDE.fr.md#423-workflows-sur-un-enregistrement).
+
 ### Puis-je révoquer un processus ?
 
 Oui, dès qu’il est terminé (terminé, échoué ou annulé) et que vous l’avez lancé ou que vous gérez ou surveillez les

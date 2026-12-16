@@ -86,7 +86,13 @@ final readonly class ParamSuggestions
                 $edits[implode("\0", $occurrence['path'])][] = [...$occurrence, 'replacement' => 'param('.$group['name'].')'];
             }
 
-            $params[] = ['name' => $group['name'], 'type' => $group['type'], 'label' => $label, 'default' => $default, 'required' => $group['type'] !== 'boolean'];
+            $param = ['name' => $group['name'], 'type' => $group['type'], 'label' => $label, 'default' => $default, 'required' => $group['type'] !== 'boolean'];
+
+            if ($group['options_of'] !== null) {
+                $param[ProcessFormat::OPTIONS_OF] = $group['options_of'];
+            }
+
+            $params[] = $param;
         }
 
         foreach ($edits as $list) {
@@ -113,7 +119,7 @@ final readonly class ParamSuggestions
      * Kandidaten, zusammengefasst nach Feld und Wert, mit freien Namen.
      *
      * @param  array<string, mixed>  $document
-     * @return list<array{name: string, type: string, label: array<string, string>, default: string, chosen: bool, occurrences: list<array{path: list<int|string>, span: array{int, int}, kind: string, text: string}>}>
+     * @return list<array{name: string, type: string, label: array<string, string>, default: string, chosen: bool, options_of: array{table: string, field: string}|null, occurrences: list<array{path: list<int|string>, span: array{int, int}, kind: string, text: string}>}>
      */
     private function groups(array $document, CarbonImmutable $reference): array
     {
@@ -157,6 +163,9 @@ final readonly class ParamSuggestions
                 'label' => $count > 1 ? array_map(static fn (string $text): string => $text.' ('.$count.')', $label) : $label,
                 'default' => $group['default'],
                 'chosen' => $group['chosen'],
+                // Ein Text aus einem Vergleich mit einem Auswahlfeld wird eine Auswahlliste mit dessen Optionen (B-236).
+                'options_of' => $group['type'] === ProcessFormat::TEXT && $field->valueType() === FieldType::Select && $field->custom_table !== null
+                    ? ['table' => (string) $field->custom_table->name, 'field' => (string) $field->name] : null,
                 'occurrences' => $group['occurrences'],
             ];
         }

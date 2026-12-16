@@ -104,7 +104,7 @@ final readonly class ProcessCalls
             'origin' => ProcessInstance::CALL,
             'status' => ProcessInstance::RUNNING,
             'position' => ['path' => [0]],
-            'params' => app(ProcessService::class)->params((array) ($document['params'] ?? []), $input, $context->moment),
+            'params' => app(ProcessService::class)->params((array) ($document['params'] ?? []), $input, $context->moment, $definition->app_id, $tableId === null ? null : CustomTable::query()->find($tableId), $recordKey === null ? [] : [$recordKey]),
             'limits' => (array) ($document['limits'] ?? []),
             'counters' => [],
             'started_at' => CarbonImmutable::now(),

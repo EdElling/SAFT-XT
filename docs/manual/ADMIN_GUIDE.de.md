@@ -2588,6 +2588,13 @@ fachlich tut. Ein Beispiel, der Mahnlauf der Musikschule (gekürzt):
   Formeln heisst ein Parameter `param(name)`. Ein Parameter **`record`** (Datensatz) nennt mit `table` eine Tabelle der
   App und mit `display` die Felder, die die Auswahl zeigt; der Startdialog bietet nur Datensätze an, die die startende
   Person sieht. Er hat keine Vorgabe, in Formeln ist er der Schlüssel des Datensatzes (`semester = param(semester)`).
+  Ein Parameter **`person`** bietet aktive Mitglieder der App zur Auswahl an (mit Suche), bei einem Prozess für einen
+  Datensatz nur die, die den Datensatz lesen dürfen; er hat keine Vorgabe, in Formeln ist er die ID der Person, im
+  Platzhalter `{{param(name)}}` ihr Name, und `to: { "user": "param(name)" }` macht sie zur Empfängerin. Ein Parameter
+  **`text`** kann eine **Auswahlliste** tragen: `options` mit festen Werten (`["hoch", "normal"]` oder
+  `{ "value": …, "label": { "de": … } }`) oder `options_of` mit `{ "table": …, "field": … }` für die Optionen eines
+  Auswahlfelds. Der Startdialog zeigt dann eine Auswahl, eine Vorgabe muss in der Liste stehen, und ein anderer Wert
+  wird beim Start abgelehnt.
 - **`steps`:** genau ein **`select`** (Tabelle der App und Auswahl als Formelbedingung wie in der Sammeländerung, dazu
   `order`), höchstens eine **`preview`** mit den Spalten in `show`, genau ein **`foreach`** mit den Schritten je
   Treffer: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, `task.create`, dazu die
@@ -2665,8 +2672,9 @@ Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular n
 Formular und seine fünf Teile sind eingeklappt; neben jedem Titel steht eine Kurzangabe (etwa „Rechnungen · mit
 Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick sichtbar.
 
-- **Parameter:** Name, Art (Datum, Zahl, Text, Ja/Nein, Datensatz), Bezeichnung im Startdialog je Sprache, Vorgabe als
-  Formel und Pflicht; bei „Datensatz“ stattdessen Tabelle und Anzeigefelder.
+- **Parameter:** Name, Art (Person, Datum, Zahl, Text, Ja/Nein, Datensatz), Bezeichnung im Startdialog je Sprache,
+  Vorgabe als Formel und Pflicht; bei „Datensatz“ stattdessen Tabelle und Anzeigefelder, bei „Person“ keine Vorgabe.
+  Bei „Text“ die **Auswahlliste**: feste Werte oder die Werte eines Auswahlfelds (Tabelle und Feld).
 - **Zuerst:** Schritte, die einmal vor der Auswahl laufen: *Auswertung ausführen*, *E-Mail an …*, *Nachricht an …*,
   *Aufgabe an …*, *Datei anhängen* (an einen Datensatz aus einem Parameter „Datensatz“) und *Bedingung*. Typisch ist
   eine Auswertung, deren Datei eine E-Mail mitschickt (siehe [Dateien und Auswertungen](#dateien-und-auswertungen)).
@@ -3384,8 +3392,10 @@ das JSON, und die Wirkung trägt das Formular selbst ein. Anders als ein Lauf ha
 Formular hat drei Teile, eingeklappt und mit Kurzangabe:
 
 - **Parameter:** wie beim Lauf.
-- **Auslöser:** „Von Hand, nach Zeitplan oder als Unterprozess“ oder „Für einen Datensatz“ mit Tabelle, den Ereignissen
-  (angelegt, geändert), den Feldern und der Bedingung (siehe [Prozess für einen Datensatz](#prozess-für-einen-datensatz)).
+- **Auslöser:** „Von Hand, nach Zeitplan oder als Unterprozess“ oder „Für einen Datensatz“ mit Tabelle, dem Schalter
+  **„Von Hand am Datensatz starten“**, den Ereignissen (angelegt, geändert), den Feldern und der Bedingung (siehe
+  [Prozess für einen Datensatz](#prozess-für-einen-datensatz)). Bei einer Aufgabe, Nachricht oder E-Mail bietet
+  „Person aus Feld oder Parameter“ neben den Feldern vom Typ Person die Parameter „Person“ an.
 - **Schritte:** in freier Reihenfolge und verschachtelt: *Warten* (eine Dauer, bis zu einem Zeitpunkt oder bis ein
   Datensatz eine Bedingung erfüllt, mit Frist und den Schritten bei Fristablauf), *Aufgabe für Menschen* (freigeben oder
   Angaben eingeben), *Bedingung*, *Wiederholen*, *Unterprozess starten*, *Auswahl* und *Je Treffer*, *Abbrechen mit
@@ -3430,8 +3440,10 @@ wartet auf ihre Zahlung:
   Tabelle (Kapitel 18), auch über einen Knopf. Beides lässt sich verbinden, wie im Beispiel.
 - **`@record`:** Der Datensatz steht in Formeln und Platzhaltern bereit (`offen`, `@record.status`,
   `{{rechnungsnummer}}`) und ist das Ziel von `record.update` ohne `table`. Gelesen wird je Stück der aktuelle Stand.
-- **Einmal je Datensatz:** Je Prozess und Datensatz läuft höchstens eine offene Instanz. „Starten“ gibt es für
-  einen solchen Prozess nicht.
+- **Start von Hand am Datensatz:** mit `"manual": true` (siehe
+  [Start von Hand am Datensatz](#start-von-hand-am-datensatz)).
+- **Einmal je Datensatz:** Je Prozess und Datensatz läuft höchstens eine offene Instanz. „Starten“ in der Liste der
+  Prozesse gibt es für einen solchen Prozess nicht.
 - **`wait` mit `when`:** eine Bedingung an den Datensatz des Prozesses oder, mit `record`, an einen anderen
   (`@name`, `param(x)`). Sie liest nur Felder dieses einen Datensatzes, auch berechnete wie eine Summe über
   Kind-Datensätze; Felder verknüpfter Datensätze, `count()` und `exists()` lehnt die Prüfung ab. Gilt die Bedingung
@@ -3452,6 +3464,47 @@ wartet auf ihre Zahlung:
   wiederhergestellten Stand weiter; SAFT prüft alle Wartepunkte neu und meldet es der Verwaltung.
 - **Ketten:** Ändert ein Prozess die Tabelle, an der er hängt, warnt die Prüfung. Lösen Prozesse und Regeln einander
   tiefer als 5 Stufen aus, scheitert das auslösende Speichern mit einer Meldung.
+
+### Start von Hand am Datensatz
+
+Mit `"manual": true` im Auslöser (im Formular der Schalter **„Von Hand am Datensatz starten“**) startet ein Prozess
+für einen Datensatz auch von Hand, dort, wo der Anlass ist: **„Workflow starten“** in der Zeile der Datenliste, im
+Dialog **„Workflows“** des Datensatzes und als Sammelaktion für markierte Datensätze
+([Anwenderhandbuch 4.23](USER_GUIDE.de.md#423-workflows-am-datensatz)). Der Dialog zeigt die Zusammenfassung und die
+Parameter des Prozesses. Typisch ist ein Muster wie „Freigabe einholen“:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "freigabe_einholen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "manual": true },
+  "params": [
+    { "name": "pruefer", "type": "person", "required": true, "label": { "de": "Wer gibt frei?" } },
+    { "name": "prioritaet", "type": "text", "options": ["hoch", "normal"], "default": "'normal'" }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "user": "param(pruefer)" }, "as": "ok",
+      "title": { "de": "Rechnung {{rechnungsnummer}} freigeben ({{param(prioritaet)}})" } },
+    { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+      "title": { "de": "Rechnung {{rechnungsnummer}}: {{param(pruefer)}} hat entschieden" } }
+  ]
+}
+```
+
+- **Wer starten darf:** wer den Prozess starten darf (*Prozess starten* je Prozess) und die Tabelle lesen darf. Der
+  Prozess muss aktiv und freigegeben sein. Ein neues Recht gibt es nicht.
+- **Mit oder ohne `events`:** Ohne `events` startet der Prozess nur von Hand oder aus einer Regel; mit `events`
+  zusätzlich beim Speichern. Pflichtparameter brauchen dann eine Vorgabe.
+- **Mehrere Datensätze:** je Datensatz eine Instanz, höchstens 50 je Klick. Wo der Prozess schon läuft oder die
+  startende Person den Datensatz nicht sieht, wird er übersprungen; die Meldung nennt die Anzahl.
+- **Parameter „Person“:** Zur Auswahl stehen aktive Mitglieder der App, die den Datensatz (bei mehreren: alle
+  markierten) lesen dürfen, auch nach ihren Zeilenrechten. SAFT prüft das bei jedem Start erneut. Ein Zeitplan
+  überspringt einen Prozess mit Pflichtparameter „Person“, weil niemand ihn eingibt.
+- **Abschnitt „Workflows“:** zeigt am Datensatz laufende Instanzen mit Zustand, Zuständigen und Link zur Aufgabe und
+  die letzten zehn abgeschlossenen mit Ergebnis. Sichtbar für alle, die den Datensatz lesen; die Links nur für die,
+  die Instanz oder Aufgabe sehen dürfen. **„Zurückziehen“** bricht die Instanz ab (offene Aufgaben entfallen) und
+  steht der startenden Person und der Überwachung bzw. Verwaltung der Prozesse zu.
+- **Nicht dabei:** angebundene Tabellen, persönliche Prozesse und mitgelieferte Muster (folgen).
 
 ### Schritte für Menschen
 
@@ -3487,7 +3540,8 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
 ```
 
 - **`to`:** wie bei `notify`: `"starter": true` (wer gestartet hat), `role` (eine Rolle der App) und `user` (eine
-  Formel, die eine Person ergibt, etwa ein Feld vom Typ „Benutzer“ am Datensatz des Prozesses); mehrere Angaben
+  Formel, die eine Person ergibt, etwa ein Feld vom Typ „Benutzer“ am Datensatz des Prozesses oder `param(x)` mit
+  einem Parameter „Person“); mehrere Angaben
   ergänzen sich. Eine Rolle gilt laufend: Wer sie später bekommt, sieht die Aufgabe auch. Findet sich niemand, der
   die Aufgabe erledigen kann, schlägt die Instanz fehl.
 - **Wer sie sieht:** aktive Mitglieder der App unter den Zugewiesenen und, wenn die Aufgabe an einem Datensatz hängt

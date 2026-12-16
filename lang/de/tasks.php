@@ -125,6 +125,7 @@ return [
         'process_owner_right' => ':user hat das Recht „Eigene Automatisierungen“ für den Lauf „:name“ nicht mehr.',
         'process_open' => '„:name“ ist noch offen (:open).',
         'process_record_param' => '„:name“ übersprungen: Der Parameter „:param“ ist ein Datensatz und lässt sich nur im Startdialog wählen.',
+        'process_person_param' => '„:name“ übersprungen: Der Parameter „:param“ ist eine Person und lässt sich nur im Startdialog wählen.',
         'process_record' => '„:name“ übersprungen: Der Prozess läuft für einen Datensatz und startet beim Speichern bzw. aus einer Regel.',
         'process_expire' => '{0} Kein Lauf verfallen.|{1} 1 Lauf verfallen und abgebrochen:|[2,*] :count Läufe verfallen und abgebrochen:',
         'process_resume' => '{0} Kein Prozess fortgesetzt.|{1} 1 Prozess fortgesetzt.|[2,*] :count Prozesse fortgesetzt.',

@@ -13,6 +13,7 @@ use App\DynamicData\Ui\BulkRecordActions;
 use App\DynamicData\Ui\DynamicRecordActions;
 use App\DynamicData\Ui\DynamicTableBuilder;
 use App\DynamicData\Ui\KeylessRow;
+use App\DynamicData\Ui\ProcessStartActions;
 use App\DynamicData\Ui\RuleButtonActions;
 use App\Filament\Concerns\HandlesStaleRecords;
 use App\Filament\Concerns\RemembersTableColumns;
@@ -172,7 +173,7 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
             ])
             ->recordActions([
                 // Knöpfe der Regeln (B-142 P2.4) wie Plugin-Aktionen je Zeile.
-                ...DynamicRecordActions::rowActions($child, [$fk], $child->hasKey() ? [...app(PluginRegistry::class)->dataActions($child, DataAction::RECORD), ...RuleButtonActions::record($child)] : []),
+                ...DynamicRecordActions::rowActions($child, [$fk], $child->hasKey() ? [...app(PluginRegistry::class)->dataActions($child, DataAction::RECORD), ...RuleButtonActions::record($child), ...ProcessStartActions::rowActions($child)] : []),
             ])
             // Sammelaktionen wie in der Datenansicht (B-133); die Verknüpfung zur Haupttabelle bleibt fest.
             ->toolbarActions([
@@ -185,6 +186,8 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
                 ...app(PluginRegistry::class)->dataActions($child, DataAction::BULK),
                 // Knöpfe der Regeln für die ausgewählten Datensätze (B-142 P2.4).
                 ...RuleButtonActions::bulk($child),
+                // Workflow starten für die markierten Datensätze (B-272 W1).
+                ...ProcessStartActions::bulkActions($child),
             ])
             ->emptyStateHeading(__('data.empty_details'));
     }

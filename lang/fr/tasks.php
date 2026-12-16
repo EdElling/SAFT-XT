@@ -125,6 +125,7 @@ return [
         'process_owner_right' => ':user n’a plus le droit « automatisations personnelles » pour le traitement « :name ».',
         'process_open' => '« :name » est encore ouvert (:open).',
         'process_record_param' => '« :name » ignoré : le paramètre « :param » est un enregistrement et ne se choisit que dans la boîte de dialogue de démarrage.',
+        'process_person_param' => '« :name » ignoré : le paramètre « :param » est une personne et ne se choisit que dans la boîte de dialogue de démarrage.',
         'process_record' => '« :name » ignoré : le processus s’exécute pour un enregistrement et démarre à l’enregistrement ou depuis une règle.',
         'process_expire' => '{0} Aucun traitement expiré.|{1} 1 traitement expiré et annulé :|[2,*] :count traitements expirés et annulés :',
         'process_resume' => '{0} Aucun processus poursuivi.|{1} 1 processus poursuivi.|[2,*] :count processus poursuivis.',

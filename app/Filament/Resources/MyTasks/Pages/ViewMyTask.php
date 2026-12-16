@@ -10,6 +10,7 @@ use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\MyTasks\MyTaskResource;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Support\ParamInputs;
+use App\Models\CustomTable;
 use App\Models\HumanTask;
 use App\Models\User;
 use App\Processes\HumanTasks;
@@ -72,7 +73,12 @@ class ViewMyTask extends ViewRecord
                 ->visible(fn (): bool => $this->can(HumanTask::INPUT))
                 ->modalHeading(fn (): string => $this->task()->displayTitle())
                 ->modalSubmitActionLabel(__('human_tasks.actions.input_submit'))
-                ->schema(fn (): array => ParamInputs::fields($this->specs()))
+                ->schema(fn (): array => ParamInputs::fields(
+                    $this->specs(),
+                    $this->task()->app_id,
+                    $this->task()->record_table_id === null ? null : CustomTable::query()->find($this->task()->record_table_id),
+                    $this->task()->record_key === null ? [] : [$this->task()->record_key],
+                ))
                 ->fillForm(fn (): array => app(ProcessService::class)->defaults($this->specs()))
                 ->action(fn (array $data, Action $action) => $this->complete($data, $action)),
             Action::make('done')

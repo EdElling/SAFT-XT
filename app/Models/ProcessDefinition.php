@@ -16,6 +16,7 @@ use App\Processes\ProcessTriggers;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleRegistry;
 use App\Processes\StartableDefinitions;
+use App\Processes\TableDefinitions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -54,12 +55,14 @@ class ProcessDefinition extends BaseProcessDefinition
     {
         static::saved(static function (self $definition): void {
             ProcessPermissions::sync($definition);
+            app(TableDefinitions::class)->flush();
             app(RuleRegistry::class)->flush();
             app(ProcessTriggers::class)->flush();
             app(StartableDefinitions::class)->flush();
         });
         static::deleted(static function (self $definition): void {
             ProcessPermissions::remove($definition);
+            app(TableDefinitions::class)->flush();
             app(RuleRegistry::class)->flush();
             app(ProcessTriggers::class)->flush();
             app(StartableDefinitions::class)->flush();

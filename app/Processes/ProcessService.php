@@ -19,6 +19,7 @@ use App\Models\HumanTask;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
+use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Work\Types\ProcessWork;
@@ -80,7 +81,7 @@ final class ProcessService
             throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
         }
 
-        $values = $this->params((array) ($document['params'] ?? []), $params, CarbonImmutable::now());
+        $values = $this->params((array) ($document['params'] ?? []), $params, CarbonImmutable::now(), $appId);
         $process = ($document['kind'] ?? null) === ProcessFormat::PROCESS;
         $head = null;
 
@@ -463,57 +464,136 @@ final class ProcessService
 
             $user = $userId === null ? null : User::query()->find($userId);
             $moment = CarbonImmutable::now();
-            $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
+            $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment, $definition->app_id, CustomTable::query()->find($tableId), [$key]);
 
-            $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin, $tableId, $key, $depth): ?ProcessInstance {
-                // Höchstens eine offene Instanz je Prozess und Datensatz: die Definition sperren, dann prüfen.
-                ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
-
-                if ($definition->instances()->whereIn('status', ProcessInstance::OPEN)->where('record_table_id', $tableId)->where('record_key', (string) $key)->exists()) {
-                    return null;
-                }
-
-                return ProcessInstance::query()->create([
-                    'process_definition_id' => $definition->id,
-                    'process_version_id' => $version->id,
-                    'app_id' => $definition->app_id,
-                    'record_table_id' => $tableId,
-                    'record_key' => (string) $key,
-                    'depth' => $depth,
-                    'user_id' => $user?->id,
-                    'origin' => $origin,
-                    'status' => ProcessInstance::RUNNING,
-                    'position' => ['path' => [0]],
-                    'params' => $params,
-                    'limits' => (array) ($version->document()['limits'] ?? []),
-                    'counters' => [],
-                    'started_at' => $moment,
-                ]);
-            });
-
-            if ($instance === null) {
-                return null;
-            }
-
-            // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, auch innerhalb einer laufenden Arbeit.
-            try {
-                $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
-            } catch (BusinessRuleException $e) {
-                // Die App wurde zwischen Commit und Start gesperrt (Sicherung, Wiederherstellen, Nr. 33): Es ist noch
-                // nichts geschehen, die Instanz entfällt.
-                $instance->delete();
-
-                throw $e;
-            }
-
-            $instance->update(['work_item_id' => $item->id]);
-
-            return $instance;
+            return $this->openForRecord($definition, $version, $params, $user, $origin, $tableId, $key, $depth);
         } catch (Throwable $e) {
             report($e);
 
             return null;
         }
+    }
+
+    /**
+     * Start von Hand am Datensatz (B-272 W1, WORKFLOWS.md §3.2): ein Prozess mit `trigger.manual` für die gewählten
+     * Datensätze, je Datensatz eine Instanz mit Herkunft `manual`; die Person ist die startende Person (sie kann
+     * zurückziehen) und im ersten Stück der `causer`. Alle bekommen dieselben Parameter, geprüft einmal für alle
+     * Datensätze (eine Person muss alle lesen). Übersprungen werden Datensätze, die die Person nicht sieht, und solche,
+     * für die der Prozess schon offen ist.
+     *
+     * @param  list<int|string>  $keys
+     * @param  array<string, mixed>  $input
+     * @return array{started: list<ProcessInstance>, running: int, hidden: int}
+     *
+     * @throws AuthorizationException ohne Recht
+     * @throws BusinessRuleException nicht (mehr) startbar, Freigabe ungültig, zu viele Datensätze, App gesperrt
+     * @throws FieldRuleException Parameter ungültig
+     */
+    public function startManually(ProcessDefinition $definition, CustomTable $table, array $keys, array $input, User $user): array
+    {
+        if (! ProcessPermissions::canStartForRecord($user, $definition, $table)) {
+            throw new AuthorizationException(__('processes.errors.manual_forbidden'));
+        }
+
+        $trigger = collect(app(ProcessTriggers::class)->manual((int) $table->id))
+            ->first(static fn (array $one): bool => $one['definition']->id === $definition->id);
+
+        if ($trigger === null) {
+            throw new BusinessRuleException(__('processes.errors.manual_inactive', ['name' => $definition->displayName()]), 'processes.manual_inactive');
+        }
+
+        $version = $trigger['version'];
+
+        if (($problem = $this->approval->problem($version)) !== null) {
+            $this->approval->invalidate($definition, $problem);
+
+            throw new BusinessRuleException(__('processes.errors.approval_invalid', ['reason' => __('processes.approval.'.$problem)]), 'processes.approval_invalid');
+        }
+
+        $keys = array_values(array_unique(array_map(static fn (int|string $key): string => (string) $key, $keys)));
+        $max = (int) config('processes.manual_start_max', 50);
+
+        if (count($keys) > $max) {
+            throw new BusinessRuleException(__('processes.errors.manual_too_many', ['max' => $max]), 'processes.manual_too_many');
+        }
+
+        // Nur Datensätze, die die Person sieht und die nicht im Papierkorb liegen.
+        $model = DynamicRecord::forTable($table);
+        $visible = $model->newQuery()->whereKey($keys)
+            ->when($model->hasSoftDeleteColumn(), static fn ($query) => $query->whereNull($model->qualifyColumn('deleted_at')))
+            ->pluck($model->getQualifiedKeyName())->map(static fn (mixed $key): string => (string) $key)->all();
+        $visible = array_values(array_intersect($keys, $visible));
+
+        $params = $this->params((array) ($trigger['document']['params'] ?? []), $input, CarbonImmutable::now(), $definition->app_id, $table, $visible);
+        $started = [];
+
+        foreach ($visible as $key) {
+            $instance = $this->openForRecord($definition, $version, $params, $user, ProcessInstance::MANUAL, (int) $table->id, ctype_digit($key) ? (int) $key : $key, 0);
+
+            if ($instance !== null) {
+                $started[] = $instance;
+            }
+        }
+
+        return ['started' => $started, 'running' => count($visible) - count($started), 'hidden' => count($keys) - count($visible)];
+    }
+
+    /**
+     * Instanz für einen Datensatz anlegen und ihr erstes Stück sofort ausführen; null, wenn für den Prozess und den
+     * Datensatz schon eine Instanz offen ist.
+     *
+     * @param  array<string, mixed>  $params
+     *
+     * @throws BusinessRuleException App zwischen Commit und Start gesperrt (Nr. 33)
+     */
+    private function openForRecord(ProcessDefinition $definition, ProcessVersion $version, array $params, ?User $user, string $origin, int $tableId, int|string $key, int $depth): ?ProcessInstance
+    {
+        $moment = CarbonImmutable::now();
+
+        $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin, $tableId, $key, $depth): ?ProcessInstance {
+            // Höchstens eine offene Instanz je Prozess und Datensatz: die Definition sperren, dann prüfen.
+            ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
+
+            if ($definition->instances()->whereIn('status', ProcessInstance::OPEN)->where('record_table_id', $tableId)->where('record_key', (string) $key)->exists()) {
+                return null;
+            }
+
+            return ProcessInstance::query()->create([
+                'process_definition_id' => $definition->id,
+                'process_version_id' => $version->id,
+                'app_id' => $definition->app_id,
+                'record_table_id' => $tableId,
+                'record_key' => (string) $key,
+                'depth' => $depth,
+                'user_id' => $user?->id,
+                'origin' => $origin,
+                'status' => ProcessInstance::RUNNING,
+                'position' => ['path' => [0]],
+                'params' => $params,
+                'limits' => (array) ($version->document()['limits'] ?? []),
+                'counters' => [],
+                'started_at' => $moment,
+            ]);
+        });
+
+        if ($instance === null) {
+            return null;
+        }
+
+        // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, auch innerhalb einer laufenden Arbeit.
+        try {
+            $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
+        } catch (BusinessRuleException $e) {
+            // Die App wurde zwischen Commit und Start gesperrt (Sicherung, Wiederherstellen, Nr. 33): Es ist noch
+            // nichts geschehen, die Instanz entfällt.
+            $instance->delete();
+
+            throw $e;
+        }
+
+        $instance->update(['work_item_id' => $item->id]);
+
+        return $instance;
     }
 
     /**
@@ -561,7 +641,7 @@ final class ProcessService
         }
 
         $moment = CarbonImmutable::now();
-        $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
+        $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment, $definition->app_id);
 
         $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin, $single): ProcessInstance {
             // Höchstens eine offene Instanz je Definition (§8.4): die Definition sperren, dann prüfen.
@@ -1178,13 +1258,17 @@ final class ProcessService
     /**
      * Parameter prüfen und Vorgaben einsetzen.
      *
+     * Eine Person (B-272 W1) muss in der App $appId wählbar sein und die Datensätze $keys der Tabelle $table lesen
+     * (PersonChoices); ein Wert mit Auswahlliste muss eine ihrer Optionen sein (ParamOptions).
+     *
      * @param  list<array<string, mixed>>  $specs
      * @param  array<string, mixed>  $input
+     * @param  list<int|string>  $keys
      * @return array<string, mixed>
      *
      * @throws FieldRuleException
      */
-    public function params(array $specs, array $input, CarbonImmutable $moment): array
+    public function params(array $specs, array $input, CarbonImmutable $moment, ?int $appId = null, ?CustomTable $table = null, array $keys = []): array
     {
         $scope = new ProcessScope;
         $values = [];
@@ -1218,12 +1302,40 @@ final class ProcessService
                 'number' => is_numeric($value) ? (string) $value : throw new FieldRuleException(__('processes.errors.param_type', ['name' => $name]), 'processes.param_invalid', $name),
                 'boolean' => filter_var($value, FILTER_VALIDATE_BOOL) ? 1 : 0,
                 ProcessFormat::RECORD_PARAM => $this->recordParam($spec, $value),
+                ProcessFormat::PERSON_PARAM => $this->personParam($name, $value, $appId, $table, $keys),
                 default => (string) $value,
             };
+
+            if (($options = ParamOptions::values($spec)) !== null && ! in_array((string) $values[$name], $options, true)) {
+                throw new FieldRuleException(__('processes.errors.param_option', ['name' => $name]), 'processes.param_invalid', $name);
+            }
+
             $scope->withParam($name, $type, $values[$name], isset($spec['table']) ? (string) $spec['table'] : null);
         }
 
         return $values;
+    }
+
+    /**
+     * Parameter „Person“ (B-272 W1): ID eines aktiven Mitglieds der App, das die Datensätze des Starts lesen darf.
+     *
+     * @param  list<int|string>  $keys
+     *
+     * @throws FieldRuleException
+     */
+    private function personParam(string $name, mixed $value, ?int $appId, ?CustomTable $table, array $keys): int
+    {
+        $id = is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
+        $person = $id === null ? null : User::query()->find($id);
+        $allowed = $person !== null && ($appId === null
+            ? $person->is_active
+            : app(PersonChoices::class)->allows($person, $appId, $table, $keys));
+
+        if (! $allowed) {
+            throw new FieldRuleException(__('processes.errors.param_person', ['name' => $name]), 'processes.param_invalid', $name);
+        }
+
+        return (int) $id;
     }
 
     /**

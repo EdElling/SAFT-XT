@@ -125,6 +125,7 @@ return [
         'process_owner_right' => ':user non ha più il diritto «automazioni personali» per l’elaborazione «:name».',
         'process_open' => '«:name» è ancora aperto (:open).',
         'process_record_param' => '«:name» saltato: il parametro «:param» è un record e si può scegliere solo nella finestra di avvio.',
+        'process_person_param' => '«:name» saltato: il parametro «:param» è una persona e si può scegliere solo nella finestra di avvio.',
         'process_record' => '«:name» saltato: il processo è legato a un record e si avvia al salvataggio o da una regola.',
         'process_expire' => '{0} Nessuna elaborazione scaduta.|{1} 1 elaborazione scaduta e annullata:|[2,*] :count elaborazioni scadute e annullate:',
         'process_resume' => '{0} Nessun processo proseguito.|{1} 1 processo proseguito.|[2,*] :count processi proseguiti.',

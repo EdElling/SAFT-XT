@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes\Rules;
 
-use App\Auth\RoleSimulation;
+use App\Auth\AsPerson;
 use App\DynamicData\Write\WriteContext;
 use App\Filament\Pages\DynamicDataPage;
 use App\Models\CustomTable;
@@ -17,7 +17,6 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Meldungen persönlicher Benachrichtigungen (B-142 P2.4, ARCHITECTURE Nr. 51, 82): RuleEngine stellt einen Treffer in
@@ -35,8 +34,6 @@ final class PersonalRuleNotifier
 
     /** @var array<int, int> Regel => gemeldete Datensätze in dieser Anfrage bzw. Arbeit */
     private array $sent = [];
-
-    public function __construct(private readonly RoleSimulation $simulation) {}
 
     /**
      * @param  array<string, string>|string  $title  Titel je Sprache, Platzhalter schon eingesetzt
@@ -99,31 +96,14 @@ final class PersonalRuleNotifier
     }
 
     /**
-     * Prüfung als die Eigentümerin, ohne „Ansicht als Rolle“ der Person, die gerade speichert (wie WorkRunner).
+     * Prüfung als die Eigentümerin, ohne „Ansicht als Rolle“ der Person, die gerade speichert (AsPerson).
      *
      * @param  Closure(): bool  $check
      */
     private function asOwner(User $owner, Closure $check): bool
     {
-        $guard = Auth::guard();
-        $previous = $guard->user();
-        $simulated = $this->simulation->active();
-        $person = $this->simulation->person();
-        $this->simulation->restore(null);
-        $guard->setUser($owner);
-
-        try {
-            // Lesestelle scope person (read-sites.json): Meldet nur, was die Eigentümerin sehen darf (Nr. 51).
-            return $check();
-        } finally {
-            $this->simulation->restore($simulated, $person);
-
-            if ($previous !== null) {
-                $guard->setUser($previous);
-            } elseif (method_exists($guard, 'forgetUser')) {
-                $guard->forgetUser();
-            }
-        }
+        // Lesestelle scope person (read-sites.json): Meldet nur, was die Eigentümerin sehen darf (Nr. 51).
+        return app(AsPerson::class)->run($owner, $check);
     }
 
     /** @param  array<string, string>|string  $text */

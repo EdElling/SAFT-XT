@@ -42,8 +42,14 @@ use Closure;
  */
 final class ProcessTriggers
 {
-    /** @var array<int, list<Trigger>> */
+    /** @var array<int, list<Trigger>> Prozesse, die sich beim Speichern selbst starten */
     private array $byTable = [];
+
+    /** @var array<int, list<Trigger>> alle Prozesse für einen Datensatz der Tabelle */
+    private array $processes = [];
+
+    /** @var array<int, list<Trigger>> Prozesse mit Start von Hand */
+    private array $manual = [];
 
     /** Starttiefe der Instanz, deren Stück gerade läuft; null ausserhalb eines Stücks. */
     private ?int $depth = null;
@@ -52,7 +58,30 @@ final class ProcessTriggers
 
     public function flush(): void
     {
+        app(TableDefinitions::class)->flush();
         $this->byTable = [];
+        $this->processes = [];
+        $this->manual = [];
+    }
+
+    /**
+     * Prozesse der Tabelle, die sich von Hand am Datensatz starten lassen (`trigger.manual`, B-272 W1), ohne
+     * Rechteprüfung (ProcessPermissions::canStartForRecord()); aus derselben Abfrage wie Regeln und Auslöser.
+     *
+     * @return list<Trigger>
+     */
+    public function manual(int $tableId): array
+    {
+        return $this->manual[$tableId] ??= array_values(array_filter(
+            $this->all($tableId),
+            static fn (array $trigger): bool => ($trigger['document']['trigger'][ProcessFormat::MANUAL_START] ?? false) === true,
+        ));
+    }
+
+    /** Hat die Tabelle Prozesse für einen Datensatz (gleich wie gestartet)? Für den Abschnitt „Workflows“. */
+    public function hasRecordProcesses(int $tableId): bool
+    {
+        return $this->all($tableId) !== [];
     }
 
     /** Hat die Tabelle Prozesse, die sich beim Speichern selbst starten? */
@@ -177,24 +206,39 @@ final class ProcessTriggers
             return $this->byTable[$tableId];
         }
 
+        return $this->byTable[$tableId] = array_values(array_filter(
+            $this->all($tableId),
+            static fn (array $trigger): bool => ((array) ($trigger['document']['trigger']['events'] ?? [])) !== [],
+        ));
+    }
+
+    /**
+     * Aktive, freigegebene Prozesse für einen Datensatz der Tabelle, nach Schlüssel.
+     *
+     * @return list<Trigger>
+     */
+    private function all(int $tableId): array
+    {
+        if (isset($this->processes[$tableId])) {
+            return $this->processes[$tableId];
+        }
+
         $triggers = [];
-        $definitions = ProcessDefinition::query()->processes()
-            ->where('custom_table_id', $tableId)
-            ->where('is_active', true)
-            ->whereNotNull('current_version')
-            ->orderBy('key')
-            ->get();
+        $definitions = app(TableDefinitions::class)->forTable($tableId)
+            ->filter(static fn (ProcessDefinition $definition): bool => $definition->isProcess())
+            ->sortBy('key')
+            ->values();
 
         foreach ($definitions as $definition) {
             $version = $definition->currentVersion();
             $document = $version?->document() ?? [];
 
-            if ($version !== null && self::table($document) !== null && ((array) ($document['trigger']['events'] ?? [])) !== []) {
+            if ($version !== null && self::table($document) !== null) {
                 $triggers[] = ['definition' => $definition, 'version' => $version, 'document' => $document];
             }
         }
 
-        return $this->byTable[$tableId] = $triggers;
+        return $this->processes[$tableId] = $triggers;
     }
 
     /**

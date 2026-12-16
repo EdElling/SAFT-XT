@@ -39,6 +39,7 @@
    - [4.20 Avviare processi](#420-avviare-processi)
    - [4.21 I miei compiti](#421-i-miei-compiti)
    - [4.22 Processi con l’assistente](#422-processi-con-lassistente)
+   - [4.23 Workflow su un record](#423-workflow-su-un-record)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -1295,7 +1296,8 @@ facciate nulla: al salvataggio (nella scuola di musica **«Zahlung überwachen»
 indica **«In attesa di un record»**, e la pagina dice di quale: **«In attesa di Fatture: R-2026-014, al più tardi fino
 al …»**. Non appena il record soddisfa la condizione (qui: più nulla di aperto) o la scadenza è raggiunta, il processo
 prosegue da solo. Lo stesso processo viene eseguito una sola volta per record; se il record viene eliminato,
-l’istanza termina come annullata.
+l’istanza termina come annullata. Alcuni di questi processi si avviano anche
+personalmente sul record, con **«Avvia workflow»** ([4.23](#423-workflow-su-un-record)).
 
 **Processi con sottoprocessi:** un processo può avviare altri processi. Nella scuola di musica **«Offene Rechnungen
 überwachen»** (sorvegliare le fatture aperte) avvia il processo «Zahlung überwachen» per ogni fattura inviata con un
@@ -1385,6 +1387,36 @@ chiedimelo e poi manda un sollecito alla persona di contatto».
 Un processo dell’assistente non si può «salvare per me»; è possibile solo per le elaborazioni
 ([4.15](#415-salvare-elaborazioni-e-richiederle-per-tutti)). Le proposte di un modello di IA possono contenere errori:
 verificate il riepilogo e la prova prima di approvare.
+
+### 4.23 Workflow su un record
+
+Alcune procedure iniziano da un record preciso: far approvare una fattura, ottenere un’informazione su un allievo. Se
+l’amministrazione ha configurato un processo di questo tipo (Guida dell’amministratore, capitolo 19, «Avvio manuale da
+un record»), lo avviate direttamente nell’elenco dei dati.
+
+1. **Avviare:** nella riga del record l’icona **«Avvia workflow»** (▷). Il dialogo mostra **«Cosa fa questo
+   processo»** e i dati di cui il processo ha bisogno; se ce ne sono diversi, scegliete prima in **«Workflow»**.
+   - **Persona:** la scelta con ricerca offre solo le persone attive dell’app che possono vedere questo record. Così non
+     nasce un compito che nessuno può aprire.
+   - **Elenco di scelta:** dove il processo prevede valori fissi (per esempio «alta» o «normale»), ne scegliete uno.
+
+   **«Avvia»** crea l’istanza; la persona scelta trova il suo compito in **I miei compiti** ([4.21](#421-i-miei-compiti)).
+2. **Più record:** selezionate le righe e scegliete **«Avvia workflow»** in alto. Il dialogo indica il numero (al
+   massimo 50 alla volta); si crea un’istanza per record. Dove lo stesso workflow è già in corso o un record non vi è
+   visibile, SAFT lo salta e lo dice nel messaggio.
+3. **A che punto è?** L’icona **«Workflow»** nella riga (o il pulsante in fondo ai dettagli) apre la panoramica del
+   record:
+   - **In corso:** workflow, stato con «da …», **Responsabile** (persona o ruolo) con **«Apri attività»** se potete
+     vedere il compito, e chi l’ha avviato e quando.
+   - **Conclusi:** gli ultimi dieci con il loro **Esito**, per un’approvazione «approvato» o «respinto» con
+     l’osservazione.
+
+   In fondo al dialogo **«Avvia workflow»** ne avvia subito un altro.
+4. **Ritirare:** se avete avviato voi il workflow, la sua riga mostra **«Ritira»**. Dopo la conferma viene annullato; i
+   compiti aperti decadono, ciò che è già avvenuto resta.
+
+Chi vede il record vede la sezione «Workflow»; il nome di un workflow come link all’istanza solo chi può vederla. Potete
+avviare solo i workflow per cui avete il diritto.
 
 ---
 

@@ -114,6 +114,11 @@ final readonly class ProcessStartTask implements TaskType
             if (is_array($param) && ($param['type'] ?? null) === ProcessFormat::RECORD_PARAM) {
                 throw new TaskSkipped(__('tasks.results.process_record_param', ['name' => $name, 'param' => (string) ($param['name'] ?? '?')]));
             }
+
+            // Eine Person (B-272 W1) hat auch keine Vorgabe; als Pflicht ist sie nur im Startdialog zu wählen.
+            if (is_array($param) && ($param['type'] ?? null) === ProcessFormat::PERSON_PARAM && ($param['required'] ?? false)) {
+                throw new TaskSkipped(__('tasks.results.process_person_param', ['name' => $name, 'param' => (string) ($param['name'] ?? '?')]));
+            }
         }
 
         if ($definition->isProcess() && ProcessTriggers::table($definition->currentVersion()?->document() ?? []) !== null) {

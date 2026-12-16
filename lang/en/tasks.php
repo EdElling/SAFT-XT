@@ -125,6 +125,7 @@ return [
         'process_owner_right' => ':user no longer has the right “own automations” for the run “:name”.',
         'process_open' => '“:name” is still open (:open).',
         'process_record_param' => '“:name” skipped: the parameter “:param” is a record and can only be chosen in the start dialog.',
+        'process_person_param' => '“:name” skipped: the parameter “:param” is a person and can only be chosen in the start dialog.',
         'process_record' => '“:name” skipped: the process runs for a record and starts when it is saved or from a rule.',
         'process_expire' => '{0} No run expired.|{1} 1 run expired and cancelled:|[2,*] :count runs expired and cancelled:',
         'process_resume' => '{0} No process continued.|{1} 1 process continued.|[2,*] :count processes continued.',

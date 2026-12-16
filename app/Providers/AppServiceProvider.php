@@ -64,6 +64,7 @@ use App\Processes\Rules\RuleLog;
 use App\Processes\Rules\RuleRegistry;
 use App\Processes\Rules\RuleTrace;
 use App\Processes\StartableDefinitions;
+use App\Processes\TableDefinitions;
 use App\Reports\Assistant\AnthropicAssistantClient;
 use App\Reports\Assistant\AssistantClient;
 use App\Support\AppLocale;
@@ -134,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentApp::class);
         // Regeln (B-142 P2.1): je Anfrage bzw. Arbeit einmal gelesen; ihr Protokoll wartet bis nach der Transaktion.
         $this->app->scoped(RuleRegistry::class);
+        // Regeln und Prozesse je Tabelle in einer Abfrage (B-272 W1, Abfragebudget).
+        $this->app->scoped(TableDefinitions::class);
         $this->app->scoped(RuleLog::class);
         $this->app->scoped(RuleChain::class);
         // Persönliche Regeln (B-142 P2.4): Zähler der Meldungen je Regel und Anfrage bzw. Arbeit.

@@ -39,6 +39,7 @@
    - [4.20 Lancer des processus](#420-lancer-des-processus)
    - [4.21 Mes tâches](#421-mes-tâches)
    - [4.22 Processus avec l’assistant](#422-processus-avec-lassistant)
+   - [4.23 Workflows sur un enregistrement](#423-workflows-sur-un-enregistrement)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1364,7 +1365,8 @@ qu’une facture passe à « Envoyée ») ou par le bouton d’une règle (secti
 « Lancer ». Leur instance indique **« Attend un enregistrement »**, et la page précise lequel : **« Attend Factures :
 R-2026-014, au plus tard jusqu’au … »**. Dès que l’enregistrement remplit la condition (ici : plus rien d’ouvert) ou
 que l’échéance est atteinte, le processus continue de lui-même. Le même processus ne s’exécute qu’une fois par
-enregistrement ; si l’enregistrement est supprimé, l’instance se termine comme annulée.
+enregistrement ; si l’enregistrement est supprimé, l’instance se termine comme annulée. Certains de ces
+processus se démarrent aussi vous-même sur l’enregistrement, avec **« Démarrer un workflow »** ([4.23](#423-workflows-sur-un-enregistrement)).
 
 **Processus avec sous-processus :** un processus peut lancer d’autres processus. Dans l’école de musique,
 **« Offene Rechnungen überwachen »** (surveiller les factures ouvertes) lance le processus « Zahlung überwachen » pour
@@ -1459,6 +1461,39 @@ est encore ouverte dans 14 jours, demande-moi puis envoie un rappel à la person
 Vous ne pouvez pas « enregistrer pour moi » un processus de l’assistant ; ce n’est possible que pour les traitements
 ([4.15](#415-enregistrer-des-traitements-et-les-demander-pour-tous)). Les propositions d’un modèle d’IA peuvent contenir
 des erreurs : vérifiez le résumé et l’essai avant d’approuver.
+
+### 4.23 Workflows sur un enregistrement
+
+Certaines procédures commencent sur un enregistrement précis : faire approuver une facture, obtenir une information sur
+un élève. Si l’administration a configuré un tel processus (Guide de l’administrateur, chapitre 19, « Démarrage manuel
+depuis un enregistrement »), vous le démarrez directement dans la liste des données.
+
+1. **Démarrer :** dans la ligne de l’enregistrement, l’icône **« Démarrer un workflow »** (▷). Le dialogue montre
+   **« Ce que fait ce processus »** et les indications dont le processus a besoin ; s’il y en a plusieurs, vous
+   choisissez d’abord sous **« Workflow »**.
+   - **Personne :** la sélection avec recherche ne propose que les personnes actives de l’app qui peuvent voir cet
+     enregistrement. Ainsi, aucune tâche n’apparaît que personne ne peut ouvrir.
+   - **Liste de choix :** là où le processus prévoit des valeurs fixes (par exemple « haute » ou « normale »), vous en
+     choisissez une.
+
+   **« Démarrer »** crée l’instance ; la personne choisie trouve sa tâche sous **Mes tâches** ([4.21](#421-mes-tâches)).
+2. **Plusieurs enregistrements :** cochez les lignes et choisissez **« Démarrer un workflow »** en haut. Le dialogue
+   indique le nombre (au plus 50 à la fois) ; une instance est créée par enregistrement. Là où le même workflow
+   s’exécute déjà ou si un enregistrement ne vous est pas visible, SAFT l’ignore et le dit dans le message.
+3. **Où en est-on ?** L’icône **« Workflows »** dans la ligne (ou le bouton en bas des détails) ouvre l’aperçu de
+   l’enregistrement :
+   - **En cours :** workflow, état avec « depuis … », **Responsable** (personne ou rôle) avec **« Ouvrir la tâche »**
+     si vous pouvez voir la tâche, et qui l’a démarré et quand.
+   - **Terminés :** les dix derniers avec leur **Résultat**, pour une approbation « approuvé » ou « refusé » avec la
+     remarque.
+
+   En bas du dialogue, **« Démarrer un workflow »** en démarre aussitôt un autre.
+4. **Retirer :** si vous avez démarré le workflow, sa ligne montre **« Retirer »**. Après la confirmation, il est
+   annulé ; les tâches ouvertes tombent, ce qui a déjà eu lieu reste.
+
+Toutes les personnes qui voient l’enregistrement voient la section « Workflows » ; le nom d’un workflow comme lien vers
+l’instance, seulement celles qui peuvent la voir. Vous ne pouvez démarrer que les workflows pour lesquels vous avez le
+droit.
 
 ---
 

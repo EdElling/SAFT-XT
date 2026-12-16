@@ -39,6 +39,7 @@
    - [4.20 Prozesse starten](#420-prozesse-starten)
    - [4.21 Meine Aufgaben](#421-meine-aufgaben)
    - [4.22 Prozesse mit dem Assistenten](#422-prozesse-mit-dem-assistenten)
+   - [4.23 Workflows am Datensatz](#423-workflows-am-datensatz)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -1294,7 +1295,8 @@ tun: beim Speichern (in der Musikschule **„Zahlung überwachen“**, sobald ei
 auf Datensatz“**, und die Seite nennt, worauf: **„Wartet auf Rechnungen: R-2026-014, längstens bis …“**. Sobald der
 Datensatz die Bedingung erfüllt (hier: nichts mehr offen) oder die Frist erreicht ist, läuft der Prozess von selbst
 weiter. Je Datensatz läuft derselbe Prozess nur einmal; wird der Datensatz gelöscht, endet die Instanz als
-abgebrochen.
+abgebrochen. Manche dieser Prozesse starten Sie auch selbst am Datensatz, mit **„Workflow starten“**
+([4.23](#423-workflows-am-datensatz)).
 
 **Prozesse mit Unterprozessen:** Ein Prozess kann andere Prozesse starten. In der Musikschule startet **„Offene
 Rechnungen überwachen“** für jede versendete Rechnung mit offenem Betrag den Prozess „Zahlung überwachen“; Rechnungen,
@@ -1385,6 +1387,37 @@ noch offen, frag mich und schick dann eine Mahnung an die Kontaktperson“.
 Einen Prozess des Assistenten können Sie nicht „für mich speichern“; das geht nur bei Läufen
 ([4.15](#415-läufe-speichern-und-für-alle-beantragen)). Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie
 Zusammenfassung und Probelauf, bevor Sie freigeben.
+
+### 4.23 Workflows am Datensatz
+
+Manche Abläufe beginnen bei einem bestimmten Datensatz: eine Rechnung freigeben lassen, zu einem Schüler eine Angabe
+einholen. Hat die Administration einen solchen Prozess eingerichtet (Administratorhandbuch, Kapitel 19, „Start von Hand
+am Datensatz“), starten Sie ihn direkt in der Datenliste.
+
+1. **Starten:** In der Zeile des Datensatzes das Symbol **„Workflow starten“** (▷). Der Dialog zeigt **„Was dieser
+   Prozess tut“** und die Angaben, die der Prozess braucht; gibt es mehrere, wählen Sie zuerst unter **„Workflow“**.
+   - **Person:** Die Auswahl mit Suche bietet nur aktive Personen der App an, die diesen Datensatz sehen dürfen. So
+     entsteht keine Aufgabe, die niemand öffnen kann.
+   - **Auswahlliste:** Wo der Prozess feste Werte vorsieht (z. B. „hoch“ oder „normal“), wählen Sie einen davon.
+
+   **„Starten“** legt die Instanz an; die gewählte Person findet ihre Aufgabe unter **Meine Aufgaben**
+   ([4.21](#421-meine-aufgaben)).
+2. **Mehrere Datensätze:** Markieren Sie die Zeilen und wählen Sie oben **„Workflow starten“**. Der Dialog nennt die
+   Anzahl (höchstens 50 auf einmal); je Datensatz entsteht eine Instanz. Wo derselbe Workflow schon läuft oder ein
+   Datensatz für Sie nicht sichtbar ist, überspringt SAFT ihn und sagt es in der Meldung.
+3. **Wo steht es?** Das Symbol **„Workflows“** in der Zeile (bzw. der Knopf unten in den Details) öffnet die Übersicht
+   des Datensatzes:
+   - **Laufend:** Workflow, Zustand mit „seit …“, **Zuständig** (Person oder Rolle) mit **„Aufgabe öffnen“**, wenn Sie
+     die Aufgabe sehen dürfen, und wer wann gestartet hat.
+   - **Abgeschlossen:** die letzten zehn mit **Ergebnis**, bei einer Freigabe „freigegeben“ oder „abgelehnt“ mit der
+     Bemerkung.
+
+   Unten im Dialog starten Sie mit **„Workflow starten“** gleich einen weiteren.
+4. **Zurückziehen:** Haben Sie den Workflow gestartet, steht in der Zeile **„Zurückziehen“**. Nach der Nachfrage wird
+   er abgebrochen; offene Aufgaben entfallen, was schon geschehen ist, bleibt.
+
+Den Abschnitt „Workflows“ sehen alle, die den Datensatz sehen; den Namen eines Workflows als Link zur Instanz nur, wer
+sie sehen darf. Starten können Sie nur Workflows, für die Sie das Recht haben.
 
 ---
 

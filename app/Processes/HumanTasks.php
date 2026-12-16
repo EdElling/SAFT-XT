@@ -12,6 +12,7 @@ use App\Commands\FieldRuleException;
 use App\DynamicData\Write\WriteContext;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\MyTasks\MyTaskResource;
+use App\Models\CustomTable;
 use App\Models\HumanTask;
 use App\Models\ProcessInstance;
 use App\Models\Role;
@@ -296,6 +297,9 @@ final class HumanTasks
                 array_values(array_filter((array) ($task->fields ?? []), 'is_array')),
                 $data,
                 CarbonImmutable::now(),
+                $task->app_id,
+                $task->record_table_id === null ? null : CustomTable::query()->find($task->record_table_id),
+                $task->record_key === null ? [] : [$task->record_key],
             ),
             default => [],
         };

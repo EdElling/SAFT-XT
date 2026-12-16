@@ -58,13 +58,17 @@ final class NotifyFields
     }
 
     /**
-     * Person aus einem Feld vom Typ Person. Hat die Tabelle keines, sagt die leere Auswahl das (Abnahme P4.1).
+     * Person aus einem Feld vom Typ Person oder einem Parameter „Person“. Gibt es keines, sagt die leere Auswahl das (Abnahme P4.1).
      *
      * @param  Closure(mixed): bool  $visible
      */
     public static function userSelect(BlockHost $host, Closure $visible): Select
     {
-        $options = static fn (mixed $livewire, ?Component $at = null): array => BlockTables::fieldOptions($host->base($livewire, $at), static fn (CustomField $f): bool => $f->valueType() === FieldType::User);
+        // Felder vom Typ Person und Parameter „Person“ (B-272 W1).
+        $options = static fn (mixed $livewire, ?Component $at = null): array => [
+            ...BlockTables::fieldOptions($host->base($livewire, $at), static fn (CustomField $f): bool => $f->valueType() === FieldType::User),
+            ...$host->personParams($livewire, $at),
+        ];
 
         return Select::make('user')
             ->label($host->text('to_user'))

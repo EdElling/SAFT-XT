@@ -7,6 +7,8 @@ namespace App\Processes;
 use App\Ai\Agent\AgentMode;
 use App\Apps\AppPermissions;
 use App\Auth\RoleSimulation;
+use App\DynamicData\DataAccess;
+use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
@@ -205,6 +207,17 @@ final class ProcessPermissions
         }
 
         return self::canManage($user, $definition->app_id) || AppPermissions::can($user, $definition->runPermission(), $definition->app_id);
+    }
+
+    /**
+     * Prozess von Hand am Datensatz starten (B-272 W1): wer ihn starten darf (Recht je Definition oder verwalten), aktiv
+     * ist und die Tabelle sieht; die Datensätze prüft der Start (nur sichtbare). Das Startrecht je Gruppe kommt mit W4
+     * an dieser Stelle dazu.
+     */
+    public static function canStartForRecord(User $user, ProcessDefinition $definition, CustomTable $table): bool
+    {
+        return $user->is_active && $definition->isProcess() && ! $table->isExternal()
+            && self::canStart($user, $definition) && DataAccess::allows($user, $table, 'view');
     }
 
     /**

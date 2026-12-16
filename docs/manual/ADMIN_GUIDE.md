@@ -2495,6 +2495,12 @@ does in business terms. An example, the dunning run of the music school (shorten
   shown). In formulas a parameter is written `param(name)`. A **`record`** parameter names a table of the app with
   `table` and the fields the selection shows with `display`; the start dialog offers only records the person starting
   the run can see. It has no default; in formulas it is the record's key (`semester = param(semester)`).
+  A **`person`** parameter offers active members of the app for selection (with search), for a process for a record
+  only those who may read the record; it has no default, in formulas it is the person's ID, in the placeholder
+  `{{param(name)}}` their name, and `to: { "user": "param(name)" }` makes them the recipient. A **`text`** parameter can
+  carry a **choice list**: `options` with fixed values (`["high", "normal"]` or `{ "value": …, "label": { "en": … } }`)
+  or `options_of` with `{ "table": …, "field": … }` for the options of a select field. The start dialog then shows a
+  choice, a default must be in the list, and any other value is rejected at the start.
 - **`steps`:** exactly one **`select`** (table of the app and the selection as a formula condition as in bulk edit,
   plus `order`), at most one **`preview`** with the columns in `show`, exactly one **`foreach`** with the steps per
   hit: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, `task.create`, plus the commands
@@ -2573,8 +2579,10 @@ form rewrites the JSON, and a change in the JSON refills the form. What is saved
 five parts are collapsed; next to each title there is a short note (such as "Invoices · with filter" or "2 steps"), so
 the structure of the run stays visible at a glance.
 
-- **Parameters:** name, type (date, number, text, yes/no, record), label in the start dialog per language, default as
+- **Parameters:** name, type (person, date, number, text, yes/no, record), label in the start dialog per language, default as
   a formula and required; for "Record" the table and display fields instead.
+  For "Person" there is no default; for "Text" the **choice list**: fixed values or the values of a select field
+  (table and field).
 - **First:** steps that run once before the selection: *Run report*, *Email to …*, *Message to …*, *Task for …*,
   *Attach file* (to a record from a parameter of type "Record") and *Condition*. Typically a report whose file an
   email sends along (see [Files and reports](#files-and-reports)). Also *Export data*, *Import data* and *Start job*
@@ -3258,6 +3266,8 @@ and with a short summary:
 - **Parameters:** as for a run.
 - **Trigger:** "By hand, on a schedule or as a subprocess" or "For a record" with table, the events (created,
   changed), the fields and the condition (see the section Process for a record below).
+  With "For a record" there is also the toggle **"Start by hand on the record"**. For a task, message or email,
+  "Person from field or parameter" offers the "Person" parameters next to the fields of type person.
 - **Steps:** in any order and nested: *Wait* (for a duration, until a point in time or until a record meets a
   condition, with a deadline and the steps when the deadline passes), *Task for people* (approve or enter values),
   *Condition*, *Repeat*, *Start subprocess*, *Selection* and *Per hit*, *Abort with message*, *End process* and the
@@ -3300,6 +3310,8 @@ The example **"Zahlung überwachen"** of the music school starts when an invoice
   process (chapter 18), also through a button. Both can be combined, as in the example.
 - **`@record`:** the record is available in formulas and placeholders (`offen`, `@record.status`,
   `{{rechnungsnummer}}`) and is the target of `record.update` without `table`. Each piece reads the current state.
+- **Starting by hand at the record:** with `"manual": true` (see
+  [Starting by hand at the record](#starting-by-hand-at-the-record)).
 - **Once per record:** at most one open instance runs per process and record. There is no "Start" for such a
   process.
 - **`wait` with `when`:** a condition on the record of the process or, with `record`, on another one (`@name`,
@@ -3321,6 +3333,46 @@ The example **"Zahlung überwachen"** of the music school starts when an invoice
   wait points again and tells the management.
 - **Chains:** if a process changes the table it is attached to, the check warns. If processes and rules trigger each
   other more than 5 levels deep, the triggering save fails with a message.
+
+### Starting by hand at the record
+
+With `"manual": true` in the trigger (in the form the toggle **"Start by hand on the record"**) a process for a record
+can also be started by hand, where the occasion is: **"Start workflow"** in the row of the data list, in the record's
+**"Workflows"** dialog and as a bulk action for marked records ([User guide 4.23](USER_GUIDE.md#423-workflows-at-the-record)). The dialog shows the
+summary and the parameters of the process. A typical pattern is "Request approval":
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "freigabe_einholen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "manual": true },
+  "params": [
+    { "name": "pruefer", "type": "person", "required": true, "label": { "en": "Who approves?" } },
+    { "name": "prioritaet", "type": "text", "options": ["hoch", "normal"], "default": "'normal'" }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "user": "param(pruefer)" }, "as": "ok",
+      "title": { "en": "Approve invoice {{rechnungsnummer}} ({{param(prioritaet)}})" } },
+    { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+      "title": { "en": "Invoice {{rechnungsnummer}}: {{param(pruefer)}} has decided" } }
+  ]
+}
+```
+
+- **Who may start:** whoever may start the process (*Start process* per process) and read the table. The process must
+  be active and approved. There is no new permission.
+- **With or without `events`:** without `events` the process starts only by hand or from a rule; with `events` also on
+  saving. Required parameters then need a default.
+- **Several records:** one instance per record, at most 50 per click. Records where the process is already running or
+  that the starting person cannot see are skipped; the message gives the number.
+- **"Person" parameter:** the choice offers active members of the app who may read the record (with several: all
+  marked ones), also according to their row access. SAFT checks this again at every start. A schedule skips a process
+  with a required "Person" parameter because nobody enters it.
+- **"Workflows" section:** shows running instances at the record with status, assignees and a link to the task, and
+  the last ten finished ones with their result. Visible to everyone who reads the record; the links only for those who
+  may see the instance or task. **"Withdraw"** cancels the instance (open tasks lapse) and is available to the starting
+  person and to whoever monitors or manages the processes.
+- **Not included:** connected tables, personal processes and supplied patterns (to follow).
 
 ### Steps for people
 
@@ -3355,7 +3407,8 @@ starting person for reason and days and submits the request to the role "Musiksc
 ```
 
 - **`to`:** as for `notify`: `"starter": true` (whoever started), `role` (a role of the app) and `user` (a formula that
-  yields a person, for instance a field of type "user" on the process's record); several entries add up. A role
+  yields a person, for instance a field of type "user" on the process's record or `param(x)` with a "Person"
+  parameter); several entries add up. A role
   applies continuously: whoever gets it later sees the task too. If nobody is found who can complete the task, the
   instance fails.
 - **Who sees it:** active members of the app among the assignees and, if the task is attached to a record (process for

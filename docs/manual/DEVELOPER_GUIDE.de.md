@@ -2396,6 +2396,41 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   `data-proposal-trial-mails` und `data-proposal-trial-files`, Freigabe mit `data-proposal-max-mails`.
 - **Tests:** `AssistantProposalCommandsTest`.
 
+**Start von Hand am Datensatz, Person und Auswahlliste (B-272/W1, Nr. 104).**
+
+- **Format:** `trigger.manual` (`ProcessFormat::MANUAL_START`, in `TRIGGER_KEYS`, nur bei `on: record`, Prüfer-Code
+  `trigger_manual`); Parameterart `person` (`PERSON_PARAM`, in `PARAM_TYPES`, in Formeln `NUMBER`, keine Vorgabe:
+  `param_person_default`); bei `text` entweder `options` (Liste von Texten oder `{value, label}`) oder `options_of`
+  (`{table, field}`, nur Auswahlfelder; `param_options`, `param_options_of`, `param_option_default`).
+  `App\Processes\ParamOptions::choices()`/`values()` liefert die Auswahl an einer Stelle (Bezeichnungen über
+  `Translations::pick`).
+- **Start:** `ProcessService::startManually(definition, table, keys, input, user)` prüft
+  `ProcessPermissions::canStartForRecord()` (`processes.run.<key>` und Leserecht), `ProcessTriggers::manual()`,
+  `approvalProblem()` und die Obergrenze `config('processes.manual_start_max')`, liest die sichtbaren Schlüssel über
+  `DynamicRecord::forTable()` (Lesestelle `scope: person`), prüft die Parameter einmal und startet je Datensatz über
+  `openForRecord()` (gemeinsam mit `startForRecord()`, Herkunft `ProcessInstance::MANUAL`). Ergebnis
+  `{started, running, hidden}`.
+- **Parameter mit Zusammenhang:** `ProcessService::params($specs, $input, $moment, $appId, $table, $keys)`; Aufgabe
+  (`HumanTasks::result()`) und Unterprozess (`ProcessCalls`) geben App, Tabelle und Datensatz mit. Eine Person prüft
+  `App\Processes\PersonChoices::allows()` (aktiv, Mitglied über `CurrentApp::accessible()`, `DataAccess::allows`, als
+  die Person über `App\Auth\AsPerson` die Zeilenrechte), Fehler `FieldRuleException` `processes.errors.param_person`
+  bzw. `param_option`. `ProcessExpressions::interpolate()` setzt für `{{param(x)}}` einer Person den Namen ein;
+  `ProcessStartTask` überspringt einen Pflicht-Parameter „Person“ (`tasks.results.process_person_param`).
+- **Laden:** `App\Processes\TableDefinitions` (scoped) liest Regeln und Prozesse einer Tabelle in einer Abfrage;
+  `RuleRegistry::all()` und `ProcessTriggers::all()` filtern daraus, `flush()` wie bei den Registern
+  (`ProcessDefinition::booted()`). `ProcessTriggers::hasRecordProcesses()` entscheidet über den Abschnitt „Workflows“.
+- **Oberfläche:** `App\DynamicData\Ui\ProcessStartActions` (`rowActions()`, `bulkActions()`, Aktion `startWorkflow`,
+  Sammelaktion `startWorkflowBulk`, Parameter je Prozess unter `p<id>`) in `DynamicDataPage` und `DynamicDetailTable`;
+  `App\DynamicData\Ui\RecordWorkflows` (`action()`, `rows()`, Aktion `withdrawWorkflow` über
+  `ProcessService::cancel()`, View `filament.data.record-workflows`) auch im Detaildialog (`DynamicRecordActions`).
+  `ParamInputs::fields($specs, $appId, $table, $keys)` rendert Person (durchsuchbar) und Auswahlliste. Blockeditor:
+  Schalter in `TriggerFields`/`TriggerForm`, Auswahlliste in `ParamFields`/`ParamRows`, Parameter „Person“ als
+  Empfänger über `BlockHost::personParams()` in `NotifyFields::userSelect()`.
+- **Assistent:** `draft_trigger` mit `manual`, `draft_params` mit `person`, `options`, `options_of`;
+  `ParamSuggestions` setzt `options_of` für einen Wert aus einem Auswahlfeld.
+- **Datenbank:** Index `process_instances(record_table_id, record_key)` (Migration 167); `config/processes.php`.
+- **Tests:** `ManualRecordStartTest`, Browser `ProcessFlowsTest` (PRZ-49 bis PRZ-51).
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

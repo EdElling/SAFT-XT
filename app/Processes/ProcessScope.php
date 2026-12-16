@@ -248,6 +248,12 @@ final class ProcessScope
         return $this->variables[$name]['table'] ?? null;
     }
 
+    /** Art eines Parameters (ProcessFormat::PARAM_TYPES), sonst null. */
+    public function paramType(string $name): ?string
+    {
+        return $this->params[$name]['type'] ?? null;
+    }
+
     /** Tabelle (Name) eines Parameters „Datensatz“, sonst null (Verweise, B-142 P5.2). */
     public function paramTable(string $name): ?string
     {

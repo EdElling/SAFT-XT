@@ -9,6 +9,7 @@ use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\FlowFormProfile;
 use App\Ai\Proposals\RunProposal;
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataPermissions;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionInfolist;
@@ -54,6 +55,8 @@ class ProcessFlowsTest extends DuskTestCase
     private const string STARTER = 'sara@example.com';
 
     private const string LEADER = 'lea@example.com';
+
+    private const string MODAL = 'mountedActionSchema0.';
 
     private User $admin;
 
@@ -633,6 +636,73 @@ class ProcessFlowsTest extends DuskTestCase
         $this->assertSame(['days' => 3], ((array) $definition->latestVersion()?->document())['steps'][0]['for']);
     }
 
+    /**
+     * PRZ-49/PRZ-50 (B-272 W1): „Workflow starten“ in der Zeile mit dem Dialog der Parameter (Person, Auswahlliste);
+     * die gewählte Person bekommt die Aufgabe, der Abschnitt „Workflows“ zeigt die Instanz, „Zurückziehen“ bricht ab.
+     */
+    public function test_a_workflow_starts_by_hand_at_the_record_and_is_withdrawn_in_the_workflows_dialog(): void
+    {
+        $definition = $this->approvalFlow();
+        $role = Role::query()->create(['name' => 'Leitung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo(DataPermissions::name('rechnungen', 'view'));
+        $leader = $this->activeUser(self::LEADER)->assignRole($role);
+        $leader->update(['name' => 'Lea Leitung']);
+        $prefix = self::MODAL.'p'.$definition->id.'.';
+
+        $this->browse(function (Browser $browser) use ($prefix): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/rechnungen')->waitForText('R-1', 15);
+            $this->rowAction($browser, 'R-1', 'Workflow starten')
+                ->waitForText('Was dieser Prozess tut', 15)
+                ->assertSee('Läuft für einen Datensatz in „Rechnungen“')
+                ->assertSee('Auswahl: hoch, normal');
+            $this->pickOption($browser, $prefix.'pruefer', 'Lea Leitung');
+            $browser->select('select[id="'.$prefix.'prioritaet"]', 'hoch');
+            $this->clickVisibleButton($browser, 'Starten')
+                ->waitForText('„Freigabe einholen“ gestartet', 15);
+
+            $this->rowAction($browser, 'R-1', 'Workflows')
+                ->waitFor('[data-record-workflows] [data-workflow]', 15)
+                ->assertSeeIn('[data-record-workflows]', 'Laufend')
+                ->assertSeeIn('[data-record-workflows]', 'Lea Leitung')
+                ->assertSeeIn('[data-record-workflows]', 'Wartet auf Aufgabe');
+            $browser->click('[data-workflow-withdraw]')
+                ->waitForText('Workflow zurückziehen?', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Zurückziehen')
+                ->waitForText('zurückgezogen', 15);
+        });
+
+        $instance = $definition->instances()->sole();
+        $this->assertSame([ProcessInstance::MANUAL, ProcessInstance::CANCELLED, $leader->id], [$instance->origin, $instance->status, (int) ($instance->params['pruefer'] ?? 0)]);
+        $this->assertSame('hoch', $instance->params['prioritaet'] ?? null);
+        $this->assertSame(HumanTask::CANCELLED, HumanTask::query()->sole()->status);
+    }
+
+    /** PRZ-51 (B-272 W1): Für zwei markierte Rechnungen je eine Instanz; wo der Workflow schon läuft, übersprungen. */
+    public function test_marked_records_start_one_workflow_each(): void
+    {
+        $definition = $this->approvalFlow();
+        $second = (int) app(RecordWriter::class)->create($this->table(), ['nummer' => 'R-2', 'mahnstufe' => 0])->id;
+        $this->actingAs($this->admin);
+        app(ProcessService::class)->startManually($definition, $this->table(), [$second], ['pruefer' => $this->admin->id], $this->admin);
+        $prefix = self::MODAL.'p'.$definition->id.'.';
+
+        $this->browse(function (Browser $browser) use ($second, $prefix): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/rechnungen')->waitForText('R-2', 15);
+            $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-record-checkbox')][@value='{$this->invoice}'])[1]")->pause(300)
+                ->clickAtXPath("(//input[contains(@class, 'fi-ta-record-checkbox')][@value='{$second}'])[1]")->pause(300);
+            // Die Sammelaktion ist ein Knopf mit Text; die Zeilen haben „Workflow starten“ nur als Symbol.
+            $browser->driver->executeScript("[...document.querySelectorAll('button')].find(b => b.offsetParent !== null && b.textContent.trim() === 'Workflow starten').click();");
+            $browser->waitForText('Für 2 markierte Datensätze, je Datensatz einer (höchstens 50).', 15);
+            $this->pickOption($browser, $prefix.'pruefer', $this->admin->name);
+            $this->clickVisibleButton($browser, 'Starten')
+                ->waitForText('„Freigabe einholen“ gestartet', 15)
+                ->assertSee('1 Datensatz übersprungen: Der Workflow läuft dort schon.');
+        });
+
+        $this->assertEqualsCanonicalizing([(string) $this->invoice, (string) $second], $definition->instances()->pluck('record_key')->map(static fn (mixed $key): string => (string) $key)->all());
+    }
+
     private function enableAssistant(): void
     {
         $settings = app(AppSettings::class);
@@ -768,6 +838,29 @@ class ProcessFlowsTest extends DuskTestCase
         app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->work_item_id));
 
         return $instance->refresh();
+    }
+
+    /** Prozess „Freigabe einholen“ für eine Rechnung, von Hand am Datensatz, an die gewählte Person (B-272 W1). */
+    private function approvalFlow(): ProcessDefinition
+    {
+        $definition = ProcessDefinition::query()->create(['app_id' => $this->table()->app_id, 'key' => 'freigabe', 'kind' => 'process', 'name' => ['de' => 'Freigabe einholen']]);
+        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => [
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'key' => 'freigabe',
+            'trigger' => ['on' => 'record', 'table' => 'rechnungen', 'manual' => true],
+            'params' => [
+                ['name' => 'pruefer', 'type' => 'person', 'required' => true, 'label' => ['de' => 'Prüfer']],
+                ['name' => 'prioritaet', 'type' => 'text', 'default' => "'normal'", 'options' => ['hoch', 'normal'], 'label' => ['de' => 'Priorität']],
+            ],
+            'effect' => [['command' => 'record.search', 'table' => 'rechnungen']],
+            'steps' => [
+                ['id' => 'freigabe', 'block' => 'human', 'kind' => 'approve', 'to' => ['user' => 'param(pruefer)'], 'title' => ['de' => 'Rechnung {{nummer}} freigeben']],
+            ],
+        ]]);
+        app(ProcessApproval::class)->approve($version, $this->admin);
+
+        return $definition->refresh();
     }
 
     private function level(): int

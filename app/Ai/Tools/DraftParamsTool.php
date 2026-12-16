@@ -33,8 +33,11 @@ final class DraftParamsTool extends DraftTool
         return 'Set or remove one parameter of the run by its name; the start dialog asks the person for it. Use '
             .'param(name) in conditions and values, param(name).field for a field of a record parameter, and id = '
             .'param(name) for exactly the chosen record of the table of the run. Types: date, number, text, boolean and '
-            .'record (with "table"; never a default: the person chooses the record when starting). A default is a '
-            .'formula constant, e.g. today() or add_days(today(), -30) for dates. Returns the check result.';
+            .'record (with "table"; never a default: the person chooses the record when starting) and person (a member '
+            .'of the app who can read the record, never a default; use it as human/notify "to": {"user": "param(name)"}). '
+            .'A text can be a choice list: "options" (fixed values) or "options_of" (table and field of a select '
+            .'field). A default is a formula constant, e.g. today() or add_days(today(), -30) for dates. Returns the '
+            .'check result.';
     }
 
     public function inputSchema(): array
@@ -51,6 +54,8 @@ final class DraftParamsTool extends DraftTool
                 'table' => ['type' => 'string', 'description' => 'for type record: the table of the record'],
                 'default' => ['type' => 'string', 'maxLength' => 200],
                 'required' => ['type' => 'boolean'],
+                'options' => ['type' => 'array', 'items' => ['type' => 'string', 'minLength' => 1], 'maxItems' => 50, 'description' => 'for type text: fixed values of a choice list'],
+                'options_of' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['table', 'field'], 'properties' => ['table' => ['type' => 'string'], 'field' => ['type' => 'string']], 'description' => 'for type text: the options of a select field'],
             ],
         ];
     }
@@ -89,13 +94,19 @@ final class DraftParamsTool extends DraftTool
                 $param['label'] = [...(is_array($previous['label'] ?? null) ? $previous['label'] : []), app()->getLocale() => $label];
             }
 
-            foreach (['table', 'default', 'required'] as $key) {
+            foreach (['table', 'default', 'required', ProcessFormat::OPTIONS, ProcessFormat::OPTIONS_OF] as $key) {
                 if (array_key_exists($key, $input)) {
                     $param[$key] = $input[$key];
                 }
             }
 
-            if ($type === ProcessFormat::RECORD_PARAM) {
+            if ($type !== ProcessFormat::TEXT) {
+                unset($param[ProcessFormat::OPTIONS], $param[ProcessFormat::OPTIONS_OF]);
+            }
+
+            if ($type === ProcessFormat::PERSON_PARAM) {
+                unset($param['default'], $param['table'], $param['display']);
+            } elseif ($type === ProcessFormat::RECORD_PARAM) {
                 unset($param['default']);
                 $param['required'] = true;
             } else {

@@ -39,6 +39,7 @@
    - [4.20 Starting processes](#420-starting-processes)
    - [4.21 My tasks](#421-my-tasks)
    - [4.22 Processes with the assistant](#422-processes-with-the-assistant)
+   - [4.23 Workflows at the record](#423-workflows-at-the-record)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -1213,7 +1214,8 @@ on save (in the music school **"Zahlung überwachen"** as soon as an invoice cha
 a rule (section 4.18). Such processes have no "Start". Their instance shows **"Waiting for record"**, and the page says
 what for: **"Waiting for Invoices: R-2026-014, until … at the latest"**. As soon as the record meets the condition
 (here: nothing open any more) or the deadline is reached, the process continues by itself. The same process runs only
-once per record; if the record is deleted, the instance ends as cancelled.
+once per record; if the record is deleted, the instance ends as cancelled. Some of these processes you can
+also start yourself at the record, with **"Start workflow"** ([4.23](#423-workflows-at-the-record)).
 
 **Processes with subprocesses:** a process can start other processes. In the music school **"Offene Rechnungen
 überwachen"** (watch open invoices) starts the process "Zahlung überwachen" for every sent invoice with an open amount;
@@ -1300,6 +1302,35 @@ reminder to the contact person”.
 You cannot “save for me” a process of the assistant; that is only possible for runs
 ([4.15](#415-saving-runs-and-requesting-them-for-everyone)). Proposals of an AI model can contain errors: check the
 summary and the trial run before you approve.
+
+### 4.23 Workflows at the record
+
+Some procedures begin at a particular record: having an invoice approved, getting information about a student. If the
+administration has set up such a process (Administrator guide, chapter 19, "Starting by hand at the record"), you
+start it directly in the data list.
+
+1. **Start:** in the row of the record the icon **"Start workflow"** (▷). The dialog shows **"What this process does"**
+   and the details the process needs; if there are several, you first choose under **"Workflow"**.
+   - **Person:** the choice with search offers only active people of the app who may see this record. This way no
+     task arises that nobody can open.
+   - **Choice list:** where the process provides fixed values (for example "high" or "normal"), you pick one of them.
+
+   **"Start"** creates the instance; the chosen person finds their task under **My tasks** ([4.21](#421-my-tasks)).
+2. **Several records:** mark the rows and choose **"Start workflow"** at the top. The dialog gives the number (at most
+   50 at a time); one instance is created per record. Where the same workflow is already running or a record is not
+   visible to you, SAFT skips it and says so in the message.
+3. **Where does it stand?** The icon **"Workflows"** in the row (or the button at the bottom of the details) opens the
+   overview of the record:
+   - **Running:** workflow, status with "since …", **Assigned to** (person or role) with **"Open task"** if you may see
+     the task, and who started it when.
+   - **Finished:** the last ten with their **Result**, for an approval "approved" or "rejected" with the comment.
+
+   At the bottom of the dialog **"Start workflow"** starts another one right away.
+4. **Withdraw:** if you started the workflow, its row shows **"Withdraw"**. After the confirmation it is cancelled;
+   open tasks lapse, whatever has already happened remains.
+
+Everyone who sees the record sees the "Workflows" section; the name of a workflow as a link to the instance only those
+who may see it. You can start only workflows you have the permission for.
 
 ---
 

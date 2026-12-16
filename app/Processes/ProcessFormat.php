@@ -130,7 +130,13 @@ final class ProcessFormat
      */
     public const string ON_RECORD = 'record';
 
-    public const array TRIGGER_KEYS = ['on', 'table', 'events', 'fields', 'when'];
+    public const array TRIGGER_KEYS = ['on', 'table', 'events', 'fields', 'when', 'manual'];
+
+    /**
+     * Angabe am Auslöser eines Prozesses mit Datensatz (B-272 W1, WORKFLOWS.md §3.2): `manual: true` lässt ihn von Hand am
+     * Datensatz starten, mit dem Dialog seiner Parameter; zusätzlich zu `events` oder ohne.
+     */
+    public const string MANUAL_START = 'manual';
 
     /** Ereignisse, die einen Prozess starten; „gelöscht“ nicht (der Datensatz läge im Papierkorb). */
     public const array TRIGGER_EVENTS = ['created', 'updated'];
@@ -285,10 +291,23 @@ final class ProcessFormat
 
     public const array SCHEDULE_PREVIEW = [self::PREVIEW_WAIT, self::PREVIEW_SKIP];
 
-    /** Arten von Parametern im Startdialog; `record` ist ein Datensatz einer Tabelle der App (`table`, B-142 P1b.2). */
-    public const array PARAM_TYPES = ['date', 'number', 'text', 'boolean', self::RECORD_PARAM];
+    /**
+     * Arten von Parametern im Startdialog; `record` ist ein Datensatz einer Tabelle der App (`table`, B-142 P1b.2),
+     * `person` ein aktives Mitglied der App, das den Datensatz des Prozesses lesen darf (B-272 W1, Wert: ID der Person).
+     */
+    public const array PARAM_TYPES = ['date', 'number', 'text', 'boolean', self::RECORD_PARAM, self::PERSON_PARAM];
 
     public const string RECORD_PARAM = 'record';
+
+    public const string PERSON_PARAM = 'person';
+
+    /**
+     * Auswahlliste eines Parameters `text` (B-236, B-272 W1): feste Werte (`options`: Texte oder {value, label je
+     * Sprache}) oder die Optionen eines Auswahlfelds (`options_of`: "tabelle.feld").
+     */
+    public const string OPTIONS = 'options';
+
+    public const string OPTIONS_OF = 'options_of';
 
     /** Typ eines festen Teils, der nur in Vergleichen und Textfeldern steht. */
     public const string TEXT = 'text';
@@ -445,7 +464,7 @@ final class ProcessFormat
     {
         return match ($paramType) {
             'date' => FormulaAnalyzer::DATE,
-            'number', 'boolean' => FormulaAnalyzer::NUMBER,
+            'number', 'boolean', self::PERSON_PARAM => FormulaAnalyzer::NUMBER,
             self::RECORD_PARAM => self::KEY,
             default => self::TEXT,
         };

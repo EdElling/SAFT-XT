@@ -10,6 +10,7 @@ use App\Processes\Forms\TriggerForm;
 use App\Processes\ProcessFormat;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
@@ -40,6 +41,13 @@ final class TriggerFields
                 ->helperText($host->text('trigger_table_help'))
                 ->options(static fn (mixed $livewire): array => $host->tables($livewire))
                 ->searchable()
+                ->visible($record)
+                ->live()
+                ->afterStateUpdated($host->sync()),
+            // Start von Hand am Datensatz mit dem Dialog der Parameter (B-272 W1).
+            Toggle::make('manual')
+                ->label($host->text('trigger_manual_start'))
+                ->helperText($host->text('trigger_manual_start_help'))
                 ->visible($record)
                 ->live()
                 ->afterStateUpdated($host->sync()),

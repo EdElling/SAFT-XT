@@ -39,7 +39,8 @@ final class DraftTriggerTool extends DraftTool
             .'one record of "table"; that record is @record, its fields are @record.field, and commands without "table" '
             .'act on it. With "events" (created, updated) it starts by itself when such a record is saved, "fields" '
             .'limits updated to changes of these fields and "when" is a condition on the record (formula language with '
-            .'changed() and old()); without "events" only a rule of that table starts it. Fields left out stay as they '
+            .'changed() and old()); without "events" only a rule of that table starts it. "manual": true lets a person '
+            .'start it by hand on a record (with or without "events"), with the start dialog of its parameters. Fields left out stay as they '
             .'are. Returns the check result and the outline of all blocks.';
     }
 
@@ -57,6 +58,7 @@ final class DraftTriggerTool extends DraftTool
                 'events' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ProcessFormat::TRIGGER_EVENTS], 'maxItems' => 2],
                 'fields' => ['type' => 'array', 'items' => ['type' => 'string', 'minLength' => 1], 'maxItems' => 20],
                 'when' => ['type' => 'string', 'maxLength' => 2000],
+                'manual' => ['type' => 'boolean', 'description' => 'for "record": can be started by hand on a record'],
             ],
         ];
     }

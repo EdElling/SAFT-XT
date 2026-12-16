@@ -19,7 +19,7 @@ final class TriggerForm
     /** Arten in der Reihenfolge der Auswahl. */
     public const array KINDS = [self::MANUAL, ProcessFormat::ON_RECORD];
 
-    /** @return array{on: string, table: string, events: list<string>, fields: list<string>, when: string}|null */
+    /** @return array{on: string, table: string, events: list<string>, fields: list<string>, when: string, manual: bool}|null */
     public static function state(mixed $trigger): ?array
     {
         $trigger ??= ['on' => self::MANUAL];
@@ -27,6 +27,7 @@ final class TriggerForm
         if (! is_array($trigger) || ! in_array($trigger['on'] ?? null, self::KINDS, true) || ! PartValues::only($trigger, ProcessFormat::TRIGGER_KEYS)
             || ! PartValues::texts($trigger, ['table', 'when']) || ! PartValues::names($trigger['events'] ?? []) || ! PartValues::names($trigger['fields'] ?? [])
             || array_diff($trigger['events'] ?? [], ProcessFormat::TRIGGER_EVENTS) !== []
+            || ! is_bool($trigger[ProcessFormat::MANUAL_START] ?? false)
             || ($trigger['on'] === self::MANUAL && count($trigger) > 1)) {
             return null;
         }
@@ -37,6 +38,8 @@ final class TriggerForm
             'events' => array_values(array_intersect(ProcessFormat::TRIGGER_EVENTS, $trigger['events'] ?? [])),
             'fields' => array_values($trigger['fields'] ?? []),
             'when' => (string) ($trigger['when'] ?? ''),
+            // Start von Hand am Datensatz (B-272 W1).
+            'manual' => (bool) ($trigger[ProcessFormat::MANUAL_START] ?? false),
         ];
     }
 
@@ -61,6 +64,7 @@ final class TriggerForm
             'events' => $events === [] ? null : $events,
             'fields' => $fields === [] ? null : $fields,
             'when' => $when === '' ? null : $when,
+            ProcessFormat::MANUAL_START => ($state['manual'] ?? false) ? true : null,
         ], static fn (mixed $v): bool => $v !== null);
     }
 }

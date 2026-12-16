@@ -25,6 +25,7 @@ use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Models\Role;
 use App\Navigation\SystemMenus;
+use App\Processes\Forms\PartValues;
 use App\Processes\References\ProcessReferences;
 use App\Processes\Rules\RuleExpressions;
 use App\Processes\Rules\RuleFormat;
@@ -371,6 +372,11 @@ final class ProcessValidator
             $table = null;
         }
 
+        // Start von Hand am Datensatz (B-272 W1): Ja/Nein, zusätzlich zu `events` oder ohne.
+        if (array_key_exists(ProcessFormat::MANUAL_START, $trigger) && ! is_bool($trigger[ProcessFormat::MANUAL_START])) {
+            $this->error('trigger.'.ProcessFormat::MANUAL_START, 'trigger_manual', []);
+        }
+
         $events = $trigger['events'] ?? [];
 
         if (! is_array($events) || ! array_is_list($events) || array_diff($events, ProcessFormat::TRIGGER_EVENTS) !== [] || count(array_unique($events)) !== count($events)) {
@@ -615,6 +621,20 @@ final class ProcessValidator
                 continue;
             }
 
+            $this->paramOptions($param, (string) $type, $path);
+
+            // Person (B-272 W1): gewählt im Startdialog unter den Mitgliedern der App; ohne Vorgabe (eine ID reist nicht
+            // mit der App-Definition, CONFIG_PERSPECTIVE §8 Nr. 4).
+            if ($type === ProcessFormat::PERSON_PARAM) {
+                if (isset($param['default'])) {
+                    $this->error($path.'.default', 'param_person_default', []);
+                }
+
+                $scope->withParam($name, $type, null);
+
+                continue;
+            }
+
             // Datensatz (B-142 P1b.2): Tabelle der eigenen App, gewählt im Startdialog; ohne Vorgabe, darum mit Zeitplan
             // übersprungen (ProcessStartTask). `display` nennt die Felder der Auswahl.
             if ($type === ProcessFormat::RECORD_PARAM) {
@@ -637,7 +657,11 @@ final class ProcessValidator
 
             if (isset($param['default'])) {
                 try {
-                    $this->expressions->constant((string) $param['default'], $type, $scope, $this->moment);
+                    $default = $this->expressions->constant((string) $param['default'], $type, $scope, $this->moment);
+
+                    if (($values = $this->optionValues($param)) !== null && ! in_array((string) $default, $values, true)) {
+                        $this->error($path.'.default', 'param_option_default', ['values' => implode(', ', $values)]);
+                    }
                 } catch (FormulaException $e) {
                     $this->error($path.'.default', 'invalid_value', ['message' => $e->getMessage()]);
                 }
@@ -645,6 +669,69 @@ final class ProcessValidator
 
             $scope->withParam($name, $type, null);
         }
+    }
+
+    /**
+     * Auswahlliste eines Parameters `text` (B-236, B-272 W1): `options` (Liste aus Texten oder {value, label}, Werte
+     * eindeutig, Bezeichnung je Sprache) oder `options_of` ({table, field}: aktives Auswahlfeld einer Tabelle der eigenen
+     * App, gemeldet an die Nutzungen), nicht beides.
+     *
+     * @param  array<string, mixed>  $param
+     */
+    private function paramOptions(array $param, string $type, string $path): void
+    {
+        $has = array_intersect([ProcessFormat::OPTIONS, ProcessFormat::OPTIONS_OF], array_keys($param));
+
+        if ($has === []) {
+            return;
+        }
+
+        if ($type !== ProcessFormat::TEXT || count($has) > 1) {
+            $this->error($path.'.'.reset($has), 'param_options', []);
+
+            return;
+        }
+
+        if (isset($param[ProcessFormat::OPTIONS])) {
+            $options = $param[ProcessFormat::OPTIONS];
+            $values = is_array($options) && array_is_list($options) ? array_map(static fn (mixed $option): mixed => is_array($option) ? ($option['value'] ?? null) : $option, $options) : [];
+            $valid = $values !== [] && count(array_filter($values, static fn (mixed $value): bool => is_string($value) && trim($value) !== '')) === count($values)
+                && count(array_unique($values)) === count($values)
+                && array_filter($options, static fn (mixed $option): bool => is_array($option) && (array_diff(array_keys($option), ['value', 'label']) !== [] || ! PartValues::translatable($option['label'] ?? ''))) === [];
+
+            if (! $valid) {
+                $this->error($path.'.'.ProcessFormat::OPTIONS, 'param_options', []);
+            }
+
+            return;
+        }
+
+        $source = $param[ProcessFormat::OPTIONS_OF];
+        $at = $path.'.'.ProcessFormat::OPTIONS_OF;
+
+        if (! is_array($source) || array_diff(array_keys($source), ['table', 'field']) !== [] || ! is_string($source['field'] ?? null)) {
+            $this->error($at, 'param_options_of', []);
+
+            return;
+        }
+
+        $table = $this->ownTable($source['table'] ?? null, $at.'.table', false);
+        $field = $table === null ? null : $this->field($table, $source['field'], $at.'.field');
+
+        if ($table !== null && ($field === null || $field->valueType() !== FieldType::Select)) {
+            $this->error($at.'.field', 'param_options_of', []);
+        }
+    }
+
+    /**
+     * Werte der Auswahlliste eines Parameters, null ohne Liste.
+     *
+     * @param  array<string, mixed>  $param
+     * @return list<string>|null
+     */
+    private function optionValues(array $param): ?array
+    {
+        return ParamOptions::values($param, $this->lookup);
     }
 
     /** Verhalten nach Zeitplan (B-142 P1b.1): `preview` wartet auf Bestätigung (`wait`, Vorgabe) oder entfällt (`skip`). */

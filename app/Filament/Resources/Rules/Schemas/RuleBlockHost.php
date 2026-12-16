@@ -79,6 +79,12 @@ final class RuleBlockHost implements BlockHost
         return BlockTables::fieldOptions($this->base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::Relation);
     }
 
+    /** Eine Regel hat keine Parameter. */
+    public function personParams(mixed $livewire, ?Component $at = null): array
+    {
+        return [];
+    }
+
     /** Die Zieltabelle ist die Tabelle der Verknüpfung. */
     public function recordTable(mixed $livewire, ?string $record, ?Component $at = null): string
     {

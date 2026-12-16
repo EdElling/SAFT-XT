@@ -2615,6 +2615,13 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
   nome). Nelle formule un parametro si scrive `param(nome)`. Un parametro **`record`** nomina con `table` una tabella
   dell’app e con `display` i campi che la scelta mostra; il dialogo di avvio offre solo i record che la persona che avvia
   vede. Non ha valore predefinito; nelle formule è la chiave del record (`semester = param(semester)`).
+  Un parametro **`person`** offre i membri attivi dell’app (con ricerca), per un processo per un record solo quelli che
+  possono leggere il record; non ha valore predefinito, nelle formule è l’ID della persona, nel segnaposto
+  `{{param(nome)}}` il suo nome, e `to: { "user": "param(nome)" }` la rende destinataria. Un parametro **`text`** può
+  avere un **elenco di scelta**: `options` con valori fissi (`["alta", "normale"]` o `{ "value": …, "label": { "it": … } }`)
+  oppure `options_of` con `{ "table": …, "field": … }` per le opzioni di un campo di selezione. Il dialogo di avvio
+  mostra allora una scelta, un valore predefinito deve essere nell’elenco e ogni altro valore viene rifiutato
+  all’avvio.
 - **`steps`:** esattamente un **`select`** (tabella dell’app e selezione come condizione di formula come nella modifica
   multipla, più `order`), al massimo un **`preview`** con le colonne in `show`, esattamente un **`foreach`** con i passi
   per risultato: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, `task.create`, più i
@@ -2693,8 +2700,10 @@ nel modulo riscrive il JSON, e una modifica nel JSON riempie di nuovo il modulo.
 modulo e le sue cinque parti sono compressi; accanto a ogni titolo c’è un’indicazione breve (ad es. «Fatture · con
 filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibile a colpo d’occhio.
 
-- **Parametri:** nome, tipo (data, numero, testo, sì/no, record), etichetta nella finestra di avvio per lingua, valore
+- **Parametri:** nome, tipo (persona, data, numero, testo, sì/no, record), etichetta nella finestra di avvio per lingua, valore
   predefinito come formula e obbligatorio; per «Record» invece la tabella e i campi visualizzati.
+  Per «Persona» nessun valore predefinito; per «Testo» l’**elenco di scelta**: valori fissi o i valori di un campo di
+  selezione (tabella e campo).
 - **Prima:** passaggi eseguiti una volta prima della selezione: *Eseguire un rapporto*, *E-mail a …*, *Messaggio a …*,
   *Compito per …*, *Allegare un file* (a un record da un parametro «Record») e *Condizione*. Caso tipico: un rapporto
   il cui file viene inviato da un’e-mail (vedi [File e rapporti](#file-e-rapporti)). Inoltre *Esportare dati*,
@@ -3418,6 +3427,8 @@ fissa. Il modulo ha tre parti, compresse e con un’indicazione breve:
 - **Parametri:** come per un’elaborazione.
 - **Attivazione:** «A mano, secondo una pianificazione o come sottoprocesso» oppure «Per un record» con la tabella, gli
   eventi (creato, modificato), i campi e la condizione (vedi la sezione Processo per un record più sotto).
+  Con «Per un record» c’è anche l’interruttore **«Avviare a mano sul record»**. Per un compito, un messaggio o un’e-mail,
+  «Persona dal campo o dal parametro» offre i parametri «Persona» accanto ai campi di tipo persona.
 - **Passaggi:** in ordine libero e annidati: *Attendere* (una durata, fino a un momento preciso o finché un record
   soddisfa una condizione, con una scadenza e i passaggi alla scadenza), *Compito per persone* (approvare o inserire
   indicazioni), *Condizione*, *Ripetere*, *Avviare un sottoprocesso*, *Selezione* e *Per risultato*, *Interrompere con
@@ -3463,6 +3474,8 @@ inviata e ne attende il pagamento:
   della stessa tabella (capitolo 18), anche tramite un pulsante. Le due cose si combinano, come nell’esempio.
 - **`@record`:** il record è disponibile in formule e segnaposto (`offen`, `@record.status`,
   `{{rechnungsnummer}}`) ed è il bersaglio di `record.update` senza `table`. Ogni tratto legge lo stato attuale.
+- **Avvio manuale dal record:** con `"manual": true` (vedi
+  [Avvio manuale da un record](#avvio-manuale-da-un-record)).
 - **Una volta per record:** al massimo un’istanza aperta per processo e record. Per un processo di questo tipo non
   esiste «Avvia».
 - **`wait` con `when`:** una condizione sul record del processo oppure, con `record`, su un altro (`@nome`,
@@ -3485,6 +3498,47 @@ inviata e ne attende il pagamento:
   verifica di nuovo tutti i punti di attesa e lo comunica all’amministrazione.
 - **Catene:** se un processo modifica la tabella a cui è collegato, il controllo avverte. Se processi e regole si
   attivano a vicenda per più di 5 livelli, il salvataggio che li attiva fallisce con un messaggio.
+
+### Avvio manuale da un record
+
+Con `"manual": true` nell’attivazione (nel modulo l’interruttore **«Avviare a mano sul record»**) un processo per un
+record si avvia anche a mano, dove si trova l’occasione: **«Avvia workflow»** nella riga dell’elenco dei dati, nel
+dialogo **«Workflow»** del record e come azione di gruppo per i record selezionati
+([Guida dell’utente 4.23](USER_GUIDE.it.md#423-workflow-su-un-record)). Il dialogo mostra il riepilogo e i parametri del processo. Un modello tipico è
+«Chiedere un’approvazione»:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "freigabe_einholen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "manual": true },
+  "params": [
+    { "name": "pruefer", "type": "person", "required": true, "label": { "it": "Chi approva?" } },
+    { "name": "prioritaet", "type": "text", "options": ["hoch", "normal"], "default": "'normal'" }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "user": "param(pruefer)" }, "as": "ok",
+      "title": { "it": "Approvare la fattura {{rechnungsnummer}} ({{param(prioritaet)}})" } },
+    { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+      "title": { "it": "Fattura {{rechnungsnummer}}: {{param(pruefer)}} ha deciso" } }
+  ]
+}
+```
+
+- **Chi può avviare:** chi può avviare il processo (*Avviare il processo*, per processo) e leggere la tabella. Il
+  processo deve essere attivo e approvato. Non c’è un nuovo diritto.
+- **Con o senza `events`:** senza `events` il processo parte solo a mano o da una regola; con `events` anche al
+  salvataggio. I parametri obbligatori hanno allora bisogno di un valore predefinito.
+- **Più record:** un’istanza per record, al massimo 50 per clic. I record in cui il processo è già in corso o che la
+  persona che avvia non vede vengono saltati; il messaggio ne indica il numero.
+- **Parametro «Persona»:** la scelta offre i membri attivi dell’app che possono leggere il record (con più record: tutti
+  quelli selezionati), anche secondo i loro diritti sulle righe. SAFT lo verifica a ogni avvio. Una pianificazione
+  salta un processo con un parametro «Persona» obbligatorio, perché nessuno lo inserisce.
+- **Sezione «Workflow»:** mostra sul record le istanze in corso con stato, responsabili e link al compito, e le ultime
+  dieci concluse con il loro esito. Visibile a chi legge il record; i link solo a chi può vedere l’istanza o il
+  compito. **«Ritira»** annulla l’istanza (i compiti aperti decadono) e spetta alla persona che ha avviato e a chi
+  sorveglia o gestisce i processi.
+- **Non incluso:** tabelle collegate, processi personali e modelli forniti (in seguito).
 
 ### Passaggi per le persone
 
@@ -3520,7 +3574,8 @@ al ruolo «Musikschule»:
 ```
 
 - **`to`:** come per `notify`: `"starter": true` (chi ha avviato), `role` (un ruolo dell’app) e `user` (una formula che
-  dà una persona, per esempio un campo di tipo «Utente» del record del processo); più indicazioni si sommano. Un ruolo
+  dà una persona, per esempio un campo di tipo «Utente» del record del processo o
+  `param(x)` con un parametro «Persona»); più indicazioni si sommano. Un ruolo
   vale in modo continuo: chi lo riceve più tardi vede anche il compito. Se non si trova nessuno che possa svolgere il
   compito, l’istanza non riesce.
 - **Chi lo vede:** i membri attivi dell’app tra i destinatari e, se il compito è legato a un record (processo per un

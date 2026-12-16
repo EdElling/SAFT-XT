@@ -600,6 +600,8 @@ final class DynamicRecordActions
                 self::copy($table, $locked, 'copy', $view)->record($record)->cancelParentActions(),
                 self::document($table)->record($record),
                 self::history($table, 'history', $view)->record($record)->visible(self::writable($table)),
+                // Workflows am Datensatz (B-272 W1), mit „Workflow starten“ im Dialog.
+                RecordWorkflows::action($table)->record($record),
                 self::delete($table)->record($record)->cancelParentActions()->after(fn ($livewire) => $livewire->dispatch(
                     self::REFRESH_EVENT,
                     deletedFrom: $table->name,

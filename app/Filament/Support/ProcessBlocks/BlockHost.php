@@ -47,6 +47,9 @@ interface BlockHost
     /** @return array<string, string> Datensätze, die „ändern“ und „löschen“ treffen können: Wert von `record` => Bezeichnung */
     public function recordTargets(mixed $livewire, ?Component $at = null): array;
 
+    /** @return array<string, string> Parameter „Person“ als Empfänger (B-272 W1): `param(x)` => Bezeichnung */
+    public function personParams(mixed $livewire, ?Component $at = null): array;
+
     /** Tabelle zu einem Wert von `record`; leer, wenn sie nicht ins Dokument gehört. */
     public function recordTable(mixed $livewire, ?string $record, ?Component $at = null): string;
 

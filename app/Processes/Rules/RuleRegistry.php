@@ -9,6 +9,7 @@ use App\Models\ProcessVersion;
 use App\Processes\DeclaredEffect;
 use App\Processes\ProcessApproval;
 use App\Processes\ProcessFormat;
+use App\Processes\TableDefinitions;
 
 /**
  * Aktive, freigegebene Regeln je Grundtabelle (B-142 P2.1, RULES.md §7.3): einmal je Anfrage bzw. Arbeit gelesen,
@@ -116,6 +117,7 @@ final class RuleRegistry
 
     public function flush(): void
     {
+        app(TableDefinitions::class)->flush();
         $this->byTable = [];
         $this->problems = [];
         $this->trying = null;
@@ -129,12 +131,7 @@ final class RuleRegistry
         }
 
         $rules = [];
-        $definitions = ProcessDefinition::query()->rules()->with('owner')
-            ->where('custom_table_id', $tableId)
-            ->where('is_active', true)
-            ->whereNotNull('current_version')
-            ->orderBy('sort_order')->orderBy('key')
-            ->get();
+        $definitions = app(TableDefinitions::class)->forTable($tableId)->filter(static fn (ProcessDefinition $definition): bool => $definition->isRule());
 
         foreach ($definitions as $definition) {
             if ($this->trying !== null && $definition->id === $this->trying['definition']->id) {

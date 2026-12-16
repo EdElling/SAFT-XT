@@ -18,6 +18,7 @@ use App\DynamicData\Selection\SelectionAnalyzer;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\User;
 use App\Processes\References\ProcessReferences;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -358,6 +359,11 @@ final class ProcessExpressions
 
         return $references->quietly(fn (): string => (string) preg_replace_callback('/\{\{\s*(.+?)\s*\}\}/u', function (array $m) use ($hitTable, $scope, $hit): string {
             $value = $this->simple($m[1], $hitTable, $scope, $hit);
+
+            // Ein Parameter „Person“ (B-272 W1) erscheint im Text mit Namen, nicht als ID.
+            if (preg_match('/^param\(\s*([a-z][a-z0-9_]*)\s*\)$/', trim($m[1]), $param) === 1 && $scope->paramType($param[1]) === ProcessFormat::PERSON_PARAM) {
+                return is_numeric($value) ? (string) (User::query()->find((int) $value)->name ?? '–') : '';
+            }
 
             return is_scalar($value) ? (string) $value : '';
         }, $text));

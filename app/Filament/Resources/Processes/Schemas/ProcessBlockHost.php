@@ -147,6 +147,22 @@ final class ProcessBlockHost implements FlowHost
         return RunFormulaContexts::default($name, $type, ['params' => $this->flow($livewire)['params'] ?? []], $this->appId($livewire), false);
     }
 
+    /** Aus dem Teil „Parameter“ des Formulars, nicht aus dem Prüfergebnis: Parameter gelten im ganzen Prozess. */
+    public function personParams(mixed $livewire, ?Component $at = null): array
+    {
+        $targets = [];
+
+        foreach (array_filter((array) ($this->flow($livewire)['params'] ?? []), 'is_array') as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+
+            if (($row['type'] ?? null) === ProcessFormat::PERSON_PARAM && preg_match(ProcessFormat::NAME_PATTERN, $name) === 1) {
+                $targets['param('.$name.')'] = (string) __('processes.ui.run_form.person_param', ['label' => $name]);
+            }
+        }
+
+        return $targets;
+    }
+
     public function recordTargets(mixed $livewire, ?Component $at = null): array
     {
         $place = $this->place($livewire, $at);

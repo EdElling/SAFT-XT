@@ -415,8 +415,11 @@ final class ProcessSummary
         $events = array_values(array_intersect(ProcessFormat::TRIGGER_EVENTS, (array) ($trigger['events'] ?? [])));
         $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
 
+        // Start von Hand am Datensatz (B-272 W1): als eigener Satz hinter dem Auslöser.
+        $manual = ($trigger[ProcessFormat::MANUAL_START] ?? false) === true ? ' '.__('processes.summary.trigger_manual_record') : '';
+
         if ($events === []) {
-            return ['depth' => 0, 'text' => (string) __('processes.summary.trigger_rule', ['table' => $this->text->table($table)])];
+            return ['depth' => 0, 'text' => (string) __($manual === '' ? 'processes.summary.trigger_rule' : 'processes.summary.trigger_record_manual', ['table' => $this->text->table($table)])];
         }
 
         $fields = array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string'));
@@ -424,7 +427,8 @@ final class ProcessSummary
             'table' => $this->text->table($table),
             'events' => implode(' '.__('processes.summary.or').' ', array_map(static fn (string $event): string => (string) __('processes.summary.trigger_events.'.$event), $events)),
         ]).($fields === [] ? '' : ' '.__('processes.summary.trigger_fields', ['fields' => $this->text->fields($fields, $table)]))
-            .($when === '' ? '' : ' '.__('processes.summary.trigger_when'));
+            .($when === '' ? '' : ' '.__('processes.summary.trigger_when'))
+            .$manual;
 
         return $when === '' ? ['depth' => 0, 'text' => $text] : ['depth' => 0, 'text' => $text, 'detail' => $when];
     }
@@ -691,6 +695,14 @@ final class ProcessSummary
             $type === ProcessFormat::RECORD_PARAM && is_string($param['table'] ?? null) => __('processes.summary.param_record', ['table' => $this->text->table($param['table'])]),
             in_array($type, ProcessFormat::PARAM_TYPES, true) => __('processes.ui.param_types.'.$type),
             default => $type,
+        };
+        // Auswahlliste (B-236, B-272 W1): die Werte bzw. das Auswahlfeld.
+        $source = $param[ProcessFormat::OPTIONS_OF] ?? null;
+        $choices = ParamOptions::choices($param);
+        $kind .= match (true) {
+            is_array($source) => ', '.__('processes.summary.param_options_of', ['field' => $this->text->fields([(string) ($source['field'] ?? '')], is_string($source['table'] ?? null) ? $source['table'] : null)]),
+            $choices !== null => ', '.__('processes.summary.param_options', ['values' => implode(', ', $choices)]),
+            default => '',
         };
         $default = $param['default'] ?? null;
 

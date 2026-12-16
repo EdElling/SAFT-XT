@@ -2699,6 +2699,13 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
   avec `table` une table de l’app et avec `display` les champs que la sélection montre ; le dialogue de lancement ne
   propose que les enregistrements que la personne qui lance voit. Il n’a pas de valeur par défaut ; dans les formules,
   c’est la clé de l’enregistrement (`semester = param(semester)`).
+  Un paramètre **`person`** propose les membres actifs de l’app (avec recherche), pour un processus pour un
+  enregistrement seulement ceux qui peuvent lire l’enregistrement ; il n’a pas de valeur par défaut, dans les formules
+  c’est l’ID de la personne, dans le marqueur `{{param(nom)}}` son nom, et `to: { "user": "param(nom)" }` en fait la
+  destinataire. Un paramètre **`text`** peut porter une **liste de choix** : `options` avec des valeurs fixes
+  (`["haute", "normale"]` ou `{ "value": …, "label": { "fr": … } }`) ou `options_of` avec `{ "table": …, "field": … }`
+  pour les options d’un champ de sélection. Le dialogue de lancement montre alors une sélection, une valeur par défaut
+  doit figurer dans la liste et toute autre valeur est refusée au lancement.
 - **`steps` :** exactement un **`select`** (table de l’app et sélection en condition de formule comme dans la
   modification groupée, plus `order`), au plus un **`preview`** avec les colonnes dans `show`, exactement un
   **`foreach`** avec les étapes par résultat : **`command`** (`record.create`, `record.update`, `record.delete`,
@@ -2779,9 +2786,11 @@ toujours le JSON qui est enregistré. Le formulaire et ses cinq parties sont rep
 une indication brève (p. ex. « Factures · avec filtre » ou « 2 étapes »), de sorte que la structure du traitement reste
 visible d’un coup d’œil.
 
-- **Paramètres :** nom, type (date, nombre, texte, oui/non, enregistrement), libellé dans le dialogue de démarrage par
+- **Paramètres :** nom, type (personne, date, nombre, texte, oui/non, enregistrement), libellé dans le dialogue de démarrage par
   langue, valeur par défaut sous forme de formule et obligatoire ; pour « Enregistrement », la table et les champs
   affichés à la place.
+  Pour « Personne », pas de valeur par défaut ; pour « Texte », la **liste de choix** : valeurs fixes ou valeurs d’un
+  champ de sélection (table et champ).
 - **D’abord :** étapes exécutées une fois avant la sélection : *Exécuter un rapport*, *E-mail à …*, *Message à …*,
   *Tâche pour …*, *Joindre un fichier* (à un enregistrement d’un paramètre « Enregistrement ») et *Condition*. Cas
   typique : un rapport dont un e-mail envoie le fichier (voir [Fichiers et rapports](#fichiers-et-rapports)). En
@@ -3546,6 +3555,9 @@ un processus n’a pas de forme fixe. Le formulaire a trois parties, repliées e
 - **Déclencheur :** « À la main, selon un horaire ou comme sous-processus » ou « Pour un enregistrement » avec la
   table, les événements (créé, modifié), les champs et la condition (voir la section Processus pour un enregistrement
   ci-dessous).
+  Avec « Pour un enregistrement », il y a aussi l’interrupteur **« Démarrer à la main sur l’enregistrement »**. Pour
+  une tâche, un message ou un e-mail, « Personne du champ ou du paramètre » propose les paramètres « Personne » à côté
+  des champs de type personne.
 - **Étapes :** dans un ordre libre et imbriquées : *Attendre* (une durée, jusqu’à un moment précis ou jusqu’à ce
   qu’un enregistrement remplisse une condition, avec un délai et les étapes à l’expiration du délai), *Tâche pour des
   personnes* (valider ou saisir des indications), *Condition*, *Répéter*, *Démarrer un sous-processus*, *Sélection* et
@@ -3593,6 +3605,8 @@ et attend son paiement :
 - **`@record` :** l’enregistrement est disponible dans les formules et les espaces réservés (`offen`,
   `@record.status`, `{{rechnungsnummer}}`) et il est la cible de `record.update` sans `table`. Chaque tronçon lit
   l’état actuel.
+- **Démarrage manuel depuis l’enregistrement :** avec `"manual": true` (voir
+  [Démarrage manuel depuis un enregistrement](#démarrage-manuel-depuis-un-enregistrement)).
 - **Une fois par enregistrement :** une instance ouverte au plus par processus et enregistrement. Un tel processus
   n’a pas de « Lancer ».
 - **`wait` avec `when` :** une condition sur l’enregistrement du processus ou, avec `record`, sur un autre (`@nom`,
@@ -3615,6 +3629,48 @@ et attend son paiement :
   restauré ; SAFT vérifie à nouveau tous les points d’attente et en informe l’administration.
 - **Chaînes :** si un processus modifie la table à laquelle il est rattaché, le contrôle avertit. Si processus et
   règles se déclenchent sur plus de 5 niveaux, l’enregistrement déclencheur échoue avec un message.
+
+### Démarrage manuel depuis un enregistrement
+
+Avec `"manual": true` dans le déclencheur (dans le formulaire, l’interrupteur **« Démarrer à la main sur
+l’enregistrement »**), un processus pour un enregistrement se démarre aussi à la main, là où se trouve l’occasion :
+**« Démarrer un workflow »** dans la ligne de la liste des données, dans le dialogue **« Workflows »** de
+l’enregistrement et comme action groupée pour les enregistrements cochés ([Guide de l’utilisateur 4.23](USER_GUIDE.fr.md#423-workflows-sur-un-enregistrement)). Le
+dialogue montre le résumé et les paramètres du processus. Un modèle typique est « Demander une approbation » :
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "freigabe_einholen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "manual": true },
+  "params": [
+    { "name": "pruefer", "type": "person", "required": true, "label": { "fr": "Qui approuve ?" } },
+    { "name": "prioritaet", "type": "text", "options": ["hoch", "normal"], "default": "'normal'" }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "user": "param(pruefer)" }, "as": "ok",
+      "title": { "fr": "Approuver la facture {{rechnungsnummer}} ({{param(prioritaet)}})" } },
+    { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+      "title": { "fr": "Facture {{rechnungsnummer}} : {{param(pruefer)}} a décidé" } }
+  ]
+}
+```
+
+- **Qui peut démarrer :** qui peut lancer le processus (*Lancer le processus*, par processus) et lire la table. Le
+  processus doit être actif et approuvé. Il n’y a pas de nouveau droit.
+- **Avec ou sans `events` :** sans `events`, le processus ne démarre qu’à la main ou depuis une règle ; avec `events`,
+  aussi à l’enregistrement. Les paramètres obligatoires ont alors besoin d’une valeur par défaut.
+- **Plusieurs enregistrements :** une instance par enregistrement, au plus 50 par clic. Les enregistrements où le
+  processus s’exécute déjà ou que la personne ne voit pas sont ignorés ; le message en donne le nombre.
+- **Paramètre « Personne » :** la sélection propose les membres actifs de l’app qui peuvent lire l’enregistrement (s’il
+  y en a plusieurs : tous ceux cochés), aussi selon leurs droits sur les lignes. SAFT le vérifie à chaque lancement.
+  Un horaire ignore un processus avec un paramètre « Personne » obligatoire, car personne ne le saisit.
+- **Section « Workflows » :** montre sur l’enregistrement les instances en cours avec état, responsables et lien vers
+  la tâche, et les dix dernières terminées avec leur résultat. Visible pour toutes les personnes qui lisent
+  l’enregistrement ; les liens seulement pour celles qui peuvent voir l’instance ou la tâche. **« Retirer »** annule
+  l’instance (les tâches ouvertes tombent) et revient à la personne qui a démarré et à la surveillance ou la gestion
+  des processus.
+- **Pas inclus :** tables connectées, processus personnels et modèles fournis (à venir).
 
 ### Étapes pour des personnes
 
@@ -3650,7 +3706,8 @@ demande au rôle « Musikschule » :
 ```
 
 - **`to` :** comme pour `notify` : `"starter": true` (la personne qui a lancé), `role` (un rôle de l’app) et `user`
-  (une formule qui donne une personne, par exemple un champ de type « Utilisateur » de l’enregistrement du processus) ;
+  (une formule qui donne une personne, par exemple un champ de type « Utilisateur » de l’enregistrement du processus, ou
+  `param(x)` avec un paramètre « Personne ») ;
   plusieurs indications s’additionnent. Un rôle s’applique en continu : qui le reçoit plus tard voit aussi la tâche.
   Si personne ne peut effectuer la tâche, l’instance échoue.
 - **Qui la voit :** les membres actifs de l’app parmi les destinataires et, si la tâche est liée à un enregistrement

@@ -847,6 +847,25 @@ Versuch ist nichts gespeichert, es entsteht also nichts doppelt. Fehlt der Knopf
 (Meldung, Frist oder Höchstzahl der Wiederholungen), oder Sie haben ihn nicht selbst gestartet; dann hilft die
 Administration. Ist ein Unterprozess gescheitert, wiederholen Sie den Schritt beim aufrufenden Prozess.
 
+### Wie lasse ich einen Datensatz von einer bestimmten Person freigeben?
+
+Mit einem Prozess für einen Datensatz, den man von Hand startet: Auslöser „Für einen Datensatz“ mit dem Schalter
+**„Von Hand am Datensatz starten“**, ein Parameter der Art **„Person“** und eine Aufgabe „Freigeben oder ablehnen“ an
+diesen Parameter. In der Datenliste steht dann in der Zeile **„Workflow starten“**; die Person wählen Sie im Dialog.
+Siehe [Administratorhandbuch, Start von Hand am Datensatz](ADMIN_GUIDE.de.md#start-von-hand-am-datensatz).
+
+### Warum fehlt eine Person in der Auswahl „Person“?
+
+Angeboten werden nur aktive Personen mit Zugang zur App, die den Datensatz lesen dürfen, auch nach ihren Zeilenrechten.
+Bei mehreren markierten Datensätzen muss sie alle lesen dürfen. Fehlt ihr das Leserecht auf die Tabelle oder sieht sie
+den Datensatz wegen einer Einschränkung nicht, erschiene die Aufgabe bei ihr nicht; deshalb steht sie nicht zur Wahl.
+
+### Wo sehe ich, welche Workflows an einem Datensatz laufen?
+
+Über das Symbol **„Workflows“** in der Zeile oder den Knopf unten in den Details: laufende mit Zustand und Zuständigen,
+darunter die letzten zehn abgeschlossenen mit Ergebnis. Einen Workflow, den Sie gestartet haben, ziehen Sie dort mit
+**„Zurückziehen“** zurück. Siehe [Anwenderhandbuch 4.23](USER_GUIDE.de.md#423-workflows-am-datensatz).
+
 ### Kann ich einen Prozess zurücknehmen?
 
 Ja, wenn er zu Ende ist (beendet, fehlgeschlagen oder abgebrochen) und Sie ihn gestartet haben oder die Prozesse der

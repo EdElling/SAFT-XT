@@ -104,6 +104,6 @@ final class StartProcessAction
             return [$what, Text::make(__($definition->isProcess() ? 'processes.flow.start_no_params' : 'processes.ui.start.no_params'))->color('gray')];
         }
 
-        return [$what, ...ParamInputs::fields($specs)];
+        return [$what, ...ParamInputs::fields($specs, $definition->app_id)];
     }
 }
