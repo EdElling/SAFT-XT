@@ -18,6 +18,7 @@ use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
 use App\Models\DocumentTemplate;
 use App\Models\Menu;
+use App\Models\ProcessGroup;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
@@ -171,7 +172,12 @@ final readonly class AppDefinition
             'hidden_menus' => array_values(array_filter($role['hidden_menus'], static fn (string $path): bool => in_array($path, $paths, true))),
         ], $definition['roles']);
 
-        $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => $this->rolePermissions($app, $role['permissions'])], $definition['roles']);
+        // Startrechte je Gruppe (B-273 W4, Nr. 108) nur zu Gruppen im Paket: ohne den Teil „automations“ fehlen sie.
+        $groupKeys = array_column($groups, 'key');
+        $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => array_values(array_filter(
+            $this->rolePermissions($app, $role['permissions']),
+            static fn (string $p): bool => ! str_starts_with($p, ProcessGroup::START_PERMISSION_PREFIX) || in_array(substr($p, strlen(ProcessGroup::START_PERMISSION_PREFIX)), $groupKeys, true),
+        ))], $definition['roles']);
         // Benutzer-Felder und Einschränkungen der Zeilenrechte (Z2d) brauchen SAFT 0.12 (Nr. 40).
         if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))
             || collect($definition['roles'])->contains(static fn (array $role): bool => ($role['row_access'] ?? []) !== [])) {

@@ -3751,3 +3751,49 @@ durch Nr. n“ markiert.
     `App\Processes\Overview\*`, `AutomationPage`, `AutomationStartWidget`, `AutomationMonitor`; Migrationen 169 und
     170; `lang/*/automation.php`. Keine neue Lesestelle, kein neues Recht, keine neue `.env`-Variable, Plugin-API
     unverändert.
+108. **Startrecht je Gruppe, Pflege von beiden Seiten, Matrix „Wer darf was“**
+    (16.12.2026, B-273/W4, EdElling/SAFT-XT-planung#299, WORKFLOWS.md §6; WORKFLOWS.md §9 Leitplanken 7, 8, 9 und 12,
+    CONFIG_PERSPECTIVE.md §8 Leitplanken 2, 3, 4 und 7, MASKS.md §11 Leitplanken 6 und 7; Nachtrag zu Nr. 60, 90, 97,
+    98 und 107). Entschieden (Go 16.12.2026) und umgesetzt:
+    1. **Additiv (WORKFLOWS Frage 5):** Eine Person darf einen Lauf oder Prozess starten, wenn sie *Prozesse: verwalten*
+       hat, das Recht je Definition `processes.run.<key>` oder das Recht ihrer Gruppe `processes.group.<uuid>` – je in
+       der App der Definition (Nr. 60). Eine Definition kann das geerbte Recht nicht entziehen. Entschieden wird nur in
+       `ProcessPermissions::canStart`/`canStartForRecord` über `startSource()` (`StartSource::Manage`, `Direct`,
+       `Group`); Kacheln, Listen, Dashboard, Start am Datensatz und Werkzeuge des Assistenten fragen weiter diese Stelle.
+       Persönliche Definitionen bleiben bei `owns`.
+    2. **Schlüssel des Gruppenrechts ist die UUID der Gruppe,** nicht der Name: Umbenennen ändert das Recht nicht, die
+       Bezeichnung im Rollenformular („Gruppe starten: <Name>“) folgt dem Namen. `ProcessGroup::saved` legt das Recht an,
+       `deleted` entfernt es samt Zuordnung an Rollen; die Rückfrage beim Löschen nennt die betroffenen Rollen. Eine
+       Migration (171) legt das Recht für vorhandene Gruppen an. `ProcessGroupKeys` (scoped) hält die UUIDs je Request,
+       damit die Zahl der Abfragen fest bleibt.
+    3. **Pflege von beiden Seiten:** Das Feld „Starten dürfen: Rollen“ (`StartRolesField`) steht in den Formularen
+       „Lauf“, „Prozess“ (Recht je Definition) und „Gruppe“ (Gruppenrecht). Es schreibt dieselben Rechte wie das
+       Rollenformular, über `StartRoles::sync()`: nur Rollen der App, nur mit *Rollen: bearbeiten*, nur was
+       `GrantablePermissions` erlaubt (das Gruppenrecht nur für Gruppen derselben App), danach `ApprovalWatch::role()`.
+       Ohne *Rollen: bearbeiten* zeigt das Formular die Rollen nur als Text. Lauf und Prozess nennen darunter die Rollen,
+       die über die Gruppe dürfen. Persönliche Definitionen haben das Feld nicht.
+    4. **Matrix „Wer darf was“** (`AutomationRights`, Seite `AutomationRightsPage`, Slug `automation/rights`, Knopf auf
+       *Automatisierung › Übersicht*): je App Zeilen nach Gruppen, „Weitere“ und „Knöpfe an Datensätzen“, Spalten
+       Rollen der App. Eine Zelle zeigt das Startrecht unterscheidbar (je Definition, über die Gruppe, über *Prozesse:
+       verwalten*) und die Zuständigkeit in Aufgaben (`human … to.role`, `ProcessFormat::taskRoles()`); daneben die
+       deklarierte Wirkung der freigegebenen Version. Nur zum Lesen; geprüft wird weiter über „Ansicht als Rolle“.
+       Sichtbar mit *Prozesse: verwalten*, *Prozesse: überwachen* oder *Rollen: anzeigen* in der App. Profile und direkt
+       vergebene Rechte stehen nicht in der Matrix (Fussnote). Feste Zahl von Abfragen.
+    5. **Regeln ohne Gruppe (WORKFLOWS Frage 4):** Regeln bekommen keine Gruppe; Regeln mit Knopf erscheinen in der
+       Matrix im eigenen Abschnitt „Knöpfe an Datensätzen“, Regeln ohne Knopf gar nicht (sie hat niemand zu starten).
+    6. **App-Paket (Leitplanke 8, MASKS Leitplanke 7):** Das Gruppenrecht reist in den Rechten der Rollen mit
+       (`processes.group.<key>`, Liste sortiert). Der Prüfer verlangt eine Gruppe des Pakets; der Export lässt Rechte
+       fremder Gruppen weg; eine Kopie zieht das Recht auf die neuen Gruppenschlüssel nach; das Entfernen einer App
+       löscht ihre Gruppen samt Recht. Musikschule 1.16 vergibt die Startrechte der Rolle „Musikschule“ über die Gruppen
+       „Fakturierung“ und „Zahlungen“, nur „Wiedervorlage an mich“ bleibt je Definition; `saft_min` bleibt 0.19.0. Den
+       Vergleich der Rechte im Änderungsplan (Rechte einer vorhandenen Rolle) bringt B-294 (#295).
+    7. **Wirkung lesbar:** Die Bezeichnung einer Wirkung fällt auf die Bezeichnung des Befehls im `CommandRegistry`
+       zurück, wenn `processes.ui.commands.*` keine eigene hat (vorher stand der technische Name).
+    *Warum:* Bei vielen Definitionen wird das Recht je Definition unübersichtlich; ein additives Gruppenrecht hält die
+    Prüfung einfach (keine Verneinung, keine Reihenfolge) und bleibt an einer Stelle. Die Pflege am Objekt spart den Weg
+    über das Rollenformular, ohne ein zweites Rechtesystem zu bauen; die Matrix macht sichtbar, was sonst über viele
+    Rollen verteilt ist.
+    *Folge:* Neue Klassen `StartSource`, `StartRoles`, `ProcessGroupKeys`, `StartRolesField`,
+    `App\Processes\Overview\AutomationRights`, `AutomationRightsPage`; Migration 171; `lang/*/automation.php`. Neues
+    Recht je Gruppe (`processes.group.<uuid>`, app-bezogen über das Präfix `processes.`), keine neue Lesestelle, keine
+    neue `.env`-Variable, Plugin-API unverändert.

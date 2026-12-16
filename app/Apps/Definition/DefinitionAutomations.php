@@ -306,11 +306,18 @@ final class DefinitionAutomations
      */
     public static function copyReferences(array $definition, array $names, array $keyMap): array
     {
-        $definition['roles'] = array_map(static fn (array $role): array => [...$role, 'permissions' => array_map(
-            static fn (string $p): string => str_starts_with($p, ProcessDefinition::RUN_PERMISSION_PREFIX) && isset($names[substr($p, strlen(ProcessDefinition::RUN_PERMISSION_PREFIX))])
-                ? ProcessDefinition::RUN_PERMISSION_PREFIX.$names[substr($p, strlen(ProcessDefinition::RUN_PERMISSION_PREFIX))] : $p,
-            (array) ($role['permissions'] ?? []),
-        )], (array) ($definition['roles'] ?? []));
+        // Startrechte je Definition über den fachlichen Schlüssel, je Gruppe (B-273 W4) über den neuen Schlüssel der Gruppe.
+        $rename = static fn (string $p): string => match (true) {
+            str_starts_with($p, ProcessDefinition::RUN_PERMISSION_PREFIX) && isset($names[substr($p, strlen(ProcessDefinition::RUN_PERMISSION_PREFIX))]) => ProcessDefinition::RUN_PERMISSION_PREFIX.$names[substr($p, strlen(ProcessDefinition::RUN_PERMISSION_PREFIX))],
+            str_starts_with($p, ProcessGroup::START_PERMISSION_PREFIX) && isset($keyMap[substr($p, strlen(ProcessGroup::START_PERMISSION_PREFIX))]) => ProcessGroup::START_PERMISSION_PREFIX.$keyMap[substr($p, strlen(ProcessGroup::START_PERMISSION_PREFIX))],
+            default => $p,
+        };
+        $definition['roles'] = array_map(static function (array $role) use ($rename): array {
+            $permissions = array_map($rename, (array) ($role['permissions'] ?? []));
+            sort($permissions);
+
+            return [...$role, 'permissions' => $permissions];
+        }, (array) ($definition['roles'] ?? []));
         $definition['tasks'] = array_map(static fn (array $task): array => isset($task['parameters'][ProcessStartTask::PARAMETER])
             ? [...$task, 'parameters' => [...$task['parameters'], ProcessStartTask::PARAMETER => $keyMap[(string) $task['parameters'][ProcessStartTask::PARAMETER]] ?? $task['parameters'][ProcessStartTask::PARAMETER]]]
             : $task, (array) ($definition['tasks'] ?? []));

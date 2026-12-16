@@ -1113,7 +1113,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children; roles additionally `row_access` (only when present): per table `table` (key of the table), `view` (tree of the *view* restriction with `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` instead of ids) and `formula` (text for readability only), `change` and `change_formula` likewise for the *change* restriction (from v0.12.0); at least one of the two trees |
 | `documents` | document templates (part `documents`): `key`, `name`, `table` (base table), `recipient`, `body`, `file_name`, `language_field`, `file_field` (field names of the base table), `email_to`, `email_subject`, `email_body`, `email_reply_to` (email with placeholders), `qr_bill` (QR bill: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – texts with placeholders), `formats` (`pdf`, `docx` or `both`; if the key is missing, `pdf` applies), `is_active`, `sort_order`. Sections `{{#table}}` name child tables by name; a copy with a new prefix renames them. The letterhead is not included |
 | `automations` | rules, runs and processes (part `automations`, B-142 P5.1, `DefinitionAutomations`): per definition `key` (UUID of the definition), `name` (business key, unique across the installation), `kind` (`rule`, `run`, `process`), `label` and `description` per language, `sort_order`, `log_verbose` and `document` – the `saft-process/1` document of the **approved** version without `key`. Not approved, personal or from the assistant: not included. References in the document: tables and fields by name, reports and menus by key, roles (`to.role`) and templates by name, `call`/`process.start` by business key; specific people (`to.users`, B-262) do not travel. Installing creates them inactive without approval before the roles (start permissions `processes.run.<name>`), sets `to.role` to renamed roles and checks them with the `ProcessValidator` (notes); a copy puts the prefix in front of `name`, calls and start permissions. Updating compares with the latest version; a changed `document` becomes a draft through `ProcessDefinition::revise()`. `saft_min` `0.18.0` |
-| `automation_groups` | groups of runs and processes (B-273/W3, no. 107, `DefinitionAutomations::groups()`): per group `key` (UUID), `name` and `description` per language, `sort_order`; only with the `automations` part and only if the app has groups. An automation names its group in the attribute `group` (key). The validator requires a known group (`apps.definition.errors.automation_group`); installation creates groups before the automations, a copy gets new keys and maps `group` along; update knows the object kind `automation_group` (create, change, remove). `saft_min` `0.19.0` (`AppDefinition::SAFT_MIN_AUTOMATION_GROUPS`) |
+| `automation_groups` | groups of runs and processes (B-273/W3, no. 107, `DefinitionAutomations::groups()`): per group `key` (UUID), `name` and `description` per language, `sort_order`; only with the `automations` part and only if the app has groups. An automation names its group in the attribute `group` (key). The validator requires a known group (`apps.definition.errors.automation_group`); installation creates groups before the automations, a copy gets new keys and maps `group` along; update knows the object kind `automation_group` (create, change, remove). `saft_min` `0.19.0` (`AppDefinition::SAFT_MIN_AUTOMATION_GROUPS`). A group's start permission is listed in the roles' permissions as `processes.group.<key>` (B-273/W4, no. 108); the validator requires a group of the package, a copy moves the key |
 | `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; “Design app” builds without `automations`, `AppDefinition::designParts()`) |
 
 **Reports** (`reports[].definition`) list their fields as `{key, path, field, bucket, label}` with `field` =
@@ -2464,6 +2464,35 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `ListProcessInstances`.
 - **Tests:** `AutomationOverviewTest`, `AppAutomationsTest`, `DemoSeedersTest` (music school 1.15), browser
   `ProcessFlowsTest` (PRZ-63 to PRZ-67, PRZ-70).
+
+**Start permission per group and matrix "Who may do what" (B-273/W4, no. 108).**
+
+- **Check:** `ProcessPermissions::startSource(user, definition)` → `StartSource::Manage`, `Direct`
+  (`processes.run.<key>`) or `Group` (`processes.group.<uuid>`, `ProcessDefinition::groupPermission()`), each via
+  `AppPermissions::can` in the definition's app; `canStart`/`canStartForRecord` ask only this. Additive, no negation.
+  `StartableDefinitions` also reads `process_group_id`, `ProcessGroupKeys` (scoped) the UUIDs – fixed number of
+  queries.
+- **Group permission:** `ProcessGroup::START_PERMISSION_PREFIX`, `startPermission()`; `saved` creates it
+  (`Permission::findOrCreate`), `deleted` deletes it; migration 171 for existing groups. `GrantablePermissions` allows it
+  only for groups of the same app, `RoleForm::label()` shows "Start group: <name>", `appSpecific()` knows the prefix.
+  `ProcessGroupsTable::deleteHint()` extends the delete confirmation.
+- **Maintenance:** `StartRoles::grantable()`/`holders()`/`sync()` (only with `roles.update`, only roles of the app,
+  then `ApprovalWatch::role()`); `StartRolesField::make(permission, help, hidden, group)` returns the choice
+  `start_roles` (`dehydrated(false)`, `saveRelationshipsUsing`), the text for people without `roles.update` and the
+  hint "via the group". Built into `ProcessDefinitionForm`, `ProcessForm` and `ProcessGroupForm`;
+  `ProcessPatterns::grantableRoles()` uses `StartRoles::grantable()`.
+- **Matrix:** `App\Processes\Overview\AutomationRights::build(app)` → `roles`, `sections` (groups, "Other",
+  "Buttons on records" for rules with a start permission), per row `definition`, `kind`, `active`, `approved`,
+  `effect`, `cells` (`start`: list of `StartSource`, `task`: from `ProcessFormat::taskRoles()`). `canSee()` = manage,
+  monitor or `roles.view` in the app. Page `AutomationRightsPage` (slug `automation/rights`, no navigation), view
+  `filament.pages.automation-rights` with `data-rights-*` markers; colours via CSS variables (`var(--success-600)`
+  etc.), not via Tailwind classes the panel CSS does not contain.
+- **Package:** `AppDefinition` exports group permissions only for included groups; `AppDefinitionValidator::roles()`
+  requires a group of the package; `DefinitionAutomations::copyReferences()` moves `processes.group.<key>` to the new
+  keys and sorts the permissions; `AppRemover` deletes the app's groups via the model.
+- **Effect:** `ProcessDefinitionForm::effectLabel()` falls back to `CommandRegistry->get(...)->label()`.
+- **Tests:** `AutomationStartRightsTest` (incl. query budget), `AppAutomationsTest`, `DemoSeedersTest` (music school
+  1.16), browser `ProcessFlowsTest` (PRZ-74, PRZ-75, PRZ-78).
 
 ## Appendix A – Step-by-step guides
 

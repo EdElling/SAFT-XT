@@ -10,6 +10,7 @@ use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessGroupKeys;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessSchedule;
 use App\Processes\ProcessTriggers;
@@ -241,6 +242,17 @@ class ProcessDefinition extends BaseProcessDefinition
     public function runPermission(): string
     {
         return self::RUN_PERMISSION_PREFIX.$this->key;
+    }
+
+    /**
+     * Startrecht der Gruppe (B-273 W4, Nr. 108), wenn die Definition einer angehört; über `ProcessGroupKeys`, damit Listen
+     * keine Abfrage je Definition brauchen.
+     */
+    public function groupPermission(): ?string
+    {
+        $key = $this->process_group_id === null ? null : app(ProcessGroupKeys::class)->of((int) $this->process_group_id);
+
+        return $key === null ? null : ProcessGroup::START_PERMISSION_PREFIX.$key;
     }
 
     /** @return HasMany<ProcessVersion, $this> */

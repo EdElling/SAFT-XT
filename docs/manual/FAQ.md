@@ -763,6 +763,14 @@ attention (failures of the last 7 days, held instances, invalid approvals, open 
 five entries each. **Automation › Monitoring** is the complete list of all instances, where you search, filter, pause,
 resume and cancel. "Show all" in the tab leads to the matching filtered Monitoring list.
 
+### Why may a role start a run although it lacks the permission for it?
+
+Start permissions add up: besides the permission per run or process there is the permission **"Start group: <name>"**
+for a whole group, and *Processes: manage* allows everything anyway. Which role may start in which way is shown by the
+button **"Who may do what"** on **Automation › Overview** (see [Administrator guide, "Start permissions and "Who may do
+what""](ADMIN_GUIDE.md#start-permissions-and-who-may-do-what)). A group permission cannot be withdrawn for a single run;
+take the run out of the group instead.
+
 ### Can the assistant build a process for me?
 
 Yes. On **"Create process"** and **"Edit process"** the **"Assistant"** button opens a window when AI is set up and

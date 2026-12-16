@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 16.12.2026 (W3 umgesetzt: Stand-Vermerke in Abschnitt 5 und 6, Abschnitt 8, Stand-Vermerke an den Leitplanken 7, 8 und 9 in Abschnitt 9, Frage 4 entschieden, Frage 5 an W4; B-273/W3 #298, ARCHITECTURE Nr. 107) · 16.12.2026 (W2 umgesetzt: Abschnitt 3.6, Abschnitt 8, Stand-Vermerke an den Leitplanken 3, 5, 7, 8, 9 und 12 in Abschnitt 9, Fragen 1 und 2 entschieden; B-272/W2 #293, ARCHITECTURE Nr. 106) · 16.12.2026 (B-262 #243: Stand-Vermerke an den Leitplanken 7 und 12 in Abschnitt 9, ARCHITECTURE Nr. 105) · 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 16.12.2026 (W4 umgesetzt: Stand-Vermerk in Abschnitt 6, Abschnitt 8, Stand-Vermerke an den Leitplanken 7, 8, 9 und 12 in Abschnitt 9, Fragen 4 und 5 entschieden; B-273/W4 #299, ARCHITECTURE Nr. 108) · 16.12.2026 (W3 umgesetzt: Stand-Vermerke in Abschnitt 5 und 6, Abschnitt 8, Stand-Vermerke an den Leitplanken 7, 8 und 9 in Abschnitt 9, Frage 4 entschieden, Frage 5 an W4; B-273/W3 #298, ARCHITECTURE Nr. 107) · 16.12.2026 (W2 umgesetzt: Abschnitt 3.6, Abschnitt 8, Stand-Vermerke an den Leitplanken 3, 5, 7, 8, 9 und 12 in Abschnitt 9, Fragen 1 und 2 entschieden; B-272/W2 #293, ARCHITECTURE Nr. 106) · 16.12.2026 (B-262 #243: Stand-Vermerke an den Leitplanken 7 und 12 in Abschnitt 9, ARCHITECTURE Nr. 105) · 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -270,6 +270,18 @@ vorgesehen. Für die Übersicht kommen dazu:
 Kacheln fragen weiter nur `ProcessPermissions::canStart` bzw. `owns`, damit das Gruppenrecht dort an einer Stelle
 dazukommt. Gruppen zu pflegen verlangt *Prozesse: verwalten* in der App, kein neues Recht.
 
+*Stand 16.12.2026 (W4, #299, ARCHITECTURE Nr. 108):* Punkt 1 bis 3 umgesetzt. Das Startrecht je Gruppe heisst
+„Gruppe starten: <Name>“, Schlüssel ist die UUID der Gruppe (`processes.group.<uuid>`); es entsteht und entfällt mit der
+Gruppe. Es ist **additiv**: Recht je Definition, Recht der Gruppe oder *Prozesse: verwalten* genügt; eine Definition
+kann das geerbte Recht nicht entziehen (wer eine Ausnahme braucht, nimmt die Definition aus der Gruppe). Entschieden
+wird in `ProcessPermissions::startSource()`. Das Feld „Starten dürfen: Rollen“ steht in den Formularen „Lauf“,
+„Prozess“ und „Gruppe“ und schreibt über `GrantablePermissions` mit *Rollen: bearbeiten* dieselben Rechte wie das
+Rollenformular. Die Matrix „Wer darf was“ ist eine eigene Seite hinter einem Knopf auf *Automatisierung › Übersicht*,
+nur zum Lesen, für Verwaltung, Überwachung und *Rollen: anzeigen*; sie zeigt Starten (direkt, über die Gruppe, über
+die Verwaltung), Zuständigkeit in Aufgaben (`human … to.role`) und die deklarierte Wirkung. Regeln mit Knopf stehen
+dort im eigenen Abschnitt „Knöpfe an Datensätzen“. Punkt 4 (`has_role()`) bleibt wie beschrieben: Es taucht in der
+Matrix nicht auf.
+
 ## 7. Wirkungen an beliebigen Orten, frei definierte Auslöser
 
 Entscheid 13.12.2026: Auslöser ist für den Einstieg eine Tabelle bzw. ein einzelner Datensatz. Perspektivisch sollen
@@ -335,7 +347,7 @@ wenn die Umsetzung unmittelbar bevorsteht.
 | W1 | Start am Datensatz mit Dialog, Parameterart „Person“, Abschnitt „Workflows“ am Datensatz (**erledigt 16.12.2026**, #288, Nr. 104) | B-272 (#257) | M | P3 |
 | W2 | Mitgelieferte Muster, Einschalten je Tabelle (**erledigt 16.12.2026**, #293, Nr. 106) | B-272 (#257) | M | W1, P5 (Vorlagen in `saft-app/1`) |
 | W3 | Gruppen, Seite „Automatisierung“ mit Kacheln und zwei Sichten (**erledigt 16.12.2026**, #298, Nr. 107) | B-273 (#258) | M–L | P3.4 (überwachen), P5 |
-| W4 | Startrecht je Gruppe, Pflege von beiden Seiten, Matrix | B-273 (#258) | M | W3 |
+| W4 | Startrecht je Gruppe, Pflege von beiden Seiten, Matrix (**erledigt 16.12.2026**, #299, Nr. 108) | B-273 (#258) | M | W3 |
 | W5 | Einmal ausführen ohne KI, Geltung als Merkmal, Aufbewahrung | B-275 (#260) | M | P6a.2 |
 | W6 | Benannte Ereignisse (zuerst Konzept im Detail) | B-274 (#259) | XL | P3, P5 |
 | W7 | Prozess einer anderen App als Schnittstelle | B-276 (#261) | L | P3.4 (`call`) |
@@ -401,18 +413,24 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    die Rollen mit Startrecht `GrantablePermissions`; kein neues Recht. *Stand 16.12.2026 (W3, Nr. 107):* Kacheln,
    Menüeintrag und Sicht „Handlungsbedarf“ fragen `ProcessPermissions` (`canStart`, `owns`, `canManage`,
    `canMonitor`, `instanceScope`, neu `seesOverview()`); Gruppen pflegt *Prozesse: verwalten*; kein neues Recht.
+   *Stand 16.12.2026 (W4, Nr. 108):* Das Gruppenrecht kommt in `ProcessPermissions::startSource()` dazu, an der einen
+   Stelle hinter `canStart`/`canStartForRecord`; die Matrix fragt dieselbe Stelle. Neu ist genau ein Recht je Gruppe
+   (`processes.group.<uuid>`), kein Recht je Definition darüber hinaus.
 8. **Listen und Menüs nicht allein nach Art gliedern.** Neue Übersichten (P5, „App gestalten“ Schritt „Aktionen“)
    lassen Platz für eine Gruppe; in `saft-app/1` sind Definitionen ein eigener Teil mit stabilen Schlüsseln, der um
    ein Attribut „Gruppe“ und um die Objektarten „Gruppe“ und „Ereignis“ erweiterbar ist (MASKS Leitplanke 7). *Stand
    16.12.2026 (W2, Nr. 106):* Eine Kopie steht in der Liste der Prozesse wie jeder andere; „Muster“ ist eine Herkunft
    (`pattern`), keine Art und keine Gruppe. *Stand 16.12.2026 (W3, Nr. 107):* Die Gruppe ist eine eigene Objektart
    (`process_groups`, UUID) und in `saft-app/1` der Teil `automation_groups` mit dem Attribut `group` an der
-   Automatisierung; Liste, Formular und Kacheln gliedern nach Gruppe, die Listen je Art bleiben.
+   Automatisierung; Liste, Formular und Kacheln gliedern nach Gruppe, die Listen je Art bleiben. *Stand
+   16.12.2026 (W4, Nr. 108):* Auch die Matrix gliedert nach Gruppe; das Gruppenrecht reist in `saft-app/1` in den
+   Rechten der Rollen mit (`processes.group.<key>`, sortiert) und folgt bei einer Kopie den neuen Gruppenschlüsseln.
 9. **Name und Beschreibung je Sprache an jeder Definition** bleiben Pflichtbestandteil der Bedienung, auch bei
    Definitionen aus Worten (P6a.2, P6b.2): Kacheln, Muster und die Matrix leben davon. *Stand 16.12.2026 (W2,
    Nr. 106):* Der Dialog belegt beides je Sprache vor; der Name ist Pflicht und je Tabelle eindeutig unter den
    Kopien. *Stand 16.12.2026 (W3, Nr. 107):* Kacheln zeigen Name und Beschreibung in der Sprache der Person; auch
-   Gruppen tragen Name und Beschreibung je Sprache.
+   Gruppen tragen Name und Beschreibung je Sprache. *Stand 16.12.2026 (W4, Nr. 108):* Die Matrix zeigt den Namen
+   in der Sprache der Person; das Recht der Gruppe trägt ihren Namen in der Bezeichnung, nicht im Schlüssel.
 10. **Geltung und Herkunft getrennt halten.** „Flüchtig“ ist eine Eigenschaft der Instanz (eingefrorene Definition),
     `assistant` eine Herkunft. Die Entscheidung zu Frage 34 (Akteur nach einem Wartepunkt in Ad-hoc-Instanzen, P6a.2)
     gilt für jede flüchtige Instanz, nicht nur für die des Assistenten.
@@ -424,7 +442,9 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
     `to` bekommt `users` (fest gewählte Personen) als weiteren Schlüssel; mehrere Personen sind bei einer Aufgabe ein
     Pool wie eine Rolle. Ein Modus „alle“ oder „nacheinander“ (B-277) bleibt ein eigener Schlüssel daneben. *Stand
     16.12.2026 (W2, Nr. 106):* Die Muster nutzen `user` (Parameter „Person“) oder `role`; die neue Art `confirm` hat
-    das Ergebnis `@name.comment` und ändert an `to` nichts.
+    das Ergebnis `@name.comment` und ändert an `to` nichts. *Stand 16.12.2026 (W4, Nr. 108):* Die Matrix liest die
+   Zuständigkeit nur aus `to.role` (`ProcessFormat::taskRoles()`, über alle verschachtelten Blöcke); `to` bleibt
+   unverändert ein Objekt, Personen und Felder erscheinen nicht als Spalte.
 
 ## 10. Offene Fragen
 
@@ -440,9 +460,12 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    Überwachung und Verwaltung.
 4. **Gruppe:** eigene Tabelle (Vorschlag) oder die Menüstruktur der App? Gilt sie auch für Regeln (für die Matrix)?
    *Entschieden 16.12.2026 (W3, Nr. 107):* eigene Tabelle je App. Die Spalte an der Definition ist art-neutral; Regeln
-   bekommen in W3 keine Gruppe, ob sie eine brauchen, entscheidet die Matrix in W4.
+   bekommen in W3 keine Gruppe, ob sie eine brauchen, entscheidet die Matrix in W4. *Entschieden 16.12.2026 (W4,
+   Nr. 108):* Regeln bekommen keine Gruppe. Regeln mit Knopf stehen in der Matrix im eigenen Abschnitt „Knöpfe an
+   Datensätzen“, Regeln ohne Knopf nicht.
 5. **Gruppenrecht und Recht je Definition:** additiv, oder kann die Definition das geerbte Recht entziehen?
-   *Stand 16.12.2026 (W3, Nr. 107):* wird in W4 entschieden; `canStart` bleibt die eine Stelle.
+   *Stand 16.12.2026 (W3, Nr. 107):* wird in W4 entschieden; `canStart` bleibt die eine Stelle. *Entschieden
+   16.12.2026 (W4, Nr. 108):* additiv; die Definition kann das geerbte Recht nicht entziehen.
 6. **Ereignis und berechnetes Feld:** Ist das Ereignis ein verborgenes berechnetes Feld, oder ein sichtbares Feld mit
    der Eigenschaft „Ereignis“? Wie viele Ereignisse je Tabelle sind im Schreibweg vertretbar?
 7. **Zeit in Ereignissen:** Taktung der periodischen Prüfung, Obergrenze der geprüften Datensätze je Lauf.

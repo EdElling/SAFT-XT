@@ -82,6 +82,9 @@ use RuntimeException;
  *
  * Gruppen (1.15, B-273 W3): „Fakturierung“ (Rechnungslauf, Mahnlauf, Freigabe einholen) und „Zahlungen“ (Überwachen,
  * Nachfassen, Zahlungsaufschub) ordnen die Kacheln der Seite „Automatisierung“.
+ *
+ * Startrecht je Gruppe (1.16, B-273 W4, Nr. 108): Die Rolle „Musikschule“ startet über „Gruppe starten: Fakturierung“
+ * und „Gruppe starten: Zahlungen“; direkt bleibt nur „Wiedervorlage an mich“ (Schüler), ohne Gruppe.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

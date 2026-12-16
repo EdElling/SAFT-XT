@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
+use App\Commands\CommandRegistry;
 use App\DynamicData\CustomTableLookup;
 use App\Filament\Resources\ProcessDefinitions\Concerns\SyncsRunDocument;
 use App\Filament\Resources\ProcessDefinitions\Pages\CreateProcessDefinition;
 use App\Filament\Support\AppSelect;
 use App\Filament\Support\ProcessGroupSelect;
+use App\Filament\Support\StartRolesField;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\DeclaredEffect;
@@ -29,6 +31,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\Rule;
 
@@ -78,6 +81,13 @@ class ProcessDefinitionForm
                     ->default(false),
                 // Gruppe (B-273 W3, Nr. 107): ordnet die Kachel auf der Seite „Automatisierung“; persönlich ohne Gruppe.
                 ProcessGroupSelect::make(static fn (mixed $livewire, ?ProcessDefinition $record): bool => self::isPersonal($livewire, $record)),
+                // Starten dürfen (B-273 W4, Nr. 108): dasselbe Recht wie im Rollenformular; persönlich ohne Recht je Definition.
+                ...StartRolesField::make(
+                    static fn (Model $record): ?string => $record instanceof ProcessDefinition && ! $record->isPersonal() ? $record->runPermission() : null,
+                    __('automation.start_roles.help_definition'),
+                    static fn (mixed $livewire, ?Model $record): bool => self::isPersonal($livewire, $record instanceof ProcessDefinition ? $record : null),
+                    StartRolesField::groupOf(...),
+                ),
             ]),
             ProcessRequestSection::make(),
             // Formular „Ablauf“ als Ansicht des JSON (B-261, Nr. 84).
@@ -246,7 +256,13 @@ class ProcessDefinitionForm
     public static function effectLabel(array $entry): string
     {
         $key = 'processes.ui.commands.'.str_replace('.', '_', $entry['command']);
-        $command = Lang::has($key) ? __($key) : $entry['command'];
+        $registry = app(CommandRegistry::class);
+        // Eigene Bezeichnung der Wirkung (Mehrzahl), sonst die des Befehlskatalogs, zuletzt der technische Name.
+        $command = match (true) {
+            Lang::has($key) => __($key),
+            $registry->has($entry['command']) => $registry->get($entry['command'])->label(),
+            default => $entry['command'],
+        };
         $table = $entry['table'] === null ? null : (app(CustomTableLookup::class)->byName($entry['table'])->label ?? $entry['table']);
 
         return $command.($table === null ? '' : ': '.$table).' ('.$entry['command'].')';

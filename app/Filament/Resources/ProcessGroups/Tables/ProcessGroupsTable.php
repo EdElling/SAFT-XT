@@ -7,6 +7,7 @@ namespace App\Filament\Resources\ProcessGroups\Tables;
 use App\Filament\Support\AppFilter;
 use App\Filament\Support\RowIcons;
 use App\Models\ProcessGroup;
+use App\Processes\StartRoles;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -33,7 +34,19 @@ final class ProcessGroupsTable
                 EditAction::make()->iconButton()->tooltip(__('filament-actions::edit.single.label')),
                 // Die Definitionen laufen ohne Gruppe weiter („Weitere“); die Nachfrage nennt ihre Zahl.
                 DeleteAction::make()->iconButton()->tooltip(__('filament-actions::delete.single.label'))
-                    ->modalDescription(static fn (ProcessGroup $record): string => trans_choice('automation.groups.delete_hint', (int) $record->process_definitions_count, ['count' => (int) $record->process_definitions_count])),
+                    ->modalDescription(static fn (ProcessGroup $record): string => self::deleteHint($record, (int) $record->process_definitions_count)),
             ]));
+    }
+
+    /**
+     * Nachfrage beim Löschen: Was mit den Definitionen geschieht und, wenn Rollen es haben, dass das Startrecht der Gruppe
+     * entfällt (B-273 W4, Nr. 108).
+     */
+    public static function deleteHint(ProcessGroup $group, int $definitions): string
+    {
+        $hint = trans_choice('automation.groups.delete_hint', $definitions, ['count' => $definitions]);
+        $roles = StartRoles::holders($group->startPermission(), (int) $group->app_id);
+
+        return $roles === [] ? $hint : $hint.' '.__('automation.groups.delete_rights', ['name' => $group->displayName(), 'roles' => implode(', ', $roles)]);
     }
 }

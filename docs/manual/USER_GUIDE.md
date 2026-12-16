@@ -1367,6 +1367,11 @@ page follows the app you chose at the top; without a chosen app it asks you to p
 
 The **"Automation"** card on the dashboard shows the same tiles, with the link **"Show all"** to this page.
 
+Whoever manages or monitors runs and processes or may view roles finds the button **"Who may do what"** at the top
+right: a table of which role of the app may start which run or process (directly or via the group) and where it is
+responsible in tasks. It is read only. Whether you yourself may start something is shown by the tiles: you see a tile
+if your role may start the run or process or the whole group.
+
 ---
 
 ## Appendix A – Field types

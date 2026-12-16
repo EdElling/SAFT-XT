@@ -100,7 +100,7 @@ App-Auswahl und nur „Berechtigungen“.
   „Table-Designer: anzeigen“ oder **Dashboard-Widgets**.
   Der Reiter zeigt sie in zwei Gruppen, jede mit eigenem Suchfeld: **Allgemeine Rechte** gibt es in jeder App
   (z. B. „Auswertungen: anzeigen“, „E-Mails: versenden“); **Rechte dieser App** sind die Rechte, die es nur in dieser
-  App gibt: „Lauf starten“, „Regel ausführen“ und „Prozess starten“ je Definition sowie Rechte der Plugins der App.
+  App gibt: „Lauf starten“, „Regel ausführen“ und „Prozess starten“ je Definition, „Gruppe starten“ je [Gruppe](#startrechte-und-wer-darf-was) sowie Rechte der Plugins der App.
 - **Tabellenrechte** (Datenrechte) – eine Matrix mit allen Tabellen des Table-Designers und den Spalten **Anzeigen, Anlegen,
   Bearbeiten, Löschen, Exportieren, Importieren**. Neue Tabellen erscheinen hier automatisch. **Importieren** wirkt
   nur zusammen mit **Anlegen** und wenn der Import für die Tabelle freigegeben ist. **Exportieren** wirkt nur, wenn
@@ -2759,7 +2759,9 @@ betroffen.
 - **Prozesse: verwalten** (App-Recht): Läufe der App anlegen, ändern, freigeben, löschen und jeden Lauf starten; alle
   Instanzen der App sehen und steuern.
 - **Lauf starten: <Name>** (App-Recht, entsteht mit dem Lauf): diesen Lauf starten und die eigenen Instanzen sehen und
-  steuern. Sie vergeben es im [Rollenformular](#2-rollen-und-rechte) in der Rechteliste der App.
+  steuern. Sie vergeben es im [Rollenformular](#2-rollen-und-rechte) in der Rechteliste der App oder im Formular des
+  Laufs im Feld „Starten dürfen: Rollen“; zusätzlich darf starten, wer das Recht der Gruppe des Laufs hat
+  ([Startrechte und „Wer darf was“](#startrechte-und-wer-darf-was)).
 
 Jeder Start ist eine **Instanz** mit Parametern, eingefrorenen Treffern, Zählern und Protokoll; die Instanzen eines
 Laufs stehen in seiner Ansicht. Ein Lauf hat höchstens **eine offene Instanz**: Solange eine wartet, läuft oder
@@ -3992,6 +3994,41 @@ Lauf oder Prozess starten darf, *Prozesse: verwalten* oder *Prozesse: überwache
   `saft_min`). Beim Aktualisieren legt der Änderungsplan neue Gruppen an, ändert und entfernt sie; eine Kopie der App
   bekommt eigene Gruppen. Die Musikschule-Demo bringt ab 1.15 „Fakturierung“ und „Zahlungen“ mit.
 
+### Startrechte und „Wer darf was“
+
+Wer einen Lauf oder Prozess starten darf, legen Rollen der App fest. Ab SAFT 0.19.0 gibt es dafür zwei Wege, die sich
+**addieren**:
+
+- **Recht je Definition:** *Lauf starten: <Name>* bzw. *Prozess starten: <Name>*.
+- **Recht je Gruppe:** *Gruppe starten: <Name>* entsteht mit der [Gruppe](#übersicht-und-gruppen) und gilt für jeden
+  Lauf und Prozess, der in der Gruppe steht – auch für später zugeordnete. Wer es hat, darf starten, auch ohne Recht je
+  Definition; eine Definition kann es nicht entziehen. Wer *Prozesse: verwalten* hat, darf ohnehin alles starten.
+
+Pflegen lassen sich beide Rechte von zwei Seiten, mit demselben Ergebnis:
+
+- im [Rollenformular](#2-rollen-und-rechte), Reiter „Berechtigungen“, unter **„Rechte dieser App“**;
+- im Formular des Laufs, des Prozesses oder der Gruppe im Feld **„Starten dürfen: Rollen“**. Angeboten werden die
+  Rollen der App; ändern kann nur, wer *Rollen: bearbeiten* hat, sonst steht die Liste nur als Text da. Lauf und
+  Prozess nennen darunter, welche Rollen über die Gruppe starten dürfen. Persönliche Läufe haben das Feld nicht.
+
+Eine Gruppe umbenennen ändert das Recht nicht, nur seine Bezeichnung. Wird die Gruppe gelöscht, entfällt das Recht;
+die Rückfrage nennt die Rollen, die es hatten. Ändert sich das Startrecht einer Rolle, prüft SAFT die Freigaben wie
+beim Rollenformular.
+
+**„Wer darf was“:** Der Knopf auf **Automatisierung › Übersicht** öffnet eine Matrix der aktuellen App, nur zum Lesen.
+Sichtbar ist er mit *Prozesse: verwalten*, *Prozesse: überwachen* oder *Rollen: anzeigen*.
+
+- **Zeilen:** die Läufe und Prozesse nach Gruppen, dann „Weitere“, zuletzt **„Knöpfe an Datensätzen“** (Regeln mit
+  Knopf; Regeln haben keine Gruppe). Inaktives und nicht Freigegebenes ist markiert.
+- **Spalten:** die Rollen der App. Eine Zelle zeigt, ob die Rolle starten darf – grünes Häkchen: Recht je Definition,
+  blaues Gruppensymbol: über die Gruppe, graues Schild: über *Prozesse: verwalten* – und ob sie in einer Aufgabe des
+  Ablaufs zuständig ist.
+- **Deklarierte Wirkung:** was die freigegebene Version tun darf (z. B. „Dokument erzeugen: Rechnungen“).
+
+Profile und direkt vergebene Rechte stehen nicht in der Matrix; was eine Rolle tatsächlich darf, prüfen Sie über
+**Ansicht als Rolle**. Im App-Paket reist das Gruppenrecht in den Rechten der Rollen mit; die Musikschule-Demo vergibt
+ab 1.16 die Startrechte der Rolle „Musikschule“ über „Fakturierung“ und „Zahlungen“.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
@@ -4035,6 +4072,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | KI-Assistent: Formeln | KI-Hilfe im Formeleditor: „Vorschlagen“ aus einer Beschreibung und „Formel erklären“ (App-Recht; gilt in der App der Tabelle, bei Auswertungen und Zeilenrechten in der aktuellen App) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
 | Prozess starten: <Name> | diesen [Prozess](#19-prozesse-automatisierung) starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Prozess) |
+| Gruppe starten: <Name> | jeden Lauf und Prozess dieser Gruppe starten und die eigenen Instanzen steuern, zusätzlich zu den Rechten je Definition (App-Recht, entsteht mit der Gruppe, entfällt mit ihr; siehe [Startrechte und „Wer darf was“](#startrechte-und-wer-darf-was)) |
 | Regel ausführen: <Name> | den Knopf dieser Regel in der Datenansicht auslösen (App-Recht, entsteht mit der Freigabe einer Regel mit Ereignis Knopf, siehe [Knopf in der Datenzeile](#knopf-in-der-datenzeile)) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |

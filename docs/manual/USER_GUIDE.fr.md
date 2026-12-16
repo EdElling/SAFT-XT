@@ -1539,6 +1539,12 @@ demande d’en choisir une.
 La carte **« Automatisation »** du tableau de bord montre les mêmes tuiles, avec le lien **« Tout afficher »** vers
 cette page.
 
+Qui gère ou surveille les traitements et processus ou peut afficher les rôles trouve en haut à droite le bouton
+**« Qui peut quoi »** : un tableau indiquant quel rôle de l’application peut lancer quel traitement ou processus
+(directement ou par le groupe) et où il est responsable de tâches. Il est en lecture seule. Ce que vous pouvez lancer
+vous-même, les tuiles le montrent : vous voyez une tuile si votre rôle peut lancer le traitement ou le processus ou
+tout le groupe.
+
 ---
 
 ## Annexe A – Types de champs

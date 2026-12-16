@@ -22,12 +22,12 @@ final class StartableDefinitions
         $this->definitions = null;
     }
 
-    /** @return Collection<int, ProcessDefinition> nur `id`, `app_id`, `key`, `kind` */
+    /** @return Collection<int, ProcessDefinition> nur `id`, `app_id`, `key`, `kind`, `process_group_id` (Startrecht der Gruppe) */
     public function ofKind(string $kind): Collection
     {
         $this->definitions ??= ProcessDefinition::query()
             ->whereIn('kind', [ProcessFormat::RUN, ProcessFormat::PROCESS])->where('is_active', true)->whereNull('owner_id')
-            ->get(['id', 'app_id', 'key', 'kind']);
+            ->get(['id', 'app_id', 'key', 'kind', 'process_group_id']);
 
         return $this->definitions->where('kind', $kind)->values();
     }

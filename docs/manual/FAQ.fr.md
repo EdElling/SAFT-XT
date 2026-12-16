@@ -818,6 +818,14 @@ ouvertes, règles en erreur), cinq entrées au plus chacune. **Automatisation �
 toutes les instances, où vous recherchez, filtrez, suspendez, reprenez et annulez. « Tout afficher » dans l’onglet
 mène à la surveillance filtrée en conséquence.
 
+### Pourquoi un rôle peut-il lancer un traitement sans en avoir le droit ?
+
+Les droits de lancement s’additionnent : en plus du droit par traitement ou processus, il existe le droit **« Lancer
+le groupe : <nom> »** pour tout un groupe, et *Processus : gérer* permet de toute façon tout. Quel rôle peut lancer et
+par quelle voie, le bouton **« Qui peut quoi »** sur **Automatisation › Vue d’ensemble** le montre (voir [Manuel
+d’administration, « Droits de lancement et « Qui peut quoi » »](ADMIN_GUIDE.fr.md#droits-de-lancement-et--qui-peut-quoi-)).
+Un droit de groupe ne peut pas être retiré pour un seul traitement ; sortez plutôt le traitement du groupe.
+
 ### L’assistant peut-il me construire un processus ?
 
 Oui. Sur **« Créer un processus »** et **« Modifier le processus »**, le bouton **« Assistant »** ouvre un panneau

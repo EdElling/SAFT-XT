@@ -792,6 +792,14 @@ Regeln mit Fehlern), je höchstens fünf Einträge. **Automatisierung › Überw
 Instanzen, in der Sie suchen, filtern, anhalten, fortsetzen und abbrechen. „Alle anzeigen“ im Reiter führt in die
 passend gefilterte Überwachung.
 
+### Warum darf eine Rolle einen Lauf starten, obwohl sie das Recht dafür nicht hat?
+
+Startrechte addieren sich: Neben dem Recht je Lauf bzw. Prozess gibt es das Recht **„Gruppe starten: <Name>“** für eine
+ganze Gruppe, und *Prozesse: verwalten* erlaubt ohnehin alles. Welche Rolle auf welchem Weg starten darf, zeigt der
+Knopf **„Wer darf was“** auf **Automatisierung › Übersicht** (siehe [Administratorhandbuch, „Startrechte und „Wer darf
+was““](ADMIN_GUIDE.de.md#startrechte-und-wer-darf-was)). Ein Recht der Gruppe lässt sich bei einem einzelnen Lauf
+nicht entziehen; nehmen Sie den Lauf dafür aus der Gruppe.
+
 ### Kann mir der Assistent einen Prozess bauen?
 
 Ja. Auf **„Prozess erstellen“** und **„Prozess bearbeiten“** öffnet der Knopf **„Assistent“** ein Fenster, wenn die KI

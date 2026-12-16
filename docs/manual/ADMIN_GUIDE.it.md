@@ -102,7 +102,7 @@ non hanno la scelta dell’app e hanno solo «Autorizzazioni».
   visualizzare» o i **widget della dashboard**.
   La scheda li mostra in due gruppi, ciascuno con il proprio campo di ricerca: i **diritti generali** esistono in ogni
   app (ad es. «Report: visualizzare», «E-mail: inviare»); i **diritti di questa app** esistono solo in questa app:
-  «Avviare l’elaborazione», «Esegui regola» e «Avviare il processo» per definizione e i diritti dei plugin dell’app.
+  «Avviare l’elaborazione», «Esegui regola» e «Avviare il processo» per definizione, «Avviare il gruppo» per [gruppo](#diritti-di-avvio-e-chi-può-cosa) e i diritti dei plugin dell’app.
 - **Diritti sulle tabelle** (diritti sui dati) – una matrice con tutte le tabelle del Designer di tabelle e le colonne **Visualizzare,
   Creare, Modificare, Eliminare, Esportare, Importare**. Le nuove tabelle vi compaiono automaticamente.
   **Importare** ha effetto solo insieme a **Creare** e se l’importazione è consentita per la tabella. **Esportare** ha effetto
@@ -2791,7 +2791,8 @@ sono interessate.
   avviarle tutte; vedere e gestire tutte le istanze dell’app.
 - **Avviare l’elaborazione: <nome>** (diritto dell’app, creato con l’elaborazione): avviare questa elaborazione e
   vedere e gestire le proprie istanze. Lo assegnate nel [modulo del ruolo](#2-ruoli-e-diritti), nell’elenco dei
-  diritti dell’app.
+  diritti dell’app, o nel modulo dell’elaborazione, campo «Possono avviare: ruoli»; può avviare anche chi ha il diritto
+  del gruppo dell’elaborazione ([Diritti di avvio e «Chi può cosa»](#diritti-di-avvio-e-chi-può-cosa)).
 
 Ogni avvio è un’**istanza** con parametri, risultati congelati, contatori e protocollo; le istanze di un’elaborazione
 sono elencate nella sua vista. Un’elaborazione ha al massimo **un’istanza aperta**: finché una è in attesa, in corso o
@@ -4025,6 +4026,42 @@ personali.
   SAFT 0.19.0, `saft_min`). All’aggiornamento il piano delle modifiche crea, modifica ed elimina i gruppi; una copia
   dell’app riceve gruppi propri. La demo Scuola di musica porta «Fatturazione» e «Pagamenti» dalla 1.15.
 
+### Diritti di avvio e «Chi può cosa»
+
+I ruoli dell’app stabiliscono chi può avviare un’elaborazione o un processo. Da SAFT 0.19.0 ci sono due vie che **si
+sommano**:
+
+- **Diritto per definizione:** *Avviare l’elaborazione: <nome>* o *Avviare il processo: <nome>*.
+- **Diritto per gruppo:** *Avviare il gruppo: <nome>* nasce con il [gruppo](#panoramica-e-gruppi) e vale per ogni
+  elaborazione e processo del gruppo, anche per quelli assegnati in seguito. Chi lo ha può avviare, anche senza il
+  diritto per definizione; una definizione non può toglierlo. Chi ha *Processi: gestire* può comunque avviare tutto.
+
+Entrambi i diritti si gestiscono da due lati, con lo stesso risultato:
+
+- nel [modulo del ruolo](#2-ruoli-e-diritti), scheda «Autorizzazioni», sotto **«Diritti di questa app»**;
+- nel modulo dell’elaborazione, del processo o del gruppo, nel campo **«Possono avviare: ruoli»**. Sono proposti i
+  ruoli dell’app; può modificarli solo chi ha *Ruoli: modificare*, altrimenti l’elenco appare come testo.
+  Elaborazione e processo indicano sotto quali ruoli possono avviare tramite il gruppo. Le elaborazioni personali non
+  hanno il campo.
+
+Rinominare un gruppo non cambia il diritto, solo la sua etichetta. Se il gruppo viene eliminato, il diritto decade; la
+conferma nomina i ruoli che lo avevano. Quando cambia il diritto di avvio di un ruolo, SAFT verifica le approvazioni
+come con il modulo del ruolo.
+
+**«Chi può cosa»:** il pulsante in **Automazione › Panoramica** apre una matrice dell’app corrente, solo in lettura.
+È visibile con *Processi: gestire*, *Processi: monitorare* o *Ruoli: visualizzare*.
+
+- **Righe:** le elaborazioni e i processi per gruppo, poi «Altri», per ultimo **«Pulsanti sui record»** (regole con
+  pulsante; le regole non hanno gruppo). Ciò che è inattivo o non approvato è segnalato.
+- **Colonne:** i ruoli dell’app. Una cella mostra se il ruolo può avviare – spunta verde: diritto per definizione,
+  simbolo di gruppo blu: tramite il gruppo, scudo grigio: tramite *Processi: gestire* – e se è responsabile in un
+  compito del flusso.
+- **Effetto dichiarato:** ciò che la versione approvata può fare (ad es. «Generare documento: Fatture»).
+
+I profili e i diritti assegnati direttamente non compaiono nella matrice; ciò che un ruolo può davvero fare si verifica
+con **Vista come ruolo**. Nel pacchetto dell’app il diritto di gruppo viaggia con i diritti dei ruoli; dalla 1.16 la
+demo Scuola di musica assegna i diritti di avvio del ruolo «Musikschule» tramite «Fatturazione» e «Pagamenti».
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
@@ -4068,6 +4105,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Assistente IA: Formule | aiuto IA nell’editor di formule: «Proponi» da una descrizione e «Spiega la formula» (diritto dell’app; vale nell’app della tabella, per report e diritti sulle righe nell’app attuale) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Avviare il processo: <nome> | avviare questo [processo](#19-processi-automazione) e gestire le proprie istanze (diritto dell’app, creato con il processo) |
+| Avviare il gruppo: <nome> | avviare ogni elaborazione e processo di questo gruppo e gestire le proprie istanze, in aggiunta ai diritti per definizione (diritto dell’app, creato con il gruppo, rimosso con esso; vedi [Diritti di avvio e «Chi può cosa»](#diritti-di-avvio-e-chi-può-cosa)) |
 | Esegui regola: <nome> | attivare il pulsante di questa regola nella vista dati (diritto dell’app, creato con l’approvazione di una regola con l’evento pulsante, vedi [Pulsante nella riga dei dati](#pulsante-nella-riga-dei-dati)) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |

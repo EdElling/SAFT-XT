@@ -354,6 +354,37 @@ final class ProcessFormat
      */
     public static function blocksOf(array $steps, string $command): array
     {
+        return array_values(array_filter(self::allBlocks($steps), static fn (array $block): bool => ($block['block'] ?? null) === self::COMMAND && ($block['command'] ?? null) === $command));
+    }
+
+    /**
+     * Rollen, die in einer Aufgabe (`human … to.role`) zuständig sind, auch in verschachtelten Blöcken (B-273 W4, Matrix
+     * „Wer darf was“). `to` wird nur gelesen (WORKFLOWS.md §9 Leitplanke 12).
+     *
+     * @param  array<mixed>  $steps
+     * @return list<string>
+     */
+    public static function taskRoles(array $steps): array
+    {
+        $roles = [];
+
+        foreach (self::allBlocks($steps) as $block) {
+            if (($block['block'] ?? null) === self::HUMAN && is_array($block['to'] ?? null) && is_string($block['to']['role'] ?? null) && $block['to']['role'] !== '') {
+                $roles[] = $block['to']['role'];
+            }
+        }
+
+        return array_values(array_unique($roles));
+    }
+
+    /**
+     * Alle Blöcke der Schritte in Dokumentreihenfolge, auch in foreach, if, repeat und den Fristen von wait und human.
+     *
+     * @param  array<mixed>  $steps
+     * @return list<array<string, mixed>>
+     */
+    public static function allBlocks(array $steps): array
+    {
         $found = [];
 
         foreach ($steps as $block) {
@@ -361,6 +392,7 @@ final class ProcessFormat
                 continue;
             }
 
+            $found[] = $block;
             $nested = match ($block['block'] ?? null) {
                 self::FOREACH => [$block['do'] ?? []],
                 self::IF => [$block['then'] ?? [], $block['else'] ?? []],
@@ -369,12 +401,8 @@ final class ProcessFormat
                 default => [],
             };
 
-            if (($block['block'] ?? null) === self::COMMAND && ($block['command'] ?? null) === $command) {
-                $found[] = $block;
-            }
-
             foreach ($nested as $branch) {
-                $found = [...$found, ...self::blocksOf(is_array($branch) ? $branch : [], $command)];
+                $found = [...$found, ...self::allBlocks(is_array($branch) ? $branch : [])];
             }
         }
 

@@ -9,6 +9,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
 use App\Filament\Support\AppSelect;
 use App\Filament\Support\ProcessGroupSelect;
+use App\Filament\Support\StartRolesField;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\Forms\ProcessDocumentForm;
@@ -25,6 +26,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
 /**
@@ -69,6 +71,12 @@ class ProcessForm
                     ->default(false),
                 // Gruppe (B-273 W3, Nr. 107): ordnet die Kachel auf der Seite „Automatisierung“.
                 ProcessGroupSelect::make(),
+                // Starten dürfen (B-273 W4, Nr. 108): dasselbe Recht wie im Rollenformular.
+                ...StartRolesField::make(
+                    static fn (Model $record): ?string => $record instanceof ProcessDefinition ? $record->runPermission() : null,
+                    __('automation.start_roles.help_definition'),
+                    group: StartRolesField::groupOf(...),
+                ),
                 // Herkunft aus einem mitgelieferten Muster (B-272 W2, Nr. 106): eine neuere Fassung nur als Hinweis.
                 Text::make(static fn (?ProcessDefinition $record): string => self::patternOrigin($record) ?? '')
                     ->color('gray')

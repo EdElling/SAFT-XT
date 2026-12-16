@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Processes\Patterns;
 
-use App\Apps\AppPermissions;
 use App\Apps\GrantablePermissions;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
@@ -15,6 +14,7 @@ use App\Processes\ProcessApproval;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessValidator;
+use App\Processes\StartRoles;
 use App\Support\Translations;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -104,11 +104,7 @@ final readonly class ProcessPatterns
      */
     public function grantableRoles(User $user, int $appId): array
     {
-        if (! AppPermissions::can($user, 'roles.update', $appId)) {
-            return [];
-        }
-
-        return Role::query()->where('app_id', $appId)->orderBy('name')->pluck('name', 'id')->map(static fn (mixed $name): string => (string) $name)->all();
+        return StartRoles::grantable($user, $appId);
     }
 
     /**

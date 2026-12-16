@@ -24,7 +24,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.15",
+        "version": "1.16",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.19.0"
@@ -6242,13 +6242,9 @@
                 "musikschule-planung.lessons",
                 "musikschule-planung.rollover",
                 "musikschule-planung.timetable",
-                "processes.run.approval_musikschule_rechnungen",
+                "processes.group.3f7c2a91-5d4e-4b8a-9c61-2e8f0a7b4d13",
+                "processes.group.a82e6c47-1b9d-4f3e-8a5c-7d0e9b2f6c58",
                 "processes.run.follow_up_musikschule_schueler",
-                "processes.run.mahnlauf",
-                "processes.run.offene_rechnungen_ueberwachen",
-                "processes.run.rechnung_nachfassen",
-                "processes.run.rechnungslauf",
-                "processes.run.zahlungsaufschub",
                 "reports.view"
             ],
             "hidden_menus": []

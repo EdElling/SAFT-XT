@@ -3612,3 +3612,48 @@ no. n".
     *Consequence:* new classes `ProcessGroup`, `ProcessGroupPolicy`, `ProcessGroupResource`, `ProcessGroupSelect`,
     `App\Processes\Overview\*`, `AutomationPage`, `AutomationStartWidget`, `AutomationMonitor`; migrations 169 and 170;
     `lang/*/automation.php`. No new read site, no new permission, no new `.env` variable, plugin API unchanged.
+108. **Start permission per group, maintenance from both sides, matrix "Who may do what"**
+    (16 December 2026, B-273/W4, EdElling/SAFT-XT-planung#299, WORKFLOWS.md §6; WORKFLOWS.md §9 guard rails 7, 8, 9
+    and 12, CONFIG_PERSPECTIVE.md §8 guard rails 2, 3, 4 and 7, MASKS.md §11 guard rails 6 and 7; addendum to nos. 60,
+    90, 97, 98 and 107). Decided (go 16 December 2026) and implemented:
+    1. **Additive (WORKFLOWS question 5):** a person may start a run or process if they have *Processes: manage*, the
+       permission per definition `processes.run.<key>` or the permission of its group `processes.group.<uuid>` – each in
+       the app of the definition (no. 60). A definition cannot withdraw the inherited permission. The decision is made
+       only in `ProcessPermissions::canStart`/`canStartForRecord` via `startSource()` (`StartSource::Manage`, `Direct`,
+       `Group`); tiles, lists, dashboard, start at the record and assistant tools keep asking this place. Personal
+       definitions stay with `owns`.
+    2. **The key of the group permission is the group's UUID,** not its name: renaming does not change the permission,
+       the label in the role form ("Start group: <name>") follows the name. `ProcessGroup::saved` creates the
+       permission, `deleted` removes it including its assignment to roles; the delete confirmation names the affected
+       roles. A migration (171) creates the permission for existing groups. `ProcessGroupKeys` (scoped) keeps the UUIDs
+       per request so the number of queries stays fixed.
+    3. **Maintenance from both sides:** the field "Allowed to start: roles" (`StartRolesField`) is in the forms "Run",
+       "Process" (permission per definition) and "Group" (group permission). It writes the same permissions as the role
+       form, via `StartRoles::sync()`: only roles of the app, only with *Roles: edit*, only what `GrantablePermissions`
+       allows (the group permission only for groups of the same app), then `ApprovalWatch::role()`. Without *Roles:
+       edit* the form shows the roles as text only. Run and process name the roles allowed via the group below it.
+       Personal definitions do not have the field.
+    4. **Matrix "Who may do what"** (`AutomationRights`, page `AutomationRightsPage`, slug `automation/rights`, button
+       on *Automation › Overview*): per app rows by groups, "Other" and "Buttons on records", columns the roles of the
+       app. A cell shows the start permission distinguishably (per definition, via the group, via *Processes: manage*)
+       and the responsibility in tasks (`human … to.role`, `ProcessFormat::taskRoles()`); beside it the declared effect
+       of the approved version. Read only; checking stays with "View as role". Visible with *Processes: manage*,
+       *Processes: monitor* or *Roles: view* in the app. Profiles and directly granted permissions are not in the matrix
+       (footnote). Fixed number of queries.
+    5. **Rules without a group (WORKFLOWS question 4):** rules get no group; rules with a button appear in the matrix
+       in their own section "Buttons on records", rules without a button not at all (nobody starts them).
+    6. **App package (guard rail 8, MASKS guard rail 7):** the group permission travels in the roles' permissions
+       (`processes.group.<key>`, list sorted). The validator requires a group of the package; the export leaves out
+       permissions of foreign groups; a copy moves the permission to the new group keys; removing an app deletes its
+       groups with their permission. Musikschule 1.16 grants the start permissions of the role "Musikschule" via the
+       groups "Invoicing" and "Payments", only "Remind me" stays per definition; `saft_min` stays 0.19.0. The
+       comparison of permissions in the change plan (permissions of an existing role) comes with B-294 (#295).
+    7. **Readable effect:** the label of an effect falls back to the command's label in the `CommandRegistry` when
+       `processes.ui.commands.*` has none of its own (before, the technical name was shown).
+    *Why:* with many definitions the permission per definition becomes confusing; an additive group permission keeps
+    the check simple (no negation, no order) and in one place. Maintenance at the object saves the detour via the role
+    form without building a second permission system; the matrix shows what is otherwise spread over many roles.
+    *Consequence:* new classes `StartSource`, `StartRoles`, `ProcessGroupKeys`, `StartRolesField`,
+    `App\Processes\Overview\AutomationRights`, `AutomationRightsPage`; migration 171; `lang/*/automation.php`. New
+    permission per group (`processes.group.<uuid>`, app-scoped via the prefix `processes.`), no new read site, no new
+    `.env` variable, plugin API unchanged.

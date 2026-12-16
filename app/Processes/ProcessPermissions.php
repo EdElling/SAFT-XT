@@ -19,7 +19,8 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Rechte der Läufe (PROCESSES.md §8.5, Frage 7, ARCHITECTURE Nr. 60): *Prozesse: verwalten* (`processes.manage`) und je
  * Definition `processes.run.<key>`, beides App-Rechte. Das Recht je Definition legt SAFT beim Speichern an und entfernt
- * es mit der Definition; ein geänderter Schlüssel benennt es um (Rollen behalten es).
+ * es mit der Definition; ein geänderter Schlüssel benennt es um (Rollen behalten es). Dazu je Gruppe
+ * `processes.group.<uuid>` (B-273 W4, Nr. 108), das alle Läufe und Prozesse der Gruppe starten lässt.
  */
 final class ProcessPermissions
 {
@@ -197,8 +198,9 @@ final class ProcessPermissions
     }
 
     /**
-     * Starten: Lauf für alle mit dem Recht je Definition oder verwalten; persönlicher Lauf nur seine Eigentümerin (Nr. 51),
-     * auch nicht wer die Läufe der App verwaltet.
+     * Starten: Lauf für alle mit dem Recht je Definition, dem Recht ihrer Gruppe oder verwalten; persönlicher Lauf nur
+     * seine Eigentümerin (Nr. 51), auch nicht wer die Läufe der App verwaltet. Das Recht der Gruppe (B-273 W4, Nr. 108)
+     * kommt hinzu, es entzieht nichts (WORKFLOWS.md Frage 5); das Recht je Definition bleibt als Ausnahme.
      */
     public static function canStart(User $user, ProcessDefinition $definition): bool
     {
@@ -206,13 +208,24 @@ final class ProcessPermissions
             return self::owns($user, $definition);
         }
 
-        return self::canManage($user, $definition->app_id) || AppPermissions::can($user, $definition->runPermission(), $definition->app_id);
+        return self::startSource($user, $definition) !== null;
+    }
+
+    /** Woher das Startrecht kommt: verwalten, direkt (Recht je Definition), über die Gruppe; null ohne Startrecht. */
+    public static function startSource(User $user, ProcessDefinition $definition): ?StartSource
+    {
+        return match (true) {
+            self::canManage($user, $definition->app_id) => StartSource::Manage,
+            AppPermissions::can($user, $definition->runPermission(), $definition->app_id) => StartSource::Direct,
+            ($group = $definition->groupPermission()) !== null && AppPermissions::can($user, $group, $definition->app_id) => StartSource::Group,
+            default => null,
+        };
     }
 
     /**
      * Prozess von Hand am Datensatz starten (B-272 W1): wer ihn starten darf (Recht je Definition oder verwalten), aktiv
-     * ist und die Tabelle sieht; die Datensätze prüft der Start (nur sichtbare). Das Startrecht je Gruppe kommt mit W4
-     * an dieser Stelle dazu.
+     * ist und die Tabelle sieht; die Datensätze prüft der Start (nur sichtbare). Das Startrecht je Gruppe (W4) kommt über
+     * `canStart` dazu.
      */
     public static function canStartForRecord(User $user, ProcessDefinition $definition, CustomTable $table): bool
     {

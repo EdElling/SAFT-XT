@@ -203,6 +203,34 @@ class AppAutomationsTest extends ProcessTestCase
         $this->assertNull(ProcessDefinition::query()->where('key', 'neu_pruefen')->value('process_group_id'));
     }
 
+    public function test_group_start_rights_travel_with_the_roles_and_follow_the_group_in_a_copy(): void
+    {
+        $group = ProcessGroup::query()->create(['app_id' => $this->salesApp->id, 'name' => ['de' => 'Fakturierung'], 'sort_order' => 1]);
+        Role::query()->where('app_id', $this->salesApp->id)->sole()->givePermissionTo($group->startPermission());
+
+        $definition = app(AppDefinition::class)->build($this->salesApp, AppDefinition::PARTS, $this->admin);
+        $permissions = $definition['roles'][0]['permissions'];
+
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition));
+        $this->assertContains($group->startPermission(), $permissions);
+        $sorted = $permissions;
+        sort($sorted);
+        $this->assertSame($sorted, $permissions, 'Rechte sortiert.');
+        $without = app(AppDefinition::class)->build($this->salesApp, array_values(array_diff(AppDefinition::PARTS, ['automations'])), $this->admin);
+        $this->assertNotContains($group->startPermission(), $without['roles'][0]['permissions'], 'Ohne Gruppen kein Gruppenrecht.');
+
+        $broken = $definition;
+        $broken['roles'][0]['permissions'][] = ProcessGroup::START_PERMISSION_PREFIX.Str::uuid();
+        $this->assertNotSame([], app(AppDefinitionValidator::class)->errors($broken), 'Recht einer unbekannten Gruppe lehnt die Prüfung ab.');
+
+        $copy = app(AppInstaller::class)->install($definition, ['name' => 'Kopie', 'prefix' => 'neu'], $this->admin);
+        $copied = ProcessGroup::query()->where('app_id', $copy->id)->sole();
+        $role = Role::query()->where('app_id', $copy->id)->sole();
+
+        $this->assertTrue($role->hasPermissionTo($copied->startPermission()), 'Das Gruppenrecht folgt dem neuen Schlüssel.');
+        $this->assertFalse($role->hasPermissionTo($group->startPermission()));
+    }
+
     public function test_an_update_creates_changes_and_removes_groups_and_moves_definitions(): void
     {
         $this->fakeDatabaseBackup();
@@ -223,6 +251,10 @@ class AppAutomationsTest extends ProcessTestCase
             return $a['name'] === 'neu_pruefen' ? [...$a, 'group' => $new] : $a;
         }, $package['automations']);
 
+        // Die Rolle bekommt das Startrecht der neuen Gruppe (B-273 W4): Gruppen entstehen vor den Rollen.
+        $package['roles'][0]['permissions'][] = ProcessGroup::START_PERMISSION_PREFIX.$new;
+        sort($package['roles'][0]['permissions']);
+
         $plan = app(ChangePlanner::class)->plan($copy, $package, $this->admin);
         $steps = collect($plan->steps);
         $this->assertSame(ChangeStep::CREATE, $steps->firstWhere('id', 'automation_group:'.$new)?->action);
@@ -236,6 +268,7 @@ class AppAutomationsTest extends ProcessTestCase
         $this->assertSame([$copy->id, 'Kontrollen'], [$created->app_id, $created->getTranslation('description', 'de')]);
         $this->assertSame($created->id, ProcessDefinition::query()->where('key', 'neu_pruefen')->value('process_group_id'));
         $this->assertNull(ProcessDefinition::query()->where('key', 'neu_mahnlauf')->value('process_group_id'));
+        $this->assertTrue(Role::query()->where('app_id', $copy->id)->sole()->hasPermissionTo($created->startPermission()));
 
         // Derselbe Stand noch einmal: keine Schritte für Gruppen.
         $again = app(ChangePlanner::class)->plan($copy->refresh(), $package, $this->admin);

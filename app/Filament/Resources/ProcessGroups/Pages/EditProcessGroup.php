@@ -7,6 +7,7 @@ namespace App\Filament\Resources\ProcessGroups\Pages;
 use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessGroups\ProcessGroupResource;
+use App\Filament\Resources\ProcessGroups\Tables\ProcessGroupsTable;
 use App\Models\ProcessGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -24,7 +25,7 @@ class EditProcessGroup extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->modalDescription(fn (): string => trans_choice('automation.groups.delete_hint', $this->definitions(), ['count' => $this->definitions()])),
+                ->modalDescription(fn (): string => ($group = $this->getRecord()) instanceof ProcessGroup ? ProcessGroupsTable::deleteHint($group, $this->definitions()) : ''),
         ];
     }
 

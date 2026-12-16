@@ -792,6 +792,14 @@ regole con errori), al massimo cinque voci ciascuno. **Automazione › Monitorag
 istanze, dove si cerca, filtra, sospende, riprende e annulla. «Mostra tutto» nella scheda porta al monitoraggio
 filtrato di conseguenza.
 
+### Perché un ruolo può avviare un’elaborazione pur non avendone il diritto?
+
+I diritti di avvio si sommano: oltre al diritto per elaborazione o processo c’è il diritto **«Avviare il gruppo:
+<nome>»** per un intero gruppo, e *Processi: gestire* consente comunque tutto. Quale ruolo può avviare e per quale via
+lo mostra il pulsante **«Chi può cosa»** in **Automazione › Panoramica** (vedi [Manuale dell’amministratore, «Diritti di
+avvio e «Chi può cosa»»](ADMIN_GUIDE.it.md#diritti-di-avvio-e-chi-può-cosa)). Un diritto di gruppo non si può togliere
+per una singola elaborazione; togliete piuttosto l’elaborazione dal gruppo.
+
 ### L’assistente può costruirmi un processo?
 
 Sì. Su **«Crea processo»** e **«Modifica processo»** il pulsante **«Assistente»** apre un pannello quando l’IA è

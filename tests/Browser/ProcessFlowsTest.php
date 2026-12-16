@@ -50,6 +50,7 @@ use Tests\DuskTestCase;
  * P6b.2a (Nr. 100): Assistent auf der Seite eines Prozesses (Übernehmen ins JSON, Blockeditor folgt, Rückgängig).
  * B-272 W2 (Nr. 106): Muster einschalten in der Liste der Prozesse und im Table-Designer, Herkunft, „Zur Kenntnis genommen“.
  * B-273 W3 (Nr. 107): Gruppen, Seite „Automatisierung“ mit Kacheln, Reiter „Handlungsbedarf“, inaktive Kacheln.
+ * B-273 W4 (Nr. 108): Startrecht je Gruppe im Formular der Gruppe, Matrix „Wer darf was“, Kachel über das Gruppenrecht.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -888,6 +889,53 @@ class ProcessFlowsTest extends DuskTestCase
                 ->waitForText('Automatisierung', 15)
                 ->assertMissing('[data-automation-tile="nachfassen"]');
         });
+    }
+
+    /**
+     * PRZ-74/PRZ-75/PRZ-78 (B-273 W4): Im Formular der Gruppe „Starten dürfen: Rollen“ eine Rolle ankreuzen; die
+     * Matrix „Wer darf was“ zeigt die Zelle „über die Gruppe“ und die deklarierte Wirkung, und eine Person der Rolle
+     * sieht die Kachel ohne Recht je Definition (additiv).
+     */
+    public function test_a_group_start_right_is_granted_in_the_group_form_and_shown_in_the_matrix(): void
+    {
+        $definition = $this->define();
+        $appId = $this->table()->app_id;
+        $group = ProcessGroup::query()->create(['app_id' => $appId, 'name' => ['de' => 'Mahnwesen']]);
+        $definition->forceFill(['process_group_id' => $group->id])->save();
+        $role = Role::query()->create(['name' => 'Sachbearbeitung', 'guard_name' => 'web', 'app_id' => $appId]);
+        $starter = $this->activeUser(self::STARTER);
+        $starter->forceFill(['current_app_id' => $appId])->save();
+        $starter->assignRole($role);
+        $this->admin->forceFill(['current_app_id' => $appId])->save();
+
+        $this->browse(function (Browser $browser) use ($group): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-groups/'.$group->uuid.'/edit')
+                ->waitForText('Starten dürfen: Rollen', 15)
+                ->clickAtXPath("//label[.//*[normalize-space(.)='Sachbearbeitung']]//input[@type='checkbox']")
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitForText('Gespeichert', 15);
+
+            $browser->visit('/admin/automation')
+                ->waitFor('[data-automation-tile="nachfassen"]', 15)
+                ->clickAtXPath("//a[normalize-space(.)='Wer darf was']")
+                ->waitFor('[data-rights-matrix]', 15)
+                ->assertSeeIn('[data-rights-matrix]', 'Mahnwesen')
+                ->assertSeeIn('[data-rights-matrix]', 'Sachbearbeitung')
+                ->assertPresent('[data-rights-row="nachfassen"] [data-rights-start="group"]')
+                ->assertSeeIn('[data-rights-row="nachfassen"] [data-rights-effect]', 'Datensätze ändern: Rechnungen (record.update)')
+                ->assertPresent('[data-rights-legend]');
+
+            $this->logout($browser);
+            $this->login($browser, self::STARTER)
+                ->visit('/admin/automation')
+                ->waitFor('[data-automation-tile="nachfassen"]', 15)
+                ->assertDontSee('Wer darf was');
+        });
+
+        $this->assertTrue($role->refresh()->hasPermissionTo($group->startPermission()));
+        $this->assertFalse($role->hasPermissionTo($definition->runPermission()));
     }
 
     /** Den Dialog „Muster einschalten“ öffnen (Kopfaktion; auf schmalen Seiten im Menü der Aktionen). */

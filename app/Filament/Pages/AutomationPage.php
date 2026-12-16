@@ -9,6 +9,7 @@ use App\Filament\Resources\ProcessGroups\ProcessGroupResource;
 use App\Models\App;
 use App\Models\User;
 use App\Processes\Overview\AutomationAttention;
+use App\Processes\Overview\AutomationRights;
 use App\Processes\ProcessPermissions;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -74,6 +75,13 @@ class AutomationPage extends Page
     protected function getHeaderActions(): array
     {
         return [
+            // Matrix „Wer darf was“ (B-273 W4, Nr. 108): eigene Seite, nur zum Lesen.
+            Action::make('rights')
+                ->label(__('automation.rights.action'))
+                ->icon('heroicon-o-table-cells')
+                ->color('gray')
+                ->visible(fn (): bool => ($user = auth()->user()) instanceof User && AutomationRights::canSee($user, $this->app()))
+                ->url(fn (): string => AutomationRightsPage::getUrl()),
             Action::make('groups')
                 ->label(__('automation.groups.manage'))
                 ->icon('heroicon-o-rectangle-group')

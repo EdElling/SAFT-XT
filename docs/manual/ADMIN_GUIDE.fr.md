@@ -103,7 +103,7 @@ omis ; les profils n’ont pas de choix d’app et seulement « Autorisations »
   « Concepteur de tables : afficher » ou les **widgets du tableau de bord**.
   L’onglet les présente en deux groupes, chacun avec son champ de recherche : les **droits généraux** existent dans
   chaque app (p. ex. « Rapports : afficher », « E-mails : envoyer ») ; les **droits de cette app** n’existent que
-  dans cette app : « Lancer le traitement », « Exécuter la règle » et « Lancer le processus » par définition ainsi que
+  dans cette app : « Lancer le traitement », « Exécuter la règle » et « Lancer le processus » par définition, « Lancer le groupe » par [groupe](#droits-de-lancement-et--qui-peut-quoi-) ainsi que
   les droits des plugins de l’app.
 - **Droits sur les tables** (droits sur les données) – une matrice avec toutes les tables du Concepteur de tables et les colonnes
   **Afficher, Créer, Modifier, Supprimer, Exporter, Importer**. Les nouvelles tables y apparaissent automatiquement.
@@ -2884,7 +2884,8 @@ traitements personnels n’ont pas d’approbation et ne sont pas concernés.
   chacun d’eux ; voir et piloter toutes les instances de l’app.
 - **Lancer le traitement : <nom>** (droit d’app, créé avec le traitement) : lancer ce traitement et voir et piloter
   ses propres instances. Attribuez-le dans le [formulaire de rôle](#2-rôles-et-droits), dans la liste des droits de
-  l’app.
+  l’app, ou dans le formulaire du traitement, champ « Peuvent lancer : rôles » ; qui a le droit du groupe du traitement
+  peut aussi lancer ([Droits de lancement et « Qui peut quoi »](#droits-de-lancement-et--qui-peut-quoi-)).
 
 Chaque lancement est une **instance** avec paramètres, résultats figés, compteurs et protocole ; les instances d’un
 traitement figurent dans sa vue. Un traitement a au plus **une instance ouverte** : tant qu’une attend, est en cours
@@ -4183,6 +4184,44 @@ des traitements personnels.
   et supprime les groupes ; une copie de l’application reçoit ses propres groupes. La démo École de musique apporte
   « Facturation » et « Paiements » à partir de 1.15.
 
+### Droits de lancement et « Qui peut quoi »
+
+Les rôles de l’application déterminent qui peut lancer un traitement ou un processus. À partir de SAFT 0.19.0, il y a
+deux voies qui **s’additionnent** :
+
+- **Droit par définition :** *Lancer le traitement : <nom>* ou *Lancer le processus : <nom>*.
+- **Droit par groupe :** *Lancer le groupe : <nom>* est créé avec le [groupe](#vue-densemble-et-groupes) et vaut pour
+  chaque traitement et processus du groupe – y compris ceux attribués plus tard. Qui l’a peut lancer, même sans droit
+  par définition ; une définition ne peut pas le retirer. Qui a *Processus : gérer* peut de toute façon tout lancer.
+
+Les deux droits se gèrent de deux côtés, avec le même résultat :
+
+- dans le [formulaire du rôle](#2-rôles-et-droits), onglet « Autorisations », sous **« Droits de cette app »** ;
+- dans le formulaire du traitement, du processus ou du groupe, dans le champ **« Peuvent lancer : rôles »**. Les rôles
+  de l’application sont proposés ; seules les personnes ayant *Rôles : modifier* peuvent les changer, sinon la liste
+  s’affiche en texte. Traitement et processus indiquent en dessous quels rôles peuvent lancer par le groupe. Les
+  traitements personnels n’ont pas ce champ.
+
+Renommer un groupe ne change pas le droit, seulement son libellé. Si le groupe est supprimé, le droit disparaît ; la
+confirmation nomme les rôles qui l’avaient. Quand le droit de lancement d’un rôle change, SAFT vérifie les
+approbations comme avec le formulaire du rôle.
+
+**« Qui peut quoi » :** le bouton sur **Automatisation › Vue d’ensemble** ouvre une matrice de l’application
+courante, en lecture seule. Il est visible avec *Processus : gérer*, *Processus : surveiller* ou *Rôles : afficher*.
+
+- **Lignes :** les traitements et processus par groupe, puis « Autres », en dernier **« Boutons sur les
+  enregistrements »** (règles avec bouton ; les règles n’ont pas de groupe). Ce qui est inactif ou non approuvé est
+  signalé.
+- **Colonnes :** les rôles de l’application. Une cellule montre si le rôle peut lancer – coche verte : droit par
+  définition, symbole de groupe bleu : par le groupe, bouclier gris : par *Processus : gérer* – et s’il est responsable
+  d’une tâche du déroulement.
+- **Effet déclaré :** ce que la version approuvée peut faire (p. ex. « Générer un document : Factures »).
+
+Les profils et les droits attribués directement ne figurent pas dans la matrice ; ce qu’un rôle peut réellement faire
+se vérifie avec **Vue en tant que rôle**. Dans le paquet d’application, le droit de groupe accompagne les droits des
+rôles ; à partir de 1.16, la démo École de musique attribue les droits de lancement du rôle « Musikschule » par
+« Facturation » et « Paiements ».
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).
@@ -4227,6 +4266,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Assistant IA : Formules | aide IA dans l’éditeur de formules : « Proposer » à partir d’une description et « Expliquer la formule » (droit d’app ; vaut dans l’app de la table, pour les rapports et les droits sur les lignes dans l’app actuelle) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Lancer le processus : <nom> | lancer ce [processus](#19-processus-automatisation) et piloter ses propres instances (droit d’app, créé avec le processus) |
+| Lancer le groupe : <nom> | lancer chaque traitement et processus de ce groupe et piloter ses propres instances, en plus des droits par définition (droit d’app, créé avec le groupe, supprimé avec lui ; voir [Droits de lancement et « Qui peut quoi »](#droits-de-lancement-et--qui-peut-quoi-)) |
 | Exécuter la règle : <nom> | déclencher le bouton de cette règle dans la vue des données (droit d’app, créé avec l’approbation d’une règle avec l’événement bouton, voir [Bouton dans la ligne de données](#bouton-dans-la-ligne-de-données)) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |

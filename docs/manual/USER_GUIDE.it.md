@@ -1457,6 +1457,12 @@ avviare. La pagina segue l’app scelta in alto; senza app scelta chiede di sceg
 
 La scheda **«Automazione»** del dashboard mostra gli stessi riquadri, con il link **«Mostra tutto»** a questa pagina.
 
+Chi gestisce o monitora elaborazioni e processi o può visualizzare i ruoli trova in alto a destra il pulsante **«Chi
+può cosa»**: una tabella che indica quale ruolo dell’app può avviare quale elaborazione o processo (direttamente o
+tramite il gruppo) e dove è responsabile di compiti. È solo in lettura. Se potete avviare qualcosa voi stessi lo
+mostrano i riquadri: vedete un riquadro se il vostro ruolo può avviare l’elaborazione o il processo oppure l’intero
+gruppo.
+
 ---
 
 ## Allegato A – Tipi di campo

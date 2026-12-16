@@ -14,6 +14,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DocumentLetterhead;
 use App\Models\Menu;
+use App\Models\ProcessGroup;
 use App\Models\User;
 use App\Plugins\PluginRegistry;
 use App\Services\DynamicSchemaService;
@@ -217,6 +218,8 @@ final readonly class AppRemover
         Menu::query()->where('app_id', $app->id)->orderByDesc('parent_id')->get()->each(static fn (Menu $menu): ?bool => Menu::query()->whereKey($menu->id)->exists() ? $menu->delete() : null);
 
         $app->roles()->get()->each->delete();
+        // Gruppen einzeln, damit ihr Startrecht mitgeht (B-273 W4, Nr. 108).
+        ProcessGroup::query()->where('app_id', $app->id)->get()->each->delete();
 
         $tables = $app->customTables()->get();
         $tables->filter(static fn (CustomTable $t): bool => $t->isExternal())->each(fn (CustomTable $t) => $this->connector->disconnect($t));

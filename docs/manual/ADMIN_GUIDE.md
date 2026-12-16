@@ -99,7 +99,7 @@ app selection and only “Permissions”.
   **dashboard widgets**.
   The tab shows them in two groups, each with its own search field: **General permissions** exist in every app
   (e.g. "Reports: view", "Emails: send"); **Permissions of this app** exist only in this app: "Start run", "Run rule"
-  and "Start process" per definition and permissions of the app's plugins.
+  and "Start process" per definition, "Start group" per [group](#start-permissions-and-who-may-do-what) and permissions of the app's plugins.
 - **Table permissions** (data permissions): a matrix with all tables of the table designer and the columns **View, Create, Edit,
   Delete, Export, Import**. New tables appear here automatically. **Import** only works together with **Create** and
   if import is allowed for the table. **Export** only takes effect if export is allowed for the
@@ -2660,7 +2660,9 @@ running. Personal runs have no approval and are not affected.
 - **Processes: manage** (app permission): create, change, approve and delete the app's runs and start any of them;
   see and control all instances of the app.
 - **Start run: <name>** (app permission, created with the run): start this run and see and control one's own
-  instances. Grant it in the [role form](#2-roles-and-permissions) in the app's permission list.
+  instances. Grant it in the [role form](#2-roles-and-permissions) in the app's permission list or in the run's form in
+  the field "May start: roles"; whoever has the permission of the run's group may start as well
+  ([Start permissions and "Who may do what"](#start-permissions-and-who-may-do-what)).
 
 Every start is an **instance** with parameters, frozen hits, counters and a protocol; a run's instances are listed in
 its view. A run has at most **one open instance**: while one is waiting, running or paused, “Start” is blocked and the
@@ -3828,6 +3830,41 @@ process in an app, has *Processes: manage* or *Processes: monitor*, or owns pers
   `saft_min`). On update, the change plan creates, changes and removes groups; a copy of the app gets its own groups.
   The music school demo ships "Invoicing" and "Payments" from 1.15.
 
+### Start permissions and "Who may do what"
+
+Roles of the app determine who may start a run or process. From SAFT 0.19.0 there are two ways that **add up**:
+
+- **Permission per definition:** *Start run: <name>* or *Start process: <name>*.
+- **Permission per group:** *Start group: <name>* is created with the [group](#overview-and-groups) and applies to
+  every run and process in the group – also to ones assigned later. Whoever has it may start, even without the
+  permission per definition; a definition cannot withdraw it. Whoever has *Processes: manage* may start everything
+  anyway.
+
+Both permissions can be maintained from two sides, with the same result:
+
+- in the [role form](#2-roles-and-permissions), tab "Permissions", under **"Permissions of this app"**;
+- in the form of the run, the process or the group in the field **"May start: roles"**. The roles of the app are
+  offered; only people with *Roles: edit* can change them, otherwise the list is shown as text. Run and process name
+  below it which roles may start via the group. Personal runs do not have the field.
+
+Renaming a group does not change the permission, only its label. If the group is deleted, the permission is removed;
+the confirmation names the roles that had it. When a role's start permission changes, SAFT checks the approvals as with
+the role form.
+
+**"Who may do what":** the button on **Automation › Overview** opens a matrix of the current app, read only. It is
+visible with *Processes: manage*, *Processes: monitor* or *Roles: view*.
+
+- **Rows:** the runs and processes by group, then "Other", last **"Buttons on records"** (rules with a button; rules
+  have no group). Inactive and unapproved definitions are marked.
+- **Columns:** the roles of the app. A cell shows whether the role may start – green check: permission per
+  definition, blue group icon: via the group, grey shield: via *Processes: manage* – and whether it is responsible in a
+  task of the flow.
+- **Declared effect:** what the approved version may do (e.g. "Generate document: Invoices").
+
+Profiles and directly granted permissions are not in the matrix; check what a role really may do via **View as
+role**. In the app package the group permission travels in the roles' permissions; from 1.16 the music school demo
+grants the start permissions of the role "Musikschule" via "Invoicing" and "Payments".
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
@@ -3871,6 +3908,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | AI assistant: Formulas | AI help in the formula editor: “Suggest” from a description and “Explain formula” (app permission; applies in the app of the table, for reports and row restrictions in the current app) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Start process: <name> | start this [process](#19-processes-automation) and control one's own instances (app permission, created with the process) |
+| Start group: <name> | start every run and process of this group and control one's own instances, in addition to the permissions per definition (app permission, created with the group, removed with it; see [Start permissions and "Who may do what"](#start-permissions-and-who-may-do-what)) |
 | Run rule: <name> | trigger the button of this rule in the data view (app permission, created with the approval of a rule with the event button, see [Button in the data row](#button-in-the-data-row)) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |

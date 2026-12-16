@@ -1460,6 +1460,11 @@ starten dürfen. Die Seite folgt der App, die Sie oben gewählt haben; ohne gew�
 Dieselben Kacheln zeigt die Karte **„Automatisierung“** auf dem Dashboard, mit dem Link **„Alle anzeigen“** auf diese
 Seite.
 
+Wer Läufe und Prozesse verwaltet oder überwacht oder Rollen ansehen darf, findet oben rechts den Knopf **„Wer darf
+was“**: eine Tabelle, welche Rolle der App welchen Lauf oder Prozess starten darf (direkt oder über die Gruppe) und wo
+sie in Aufgaben zuständig ist. Sie dient nur zum Lesen. Ob Sie selbst etwas starten dürfen, zeigen die Kacheln: Eine
+Kachel sehen Sie, wenn Ihre Rolle den Lauf oder Prozess starten darf oder die ganze Gruppe.
+
 ---
 
 ## Anhang A – Feldtypen

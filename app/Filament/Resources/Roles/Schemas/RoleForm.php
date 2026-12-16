@@ -14,6 +14,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\Role;
 use App\Models\User;
 use App\Plugins\PluginRegistry;
@@ -218,12 +219,12 @@ class RoleForm
     }
 
     /**
-     * Recht, das es nur in einer App gibt: Lauf, Regel oder Prozess (processes.run.*) und Rechte von Plugins, die zu
-     * einer App gehören. Alles andere gibt es in jeder App bzw. app-übergreifend.
+     * Recht, das es nur in einer App gibt: Lauf, Regel oder Prozess (processes.run.*), Gruppe (processes.group.*, B-273
+     * W4) und Rechte von Plugins, die zu einer App gehören. Alles andere gibt es in jeder App bzw. app-übergreifend.
      */
     public static function appSpecific(string $permission): bool
     {
-        if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX)) {
+        if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX) || str_starts_with($permission, ProcessGroup::START_PERMISSION_PREFIX)) {
             return true;
         }
 
@@ -461,6 +462,15 @@ class RoleForm
                 $names[$key][2] ?? false => 'processes.ui.permissions.process',
                 default => 'processes.ui.permissions.run',
             }, ['name' => $names[$key][0] ?? $key]);
+        }
+
+        // Startrecht je Gruppe (B-273 W4): „Gruppe starten: Fakturierung“.
+        if (str_starts_with($permission, ProcessGroup::START_PERMISSION_PREFIX)) {
+            $key = Str::after($permission, ProcessGroup::START_PERMISSION_PREFIX);
+            $groups = once(static fn (): array => ProcessGroup::query()->get()
+                ->mapWithKeys(static fn (ProcessGroup $group): array => [(string) $group->uuid => $group->displayName()])->all());
+
+            return __('automation.groups.permission', ['name' => $groups[$key] ?? $key]);
         }
 
         if (in_array($permission, self::AI_PERMISSIONS, true)) {

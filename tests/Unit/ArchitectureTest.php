@@ -117,7 +117,7 @@ class ArchitectureTest extends TestCase
     /** @var array<string, array{0: int, 1: string}> */
     private const array RAW_WRITE_EXCEPTIONS = [
         'app/Apps/Backup/AppDataReconciler.php' => [8, 'Wiederherstellen einer App ohne Phasen (ARCHITECTURE Nr. 34), unter der Sperre „restore“'],
-        'app/Apps/AppRemover.php' => [10, 'App entfernen: Tabellen und Systemzeilen der App werden abgebaut, keine fachliche Änderung'],
+        'app/Apps/AppRemover.php' => [11, 'App entfernen: Tabellen und Systemzeilen der App werden abgebaut (auch Gruppen samt Startrecht, B-273 W4), keine fachliche Änderung'],
         'app/DynamicData/Import/DataImporter.php' => [2, 'Import in neu angelegte Tabellen (App-Designer, Datei-Import) vor jeder fachlichen Nutzung'],
         'app/DynamicData/Numbering/NumberConversion.php' => [1, 'Typwechsel zu Nummernkreis im Lock des DynamicSchemaService: Ganzzahlen umformatieren'],
         'app/DynamicData/Numbering/NumberSequences.php' => [3, 'Zählertabelle der Nummernkreise neben den Daten (Nr. 26), keine Designer-Tabelle'],

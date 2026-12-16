@@ -8,6 +8,7 @@ use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowFilterKeys;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
+use App\Models\ProcessGroup;
 use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
 use Illuminate\Support\Arr;
@@ -96,7 +97,8 @@ final class AppDefinitionValidator
         $reports = $this->reports((array) ($definition['reports'] ?? []), $known);
         $menus = $this->menus((array) ($definition['menus'] ?? []), $known, $reports);
         $this->links((array) ($definition['report_links'] ?? []), $known, $reachable);
-        $this->roles((array) ($definition['roles'] ?? []), $reachable, $menus, (array) ($definition['tables'] ?? []));
+        $this->roles((array) ($definition['roles'] ?? []), $reachable, $menus, (array) ($definition['tables'] ?? []),
+            array_map('strval', array_filter(array_column((array) ($definition['automation_groups'] ?? []), 'key'), 'is_string')));
 
         // Dokumentvorlagen (B-124): Grundtabelle aus der Definition, Sprach- und Ablagefeld ihre Felder.
         $fieldsOf = collect((array) ($definition['tables'] ?? []))->mapWithKeys(static fn (mixed $t): array => is_array($t) ? [(string) ($t['name'] ?? '') => array_column((array) ($t['fields'] ?? []), 'name')] : [])->all();
@@ -333,8 +335,9 @@ final class AppDefinitionValidator
      * @param  list<string>  $known
      * @param  list<string>  $menus
      * @param  array<int, mixed>  $tables  Tabellen der Definition (Schlüssel der Tabellen und Felder für row_access)
+     * @param  list<string>  $groups  Schlüssel der Gruppen (Startrecht je Gruppe, B-273 W4)
      */
-    private function roles(array $roles, array $known, array $menus, array $tables): void
+    private function roles(array $roles, array $known, array $menus, array $tables, array $groups = []): void
     {
         $tableKeys = array_map('strval', array_filter(array_column($tables, 'key'), 'is_string'));
         $fieldKeys = [];
@@ -400,6 +403,12 @@ final class AppDefinitionValidator
                 if (str_starts_with((string) $permission, DataPermissions::PREFIX)
                     && ! in_array(Str::beforeLast(Str::after((string) $permission, DataPermissions::PREFIX), '.'), $known, true)) {
                     $this->fail("roles[{$i}].permissions[{$j}]", __('apps.definition.errors.unknown_table', ['table' => (string) $permission]));
+                }
+
+                // Startrecht je Gruppe (B-273 W4, Nr. 108): nur Gruppen derselben Definition.
+                if (str_starts_with((string) $permission, ProcessGroup::START_PERMISSION_PREFIX)
+                    && ! in_array($group = Str::after((string) $permission, ProcessGroup::START_PERMISSION_PREFIX), $groups, true)) {
+                    $this->fail("roles[{$i}].permissions[{$j}]", __('apps.definition.errors.automation_group', ['group' => $group]));
                 }
             }
 
