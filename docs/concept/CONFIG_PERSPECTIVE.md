@@ -1,6 +1,6 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: mitgelieferte Muster, B-272/W2, Nr. 106) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: bestimmte Personen als Empfänger, B-262, Nr. 105) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4, 6 und 7: Start von Hand am Datensatz, Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Abschnitt 8 Leitplanken 3, 4, 5 und 7: Formular einer Ansicht, B-265/E1, Nr. 103) · 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+Stand: 16.12.2026 (Abschnitt 8: Verweis auf die Leitplanken für Vorgänge, B-297) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: mitgelieferte Muster, B-272/W2, Nr. 106) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4 und 7: bestimmte Personen als Empfänger, B-262, Nr. 105) · 16.12.2026 (Abschnitt 8 Leitplanken 3, 4, 6 und 7: Start von Hand am Datensatz, Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Abschnitt 8 Leitplanken 3, 4, 5 und 7: Formular einer Ansicht, B-265/E1, Nr. 103) · 15.12.2026 (Abschnitt 8 Leitplanke 5: Prüf-Assistent für Anträge zeigt den Klartext aus `SummaryText`, kein neues Werkzeug mit Verweisen, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Assistent für Prozesse schreibt nur das JSON, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 8 Leitplanken 3 und 5: Blockeditor aus P5.3a) · 15.12.2026 (Abschnitt 8 Leitplanke 3: Gegenstück aus P5.2) · 14.12.2026 (Abschnitt 2: Export und Import aus Läufen, B-282) · 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
 und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue
@@ -185,7 +185,8 @@ entscheiden, ob es je gebraucht wird; ein Nein ist auch eine nützliche Entschei
 
 ## 8. Leitplanken bis zur Umsetzung
 
-Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9 und MASKS.md Abschnitt 11.
+Gelten ab sofort für jeden Detailplan, zusätzlich zu WORKFLOWS.md Abschnitt 9, MASKS.md Abschnitt 11 und
+[BUSINESS_PROCESSES.md](BUSINESS_PROCESSES.md) Abschnitt 12 (Vorgänge, B-297).
 
 1. **Kein eigener Weg nach aussen je Feature.** Wirkungen nach aussen sind Befehle des Katalogs und laufen über
    `afterCommit` (später den Postausgang). Eingehendes schreibt über den `RecordWriter` mit den Rechten eines
