@@ -69,7 +69,7 @@ class AppDefinitionTest extends DynamicDataTestCase
         ]);
 
         $this->group = Menu::create(['app_id' => $this->sales->id, 'label' => ['de' => 'Verkauf'], 'sort_order' => 10]);
-        app(DataMenu::class)->create($this->customers, $this->group->id);
+        $customersMenu = app(DataMenu::class)->create($this->customers, $this->group->id);
         app(DataMenu::class)->create($this->orders, $this->group->id);
         $this->report = Report::query()->create(['name' => 'Umsatz', 'owner_id' => auth()->id(), 'is_shared' => true, 'definition' => ['base' => $this->orders->id, 'fields' => []]]);
         Menu::create(['parent_id' => $this->group->id, 'label' => ['de' => 'Umsatz'], 'route' => 'filament.admin.resources.reports.view', 'route_parameters' => ['record' => (string) $this->report->id], 'sort_order' => 90]);
@@ -81,7 +81,7 @@ class AppDefinitionTest extends DynamicDataTestCase
         $this->role->givePermissionTo(['reports.view', 'data.kunden.view', 'data.bestellungen.view']);
         // Aus der Zeit vor den Apps: ausgeblendeter Eintrag einer anderen App (gehört nicht in die Definition).
         $foreign = app(DataMenu::class)->create(CustomTable::query()->where('name', 'hr_personen')->sole(), Menu::create(['app_id' => $this->other->id, 'label' => ['de' => 'Personal']])->id);
-        $this->role->hiddenMenus()->attach([$foreign->id, Menu::query()->where('route', DataMenu::ROUTE)->where('app_id', $this->sales->id)->value('id')]);
+        $this->role->hiddenMenus()->attach([$foreign->id, $customersMenu->id]);
         ScheduledTask::query()->create(['name' => 'Aufräumen', 'type' => 'task_runs_prune', 'app_id' => $this->sales->id, 'frequency' => 'daily', 'parameters' => []]);
         AppManual::query()->create(['app_id' => $this->sales->id, 'locale' => 'de', 'content' => "# Verkauf\n"]);
     }

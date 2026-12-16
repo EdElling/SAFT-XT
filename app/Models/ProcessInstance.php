@@ -11,6 +11,7 @@ use App\Processes\HumanTasks;
 use App\Processes\ProcessBudget;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
+use App\Processes\StartableDefinitions;
 use App\Support\AppLocale;
 use App\Support\Translations;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -104,6 +105,9 @@ class ProcessInstance extends BaseProcessInstance
     /** Endet die Instanz, sind ihre offenen Aufgaben für Menschen hinfällig (B-142 P3.3), gleich auf welchem Weg. */
     protected static function booted(): void
     {
+        // Eine Instanz des Assistenten zeigt die Liste „Läufe“ (ProcessPermissions::seesList).
+        static::created(static fn () => app(StartableDefinitions::class)->flush());
+
         static::updated(static function (self $instance): void {
             if ($instance->wasChanged('status') && ! $instance->isOpen()) {
                 app(HumanTasks::class)->closeFor($instance);

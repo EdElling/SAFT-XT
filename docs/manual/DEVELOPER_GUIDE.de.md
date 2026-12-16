@@ -2514,6 +2514,8 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   `AppPermissions::can` in der App der Definition; `canStart`/`canStartForRecord` fragen nur das. Additiv, keine
   Verneinung. `StartableDefinitions` liest `process_group_id` mit, `ProcessGroupKeys` (scoped) die UUIDs – feste Zahl
   von Abfragen.
+  `seesList`/`seesProcesses` merken ihre Antwort je Person und Request in `StartableDefinitions::remember()` („Läufe“
+  und „Übersicht“ fragen dasselbe); `ProcessInstance` verwirft sie beim Anlegen.
 - **Recht der Gruppe:** `ProcessGroup::START_PERMISSION_PREFIX`, `startPermission()`; `saved` legt es an
   (`Permission::findOrCreate`), `deleted` löscht es; Migration 171 für vorhandene Gruppen. `GrantablePermissions` lässt
   es nur für Gruppen derselben App zu, `RoleForm::label()` zeigt „Gruppe starten: <Name>“, `appSpecific()` kennt das

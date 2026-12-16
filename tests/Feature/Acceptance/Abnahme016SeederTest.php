@@ -70,7 +70,11 @@ class Abnahme016SeederTest extends DynamicDataTestCase
 
         $this->assertEqualsCanonicalizing([User::ROLE_DEFAULT, Abnahme016Seeder::OFFICE_ROLE, MusikschuleDemoSeeder::OFFICE_ROLE], $office->roles->pluck('name')->all());
 
-        foreach (['processes.manage', 'processes.own', 'assistant.data', 'processes.run.'.MusikschuleDemoSeeder::DUNNING_RUN, 'data.musikschule_rechnungen.view', 'data.musikschule_schueler.update'] as $permission) {
+        // Den Mahnlauf startet das Sekretariat über das Recht seiner Gruppe (B-273 W4, Nr. 108), nicht je Definition.
+        $dunningGroup = ProcessDefinition::query()->where('key', MusikschuleDemoSeeder::DUNNING_RUN)->sole()->process_group;
+        $this->assertNotNull($dunningGroup);
+
+        foreach (['processes.manage', 'processes.own', 'assistant.data', $dunningGroup->startPermission(), 'data.musikschule_rechnungen.view', 'data.musikschule_schueler.update'] as $permission) {
             $this->assertTrue($office->hasPermissionTo($permission), $permission);
         }
 

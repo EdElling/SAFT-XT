@@ -2475,6 +2475,8 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `AppPermissions::can` in the definition's app; `canStart`/`canStartForRecord` ask only this. Additive, no negation.
   `StartableDefinitions` also reads `process_group_id`, `ProcessGroupKeys` (scoped) the UUIDs – fixed number of
   queries.
+  `seesList`/`seesProcesses` keep their answer per person and request in `StartableDefinitions::remember()` (“Runs”
+  and “Overview” ask the same); `ProcessInstance` discards it on creation.
 - **Group permission:** `ProcessGroup::START_PERMISSION_PREFIX`, `startPermission()`; `saved` creates it
   (`Permission::findOrCreate`), `deleted` deletes it; migration 171 for existing groups. `GrantablePermissions` allows it
   only for groups of the same app, `RoleForm::label()` shows "Start group: <name>", `appSpecific()` knows the prefix.

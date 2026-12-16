@@ -268,9 +268,10 @@ final class ProcessPermissions
      */
     public static function seesList(User $user): bool
     {
-        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::OWN) || AppPermissions::anywhere($user, self::MONITOR)
+        return app(StartableDefinitions::class)->remember('list', (int) $user->id, static fn (): bool => AppPermissions::anywhere($user, self::MANAGE)
+            || AppPermissions::anywhere($user, self::OWN) || AppPermissions::anywhere($user, self::MONITOR)
             || ProcessDefinition::query()->where('owner_id', $user->id)->exists() || self::startableIds($user) !== []
-            || ProcessInstance::query()->where('user_id', $user->id)->where('origin', ProcessInstance::ASSISTANT)->exists();
+            || ProcessInstance::query()->where('user_id', $user->id)->where('origin', ProcessInstance::ASSISTANT)->exists());
     }
 
     /**
@@ -279,8 +280,8 @@ final class ProcessPermissions
      */
     public static function seesProcesses(User $user): bool
     {
-        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::MONITOR)
-            || self::startableIds($user, ProcessFormat::PROCESS) !== [];
+        return app(StartableDefinitions::class)->remember('processes', (int) $user->id, static fn (): bool => AppPermissions::anywhere($user, self::MANAGE)
+            || AppPermissions::anywhere($user, self::MONITOR) || self::startableIds($user, ProcessFormat::PROCESS) !== []);
     }
 
     /**
