@@ -10,6 +10,7 @@ namespace App\Models\Base;
 
 use App\Models\App;
 use App\Models\CustomTable;
+use App\Models\ProcessGroup;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\RuleRun;
@@ -51,9 +52,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon|null $updated_at
  * @property string|null $pattern
  * @property int|null $pattern_version
+ * @property int|null $process_group_id
  * @property App $app
  * @property CustomTable|null $custom_table
  * @property User|null $user
+ * @property ProcessGroup|null $process_group
  * @property \App\Models\ProcessDefinition|null $process_definition
  * @property ProcessInstance|null $process_instance
  * @property Collection|\App\Models\ProcessDefinition[] $process_definitions
@@ -83,6 +86,7 @@ class ProcessDefinition extends Model
         'request_decided_at' => 'datetime',
         'request_result_id' => 'int',
         'pattern_version' => 'int',
+        'process_group_id' => 'int',
     ];
 
     protected $fillable = [
@@ -111,6 +115,7 @@ class ProcessDefinition extends Model
         'request_result_id',
         'pattern',
         'pattern_version',
+        'process_group_id',
     ];
 
     public function app(): BelongsTo
@@ -126,6 +131,11 @@ class ProcessDefinition extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'request_decided_by');
+    }
+
+    public function process_group(): BelongsTo
+    {
+        return $this->belongsTo(ProcessGroup::class);
     }
 
     public function process_definition(): BelongsTo

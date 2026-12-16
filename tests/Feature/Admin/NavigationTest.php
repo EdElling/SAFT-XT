@@ -40,7 +40,7 @@ class NavigationTest extends TestCase
         $nav = $this->labels($this->superAdmin());
 
         $this->assertSame(
-            ['Automatisierung' => ['Regeln', 'Läufe', 'Prozesse', 'Überwachung'], 'Administration' => ['Benutzer und Zugriff', 'Datenbank', 'Anwendung', 'Betrieb']],
+            ['Automatisierung' => ['Übersicht', 'Regeln', 'Läufe', 'Prozesse', 'Überwachung'], 'Administration' => ['Benutzer und Zugriff', 'Datenbank', 'Anwendung', 'Betrieb']],
             $nav['groups'],
         );
     }

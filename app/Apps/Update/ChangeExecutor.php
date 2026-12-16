@@ -25,6 +25,7 @@ use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\Menu;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
@@ -355,6 +356,12 @@ final class ChangeExecutor
             $this->done[] = $step->label;
         }
 
+        // Gruppen (B-273 W3, Nr. 107) vor den Automatisierungen, die sie über den Schlüssel nennen.
+        foreach ([...$of('automation_group', ChangeStep::CREATE), ...$of('automation_group', ChangeStep::UPDATE)] as $step) {
+            DefinitionAutomations::saveGroup($app, $step->key, $step->action === ChangeStep::CREATE ? $step->target : self::values($step->changes), partial: $step->action === ChangeStep::UPDATE);
+            $this->done[] = $step->label;
+        }
+
         // Regeln, Läufe und Prozesse vor den Rollen: Startrechte neuer Definitionen entstehen mit ihnen (B-142 P5.1).
         $this->automations($app, $of('automation', ChangeStep::CREATE), $of('automation', ChangeStep::UPDATE), $user);
         $this->roles($app, $of('role', ChangeStep::CREATE), $of('role', ChangeStep::UPDATE));
@@ -623,6 +630,12 @@ final class ChangeExecutor
         foreach ($menus->sortByDesc($level) as $menu) {
             $menu->delete();
             $this->done[] = References::defaultLabel($menu->getTranslations('label'));
+        }
+
+        // Gruppe entfernt: Ihre Läufe und Prozesse stehen danach unter „Weitere“ (ProcessGroup::booted).
+        foreach ($of('automation_group') as $step) {
+            ProcessGroup::query()->where('uuid', $step->key)->where('app_id', $app->id)->first()?->delete();
+            $this->done[] = $step->label;
         }
 
         foreach ($of('report') as $step) {

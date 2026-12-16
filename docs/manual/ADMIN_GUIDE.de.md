@@ -3967,6 +3967,31 @@ Assistenten“** und in der **Überwachung** mit der Art *Vom Assistenten*.
   sie scheitern zu lassen. Eine offene Instanz hält die Auswertungen, die sie nennt: Sie lassen sich nicht löschen,
   solange sie läuft.
 
+### Übersicht und Gruppen
+
+**Automatisierung › Übersicht** zeigt die Läufe und Prozesse der aktuellen App als Kacheln
+([Anwenderhandbuch 4.24](USER_GUIDE.de.md#424-seite-automatisierung)). Den Menüeintrag sieht, wer in einer App einen
+Lauf oder Prozess starten darf, *Prozesse: verwalten* oder *Prozesse: überwachen* hat oder eigene Läufe besitzt.
+
+- **Gruppen:** Der Knopf **„Gruppen“** oben rechts (nur mit *Prozesse: verwalten*) öffnet die Liste der Gruppen mit
+  Reitern je App. Eine Gruppe hat einen Namen und eine Beschreibung je Sprache und eine **Reihenfolge** (kleinere
+  Zahlen stehen weiter oben). Zuordnen: im Formular des Laufs bzw. Prozesses im ersten Abschnitt das Feld **„Gruppe“**;
+  angeboten werden nur Gruppen derselben App, bei persönlichen Läufen fehlt das Feld. Die Listen der Läufe und Prozesse
+  haben die Spalte und den Filter **„Gruppe“** (auch „ohne Gruppe“). Regeln haben keine Gruppe.
+- **Löschen einer Gruppe:** Die Rückfrage nennt, wie viele Läufe und Prozesse danach unter **„Weitere“** stehen; sie
+  laufen unverändert weiter. Die Änderung steht im Verlauf jeder Definition.
+- **Was wer sieht:** Eine Kachel erscheint, wenn die Person den Lauf oder Prozess starten darf, bzw. bei eigenen
+  persönlichen Läufen. Wer *Prozesse: verwalten* hat, sieht auf der Seite auch **inaktive** und **noch nicht
+  freigegebene** Definitionen, abgeblendet mit **„Bearbeiten“**; die Karte auf dem Dashboard zeigt nur Startbares.
+  Leere Gruppen entfallen.
+- **Reiter „Handlungsbedarf“:** Für *Prozesse: verwalten* und *Prozesse: überwachen*: Fehlgeschlagenes der letzten
+  7 Tage, Angehaltenes (auch „Angehalten: Freigabe ungültig“), Definitionen mit ungültiger Freigabe, dazu nur für die
+  Verwaltung offene Anträge und Regeln mit Fehlern. **„Alle anzeigen“** öffnet die **Überwachung** mit den passenden
+  Filtern; dort gibt es neu den Filter **„Lauf oder Prozess“**.
+- **App-Paket:** Gruppen gehen mit dem Teil „Regeln, Läufe und Prozesse“ mit, samt Zuordnung (ab SAFT 0.19.0,
+  `saft_min`). Beim Aktualisieren legt der Änderungsplan neue Gruppen an, ändert und entfernt sie; eine Kopie der App
+  bekommt eigene Gruppen. Die Musikschule-Demo bringt ab 1.15 „Fakturierung“ und „Zahlungen“ mit.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)

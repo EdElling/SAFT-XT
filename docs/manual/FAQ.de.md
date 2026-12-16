@@ -776,6 +776,22 @@ meist einem Datensatz, und kann **warten**: Er ruht bis zu einem Zeitpunkt und m
 „Rechnung nachfassen“. Ein Prozess darf mehrmals gleichzeitig laufen und hat keine Vorschau (siehe
 [Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten)).
 
+### Ein Lauf oder Prozess fehlt in der Übersicht der Automatisierung.
+
+**Automatisierung › Übersicht** zeigt die Läufe und Prozesse der App, die oben gewählt ist; wechseln Sie gegebenenfalls
+die App. Eine Kachel erscheint nur, wenn Sie den Lauf oder Prozess starten dürfen und er aktiv und freigegeben ist.
+Wer Läufe und Prozesse verwaltet, sieht auf der Seite auch Inaktives und noch nicht Freigegebenes, abgeblendet mit
+„Bearbeiten“; die Karte auf dem Dashboard zeigt nur Startbares. Eine Gruppe ohne Kachel entfällt (siehe
+[Anwenderhandbuch 4.24](USER_GUIDE.de.md#424-seite-automatisierung)).
+
+### Was ist der Unterschied zwischen „Handlungsbedarf“ und der Überwachung?
+
+Der Reiter **„Handlungsbedarf“** auf der Seite **Automatisierung › Übersicht** ist der Einstieg: Er zeigt nur, was
+Aufmerksamkeit braucht (Fehlgeschlagenes der letzten 7 Tage, Angehaltenes, ungültige Freigaben, offene Anträge,
+Regeln mit Fehlern), je höchstens fünf Einträge. **Automatisierung › Überwachung** ist die vollständige Liste aller
+Instanzen, in der Sie suchen, filtern, anhalten, fortsetzen und abbrechen. „Alle anzeigen“ im Reiter führt in die
+passend gefilterte Überwachung.
+
 ### Kann mir der Assistent einen Prozess bauen?
 
 Ja. Auf **„Prozess erstellen“** und **„Prozess bearbeiten“** öffnet der Knopf **„Assistent“** ein Fenster, wenn die KI

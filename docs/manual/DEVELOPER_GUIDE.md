@@ -1113,6 +1113,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children; roles additionally `row_access` (only when present): per table `table` (key of the table), `view` (tree of the *view* restriction with `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` instead of ids) and `formula` (text for readability only), `change` and `change_formula` likewise for the *change* restriction (from v0.12.0); at least one of the two trees |
 | `documents` | document templates (part `documents`): `key`, `name`, `table` (base table), `recipient`, `body`, `file_name`, `language_field`, `file_field` (field names of the base table), `email_to`, `email_subject`, `email_body`, `email_reply_to` (email with placeholders), `qr_bill` (QR bill: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – texts with placeholders), `formats` (`pdf`, `docx` or `both`; if the key is missing, `pdf` applies), `is_active`, `sort_order`. Sections `{{#table}}` name child tables by name; a copy with a new prefix renames them. The letterhead is not included |
 | `automations` | rules, runs and processes (part `automations`, B-142 P5.1, `DefinitionAutomations`): per definition `key` (UUID of the definition), `name` (business key, unique across the installation), `kind` (`rule`, `run`, `process`), `label` and `description` per language, `sort_order`, `log_verbose` and `document` – the `saft-process/1` document of the **approved** version without `key`. Not approved, personal or from the assistant: not included. References in the document: tables and fields by name, reports and menus by key, roles (`to.role`) and templates by name, `call`/`process.start` by business key; specific people (`to.users`, B-262) do not travel. Installing creates them inactive without approval before the roles (start permissions `processes.run.<name>`), sets `to.role` to renamed roles and checks them with the `ProcessValidator` (notes); a copy puts the prefix in front of `name`, calls and start permissions. Updating compares with the latest version; a changed `document` becomes a draft through `ProcessDefinition::revise()`. `saft_min` `0.18.0` |
+| `automation_groups` | groups of runs and processes (B-273/W3, no. 107, `DefinitionAutomations::groups()`): per group `key` (UUID), `name` and `description` per language, `sort_order`; only with the `automations` part and only if the app has groups. An automation names its group in the attribute `group` (key). The validator requires a known group (`apps.definition.errors.automation_group`); installation creates groups before the automations, a copy gets new keys and maps `group` along; update knows the object kind `automation_group` (create, change, remove). `saft_min` `0.19.0` (`AppDefinition::SAFT_MIN_AUTOMATION_GROUPS`) |
 | `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; “Design app” builds without `automations`, `AppDefinition::designParts()`) |
 
 **Reports** (`reports[].definition`) list their fields as `{key, path, field, bucket, label}` with `field` =
@@ -2439,6 +2440,30 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Database:** migration 168 (`process_definitions.pattern`, `pattern_version`).
 - **Log:** `ProcessStepsTable` with the empty state `processes.ui.steps.empty`.
 - **Tests:** `ProcessPatternsTest`, `DemoSeedersTest` (music school 1.14), browser `ProcessFlowsTest` (PRZ-56, PRZ-57).
+
+**Groups and the "Automation" page (B-273/W3, no. 107).**
+
+- **Data:** `process_groups` (migration 169; UUID, `app_id`, `name`/`description` per language, `sort_order`), model
+  `ProcessGroup` (`BelongsToApp`, `HasAuditLog`, `HasStableKey`, `HasTranslatedAttributes`, `getRouteKeyName()` =
+  `uuid`); `process_definitions.process_group_id` (nullOnDelete). `ProcessDefinition::saving` drops groups of personal
+  definitions and of other apps; `ProcessGroup::deleting` sets the definitions' group to `null` through Eloquent
+  (logged).
+- **Maintenance:** `ProcessGroupResource` (no navigation, `HasAppTabs`, `emptyStateHeading`), `ProcessGroupPolicy`
+  (*Processes: manage*), `ProcessGroupSelect::make()`/`column()`/`filter()` in `ProcessDefinitionForm`, `ProcessForm`
+  and both lists.
+- **Tiles:** `App\Processes\Overview\AutomationTiles::board(user, app, withInactive)` → `AutomationBoard`
+  (`sections`, `personal`, `openTasks`, `previews`), one `AutomationTile` per definition (button `START`, `PREVIEW`,
+  `RUNNING`, `INACTIVE`, `NONE`). A fixed number of queries (`withCount`/`withMax` within `instanceScope`, versions,
+  instances with a preset relation, groups, scheduled tasks, tasks, previews). Inactive ones only with `withInactive`
+  and `canManage`.
+- **Needs attention:** `AutomationAttention::sections(user, app)` (`DAYS` = 7, `LIMIT` = 5; `canSee()` = `canManage`
+  or `canMonitor`), Livewire `AutomationMonitor`.
+- **UI:** `AutomationPage` (slug `automation`, tabs via `?view=`), widget `AutomationStartWidget` (dashboard and page,
+  `page`), component `x-automation-tile`, CSS `.saft-automation-*` in `PanelAppearance`. Menu `automation.overview`
+  (migration 170), visible through `ProcessPermissions::seesOverview()`. Filter `process_definition_id` in
+  `ListProcessInstances`.
+- **Tests:** `AutomationOverviewTest`, `AppAutomationsTest`, `DemoSeedersTest` (music school 1.15), browser
+  `ProcessFlowsTest` (PRZ-63 to PRZ-67, PRZ-70).
 
 ## Appendix A – Step-by-step guides
 

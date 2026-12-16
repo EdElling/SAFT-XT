@@ -3804,6 +3804,30 @@ in **Monitoring** with the kind *From the assistant*.
   log: right for a step) instead of letting it fail. An open instance keeps the reports it names: they cannot be
   deleted while it runs.
 
+### Overview and groups
+
+**Automation › Overview** shows the runs and processes of the current app as tiles
+([User guide 4.24](USER_GUIDE.md#424-the-automation-page)). The menu entry is visible to anyone who may start a run or
+process in an app, has *Processes: manage* or *Processes: monitor*, or owns personal runs.
+
+- **Groups:** the **"Groups"** button at the top right (only with *Processes: manage*) opens the list of groups with
+  tabs per app. A group has a name and a description per language and an **order** (smaller numbers come first).
+  Assigning: in the form of the run or process, the **"Group"** field in the first section; only groups of the same
+  app are offered, and personal runs have no such field. The lists of runs and processes have the **"Group"** column
+  and filter (including "without group"). Rules have no group.
+- **Deleting a group:** the confirmation says how many runs and processes will then be under **"Other"**; they keep
+  running unchanged. The change appears in the history of each definition.
+- **Who sees what:** a tile appears if the person may start the run or process, or for their own personal runs. Those
+  with *Processes: manage* also see **inactive** and **not yet approved** definitions on the page, dimmed with
+  **"Edit"**; the dashboard card shows only what can be started. Empty groups are left out.
+- **"Needs attention" tab:** for *Processes: manage* and *Processes: monitor*: failures of the last 7 days, held
+  instances (including "Paused: approval invalid"), definitions with an invalid approval, and for managers only open
+  requests and rules with errors. **"Show all"** opens **Monitoring** with the matching filters; it has the new filter
+  **"Run or process"**.
+- **App package:** groups travel with the part "Rules, runs and processes", including the assignment (from SAFT 0.19.0,
+  `saft_min`). On update, the change plan creates, changes and removes groups; a copy of the app gets its own groups.
+  The music school demo ships "Invoicing" and "Payments" from 1.15.
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive

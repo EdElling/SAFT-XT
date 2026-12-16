@@ -40,6 +40,7 @@
    - [4.21 I miei compiti](#421-i-miei-compiti)
    - [4.22 Processi con l’assistente](#422-processi-con-lassistente)
    - [4.23 Workflow su un record](#423-workflow-su-un-record)
+   - [4.24 La pagina «Automazione»](#424-la-pagina-automazione)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -1429,6 +1430,32 @@ cosa ricevete dopo:
 - **Ricordamelo:** data e osservazione. In quel giorno la campanella vi ricorda il record con «Promemoria: …».
 - **Presa visione:** un’osservazione. Il ruolo conferma con «Preso visione»; ne siete informati con la sua
   osservazione.
+
+### 4.24 La pagina «Automazione»
+
+In **Automazione › Panoramica** vede su una pagina tutte le elaborazioni e i processi dell’app corrente che può
+avviare. La pagina segue l’app scelta in alto; senza app scelta chiede di sceglierne una.
+
+1. **Scheda «Avviare»:** In alto compare **«Mi riguarda»** quando qualcosa la attende: compiti aperti (link a **I miei
+   compiti**, [4.21](#421-i-miei-compiti)) e anteprime delle sue elaborazioni non ancora confermate, con la data di
+   scadenza.
+2. **Riquadri per gruppo:** Sotto si trovano i riquadri, ordinati secondo i gruppi creati dall’amministrazione (ad es.
+   «Fatturazione»); ciò che non appartiene a nessun gruppo sta sotto **«Altri»**, le sue elaborazioni personali sotto
+   **«Le mie automazioni»**. Un riquadro mostra nome, tipo (elaborazione o processo), descrizione, l’ultima esecuzione
+   con il risultato (o «Mai eseguita»), la prossima scadenza e, per i processi, quanti sono in corso e in attesa.
+3. **Pulsante del riquadro:** dipende dallo stato.
+   - **«Avvia»** apre la stessa finestra della lista ([4.12](#412-avviare-elaborazioni),
+     [4.20](#420-avviare-processi)).
+   - **«Apri anteprima»**: un’anteprima di questa elaborazione la attende.
+   - **«In corso»**: l’elaborazione è in corso; il pulsante la apre.
+   - **«Alla tabella»**: il processo si avvia su un record ([4.23](#423-workflow-su-un-record)).
+   - Inoltre i link **«Istanze»** (processi) o **«Ultima elaborazione»**.
+4. **Scheda «Da gestire»:** la vede solo chi gestisce o monitora elaborazioni e processi. Mostra ciò che richiede
+   attenzione: fallimenti degli ultimi 7 giorni, istanze sospese, approvazioni non valide, richieste aperte e regole
+   con errori, al massimo cinque voci ciascuno. **«Mostra tutto»** apre la lista filtrata **Automazione ›
+   Monitoraggio**, dove si interviene.
+
+La scheda **«Automazione»** del dashboard mostra gli stessi riquadri, con il link **«Mostra tutto»** a questa pagina.
 
 ---
 

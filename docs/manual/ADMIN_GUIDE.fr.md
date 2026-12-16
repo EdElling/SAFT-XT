@@ -4154,6 +4154,35 @@ traitements, un tel processus est une instance unique sans définition dans la l
   (motif dans le journal : droit pour une étape) au lieu de la laisser échouer. Une instance ouverte retient les
   rapports qu’elle cite : ils ne peuvent pas être supprimés tant qu’elle tourne.
 
+### Vue d’ensemble et groupes
+
+**Automatisation › Vue d’ensemble** montre les traitements et processus de l’application courante sous forme de tuiles
+([Guide utilisateur 4.24](USER_GUIDE.fr.md#424-la-page--automatisation-)). L’entrée de menu est visible pour qui peut
+lancer un traitement ou un processus dans une application, a *Processus: gérer* ou *Processus: surveiller*, ou possède
+des traitements personnels.
+
+- **Groupes :** le bouton **« Groupes »** en haut à droite (seulement avec *Processus: gérer*) ouvre la liste des
+  groupes avec des onglets par application. Un groupe a un nom et une description par langue et un **ordre** (les
+  petits nombres viennent en premier). Attribuer : dans le formulaire du traitement ou du processus, le champ
+  **« Groupe »** dans la première section ; seuls les groupes de la même application sont proposés, les traitements
+  personnels n’ont pas ce champ. Les listes des traitements et processus ont la colonne et le filtre **« Groupe »**
+  (aussi « sans groupe »). Les règles n’ont pas de groupe.
+- **Supprimer un groupe :** la confirmation indique combien de traitements et processus seront ensuite sous
+  **« Autres »** ; ils continuent de fonctionner sans changement. La modification figure dans l’historique de chaque
+  définition.
+- **Qui voit quoi :** une tuile apparaît si la personne peut lancer le traitement ou le processus, ou pour ses propres
+  traitements personnels. Avec *Processus: gérer*, la page montre aussi les définitions **inactives** et **pas encore
+  approuvées**, atténuées avec **« Modifier »** ; la carte du tableau de bord ne montre que ce qui peut être lancé. Les
+  groupes vides sont omis.
+- **Onglet « À traiter » :** pour *Processus: gérer* et *Processus: surveiller* : échecs des 7 derniers jours,
+  instances suspendues (y compris « Suspendu : approbation invalide »), définitions dont l’approbation n’est pas
+  valable et, pour la gestion seulement, demandes ouvertes et règles en erreur. **« Tout afficher »** ouvre la
+  **Surveillance** avec les filtres correspondants ; elle a le nouveau filtre **« Traitement ou processus »**.
+- **Paquet d’application :** les groupes accompagnent la partie « Règles, traitements et processus », avec
+  l’attribution (à partir de SAFT 0.19.0, `saft_min`). Lors d’une mise à jour, le plan de modifications crée, modifie
+  et supprime les groupes ; une copie de l’application reçoit ses propres groupes. La démo École de musique apporte
+  « Facturation » et « Paiements » à partir de 1.15.
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).

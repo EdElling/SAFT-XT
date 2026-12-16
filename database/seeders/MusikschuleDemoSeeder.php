@@ -79,6 +79,9 @@ use RuntimeException;
  *
  * Mitgelieferte Muster (1.14, B-272 W2, Nr. 106): „Freigabe einholen“ für Rechnungen (Rolle „Musikschule“) und
  * „Wiedervorlage an mich“ für Schüler als gewöhnliche Prozesse mit Start von Hand am Datensatz.
+ *
+ * Gruppen (1.15, B-273 W3): „Fakturierung“ (Rechnungslauf, Mahnlauf, Freigabe einholen) und „Zahlungen“ (Überwachen,
+ * Nachfassen, Zahlungsaufschub) ordnen die Kacheln der Seite „Automatisierung“.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

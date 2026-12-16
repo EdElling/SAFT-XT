@@ -3573,3 +3573,42 @@ no. n".
     no new `.env` variable, plugin API unchanged. The log of an instance without steps shows "No steps yet". Follow-up
     issues B-293 (`saft_min` by components, EdElling/SAFT-XT-planung#294), B-294 (permission comparison in the change
     plan, #295), B-295 (take over a newer version, #296), B-296 (patterns from packages and plugins, #297).
+107. **Groups of runs and processes, "Automation" page with tiles, views "Start" and "Needs attention"**
+    (16.12.2026, B-273/W3, EdElling/SAFT-XT-planung#298, WORKFLOWS.md §5 and §6; WORKFLOWS.md §9 guardrails 7, 8 and 9,
+    CONFIG_PERSPECTIVE.md §8 guardrails 2, 3, 4 and 7, MASKS.md §11 guardrails 6 and 7; addendum to no. 90, 97 and 98).
+    Decided (go 16.12.2026) and implemented:
+    1. **Group as its own object kind:** table `process_groups` (UUID, app, name and description per language, order;
+       migration 169) and `process_definitions.process_group_id` (at most one group, set to `null` when the group is
+       deleted). The column is kind-neutral; in W3 only runs and processes get a group, rules do not (WORKFLOWS
+       question 4). The model drops the group of personal definitions and groups of another app on save. Deleting a
+       group keeps the definitions running (they move to "Other") and logs the change per definition.
+    2. **Maintenance without a new permission:** resource "Groups" without a menu entry, reached through the page's
+       "Groups" button; *Processes: manage* in the group's app (`ProcessGroupPolicy`). The "Group" field sits in the
+       first section of the "Run" and "Process" forms (`ProcessGroupSelect`, only groups of the app), with column and
+       filter in both lists.
+    3. **Tiles as a building block:** `App\Processes\Overview\AutomationTiles` returns an `AutomationBoard` with one
+       section per group (empty ones are left out), "Other" and "My automations", plus "Needs me" (open tasks, waiting
+       previews). An `AutomationTile` carries the button by state (Start, Open preview, Running, Edit, none for
+       processes per record). A fixed number of queries, independent of the number of definitions. Page, dashboard card
+       (`AutomationStartWidget`) and later a start page (B-279) use the same block (CONFIG_PERSPECTIVE guardrail 2).
+    4. **Permissions in one place (guardrail 7):** a tile shows what `ProcessPermissions::canStart` or `owns` allows;
+       counts and last instance only from `instanceScope`. On the page, managers also see inactive and unapproved
+       definitions as dimmed tiles with "Edit" (user decision at the GUI review); the dashboard shows only what can be
+       started. The menu entry follows `ProcessPermissions::seesOverview()`. No new permission.
+    5. **"Automation" page:** `AutomationPage` as entry "Overview" at the top of the "Automation" menu (migration 170),
+       following the current app (`CurrentApp`). Tab "Start" for everyone, "Needs attention" (`AutomationAttention`,
+       `AutomationMonitor`) for those who manage or monitor: failures and rules with errors in the last 7 days (fixed in
+       code), held instances, invalid approvals, open requests (these and the rules for managers only), at most 5 entries
+       per section and "Show all" into the filtered "Monitoring" list (new filter "Run or process"). The lists per kind
+       stay (WORKFLOWS §5 "Placement").
+    6. **App package (guardrail 8, MASKS guardrail 7):** part `automation_groups` (key, name, description, order) and
+       attribute `group` on an automation, both with the "automations" part. Validation, installation, copy (new keys,
+       `group` mapped along), comparison and update (object kind `automation_group`, before the automations). A package
+       with groups requires `saft_min` 0.19.0. The music school (1.15) ships "Invoicing" and "Payments".
+    7. **Group permission left to W4:** whether a start permission per group adds to the permission per definition or
+       can withdraw it (WORKFLOWS question 5) is decided in W4; `canStart` stays the one place where it is added.
+    *Why:* many runs and processes need an order by topic instead of by technique; the page answers "what can I start"
+    and "where must I act" without replacing the lists. As a building block it stays usable for dashboard and start page.
+    *Consequence:* new classes `ProcessGroup`, `ProcessGroupPolicy`, `ProcessGroupResource`, `ProcessGroupSelect`,
+    `App\Processes\Overview\*`, `AutomationPage`, `AutomationStartWidget`, `AutomationMonitor`; migrations 169 and 170;
+    `lang/*/automation.php`. No new read site, no new permission, no new `.env` variable, plugin API unchanged.

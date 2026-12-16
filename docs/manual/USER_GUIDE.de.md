@@ -40,6 +40,7 @@
    - [4.21 Meine Aufgaben](#421-meine-aufgaben)
    - [4.22 Prozesse mit dem Assistenten](#422-prozesse-mit-dem-assistenten)
    - [4.23 Workflows am Datensatz](#423-workflows-am-datensatz)
+   - [4.24 Seite „Automatisierung“](#424-seite-automatisierung)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -1431,6 +1432,33 @@ angeben und was Sie danach bekommen:
 - **Wiedervorlage an mich:** Datum und Bemerkung. An diesem Tag erinnert die Glocke mit „Wiedervorlage: …“.
 - **Zur Kenntnis mit Bestätigung:** eine Bemerkung. Die Rolle bestätigt mit „Zur Kenntnis genommen“; Sie erfahren es
   mit ihrer Bemerkung.
+
+### 4.24 Seite „Automatisierung“
+
+Unter **Automatisierung › Übersicht** sehen Sie auf einer Seite alle Läufe und Prozesse der aktuellen App, die Sie
+starten dürfen. Die Seite folgt der App, die Sie oben gewählt haben; ohne gewählte App bittet sie darum.
+
+1. **Reiter „Starten“:** Oben steht **„Braucht mich“**, wenn etwas auf Sie wartet: offene Aufgaben (Link zu **Meine
+   Aufgaben**, [4.21](#421-meine-aufgaben)) und Vorschauen Ihrer Läufe, die noch nicht bestätigt sind, mit dem Datum,
+   an dem sie verfallen.
+2. **Kacheln nach Gruppen:** Darunter stehen die Kacheln, geordnet nach den Gruppen, die die Administration angelegt
+   hat (z. B. „Fakturierung“); was keiner Gruppe angehört, steht unter **„Weitere“**, Ihre persönlichen Läufe unter
+   **„Meine Automatisierungen“**. Eine Kachel zeigt Name, Art (Lauf oder Prozess), Beschreibung, wann sie zuletzt lief
+   und mit welchem Ergebnis (bzw. „Noch nie gelaufen“), den nächsten Termin und bei Prozessen, wie viele gerade laufen
+   und warten.
+3. **Knopf der Kachel:** Er hängt vom Zustand ab.
+   - **„Starten“** öffnet denselben Dialog wie in der Liste ([4.12](#412-läufe-starten), [4.20](#420-prozesse-starten)).
+   - **„Vorschau öffnen“**: Eine Vorschau dieses Laufs wartet auf Sie.
+   - **„Läuft“**: Der Lauf ist gerade unterwegs; der Knopf öffnet ihn.
+   - **„Zur Tabelle“**: Der Prozess startet an einem Datensatz ([4.23](#423-workflows-am-datensatz)).
+   - Dazu die Links **„Instanzen“** (bei Prozessen) bzw. **„Letzter Lauf“**.
+4. **Reiter „Handlungsbedarf“:** Nur wer Läufe und Prozesse verwaltet oder überwacht, sieht ihn. Er zeigt, was
+   Aufmerksamkeit braucht: Fehlgeschlagenes der letzten 7 Tage, Angehaltenes, ungültige Freigaben, offene Anträge und
+   Regeln mit Fehlern, je höchstens fünf Einträge. **„Alle anzeigen“** öffnet die passend gefilterte Liste
+   **Automatisierung › Überwachung**, in der Sie eingreifen.
+
+Dieselben Kacheln zeigt die Karte **„Automatisierung“** auf dem Dashboard, mit dem Link **„Alle anzeigen“** auf diese
+Seite.
 
 ---
 

@@ -66,7 +66,7 @@ final class AppDefinitionValidator
             $this->fail('app.name.'.AppLocale::default(), __('apps.definition.errors.missing'));
         }
 
-        foreach (['tables', 'external_tables', 'report_links', 'reports', 'menus', 'roles', 'tasks', 'documents', 'automations'] as $list) {
+        foreach (['tables', 'external_tables', 'report_links', 'reports', 'menus', 'roles', 'tasks', 'documents', 'automations', 'automation_groups'] as $list) {
             if (! array_is_list((array) ($definition[$list] ?? []))) {
                 $this->fail($list, __('apps.definition.errors.list'));
             }
@@ -122,6 +122,27 @@ final class AppDefinitionValidator
                 if (filled($document[$attr] ?? null) && ! in_array($document[$attr], $fieldsOf[$table], true)) {
                     $this->fail("documents[{$i}].{$attr}", __('apps.definition.errors.unknown_field', ['field' => $table.'.'.$document[$attr]]));
                 }
+            }
+        }
+
+        // Gruppen der Läufe und Prozesse (B-273 W3, Nr. 107): Schlüssel und Name in einer Sprache.
+        $groups = [];
+
+        foreach ((array) ($definition['automation_groups'] ?? []) as $i => $group) {
+            $group = (array) $group;
+            $this->key("automation_groups[{$i}].key", $group['key'] ?? null);
+            $groups[] = $group['key'] ?? null;
+
+            if (! is_array($group['name'] ?? null) || blank(AppLocale::pick($group['name']))) {
+                $this->fail("automation_groups[{$i}].name", __('apps.definition.errors.missing'));
+            }
+        }
+
+        foreach ((array) ($definition['automations'] ?? []) as $i => $automation) {
+            $group = ((array) $automation)['group'] ?? null;
+
+            if ($group !== null && ! in_array($group, $groups, true)) {
+                $this->fail("automations[{$i}].group", __('apps.definition.errors.automation_group', ['group' => is_scalar($group) ? (string) $group : '']));
             }
         }
 

@@ -8,6 +8,7 @@ use App\DynamicData\CustomTableLookup;
 use App\Filament\Resources\ProcessDefinitions\Concerns\SyncsRunDocument;
 use App\Filament\Resources\ProcessDefinitions\Pages\CreateProcessDefinition;
 use App\Filament\Support\AppSelect;
+use App\Filament\Support\ProcessGroupSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\DeclaredEffect;
@@ -75,6 +76,8 @@ class ProcessDefinitionForm
                     // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
+                // Gruppe (B-273 W3, Nr. 107): ordnet die Kachel auf der Seite „Automatisierung“; persönlich ohne Gruppe.
+                ProcessGroupSelect::make(static fn (mixed $livewire, ?ProcessDefinition $record): bool => self::isPersonal($livewire, $record)),
             ]),
             ProcessRequestSection::make(),
             // Formular „Ablauf“ als Ansicht des JSON (B-261, Nr. 84).

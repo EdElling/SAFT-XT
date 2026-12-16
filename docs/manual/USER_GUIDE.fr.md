@@ -40,6 +40,7 @@
    - [4.21 Mes tâches](#421-mes-tâches)
    - [4.22 Processus avec l’assistant](#422-processus-avec-lassistant)
    - [4.23 Workflows sur un enregistrement](#423-workflows-sur-un-enregistrement)
+   - [4.24 La page « Automatisation »](#424-la-page--automatisation-)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1507,6 +1508,36 @@ lancement et ce que vous recevez ensuite :
 - **Me le rappeler :** date et remarque. Ce jour-là, la cloche vous le rappelle avec « Rappel : … ».
 - **Prise de connaissance :** une remarque. Le rôle confirme avec « Pris connaissance » ; vous en êtes informé avec
   sa remarque.
+
+### 4.24 La page « Automatisation »
+
+Sous **Automatisation › Vue d’ensemble**, vous voyez sur une page tous les traitements et processus de l’application
+courante que vous pouvez lancer. La page suit l’application choisie en haut ; sans application choisie, elle vous
+demande d’en choisir une.
+
+1. **Onglet « Lancer » :** En haut, **« M’attend »** apparaît quand quelque chose vous attend : tâches ouvertes (lien
+   vers **Mes tâches**, [4.21](#421-mes-tâches)) et aperçus de vos traitements pas encore confirmés, avec la date
+   d’expiration.
+2. **Tuiles par groupe :** Dessous figurent les tuiles, classées selon les groupes créés par l’administration (p. ex.
+   « Facturation ») ; ce qui n’appartient à aucun groupe est sous **« Autres »**, vos traitements personnels sous
+   **« Mes automatisations »**. Une tuile montre le nom, le type (traitement ou processus), la description, la
+   dernière exécution et son résultat (ou « Jamais exécuté »), la prochaine échéance et, pour les processus, combien
+   sont en cours et en attente.
+3. **Bouton de la tuile :** il dépend de l’état.
+   - **« Lancer »** ouvre la même boîte de dialogue que dans la liste ([4.12](#412-lancer-des-traitements),
+     [4.20](#420-lancer-des-processus)).
+   - **« Ouvrir l’aperçu »** : un aperçu de ce traitement vous attend.
+   - **« En cours »** : le traitement est en route ; le bouton l’ouvre.
+   - **« Vers la table »** : le processus se démarre sur un enregistrement
+     ([4.23](#423-workflows-sur-un-enregistrement)).
+   - S’y ajoutent les liens **« Instances »** (processus) ou **« Dernier traitement »**.
+4. **Onglet « À traiter » :** seules les personnes qui gèrent ou surveillent les traitements et processus le voient.
+   Il montre ce qui demande de l’attention : échecs des 7 derniers jours, instances suspendues, approbations non
+   valables, demandes ouvertes et règles en erreur, cinq entrées au plus chacune. **« Tout afficher »** ouvre la liste
+   filtrée **Automatisation › Surveillance**, où vous intervenez.
+
+La carte **« Automatisation »** du tableau de bord montre les mêmes tuiles, avec le lien **« Tout afficher »** vers
+cette page.
 
 ---
 

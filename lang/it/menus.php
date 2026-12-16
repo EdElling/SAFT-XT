@@ -85,6 +85,7 @@ return [
         'admin.operations.system_log' => 'Registro di sistema',
         'data' => 'Dati',
         'automation' => 'Automazione',
+        'automation.overview' => 'Panoramica',
         'automation.rules' => 'Regole',
         'automation.runs' => 'Elaborazioni',
         'automation.processes' => 'Processi',

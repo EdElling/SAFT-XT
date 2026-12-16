@@ -16,6 +16,7 @@ use App\DynamicData\Write\RecordWriter;
 use App\Models\App;
 use App\Models\AppBaseline;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\Role;
@@ -172,6 +173,73 @@ class AppAutomationsTest extends ProcessTestCase
         $again = app(ChangePlanner::class)->plan($copy->refresh(), $package, $this->admin);
         $this->assertNull(collect($again->steps)->firstWhere('id', 'automation:'.$mahnlauf->uuid));
         $this->assertNull(collect($again->steps)->firstWhere('id', 'automation:'.$mahnlauf->uuid.':conflict'));
+    }
+
+    /** Gruppen der Läufe und Prozesse im Paket (B-273 W3, Nr. 107): Export, Prüfung, Kopie mit neuen Schlüsseln. */
+    public function test_groups_travel_with_the_automations_and_get_new_keys_in_a_copy(): void
+    {
+        $group = ProcessGroup::query()->create(['app_id' => $this->salesApp->id, 'name' => ['de' => 'Fakturierung', 'en' => 'Billing'], 'sort_order' => 3]);
+        ProcessDefinition::query()->where('key', 'mahnlauf')->sole()->update(['process_group_id' => $group->id]);
+
+        $definition = app(AppDefinition::class)->build($this->salesApp, AppDefinition::PARTS, $this->admin);
+
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition));
+        $this->assertSame([['key' => (string) $group->uuid, 'name' => ['de' => 'Fakturierung', 'en' => 'Billing'], 'description' => null, 'sort_order' => 3]], $definition['automation_groups']);
+        $this->assertSame((string) $group->uuid, collect($definition['automations'])->firstWhere('name', 'mahnlauf')['group']);
+        $this->assertArrayNotHasKey('group', collect($definition['automations'])->firstWhere('name', 'pruefen'), 'Ohne Gruppe keine Angabe.');
+        $this->assertSame(AppDefinition::SAFT_MIN_AUTOMATION_GROUPS, $definition['app']['saft_min']);
+        $this->assertArrayNotHasKey('automation_groups', app(AppDefinition::class)->build($this->salesApp, AppDefinition::designParts(), $this->admin));
+
+        $broken = $definition;
+        $broken['automations'][0]['group'] = (string) Str::uuid();
+        $this->assertNotSame([], app(AppDefinitionValidator::class)->errors($broken), 'Eine unbekannte Gruppe lehnt die Prüfung ab.');
+
+        $copy = app(AppInstaller::class)->install($definition, ['name' => 'Kopie', 'prefix' => 'neu'], $this->admin);
+        $copied = ProcessGroup::query()->where('app_id', $copy->id)->sole();
+
+        $this->assertNotSame((string) $group->uuid, (string) $copied->uuid);
+        $this->assertSame(['Fakturierung', 3], [$copied->getTranslation('name', 'de'), $copied->sort_order]);
+        $this->assertSame($copied->id, ProcessDefinition::query()->where('key', 'neu_mahnlauf')->value('process_group_id'));
+        $this->assertNull(ProcessDefinition::query()->where('key', 'neu_pruefen')->value('process_group_id'));
+    }
+
+    public function test_an_update_creates_changes_and_removes_groups_and_moves_definitions(): void
+    {
+        $this->fakeDatabaseBackup();
+        $group = ProcessGroup::query()->create(['app_id' => $this->salesApp->id, 'name' => ['de' => 'Fakturierung'], 'sort_order' => 1]);
+        ProcessDefinition::query()->where('key', 'mahnlauf')->sole()->update(['process_group_id' => $group->id]);
+        $copy = app(AppInstaller::class)->install(app(AppDefinition::class)->build($this->salesApp, AppDefinition::PARTS, $this->admin), ['name' => 'Kopie', 'prefix' => 'neu'], $this->admin);
+        $copy->update(['is_active' => true]);
+        $old = ProcessGroup::query()->where('app_id', $copy->id)->sole();
+
+        // Paket 1.1: Gruppe umbenannt und durch eine neue ersetzt, „pruefen“ in die neue Gruppe.
+        $package = (array) AppBaseline::query()->where('app_id', $copy->id)->latest('id')->firstOrFail()->definition;
+        $package['app']['version'] = '1.1';
+        $new = (string) Str::uuid();
+        $package['automation_groups'] = [['key' => $new, 'name' => ['de' => 'Prüfungen'], 'description' => ['de' => 'Kontrollen'], 'sort_order' => 2]];
+        $package['automations'] = array_map(static function (array $a) use ($new): array {
+            unset($a['group']);
+
+            return $a['name'] === 'neu_pruefen' ? [...$a, 'group' => $new] : $a;
+        }, $package['automations']);
+
+        $plan = app(ChangePlanner::class)->plan($copy, $package, $this->admin);
+        $steps = collect($plan->steps);
+        $this->assertSame(ChangeStep::CREATE, $steps->firstWhere('id', 'automation_group:'.$new)?->action);
+        $this->assertSame(ChangeStep::DELETE, $steps->firstWhere('id', 'automation_group:'.$old->uuid.':delete')?->action);
+        $this->assertTrue($steps->firstWhere('id', 'automation_group:'.$old->uuid.':delete')?->preselected());
+
+        app(ChangeExecutor::class)->apply($copy, $plan, $plan->preselected(), false, $this->admin);
+
+        $this->assertNull(ProcessGroup::query()->find($old->id));
+        $created = ProcessGroup::query()->where('uuid', $new)->sole();
+        $this->assertSame([$copy->id, 'Kontrollen'], [$created->app_id, $created->getTranslation('description', 'de')]);
+        $this->assertSame($created->id, ProcessDefinition::query()->where('key', 'neu_pruefen')->value('process_group_id'));
+        $this->assertNull(ProcessDefinition::query()->where('key', 'neu_mahnlauf')->value('process_group_id'));
+
+        // Derselbe Stand noch einmal: keine Schritte für Gruppen.
+        $again = app(ChangePlanner::class)->plan($copy->refresh(), $package, $this->admin);
+        $this->assertSame([], collect($again->steps)->whereIn('kind', ['automation_group', 'automation'])->pluck('id')->all());
     }
 
     /** @return list<array<string, mixed>> Mahnlauf mit Mitteilung an die Rolle statt an die startende Person */

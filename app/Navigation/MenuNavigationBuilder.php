@@ -8,6 +8,7 @@ use App\Apps\CurrentApp;
 use App\Auth\RoleSimulation;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Diagram\DataModelGraphBuilder;
+use App\Filament\Pages\AutomationPage;
 use App\Filament\Pages\DataModelPage;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Processes\ProcessResource;
@@ -149,6 +150,11 @@ final class MenuNavigationBuilder
 
         // Ein Datenmodell ohne sichtbare Tabelle wäre leer; ohne ihn entfällt auch eine sonst leere Gruppe.
         if ($menu->route === DataModelPage::ROUTE && ! $this->dataModels->hasTables($menu, $user)) {
+            return null;
+        }
+
+        // Übersicht der Automatisierung (B-273 W3, Nr. 107): wer Läufe oder Prozesse sieht.
+        if ($menu->route === AutomationPage::ROUTE && ! ProcessPermissions::seesOverview($user)) {
             return null;
         }
 

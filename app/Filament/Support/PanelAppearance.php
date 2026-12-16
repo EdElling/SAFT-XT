@@ -127,6 +127,18 @@ final class PanelAppearance
             .'.dark .saft-plugin-origin-badge{color:var(--gray-300);background:color-mix(in oklab,var(--gray-700) 60%,transparent)}'
             .'a.saft-plugin-origin-badge:hover{color:var(--primary-600)}.dark a.saft-plugin-origin-badge:hover{color:var(--primary-400)}'
             .'.saft-plugin-origin-icon{width:.875rem;height:.875rem;flex-shrink:0}'
+            // Seite „Automatisierung“ und Dashboard (B-273 W3): Kacheln der Läufe und Prozesse in einem Raster.
+            .'.saft-automation-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))}'
+            .'.saft-automation-tile{display:flex;flex-direction:column;gap:.5rem;padding:1rem;border-radius:.75rem;'
+            .'background:var(--color-white,#fff);box-shadow:0 1px 2px rgb(0 0 0 / .05);border:1px solid var(--gray-200)}'
+            .'.dark .saft-automation-tile{background:var(--gray-900);border-color:color-mix(in oklab,var(--gray-50) 10%,transparent)}'
+            .'.saft-automation-tile-inactive{opacity:.6;border-style:dashed}'
+            .'.saft-automation-tile-head{display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start}'
+            .'.saft-automation-tile-name{font-weight:600}.saft-automation-tile-meta{font-size:.875rem;color:var(--gray-500)}'
+            .'.saft-automation-tile-desc{font-size:.875rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+            .'.saft-automation-tile-foot{margin-top:auto;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}'
+            .'.saft-automation-heading{font-weight:600;margin:1.25rem 0 .5rem}.saft-automation-heading:first-child{margin-top:0}'
+            .'.saft-automation-list{display:flex;flex-direction:column;gap:.25rem;font-size:.875rem}'
             // Prüfregeln aus Plugins in der Auswahl „Weitere Prüfungen“: Symbol, Regel, Plugin (grau).
             .'.saft-plugin-option{display:inline-flex;align-items:center;gap:.3rem}'
             .'.saft-plugin-option-source{opacity:.65;font-size:.85em}'

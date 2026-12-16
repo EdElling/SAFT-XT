@@ -7,6 +7,7 @@ return [
     'idp_status' => 'État des fournisseurs d’identité',
     'tasks_status' => 'Tâches planifiées',
     'my_changes' => 'Mes dernières modifications',
+    'automation_start' => 'Automatisation',
     'my_tasks' => 'Mes tâches',
     'my_tasks_count' => 'Mes tâches (:count ouvertes)',
     'my_tasks_all' => 'Toutes les tâches',

@@ -749,6 +749,20 @@ one record, and can **wait**: it rests until a point in time and then continues 
 nachfassen" (follow up an invoice). A process may run several times at once and has no preview (see
 [User guide 4.20](USER_GUIDE.md#420-starting-processes)).
 
+### A run or process is missing from the automation overview.
+
+**Automation › Overview** shows the runs and processes of the app chosen at the top; switch the app if needed. A tile
+only appears if you may start the run or process and it is active and approved. Those who manage runs and processes
+also see inactive and not yet approved ones on the page, dimmed with "Edit"; the dashboard card shows only what can be
+started. A group without tiles is left out (see [User guide 4.24](USER_GUIDE.md#424-the-automation-page)).
+
+### What is the difference between "Needs attention" and Monitoring?
+
+The **"Needs attention"** tab on the **Automation › Overview** page is the starting point: it shows only what needs
+attention (failures of the last 7 days, held instances, invalid approvals, open requests, rules with errors), at most
+five entries each. **Automation › Monitoring** is the complete list of all instances, where you search, filter, pause,
+resume and cancel. "Show all" in the tab leads to the matching filtered Monitoring list.
+
 ### Can the assistant build a process for me?
 
 Yes. On **"Create process"** and **"Edit process"** the **"Assistant"** button opens a window when AI is set up and

@@ -8,6 +8,7 @@ use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Support\AppFilter;
+use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Processes\ProcessFormat;
@@ -130,6 +131,14 @@ class ListProcessInstances extends ListRecords
                             default => $query->whereHas('process_definition', static fn (Builder $definition): Builder => $definition->where('kind', $kind)),
                         };
                     }),
+                // Lauf oder Prozess (B-273 W3): Ziel des Links „Instanzen“ einer Kachel auf der Seite „Automatisierung“.
+                SelectFilter::make('process_definition_id')
+                    ->label(__('automation.monitor.definition'))
+                    ->searchable()
+                    ->options(static fn (): array => ProcessDefinition::query()
+                        ->whereIn('id', ProcessInstanceResource::getEloquentQuery()->whereNotNull('process_definition_id')->select('process_definition_id'))
+                        ->orderBy('key')->get()
+                        ->mapWithKeys(static fn (ProcessDefinition $definition): array => [(int) $definition->id => $definition->displayName()])->all()),
                 SelectFilter::make('origin')
                     ->label(__('processes.monitoring.origin'))
                     ->options(static fn (): array => collect(ProcessInstance::ORIGINS)

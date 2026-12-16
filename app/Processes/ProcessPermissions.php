@@ -350,6 +350,15 @@ final class ProcessPermissions
     }
 
     /**
+     * Sieht die Person die Seite „Automatisierung“ (B-273 W3, Nr. 107): wer die Liste „Läufe“ oder „Prozesse“ sieht.
+     * Was darauf steht, entscheiden je Kachel `canStart`/`owns` und für die Sicht „Handlungsbedarf“ verwalten bzw. überwachen.
+     */
+    public static function seesOverview(User $user): bool
+    {
+        return self::seesList($user) || self::seesProcesses($user);
+    }
+
+    /**
      * Sieht die Person die Liste „Regeln“: verwalten in einer App oder *Eigene Automatisierungen* (persönliche
      * Benachrichtigungen, P2.4) bzw. eigene persönliche Regeln.
      */

@@ -8,6 +8,7 @@ use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Support\AppFilter;
+use App\Filament\Support\ProcessGroupSelect;
 use App\Filament\Support\RowIcons;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
@@ -15,6 +16,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Liste „Prozesse“: Name, aktiv, Versionen, offene Instanzen; Starten, Bearbeiten (verwalten), Löschen. */
 class ProcessesTable
@@ -23,6 +25,7 @@ class ProcessesTable
     {
         return $table
             ->defaultSort('key')
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('process_group'))
             ->recordUrl(static fn (ProcessDefinition $record): string => ProcessResource::getUrl(
                 auth()->user()?->can('update', $record) ? 'edit' : 'view',
                 ['record' => $record],
@@ -47,8 +50,10 @@ class ProcessesTable
                     ->state(static fn (ProcessDefinition $record): int => self::open($record))
                     ->badge()
                     ->color(static fn (int $state): string => $state > 0 ? 'info' : 'gray'),
+                ProcessGroupSelect::column(),
                 AppFilter::column(),
             ])
+            ->filters([ProcessGroupSelect::filter()])
             ->recordActions(RowIcons::of([
                 StartProcessAction::make()->iconButton(),
                 EditAction::make()->iconButton()->tooltip(__('filament-actions::edit.single.label')),

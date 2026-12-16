@@ -776,6 +776,22 @@ solito un record, e può **attendere**: resta fermo fino a un momento preciso e 
 «Rechnung nachfassen» (sollecitare una fattura). Un processo può essere in corso più volte contemporaneamente e non ha
 anteprima (vedi [Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi)).
 
+### Un’elaborazione o un processo manca nella panoramica dell’automazione.
+
+**Automazione › Panoramica** mostra le elaborazioni e i processi dell’app scelta in alto; se necessario cambi app. Un
+riquadro compare solo se può avviare l’elaborazione o il processo e se è attivo e approvato. Chi gestisce elaborazioni
+e processi vede sulla pagina anche ciò che è inattivo o non ancora approvato, attenuato con «Modifica»; la scheda del
+dashboard mostra solo ciò che si può avviare. Un gruppo senza riquadri è omesso (vedi
+[Manuale utente 4.24](USER_GUIDE.it.md#424-la-pagina-automazione)).
+
+### Qual è la differenza tra «Da gestire» e il monitoraggio?
+
+La scheda **«Da gestire»** della pagina **Automazione › Panoramica** è il punto di partenza: mostra solo ciò che
+richiede attenzione (fallimenti degli ultimi 7 giorni, istanze sospese, approvazioni non valide, richieste aperte,
+regole con errori), al massimo cinque voci ciascuno. **Automazione › Monitoraggio** è la lista completa di tutte le
+istanze, dove si cerca, filtra, sospende, riprende e annulla. «Mostra tutto» nella scheda porta al monitoraggio
+filtrato di conseguenza.
+
 ### L’assistente può costruirmi un processo?
 
 Sì. Su **«Crea processo»** e **«Modifica processo»** il pulsante **«Assistente»** apre un pannello quando l’IA è

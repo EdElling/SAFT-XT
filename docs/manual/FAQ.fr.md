@@ -802,6 +802,22 @@ un cas, le plus souvent un enregistrement, et peut **attendre** : il se repose j
 de lui-même, par exemple « Rechnung nachfassen » (relancer une facture). Un processus peut tourner plusieurs fois en
 même temps et n’a pas d’aperçu (voir [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus)).
 
+### Un traitement ou un processus manque dans la vue d’ensemble de l’automatisation.
+
+**Automatisation › Vue d’ensemble** montre les traitements et processus de l’application choisie en haut ; changez
+d’application si nécessaire. Une tuile n’apparaît que si vous pouvez lancer le traitement ou le processus et qu’il est
+actif et approuvé. Les personnes qui gèrent les traitements et processus voient aussi sur la page ce qui est inactif
+ou pas encore approuvé, atténué avec « Modifier » ; la carte du tableau de bord ne montre que ce qui peut être lancé.
+Un groupe sans tuile est omis (voir [Guide utilisateur 4.24](USER_GUIDE.fr.md#424-la-page--automatisation-)).
+
+### Quelle est la différence entre « À traiter » et la surveillance ?
+
+L’onglet **« À traiter »** de la page **Automatisation › Vue d’ensemble** est le point d’entrée : il ne montre que ce
+qui demande de l’attention (échecs des 7 derniers jours, instances suspendues, approbations invalides, demandes
+ouvertes, règles en erreur), cinq entrées au plus chacune. **Automatisation › Surveillance** est la liste complète de
+toutes les instances, où vous recherchez, filtrez, suspendez, reprenez et annulez. « Tout afficher » dans l’onglet
+mène à la surveillance filtrée en conséquence.
+
 ### L’assistant peut-il me construire un processus ?
 
 Oui. Sur **« Créer un processus »** et **« Modifier le processus »**, le bouton **« Assistant »** ouvre un panneau

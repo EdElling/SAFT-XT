@@ -60,6 +60,9 @@ final readonly class AppDefinition
     /** Kleinste SAFT-Version für Regeln, Läufe und Prozesse im Paket (B-142 P5.1, Nr. 97). */
     public const string SAFT_MIN_AUTOMATIONS = '0.18.0';
 
+    /** Kleinste SAFT-Version für Gruppen der Läufe und Prozesse im Paket (B-273 W3, Nr. 107). */
+    public const string SAFT_MIN_AUTOMATION_GROUPS = '0.19.0';
+
     /** Was neben Tabellen und Menüs (immer dabei) mitkommen kann. */
     public const array PARTS = ['reports', 'roles', 'tasks', 'documents', 'automations', 'manual'];
 
@@ -153,6 +156,13 @@ final readonly class AppDefinition
             'automations' => in_array('automations', $parts, true) ? $this->automations->export($app) : [],
         ];
 
+        // Gruppen (B-273 W3, Nr. 107) reisen mit den Automatisierungen; ohne Gruppen bleibt die Liste weg.
+        $groups = in_array('automations', $parts, true) ? DefinitionAutomations::groups($app) : [];
+
+        if ($groups !== []) {
+            $definition['automation_groups'] = $groups;
+        }
+
         // Ausgeblendete Menüeinträge nur aus dieser App: Rollen tragen aus der Zeit vor den Apps oft Einstellungen für
         // Einträge anderer Apps mit, die nicht zur Definition gehören.
         $paths = array_column($definition['menus'], 'path');
@@ -176,6 +186,10 @@ final readonly class AppDefinition
 
         if ($definition['automations'] !== [] && version_compare(self::SAFT_MIN_AUTOMATIONS, (string) ($definition['app']['saft_min'] ?? '0.0.0'), '>')) {
             $definition['app']['saft_min'] = self::SAFT_MIN_AUTOMATIONS;
+        }
+
+        if ($groups !== [] && version_compare(self::SAFT_MIN_AUTOMATION_GROUPS, (string) ($definition['app']['saft_min'] ?? '0.0.0'), '>')) {
+            $definition['app']['saft_min'] = self::SAFT_MIN_AUTOMATION_GROUPS;
         }
 
         $definition['requires'] = $this->requires($definition);
@@ -272,7 +286,9 @@ final readonly class AppDefinition
     {
         $version = (string) config('saft.version');
 
-        return version_compare($version, self::SAFT_MIN_PERSON_TABLES, '>=') ? $version : self::SAFT_MIN_PERSON_TABLES;
+        // Was diese Fassung selbst exportiert, versteht sie auch, bevor saft.version zum Release nachgeführt ist.
+        return collect([$version, self::SAFT_MIN_PERSON_TABLES, self::SAFT_MIN_AUTOMATION_GROUPS])
+            ->reduce(static fn (string $max, string $v): string => version_compare($v, $max, '>') ? $v : $max, '0.0.0');
     }
 
     /**

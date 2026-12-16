@@ -62,6 +62,8 @@ final class ChangePlanner
         'roles' => ['role', ['name', 'permissions', 'hidden_menus', 'row_access']],
         'tasks' => ['task', ['name', 'type', 'parameters', 'frequency', 'interval_hours', 'at_time', 'weekday', 'is_active']],
         'documents' => ['document', ['name', 'table', 'recipient', 'body', 'file_name', 'language_field', 'file_field', 'email_to', 'email_subject', 'email_body', 'email_reply_to', 'qr_bill', 'formats', 'is_active', 'sort_order']],
+        // Gruppen der Läufe und Prozesse (B-273 W3, Nr. 107): mit dem Teil „automations“.
+        'automation_groups' => ['automation_group', DefinitionAutomations::GROUP_ATTRS],
         // Regeln, Läufe und Prozesse (B-142 P5.1): verglichen wird die freigegebene Version.
         'automations' => ['automation', DefinitionAutomations::ATTRS],
     ];
@@ -742,9 +744,10 @@ final class ChangePlanner
         $steps = [];
 
         foreach (self::OBJECTS as $list => [$kind, $attrs]) {
-            $optional = in_array($list, ['reports', 'roles', 'tasks', 'documents', 'automations'], true);
+            $optional = in_array($list, ['reports', 'roles', 'tasks', 'documents', 'automations', 'automation_groups'], true);
+            $part = $list === 'automation_groups' ? 'automations' : $list;
 
-            if ($optional && ! in_array($list, $parts, true) && (array) ($target[$list] ?? []) === []) {
+            if ($optional && ! in_array($part, $parts, true) && (array) ($target[$list] ?? []) === []) {
                 continue;
             }
 
@@ -847,7 +850,10 @@ final class ChangePlanner
             $label = self::objectLabel($kind, $object);
 
             if (! isset($cur[$key])) {
-                if (($local = $this->unbound($named[$kind === 'menu' ? (string) ($object['path'] ?? '') : (string) ($object['name'] ?? '')] ?? null, $tgt)) !== null) {
+                // Nur Rollen, Automatisierungen und Menüs haben einen Namen bzw. Pfad zum Übernehmen (bei Gruppen ist name je Sprache).
+                $lookup = $named === [] ? null : ($kind === 'menu' ? (string) ($object['path'] ?? '') : (string) ($object['name'] ?? ''));
+
+                if (($local = $this->unbound($lookup === null ? null : ($named[$lookup] ?? null), $tgt)) !== null) {
                     $steps = [...$steps, ...$this->adoptObject($kind, $key, $label, $object, $local, $attrs, $value)];
 
                     continue;
@@ -1212,6 +1218,7 @@ final class ChangePlanner
             'external_table' => self::label($object),
             'manual' => strtoupper((string) ($object['key'] ?? '')),
             'automation' => References::defaultLabel($object['label'] ?? []) ?: (string) ($object['name'] ?? ''),
+            'automation_group' => References::defaultLabel($object['name'] ?? []),
             default => (string) ($object['name'] ?? ''),
         };
     }

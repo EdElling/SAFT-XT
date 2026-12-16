@@ -8,6 +8,7 @@ use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Support\AppFilter;
+use App\Filament\Support\ProcessGroupSelect;
 use App\Filament\Support\RowIcons;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
@@ -28,6 +29,7 @@ class ProcessDefinitionsTable
     {
         return $table
             ->defaultSort('key')
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('process_group'))
             ->recordUrl(static fn (ProcessDefinition $record): string => ProcessDefinitionResource::getUrl(
                 auth()->user()?->can('update', $record) ? 'edit' : 'view',
                 ['record' => $record],
@@ -73,9 +75,11 @@ class ProcessDefinitionsTable
                             : null;
                     })
                     ->placeholder('–'),
+                ProcessGroupSelect::column(),
                 AppFilter::column(),
             ])
             ->filters([
+                ProcessGroupSelect::filter(),
                 TernaryFilter::make('personal')
                     ->label(__('processes.ui.personal.filter'))
                     ->trueLabel(__('processes.ui.personal.only'))

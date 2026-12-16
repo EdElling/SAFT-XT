@@ -108,6 +108,8 @@ final class AppInstaller
         $definition['documents'] = array_values((array) ($definition['documents'] ?? []));
         // Pakete vor B-142 P5.1 haben keine Automatisierungen.
         $definition['automations'] = array_values((array) ($definition['automations'] ?? []));
+        // Pakete vor B-273 W3 haben keine Gruppen.
+        $definition['automation_groups'] = array_values((array) ($definition['automation_groups'] ?? []));
         $blockers = array_slice($this->validator->errors($definition), 0, 20);
 
         if ($blockers !== []) {
@@ -472,6 +474,11 @@ final class AppInstaller
 
         // Regeln, Läufe und Prozesse (B-142 P5.1) vor den Rollen: Deren Startrechte entstehen mit der Definition.
         $roleNames = DefinitionAutomations::roleNames($definition['roles'], (string) ($app->prefix ?? ''), $this);
+        // Gruppen (B-273 W3, Nr. 107) zuerst: Die Definitionen nennen sie über ihren Schlüssel.
+        foreach ((array) ($definition['automation_groups'] ?? []) as $group) {
+            DefinitionAutomations::saveGroup($app, (string) $group['key'], (array) $group);
+        }
+
         $automations = array_map(fn (array $a): ProcessDefinition => $this->automations->create($app, $a, $roleNames, $user->id), $definition['automations']);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 

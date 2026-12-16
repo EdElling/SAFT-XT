@@ -19,6 +19,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\HumanTask;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\Role;
@@ -48,6 +49,7 @@ use Tests\DuskTestCase;
  * Ursache mit „Versuch 2“ im Protokoll, Rücknahme eines Prozesses samt Unterprozess nur an der obersten Instanz.
  * P6b.2a (Nr. 100): Assistent auf der Seite eines Prozesses (Übernehmen ins JSON, Blockeditor folgt, Rückgängig).
  * B-272 W2 (Nr. 106): Muster einschalten in der Liste der Prozesse und im Table-Designer, Herkunft, „Zur Kenntnis genommen“.
+ * B-273 W3 (Nr. 107): Gruppen, Seite „Automatisierung“ mit Kacheln, Reiter „Handlungsbedarf“, inaktive Kacheln.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -791,6 +793,101 @@ class ProcessFlowsTest extends DuskTestCase
         $this->assertEquals(['comment' => 'Gesehen'], HumanTask::query()->sole()->result);
         $this->assertSame(ProcessInstance::DONE, ProcessInstance::query()->sole()->status);
         $this->assertTrue($this->admin->notifications()->get()->contains(static fn ($n): bool => ($n->data['title'] ?? null) === 'Zur Kenntnis genommen: R-1 (Rechnungen)' && ($n->data['body'] ?? null) === 'Gesehen'));
+    }
+
+    /**
+     * PRZ-63/PRZ-64/PRZ-66 (B-273 W3): Unter „Automatisierung › Übersicht“ steht der Prozess unter „Weitere“; über
+     * „Gruppen“ eine Gruppe anlegen und aus der Liste bearbeiten (Adresse über die UUID), im Formular „Prozess“ zuordnen;
+     * danach steht die Kachel unter der Gruppe. Reiter „Handlungsbedarf“ mit der fehlgeschlagenen Instanz und „Alle
+     * anzeigen“ in die gefilterte Überwachung.
+     */
+    public function test_groups_order_the_tiles_and_needs_attention_leads_into_monitoring(): void
+    {
+        $definition = $this->define();
+        $failed = $this->start($definition, $this->admin);
+        $failed->forceFill(['status' => ProcessInstance::FAILED, 'finished_at' => now()])->save();
+        $this->admin->forceFill(['current_app_id' => $this->table()->app_id])->save();
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)
+                ->assertSeeIn(self::SELECTOR_SIDEBAR, 'Übersicht')
+                ->visit('/admin/automation')
+                ->waitFor('[data-automation-tile="nachfassen"]', 15)
+                ->assertSee('Weitere')
+                ->assertSee('Handlungsbedarf');
+
+            $browser->clickAtXPath("//a[normalize-space(.)='Gruppen']")
+                ->waitForText('Noch keine Gruppen', 15)
+                ->visit('/admin/process-groups/create')
+                ->waitFor('input[id="form.name.de"]', 15)
+                ->select('select[id="form.app_id"]', (string) $this->table()->app_id)
+                ->type('input[id="form.name.de"]', 'Mahnwesen')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Erstellen')
+                ->waitForText('Mahnwesen', 15);
+
+            $this->clickRow($browser, 'Mahnwesen')
+                ->waitFor('input[id="form.name.de"]', 15)
+                ->assertInputValue('input[id="form.name.de"]', 'Mahnwesen')
+                ->clear('input[id="form.name.de"]')
+                ->type('input[id="form.name.de"]', 'Mahnwesen und Inkasso')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitForText('Mahnwesen und Inkasso', 15);
+
+            $group = ProcessGroup::query()->sole();
+            $browser->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitFor('select[id="form.process_group_id"]', 15)
+                ->select('select[id="form.process_group_id"]', (string) $group->id)
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitForText('Gespeichert', 15);
+
+            $browser->visit('/admin/automation')
+                ->waitFor('[data-automation-tile="nachfassen"]', 15)
+                ->assertSee('Mahnwesen und Inkasso')
+                ->assertDontSee('Weitere');
+
+            $this->clickVisibleButton($browser, 'Handlungsbedarf')
+                ->waitFor('[data-automation-section="failed"]', 15)
+                ->assertSeeIn('[data-automation-section="failed"]', 'Rechnung nachfassen')
+                ->clickAtXPath("//*[@data-automation-section='failed']//a[normalize-space(.)='Alle anzeigen']")
+                ->waitForLocation('/admin/process-instances', 15)
+                ->waitForText('Rechnung nachfassen', 15);
+        });
+
+        $this->assertSame(['de' => 'Mahnwesen und Inkasso'], ProcessGroup::query()->sole()->getTranslations('name'));
+        $this->assertNotNull($definition->refresh()->process_group_id);
+    }
+
+    /**
+     * PRZ-65/PRZ-67/PRZ-70 (B-273 W3): „Starten“ auf der Kachel öffnet den Startdialog; eine inaktive Definition sieht
+     * die Verwaltung abgeblendet mit „Inaktiv“ und „Bearbeiten“, die Karte „Automatisierung“ auf dem Dashboard nicht.
+     */
+    public function test_the_tile_opens_the_start_dialog_and_managers_see_inactive_definitions_dimmed(): void
+    {
+        $definition = $this->define();
+        $this->admin->forceFill(['current_app_id' => $this->table()->app_id])->save();
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/automation')
+                ->waitFor('[data-automation-tile="nachfassen"]', 15)
+                ->click('[data-automation-tile="nachfassen"] .saft-automation-tile-foot button')
+                ->waitForText('Was dieser Prozess tut', 15)
+                ->assertSee('Wartet 3 Tage.');
+
+            $definition->forceFill(['is_active' => false])->save();
+            $browser->visit('/admin/automation')
+                ->waitFor('[data-automation-tile="nachfassen"][data-automation-inactive]', 15)
+                ->assertSeeIn('[data-automation-tile="nachfassen"]', 'Inaktiv')
+                ->clickAtXPath("//*[@data-automation-tile='nachfassen']//a[normalize-space(.)='Bearbeiten']")
+                ->waitForLocation('/admin/processes/'.$definition->uuid.'/edit', 15);
+
+            $browser->visit('/admin')
+                ->waitForText('Automatisierung', 15)
+                ->assertMissing('[data-automation-tile="nachfassen"]');
+        });
     }
 
     /** Den Dialog „Muster einschalten“ öffnen (Kopfaktion; auf schmalen Seiten im Menü der Aktionen). */

@@ -175,6 +175,7 @@ return [
             'unknown_menu' => 'La voce di menu «:menu» non fa parte dell’app.',
             'automation_kind' => 'Tipo sconosciuto «:kind» (atteso: rule, run, process).',
             'automation_document' => 'Nessun documento nel formato :format, oppure un tipo diverso da quello indicato.',
+            'automation_group' => 'Il gruppo «:group» non figura sotto automation_groups.',
             'row_access_table' => 'Restrizione del ruolo: la tabella «:table» non fa parte dell’app.',
             'row_access_field' => 'Restrizione del ruolo per «:table»: il campo «:field» non fa parte dell’app.',
             'row_access_role' => 'Restrizione del ruolo per «:table»: il ruolo «:role» non fa parte dell’app.',
@@ -287,7 +288,7 @@ return [
         'log_partial' => 'App «:name» aggiornata solo in parte',
         'log_extended' => 'App «:name» completata con l’assistente',
         'level' => ['safe' => 'sicuro', 'risky' => 'delicato', 'destructive' => 'distruttivo'],
-        'kind' => ['app' => 'App', 'table' => 'Tabella', 'field' => 'Campo', 'external_table' => 'Tabella collegata', 'report_link' => 'Collegamento tra tabelle', 'report' => 'Report', 'menu' => 'Menu', 'role' => 'Ruolo', 'task' => 'Attività', 'manual' => 'Manuale', 'document' => 'Modello di documento', 'automation' => 'Regola, elaborazione o processo'],
+        'kind' => ['app' => 'App', 'table' => 'Tabella', 'field' => 'Campo', 'external_table' => 'Tabella collegata', 'report_link' => 'Collegamento tra tabelle', 'report' => 'Report', 'menu' => 'Menu', 'role' => 'Ruolo', 'task' => 'Attività', 'manual' => 'Manuale', 'document' => 'Modello di documento', 'automation' => 'Regola, elaborazione o processo', 'automation_group' => 'Gruppo di automazione'],
         'text' => [
             'create' => 'nuovo',
             'update' => 'modificato',

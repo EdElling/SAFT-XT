@@ -8,6 +8,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ApprovalProblemSection;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
 use App\Filament\Support\AppSelect;
+use App\Filament\Support\ProcessGroupSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\Forms\ProcessDocumentForm;
@@ -66,6 +67,8 @@ class ProcessForm
                     // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
+                // Gruppe (B-273 W3, Nr. 107): ordnet die Kachel auf der Seite „Automatisierung“.
+                ProcessGroupSelect::make(),
                 // Herkunft aus einem mitgelieferten Muster (B-272 W2, Nr. 106): eine neuere Fassung nur als Hinweis.
                 Text::make(static fn (?ProcessDefinition $record): string => self::patternOrigin($record) ?? '')
                     ->color('gray')

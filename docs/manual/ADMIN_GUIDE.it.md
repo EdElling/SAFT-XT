@@ -3998,6 +3998,33 @@ un’istanza singola senza definizione nell’elenco; compare in **Automazione �
   inviare*), SAFT trattiene l’istanza (motivo nel protocollo: diritto per un passo) invece di lasciarla fallire.
   Un’istanza aperta trattiene i report che cita: non si possono eliminare finché è in corso.
 
+### Panoramica e gruppi
+
+**Automazione › Panoramica** mostra le elaborazioni e i processi dell’app corrente come riquadri
+([Manuale utente 4.24](USER_GUIDE.it.md#424-la-pagina-automazione)). La voce di menu è visibile a chi può avviare
+un’elaborazione o un processo in un’app, ha *Processi: gestire* o *Processi: monitorare*, o possiede elaborazioni
+personali.
+
+- **Gruppi:** il pulsante **«Gruppi»** in alto a destra (solo con *Processi: gestire*) apre la lista dei gruppi con
+  schede per app. Un gruppo ha un nome e una descrizione per lingua e un **ordine** (i numeri più piccoli vengono
+  prima). Assegnare: nel modulo dell’elaborazione o del processo, il campo **«Gruppo»** nella prima sezione; sono
+  proposti solo i gruppi della stessa app, le elaborazioni personali non hanno questo campo. Le liste delle
+  elaborazioni e dei processi hanno la colonna e il filtro **«Gruppo»** (anche «senza gruppo»). Le regole non hanno
+  gruppo.
+- **Eliminare un gruppo:** la conferma indica quante elaborazioni e quanti processi staranno poi sotto **«Altri»**;
+  continuano a funzionare senza modifiche. La modifica figura nella cronologia di ogni definizione.
+- **Chi vede cosa:** un riquadro compare se la persona può avviare l’elaborazione o il processo, o per le proprie
+  elaborazioni personali. Con *Processi: gestire* la pagina mostra anche le definizioni **inattive** e **non ancora
+  approvate**, attenuate con **«Modifica»**; la scheda del dashboard mostra solo ciò che si può avviare. I gruppi vuoti
+  sono omessi.
+- **Scheda «Da gestire»:** per *Processi: gestire* e *Processi: monitorare*: fallimenti degli ultimi 7 giorni, istanze
+  sospese (anche «Sospeso: approvazione non valida»), definizioni con approvazione non valida e, solo per la gestione,
+  richieste aperte e regole con errori. **«Mostra tutto»** apre il **Monitoraggio** con i filtri corrispondenti; ha il
+  nuovo filtro **«Elaborazione o processo»**.
+- **Pacchetto dell’app:** i gruppi accompagnano la parte «Regole, elaborazioni e processi», con l’assegnazione (da
+  SAFT 0.19.0, `saft_min`). All’aggiornamento il piano delle modifiche crea, modifica ed elimina i gruppi; una copia
+  dell’app riceve gruppi propri. La demo Scuola di musica porta «Fatturazione» e «Pagamenti» dalla 1.15.
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti

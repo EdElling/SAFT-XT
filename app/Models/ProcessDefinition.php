@@ -53,6 +53,17 @@ class ProcessDefinition extends BaseProcessDefinition
 
     protected static function booted(): void
     {
+        // Gruppe (B-273 W3, Nr. 107) nur aus der eigenen App: Wechselt die App oder ist die Definition persönlich, fällt
+        // sie weg (Zustand, kein Fehler).
+        static::saving(static function (self $definition): void {
+            if ($definition->process_group_id === null) {
+                return;
+            }
+
+            if ($definition->owner_id !== null || ! ProcessGroup::query()->whereKey($definition->process_group_id)->where('app_id', $definition->app_id)->exists()) {
+                $definition->process_group_id = null;
+            }
+        });
         static::saved(static function (self $definition): void {
             ProcessPermissions::sync($definition);
             app(TableDefinitions::class)->flush();

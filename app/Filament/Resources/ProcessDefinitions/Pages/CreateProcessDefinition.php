@@ -109,6 +109,7 @@ class CreateProcessDefinition extends CreateRecord
                 'name' => Translations::clean($data['name'] ?? null, 120),
                 'description' => Translations::clean($data['description'] ?? null, 2000) ?: null,
                 'is_active' => false,
+                'process_group_id' => is_numeric($data['process_group_id'] ?? null) ? (int) $data['process_group_id'] : null,
             ]);
             $definition->revise($document, (int) $user->id);
 

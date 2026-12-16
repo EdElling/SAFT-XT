@@ -3707,3 +3707,47 @@ durch Nr. n“ markiert.
     keine Schritte“. Folge-Issues B-293 (`saft_min` nach Bestandteilen, EdElling/SAFT-XT-planung#294), B-294
     (Rechtevergleich im Änderungsplan, #295), B-295 (neuere Fassung übernehmen, #296), B-296 (Muster aus Paketen und
     Plugins, #297).
+107. **Gruppen der Läufe und Prozesse, Seite „Automatisierung“ mit Kacheln, Sichten „Starten“ und „Handlungsbedarf“**
+    (16.12.2026, B-273/W3, EdElling/SAFT-XT-planung#298, WORKFLOWS.md §5 und §6; WORKFLOWS.md §9 Leitplanken 7, 8 und 9,
+    CONFIG_PERSPECTIVE.md §8 Leitplanken 2, 3, 4 und 7, MASKS.md §11 Leitplanken 6 und 7; Nachtrag zu Nr. 90, 97 und
+    98). Entschieden (Go 16.12.2026) und umgesetzt:
+    1. **Gruppe als eigene Objektart:** Tabelle `process_groups` (UUID, App, Name und Beschreibung je Sprache,
+       Reihenfolge; Migration 169) und `process_definitions.process_group_id` (höchstens eine Gruppe, beim Löschen der
+       Gruppe `null`). Die Spalte ist art-neutral; in W3 bekommen nur Läufe und Prozesse eine Gruppe, Regeln nicht
+       (WORKFLOWS Frage 4). Persönliche Definitionen und Gruppen einer fremden App verwirft das Modell beim Speichern.
+       Das Löschen einer Gruppe hält die Definitionen an (sie stehen unter „Weitere“) und protokolliert die Änderung je
+       Definition.
+    2. **Pflege ohne eigenes Recht:** Resource „Gruppen“ ohne Menüeintrag, erreichbar über den Knopf „Gruppen“ der
+       Seite; *Prozesse: verwalten* in der App der Gruppe (`ProcessGroupPolicy`). Das Feld „Gruppe“ steht im ersten
+       Abschnitt der Formulare „Lauf“ und „Prozess“ (`ProcessGroupSelect`, nur Gruppen der App), Spalte und Filter in
+       beiden Listen.
+    3. **Kacheln als Baustein:** `App\Processes\Overview\AutomationTiles` liefert ein `AutomationBoard` mit Abschnitten
+       je Gruppe (leere entfallen), „Weitere“ und „Meine Automatisierungen“, dazu „Braucht mich“ (offene Aufgaben,
+       wartende Vorschauen). Eine `AutomationTile` trägt den Knopf nach Zustand (Starten, Vorschau öffnen, Läuft,
+       Bearbeiten, keiner bei Prozessen für einen Datensatz). Feste Zahl von Abfragen, unabhängig von der Zahl der
+       Definitionen. Seite, Dashboard-Karte (`AutomationStartWidget`) und später eine Startseite (B-279) nutzen
+       denselben Baustein (CONFIG_PERSPECTIVE Leitplanke 2).
+    4. **Rechte an einer Stelle (Leitplanke 7):** Eine Kachel zeigt, was `ProcessPermissions::canStart` bzw. `owns`
+       erlaubt; Zahlen und letzte Instanz nur aus `instanceScope`. Auf der Seite sieht, wer verwaltet, auch Inaktives
+       und nicht Freigegebenes als abgeblendete Kachel mit „Bearbeiten“ (Nutzerentscheid bei der GUI-Abnahme); das
+       Dashboard zeigt nur Startbares. Den Menüeintrag sieht `ProcessPermissions::seesOverview()`. Kein neues Recht.
+    5. **Seite „Automatisierung“:** `AutomationPage` als Eintrag „Übersicht“ zuoberst im Menü „Automatisierung“
+       (Migration 170), folgt der aktuellen App (`CurrentApp`). Reiter „Starten“ für alle, „Handlungsbedarf“
+       (`AutomationAttention`, `AutomationMonitor`) für wer verwaltet oder überwacht: Fehlgeschlagenes und Regeln mit
+       Fehlern der letzten 7 Tage (fest im Code), Angehaltenes, ungültige Freigaben, offene Anträge (diese und die
+       Regeln nur für die Verwaltung), je Abschnitt höchstens 5 Einträge und „Alle anzeigen“ in die gefilterte
+       „Überwachung“ (neuer Filter „Lauf oder Prozess“). Die Listen je Art bleiben (WORKFLOWS §5 „Einordnung“).
+    6. **App-Paket (Leitplanke 8, MASKS Leitplanke 7):** Teil `automation_groups` (Schlüssel, Name, Beschreibung,
+       Reihenfolge) und Attribut `group` an einer Automatisierung, beide mit dem Teil „automations“. Prüfen, Installieren,
+       Kopieren (neue Schlüssel, `group` mitgezogen), Vergleich und Aktualisieren (Objektart `automation_group`, vor den
+       Automatisierungen). Ein Paket mit Gruppen verlangt `saft_min` 0.19.0. Die Musikschule (1.15) bringt
+       „Fakturierung“ und „Zahlungen“.
+    7. **Gruppenrecht offen für W4:** Ob ein Startrecht je Gruppe zum Recht je Definition hinzukommt oder es entziehen
+       kann (WORKFLOWS Frage 5), entscheidet W4; `canStart` bleibt die eine Stelle, an der es dazukommt.
+    *Warum:* Viele Läufe und Prozesse brauchen eine Ordnung nach Thema statt nach Technik; die Seite beantwortet „was
+    kann ich starten“ und „wo muss ich handeln“, ohne die Listen zu ersetzen. Als Baustein bleibt sie für Dashboard und
+    Startseite verwendbar.
+    *Folge:* Neue Klassen `ProcessGroup`, `ProcessGroupPolicy`, `ProcessGroupResource`, `ProcessGroupSelect`,
+    `App\Processes\Overview\*`, `AutomationPage`, `AutomationStartWidget`, `AutomationMonitor`; Migrationen 169 und
+    170; `lang/*/automation.php`. Keine neue Lesestelle, kein neues Recht, keine neue `.env`-Variable, Plugin-API
+    unverändert.

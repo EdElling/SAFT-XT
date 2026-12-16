@@ -6,6 +6,7 @@ namespace App\Apps\Definition;
 
 use App\Models\App;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\Role;
 use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
@@ -24,7 +25,10 @@ use Illuminate\Support\Collection;
 final class DefinitionAutomations
 {
     /** Verglichene Eigenschaften beim Aktualisieren (ChangePlanner). */
-    public const array ATTRS = ['label', 'description', 'sort_order', 'log_verbose', 'document'];
+    public const array ATTRS = ['label', 'description', 'sort_order', 'log_verbose', 'group', 'document'];
+
+    /** Verglichene Eigenschaften einer Gruppe (B-273 W3, Nr. 107). */
+    public const array GROUP_ATTRS = ['name', 'description', 'sort_order'];
 
     public function __construct(private readonly ProcessValidator $validator) {}
 
@@ -36,7 +40,7 @@ final class DefinitionAutomations
     public static function candidates(App $app): Collection
     {
         return ProcessDefinition::query()->where('app_id', $app->id)->whereNull('owner_id')->whereNull('source_instance_id')
-            ->orderBy('kind')->orderBy('sort_order')->orderBy('key')->get();
+            ->with('process_group')->orderBy('kind')->orderBy('sort_order')->orderBy('key')->get();
     }
 
     /**
@@ -94,8 +98,58 @@ final class DefinitionAutomations
             'description' => $definition->getTranslations('description') ?: null,
             'sort_order' => (int) $definition->sort_order,
             'log_verbose' => (bool) $definition->log_verbose,
+            // Gruppe (B-273 W3, Nr. 107) über ihren Schlüssel; ohne Gruppe fehlt die Angabe.
+            ...($definition->process_group !== null ? ['group' => (string) $definition->process_group->uuid] : []),
             'document' => $document,
         ];
+    }
+
+    /**
+     * Teil `automation_groups` (B-273 W3, Nr. 107): Gruppen der App mit Schlüssel, Name und Beschreibung je Sprache
+     * und Reihenfolge.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function groups(App $app): array
+    {
+        return ProcessGroup::query()->where('app_id', $app->id)->ordered()->get()
+            ->map(static fn (ProcessGroup $group): array => [
+                'key' => (string) $group->uuid,
+                'name' => $group->getTranslations('name'),
+                'description' => $group->getTranslations('description') ?: null,
+                'sort_order' => (int) $group->sort_order,
+            ])->values()->all();
+    }
+
+    /**
+     * Gruppe anlegen bzw. geänderte Eigenschaften übernehmen (Installieren, Aktualisieren).
+     *
+     * @param  array<string, mixed>  $item
+     */
+    public static function saveGroup(App $app, string $key, array $item, bool $partial = false): ProcessGroup
+    {
+        $values = array_intersect_key([
+            'name' => (array) ($item['name'] ?? []),
+            'description' => $item['description'] ?? null,
+            'sort_order' => (int) ($item['sort_order'] ?? 0),
+        ], $partial ? $item : array_flip(self::GROUP_ATTRS));
+
+        $group = ProcessGroup::query()->where('uuid', $key)->first() ?? new ProcessGroup(['uuid' => $key, 'app_id' => $app->id]);
+        $group->fill($values)->save();
+
+        return $group;
+    }
+
+    /** Kennung der Gruppe mit diesem Schlüssel in der App, sonst null (ohne Gruppe). */
+    private static function groupId(int $appId, mixed $key): ?int
+    {
+        if (! is_string($key) || $key === '') {
+            return null;
+        }
+
+        $id = ProcessGroup::query()->where('app_id', $appId)->where('uuid', $key)->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /**
@@ -132,6 +186,7 @@ final class DefinitionAutomations
             'key' => (string) $item['name'],
             'kind' => (string) $item['kind'],
             ...self::attributes($item),
+            'process_group_id' => self::groupId((int) $app->id, $item['group'] ?? null),
             'is_active' => false,
         ]);
         $definition->revise(self::withRoles(FixedRecipients::strip((array) $item['document']), $roleNames), $userId);
@@ -148,7 +203,13 @@ final class DefinitionAutomations
      */
     public function update(ProcessDefinition $definition, array $values, array $roleNames, ?int $userId): void
     {
-        $definition->fill(self::attributes($values, partial: true))->save();
+        $definition->fill(self::attributes($values, partial: true));
+
+        if (array_key_exists('group', $values)) {
+            $definition->process_group_id = self::groupId((int) $definition->app_id, $values['group']);
+        }
+
+        $definition->save();
 
         // Personen der Installation bleiben je Block erhalten (B-262); ein Paket bringt keine.
         if (array_key_exists('document', $values)) {
@@ -230,6 +291,7 @@ final class DefinitionAutomations
             ...$item,
             'key' => $keyMap[(string) $item['key']] ?? $item['key'],
             'name' => $names[(string) $item['name']],
+            ...(isset($item['group']) ? ['group' => $keyMap[(string) $item['group']] ?? $item['group']] : []),
             'document' => $copy((array) $item['document']),
         ], $items), $names];
     }

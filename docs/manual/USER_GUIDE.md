@@ -40,6 +40,7 @@
    - [4.21 My tasks](#421-my-tasks)
    - [4.22 Processes with the assistant](#422-processes-with-the-assistant)
    - [4.23 Workflows at the record](#423-workflows-at-the-record)
+   - [4.24 The "Automation" page](#424-the-automation-page)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -1342,6 +1343,29 @@ and what you get afterwards:
   "Information received: …".
 - **Remind me:** date and remark. On that day the bell reminds you with "Reminder: …".
 - **Acknowledge:** a remark. The role confirms with "Noted"; you learn it with their remark.
+
+### 4.24 The "Automation" page
+
+Under **Automation › Overview** you see on one page all runs and processes of the current app that you may start. The
+page follows the app you chose at the top; without a chosen app it asks you to pick one.
+
+1. **"Start" tab:** At the top, **"Needs me"** appears when something waits for you: open tasks (link to **My tasks**,
+   [4.21](#421-my-tasks)) and previews of your runs that are not yet confirmed, with the date they expire.
+2. **Tiles by group:** Below are the tiles, ordered by the groups the administration has set up (e.g. "Invoicing");
+   what belongs to no group is under **"Other"**, your personal runs under **"My automations"**. A tile shows name,
+   kind (run or process), description, when it last ran and with what result (or "Never run yet"), the next scheduled
+   time and, for processes, how many are running and waiting.
+3. **Button of the tile:** it depends on the state.
+   - **"Start"** opens the same dialog as in the list ([4.12](#412-starting-runs), [4.20](#420-starting-processes)).
+   - **"Open preview"**: a preview of this run is waiting for you.
+   - **"Running"**: the run is under way; the button opens it.
+   - **"Go to table"**: the process starts at a record ([4.23](#423-workflows-at-the-record)).
+   - Plus the links **"Instances"** (for processes) or **"Last run"**.
+4. **"Needs attention" tab:** only those who manage or monitor runs and processes see it. It shows what needs
+   attention: failures of the last 7 days, held instances, invalid approvals, open requests and rules with errors, at
+   most five entries each. **"Show all"** opens the matching filtered list **Automation › Monitoring**, where you act.
+
+The **"Automation"** card on the dashboard shows the same tiles, with the link **"Show all"** to this page.
 
 ---
 

@@ -175,6 +175,7 @@ return [
             'unknown_menu' => 'Menu entry “:menu” is not part of the app.',
             'automation_kind' => 'Unknown kind “:kind” (expected: rule, run, process).',
             'automation_document' => 'No document in the format :format, or a kind other than stated.',
+            'automation_group' => 'The group “:group” is not listed under automation_groups.',
             'row_access_table' => 'Role restriction: table “:table” is not part of the app.',
             'row_access_field' => 'Role restriction for “:table”: field “:field” is not part of the app.',
             'row_access_role' => 'Role restriction for “:table”: role “:role” is not part of the app.',
@@ -287,7 +288,7 @@ return [
         'log_partial' => 'App “:name” only partially updated',
         'log_extended' => 'App “:name” extended with the assistant',
         'level' => ['safe' => 'safe', 'risky' => 'risky', 'destructive' => 'destructive'],
-        'kind' => ['app' => 'App', 'table' => 'Table', 'field' => 'Field', 'external_table' => 'Connected table', 'report_link' => 'Table link', 'report' => 'Report', 'menu' => 'Menu', 'role' => 'Role', 'task' => 'Task', 'manual' => 'Manual', 'document' => 'Document template', 'automation' => 'Rule, run or process'],
+        'kind' => ['app' => 'App', 'table' => 'Table', 'field' => 'Field', 'external_table' => 'Connected table', 'report_link' => 'Table link', 'report' => 'Report', 'menu' => 'Menu', 'role' => 'Role', 'task' => 'Task', 'manual' => 'Manual', 'document' => 'Document template', 'automation' => 'Rule, run or process', 'automation_group' => 'Automation group'],
         'text' => [
             'create' => 'new',
             'update' => 'changed',

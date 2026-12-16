@@ -175,6 +175,7 @@ return [
             'unknown_menu' => 'Menüeintrag „:menu“ ist nicht Teil der App.',
             'automation_kind' => 'Unbekannte Art „:kind“ (erwartet: rule, run, process).',
             'automation_document' => 'Kein Dokument im Format :format oder eine andere Art als angegeben.',
+            'automation_group' => 'Die Gruppe „:group“ steht nicht unter automation_groups.',
             'row_access_table' => 'Einschränkung der Rolle: Tabelle „:table“ ist nicht Teil der App.',
             'row_access_field' => 'Einschränkung der Rolle für „:table“: Feld „:field“ ist nicht Teil der App.',
             'row_access_role' => 'Einschränkung der Rolle für „:table“: Rolle „:role“ ist nicht Teil der App.',
@@ -287,7 +288,7 @@ return [
         'log_partial' => 'App „:name“ nur teilweise aktualisiert',
         'log_extended' => 'App „:name“ mit dem Assistenten ergänzt',
         'level' => ['safe' => 'sicher', 'risky' => 'heikel', 'destructive' => 'zerstörend'],
-        'kind' => ['app' => 'App', 'table' => 'Tabelle', 'field' => 'Feld', 'external_table' => 'Angebundene Tabelle', 'report_link' => 'Tabellenverknüpfung', 'report' => 'Auswertung', 'menu' => 'Menü', 'role' => 'Rolle', 'task' => 'Aufgabe', 'manual' => 'Handbuch', 'document' => 'Dokumentvorlage', 'automation' => 'Regel, Lauf oder Prozess'],
+        'kind' => ['app' => 'App', 'table' => 'Tabelle', 'field' => 'Feld', 'external_table' => 'Angebundene Tabelle', 'report_link' => 'Tabellenverknüpfung', 'report' => 'Auswertung', 'menu' => 'Menü', 'role' => 'Rolle', 'task' => 'Aufgabe', 'manual' => 'Handbuch', 'document' => 'Dokumentvorlage', 'automation' => 'Regel, Lauf oder Prozess', 'automation_group' => 'Gruppe der Automatisierung'],
         'text' => [
             'create' => 'neu',
             'update' => 'geändert',

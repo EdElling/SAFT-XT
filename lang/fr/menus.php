@@ -85,6 +85,7 @@ return [
         'admin.operations.system_log' => 'Journal système',
         'data' => 'Données',
         'automation' => 'Automatisation',
+        'automation.overview' => 'Vue d’ensemble',
         'automation.rules' => 'Règles',
         'automation.runs' => 'Traitements',
         'automation.processes' => 'Processus',

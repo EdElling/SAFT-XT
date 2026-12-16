@@ -7,6 +7,7 @@ return [
     'idp_status' => 'Identity-Provider-Status',
     'tasks_status' => 'Geplante Aufgaben',
     'my_changes' => 'Meine letzten Änderungen',
+    'automation_start' => 'Automatisierung',
     'my_tasks' => 'Meine Aufgaben',
     'my_tasks_count' => 'Meine Aufgaben (:count offen)',
     'my_tasks_all' => 'Alle Aufgaben',
