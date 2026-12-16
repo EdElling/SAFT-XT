@@ -174,10 +174,10 @@ final readonly class AppDefinition
 
         // Startrechte je Gruppe (B-273 W4, Nr. 108) nur zu Gruppen im Paket: ohne den Teil „automations“ fehlen sie.
         $groupKeys = array_column($groups, 'key');
-        $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => array_values(array_filter(
-            $this->rolePermissions($app, $role['permissions']),
-            static fn (string $p): bool => ! str_starts_with($p, ProcessGroup::START_PERMISSION_PREFIX) || in_array(substr($p, strlen(ProcessGroup::START_PERMISSION_PREFIX)), $groupKeys, true),
-        ))], $definition['roles']);
+        // Rechte im Paket sortiert (B-294).
+        $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => collect($this->rolePermissions($app, $role['permissions']))
+            ->filter(static fn (string $p): bool => ! str_starts_with($p, ProcessGroup::START_PERMISSION_PREFIX) || in_array(substr($p, strlen(ProcessGroup::START_PERMISSION_PREFIX)), $groupKeys, true))
+            ->sort()->values()->all()], $definition['roles']);
         // Benutzer-Felder und Einschränkungen der Zeilenrechte (Z2d) brauchen SAFT 0.12 (Nr. 40).
         if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))
             || collect($definition['roles'])->contains(static fn (array $role): bool => ($role['row_access'] ?? []) !== [])) {

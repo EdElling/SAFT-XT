@@ -655,6 +655,32 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame(['ERP-Artikel', true, 'erp'], [$erp->getTranslation('label', 'de'), (bool) $erp->allow_update, $erp->external_table], 'Quelle bleibt.');
     }
 
+    public function test_role_permissions_are_compared_as_a_set(): void
+    {
+        $sales = Role::query()->create(['name' => 'vertrieb', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
+        $sales->givePermissionTo('data.vk_bestellungen.view', 'data.vk_kunden.view', 'reports.view');
+        AppBaseline::query()->where('app_id', $this->sales->id)->update(['definition' => json_encode($this->definition())]);
+        $reversed = fn (array $extra = []): array => $this->package(static function (array $d) use ($extra): array {
+            foreach ($d['roles'] as $i => $role) {
+                if ($role['name'] === 'vertrieb') {
+                    $d['roles'][$i]['permissions'] = [...$extra, ...array_reverse($role['permissions'])];
+                }
+            }
+
+            return $d;
+        });
+        $roleSteps = static fn (ChangePlan $plan): array => collect($plan->steps)->filter(static fn (ChangeStep $s): bool => $s->key === $sales->uuid)->map(static fn (ChangeStep $s): string => $s->id)->values()->all();
+
+        $this->assertSame([], $roleSteps($this->plan($reversed())), 'Andere Reihenfolge mit Ausgangsstand: keine Änderung.');
+
+        AppBaseline::query()->where('app_id', $this->sales->id)->delete();
+        $this->assertSame([], $roleSteps($this->plan($reversed())), 'Andere Reihenfolge ohne Ausgangsstand: kein Konflikt.');
+
+        $plan = $this->plan($reversed(['data.vk_bestellungen.update']));
+        $this->assertSame(['role:'.$sales->uuid.':conflict'], $roleSteps($plan), 'Ein echtes neues Recht bleibt ein Konflikt.');
+        $this->assertStringContainsString('+ data.vk_bestellungen.update', ChangeText::summary($plan->step('role:'.$sales->uuid.':conflict')));
+    }
+
     public function test_system_rights_of_a_package_role_are_dropped_and_named_in_the_plan(): void
     {
         $sales = Role::query()->create(['name' => 'vertrieb', 'guard_name' => 'web', 'app_id' => $this->sales->id]);

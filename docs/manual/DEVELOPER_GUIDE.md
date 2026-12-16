@@ -1406,6 +1406,9 @@ against the definition, `AppInstaller::rowRestrictions()` translates keys into i
 created table (an invalid tree aborts so that no role silently sees everything); a copy (`asCopy()`) remaps the keys
 with the map from `newKeys()`. In the change plan a changed `row_access` is **risky** (`apps.update.notes.row_access`),
 `ChangeExecutor` replaces the role's state. `Role::copyAs()` copies the restrictions of the target app along.
+The plan compares a role's permissions and hidden menus as a set (`ChangePlanner::canonicalRoles()`, B-294): a
+different order in the package is no change; `DefinitionParts::role()`, `AppDefinition` and `DraftCompiler` write the
+permissions sorted.
 
 **Row access in the write path (B-020 Z3a, no. 39).** `App\DynamicData\RowAccess\RowWriteGuard` is the phase “row
 access” in `WritePhases`: `beforeSave` (editing, also restoring) and `beforeDelete` check the **stored** state right

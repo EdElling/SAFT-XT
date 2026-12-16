@@ -752,11 +752,12 @@ final class ChangePlanner
             }
 
             // Menüs: Elterngruppe über ihren Schlüssel vergleichen – eine umbenannte Gruppe verschiebt ihre Einträge nicht.
-            // Rollen: ausgeblendete Menüs ebenso über Schlüssel – ein umbenanntes Menü ändert die Rolle nicht (Nr. 71).
+            // Rollen: ausgeblendete Menüs ebenso über Schlüssel – ein umbenanntes Menü ändert die Rolle nicht (Nr. 71);
+            // Rechte und ausgeblendete Menüs als Menge, unabhängig von der Reihenfolge im Paket (B-294).
             // Dokumentvorlagen: ältere Definitionen ohne „formats“ (vor D4b) gelten als PDF.
             $objects = static fn (?array $definition): array => match ($list) {
                 'menus' => self::withParentKeys((array) ($definition[$list] ?? [])),
-                'roles' => self::withHiddenMenuKeys((array) ($definition[$list] ?? []), (array) ($definition['menus'] ?? [])),
+                'roles' => self::canonicalRoles((array) ($definition[$list] ?? []), (array) ($definition['menus'] ?? [])),
                 'documents' => array_map(static fn (mixed $d): mixed => is_array($d) ? ['formats' => 'pdf', ...$d] : $d, (array) ($definition[$list] ?? [])),
                 default => (array) ($definition[$list] ?? []),
             };
@@ -784,13 +785,14 @@ final class ChangePlanner
     }
 
     /**
-     * Rollen mit den Schlüsseln ihrer ausgeblendeten Menüs („hidden_menu_keys“, sortiert; ausserhalb der App: der Pfad).
+     * Rollen zum Vergleich: Rechte als Menge (eindeutig, sortiert; B-294) und die Schlüssel der ausgeblendeten Menüs
+     * („hidden_menu_keys“, sortiert; ausserhalb der App: der Pfad).
      *
      * @param  list<array<string, mixed>>  $roles
      * @param  list<array<string, mixed>>  $menus
      * @return list<array<string, mixed>>
      */
-    private static function withHiddenMenuKeys(array $roles, array $menus): array
+    private static function canonicalRoles(array $roles, array $menus): array
     {
         $keys = array_column($menus, 'key', 'path');
 
@@ -801,8 +803,10 @@ final class ChangePlanner
 
             $hidden = array_map(static fn (mixed $path): string => (string) ($keys[(string) $path] ?? $path), (array) ($role['hidden_menus'] ?? []));
             sort($hidden);
+            $permissions = array_values(array_unique(array_map(strval(...), (array) ($role['permissions'] ?? []))));
+            sort($permissions);
 
-            return [...$role, 'hidden_menu_keys' => $hidden];
+            return [...$role, 'permissions' => $permissions, 'hidden_menu_keys' => $hidden];
         }, $roles);
     }
 

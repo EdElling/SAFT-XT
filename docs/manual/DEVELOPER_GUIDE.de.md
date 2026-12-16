@@ -1432,6 +1432,9 @@ angelegte Tabelle neu (ein ungültiger Baum bricht ab, damit keine Rolle stillsc
 (`asCopy()`) setzt die Schlüssel über die Abbildung aus `newKeys()` um. Im Änderungsplan ist ein geändertes
 `row_access` **heikel** (`apps.update.notes.row_access`), `ChangeExecutor` ersetzt den Stand der Rolle. `Role::copyAs()`
 kopiert die Einschränkungen der Ziel-App mit.
+Rechte und ausgeblendete Menüs einer Rolle vergleicht der Plan als Menge (`ChangePlanner::canonicalRoles()`, B-294):
+Eine andere Reihenfolge im Paket ist keine Änderung; `DefinitionParts::role()`, `AppDefinition` und `DraftCompiler`
+schreiben die Rechte sortiert.
 
 **Zeilenrechte im Schreibweg (B-020 Z3a, Nr. 39).** `App\DynamicData\RowAccess\RowWriteGuard` ist die Phase
 „Zeilenrecht“ in `WritePhases`: `beforeSave` (Ändern, auch Wiederherstellen) und `beforeDelete` prüfen direkt nach

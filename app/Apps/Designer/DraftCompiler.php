@@ -676,6 +676,9 @@ final readonly class DraftCompiler
             $permissions = [...$permissions, ...DataPermissions::names($table)];
         }
 
+        // Rechte im Paket sortiert, wie beim Export (B-294).
+        sort($permissions);
+
         return [
             'format' => AppDefinition::FORMAT,
             'saft' => (string) config('saft.version'),
