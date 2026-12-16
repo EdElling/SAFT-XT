@@ -2069,7 +2069,7 @@ the state in SAFT stays. Tables and fields created in SAFT since the baseline an
 “Only in SAFT, stays unchanged” and are never removed. An app without a baseline (created here) can be updated as well;
 then every difference is a conflict.
 
-**Rules, runs and processes when updating:** If the package changes a flow, a new version is created as a **draft**; the approved version keeps running until someone approves the draft. If a definition is missing from the package, it is deactivated (preselected); deleting is a separate, destructive step and blocked while instances are open – instances and log remain even then. A definition with the same key in SAFT is taken over as described below.
+**Rules, runs and processes when updating:** If the package changes a flow, a new version is created as a **draft**; the approved version keeps running until someone approves the draft. If a definition is missing from the package, it is deactivated (preselected); deleting is a separate, destructive step and blocked while instances are open – instances and log remain even then. A definition with the same key in SAFT is taken over as described below. **Specific people** as recipients only apply in one installation: the export leaves them out (the dialog names the definitions concerned), when installing you choose the recipients again, and when updating the people of your installation stay at their step.
 
 **Same name in SAFT:** If the package brings a table, field, role or menu entry that already exists in SAFT under the
 same name (created by hand, not from the package), the object is **taken over** (step “already exists in SAFT – take
@@ -2593,8 +2593,8 @@ the structure of the run stays visible at a glance.
   and "Per hit" disappear, and the run consists only of the steps under "First".
 - **Preview:** on or off, and the columns.
 - **Per hit:** the steps, each type with its own form: *Change record*, *Create record* (with "As variable" it is
-  available to later steps as `@name`), *Delete record*, *Message to …* (person who started the run, role or person
-  from a field), *Task for …* (the same entries and a deadline), *Email to …* (plus addresses, see [Emails and sensitive steps](#emails-and-sensitive-steps)), *Attach file*, *Remove file* and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
+  available to later steps as `@name`), *Delete record*, *Message to …* (person who started the run, role, person
+  from a field or specific people), *Task for …* (the same entries and a deadline), *Email to …* (plus addresses, see [Emails and sensitive steps](#emails-and-sensitive-steps)), *Attach file*, *Remove file* and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
   and delete is the hit, its parent record via a relation, or a record created by an earlier step. Below are "On an
   error" and "Hit as variable". Steps and parameters are collapsed and name the essentials in their heading; a new
   step is open.
@@ -2906,7 +2906,7 @@ collapsed at first and show the essentials, such as the fields, the title or the
 - **Then:** the **actions**, each kind with its own form. Before saving: *Set fields of this record* and *Prevent
   saving* (message per language). After saving: *Create record* (table, "Only if none is linked yet"), *Change linked
   record* (link), *Change child records* (child table, link, "Only children where"), *Message to …* (person who
-  saved, role or person from a field; title and text) and *Task for …* (the same entries and a deadline). A message only to yourself is a [personal
+  saved, role, person from a field or specific people; title and text) and *Task for …* (the same entries and a deadline). A message only to yourself is a [personal
   rule](#personal-rules); the hint at "Person who saved" points this out. When creating and changing, each field of the
   target table gets a formula.
 
@@ -2916,6 +2916,18 @@ the form cannot show an action (for example because of an unknown key), only thi
 **"JSON only"**, can be moved and deleted and stays as it is in the JSON. The whole form is locked only if the JSON is
 not a rule of this shape. There is no condition of its own per action: all actions run when trigger and condition apply;
 a different condition needs a second rule. The check rejects a key such as `when` on an action.
+
+**Specific people:** In *Message to …*, *Email to …* and *Task for …* – in rules, runs and processes, there also in
+*Task for people* – choose one or more people with search under **"Specific people"**, at most 20 (in the JSON
+`"to": {"users": [IDs]}`). The choice offers active members of the app who can see the table the action works on. It
+can be combined with the person who saved, a role and a person from a field; each person receives the message once. For
+a task the people form a pool like a role: one of them completes it. SAFT does not check whether a person may see the
+individual record under their row access, just as for a role and a person field. If a chosen person becomes inactive,
+leaves the app or loses sight of the table, they receive nothing more; the rule stays approved and keeps running. The
+**check result** names such people in a note, and the choice shows them as "Name (no longer selectable)" until you
+remove them. If nobody remains for an email or a task, the action fails as for a role without members. The assistants
+do not choose people: they keep chosen people or remove them; you choose new ones in the form. Personal rules and runs
+only know "to me".
 
 ### Conditions and values
 
@@ -3267,7 +3279,8 @@ and with a short summary:
 - **Trigger:** "By hand, on a schedule or as a subprocess" or "For a record" with table, the events (created,
   changed), the fields and the condition (see the section Process for a record below).
   With "For a record" there is also the toggle **"Start by hand on the record"**. For a task, message or email,
-  "Person from field or parameter" offers the "Person" parameters next to the fields of type person.
+  "Person from field or parameter" offers the "Person" parameters next to the fields of type person; fixed people are
+  under "Specific people" (see ["When … and … then" form](#when--and--then-form)).
 - **Steps:** in any order and nested: *Wait* (for a duration, until a point in time or until a record meets a
   condition, with a deadline and the steps when the deadline passes), *Task for people* (approve or enter values),
   *Condition*, *Repeat*, *Start subprocess*, *Selection* and *Per hit*, *Abort with message*, *End process* and the

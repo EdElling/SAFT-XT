@@ -354,6 +354,20 @@ final class ProcessSummary
     }
 
     /**
+     * Fest gewählte Personen (B-262) mit Namen, in der Reihenfolge der Liste; eine unbekannte als `#id`. Nur für die
+     * Oberfläche: Die Zusammenfassung geht nicht an ein Modell.
+     *
+     * @param  array<mixed>  $to
+     */
+    public static function people(array $to): ?string
+    {
+        $ids = FixedRecipients::ids($to);
+        $names = FixedRecipients::names($ids);
+
+        return $ids === [] ? null : implode(', ', array_map(static fn (int $id): string => $names[$id] ?? '#'.$id, $ids));
+    }
+
+    /**
      * Empfänger in Worten; `user` ist eine Formel, meist ein Benutzerfeld des Treffers (dann mit seiner Bezeichnung).
      *
      * @param  array<mixed>  $to
@@ -364,6 +378,7 @@ final class ProcessSummary
             ($to['starter'] ?? false) ? __('processes.summary.to.starter') : null,
             isset($to['role']) ? __('processes.summary.to.role', ['role' => (string) $to['role']]) : null,
             isset($to['user']) ? __('processes.summary.to.user', ['user' => $this->text->term((string) $to['user'], $hitTable)]) : null,
+            self::people($to) !== null ? __('processes.summary.to.users', ['people' => self::people($to)]) : null,
             isset($to['address']) ? __('processes.summary.to.address', ['address' => (string) $to['address']]) : null,
         ])) ?: '–';
     }

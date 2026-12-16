@@ -50,7 +50,7 @@ final class RuleFormat
     public const string OWNER = 'owner';
 
     /** Empfänger von `notify` in Regeln. */
-    public const array NOTIFY_TO = ['starter', 'role', 'user', self::OWNER];
+    public const array NOTIFY_TO = ['starter', 'role', 'user', 'users', self::OWNER];
 
     public const string BEFORE = 'before';
 

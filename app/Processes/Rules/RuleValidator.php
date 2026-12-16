@@ -14,6 +14,7 @@ use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Processes\DeclaredEffect;
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessTriggers;
 use App\Processes\ProcessValidation;
@@ -602,9 +603,11 @@ final class RuleValidator
             if ($to !== [RuleFormat::OWNER => true]) {
                 $this->error($at.'.to', 'personal_to', []);
             }
-        } elseif (! is_array($to) || $to === [] || array_diff(array_keys($to), ['starter', 'role', 'user']) !== []) {
+        } elseif (! is_array($to) || $to === [] || array_diff(array_keys($to), ['starter', 'role', 'user', FixedRecipients::KEY]) !== []) {
             $this->error($at.'.to', isset($to[RuleFormat::OWNER]) ? 'owner_personal' : 'notify_to', [], isset($to[RuleFormat::OWNER]) ? 'rules' : 'processes');
         } else {
+            $this->fixedRecipients($to, $at, $base, $appId);
+
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(static fn ($q) => $q->where('app_id', $appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => is_scalar($to['role']) ? (string) $to['role'] : '?'], 'processes');
             }
@@ -682,6 +685,28 @@ final class RuleValidator
 
         if (isset($block['reply_to'])) {
             $this->placeholders($block['reply_to'], $at.'.reply_to', $scope, $moment, $appId);
+        }
+    }
+
+    /**
+     * Fest gewählte Personen (`to.users`, B-262): Form als Fehler, weggefallene Personen als Hinweis (FixedRecipients).
+     *
+     * @param  array<string, mixed>  $to
+     */
+    private function fixedRecipients(array $to, string $at, CustomTable $base, int $appId): void
+    {
+        if (! array_key_exists(FixedRecipients::KEY, $to)) {
+            return;
+        }
+
+        $users = $to[FixedRecipients::KEY];
+
+        if (! FixedRecipients::wellFormed($users)) {
+            $this->error($at.'.to.users', 'users_invalid', [], 'processes');
+        } elseif (count($users) > FixedRecipients::MAX) {
+            $this->error($at.'.to.users', 'users_max', ['max' => FixedRecipients::MAX], 'processes');
+        } elseif (($gone = app(FixedRecipients::class)->gone($users, $appId, $base)) !== []) {
+            $this->result->warning($at.'.to.users', 'processes.recipient_gone', __('processes.validation.recipient_gone', ['people' => implode(', ', $gone)]));
         }
     }
 

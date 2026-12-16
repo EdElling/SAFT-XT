@@ -752,6 +752,11 @@ final class ProcessRunner
             });
         }
 
+        // Fest gewählte Personen (B-262): nur, wer noch aktives Mitglied der App ist und die Tabelle des Bausteins sieht.
+        if (in_array($command, ['notify', ProcessFormat::MAIL, ProcessFormat::TASK], true) && ($fixed = FixedRecipients::ids((array) ($block['to'] ?? []))) !== []) {
+            $input['to']['users'] = array_values(array_unique([...(array) ($input['to']['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, (int) $instance->app_id, $hitTable)]));
+        }
+
         // „starter“ ist die Person, die die Instanz gestartet hat (B-142 P3.3): Nach einem Wartepunkt handelt niemand
         // bzw. die Person, die eine Aufgabe erledigt hat (Nr. 88) – die Mitteilung geht trotzdem an die startende.
         if (($input['to']['starter'] ?? false) && $instance->user_id !== null && $context->user?->id !== $instance->user_id) {

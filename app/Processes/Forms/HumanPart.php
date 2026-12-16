@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes\Forms;
 
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 
 /**
@@ -31,7 +32,7 @@ final class HumanPart implements BlockPart
         $kind = $block['kind'] ?? 'approve';
 
         if (! PartValues::only($block, ProcessFormat::HUMAN_KEYS) || ! in_array($kind, ProcessFormat::HUMAN_KINDS, true)
-            || ! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== [] || ! is_bool($to['starter'] ?? false)
+            || ! is_array($to) || array_diff(array_keys($to), ProcessFormat::TO) !== [] || ! is_bool($to['starter'] ?? false) || ! PartValues::users($to)
             || ! PartValues::texts($to, ['role', 'user']) || ! PartValues::texts($block, ['as'])
             || ! PartValues::translatable($block['title'] ?? '') || ! PartValues::translatable($block['text'] ?? '')
             || ($kind !== 'input' && isset($block['fields']))) {
@@ -51,6 +52,7 @@ final class HumanPart implements BlockPart
             'starter' => (bool) ($to['starter'] ?? false),
             'role' => $to['role'] ?? null,
             'user' => $to['user'] ?? null,
+            'users' => FixedRecipients::ids($to),
             'title' => PartValues::localized($block['title'] ?? ''),
             'text' => PartValues::localized($block['text'] ?? ''),
             'inputs' => $fields,
@@ -73,6 +75,7 @@ final class HumanPart implements BlockPart
                 'starter' => ($state['starter'] ?? false) ? true : null,
                 'role' => PartValues::filled($state['role'] ?? null),
                 'user' => PartValues::filled($state['user'] ?? null),
+                'users' => PartValues::userIds($state['users'] ?? null),
             ], static fn (mixed $v): bool => $v !== null),
             'title' => PartValues::cleanTexts($state['title'] ?? []),
             'text' => PartValues::cleanTexts($state['text'] ?? []) ?: null,

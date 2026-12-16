@@ -1112,7 +1112,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |
 | `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children; roles additionally `row_access` (only when present): per table `table` (key of the table), `view` (tree of the *view* restriction with `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` instead of ids) and `formula` (text for readability only), `change` and `change_formula` likewise for the *change* restriction (from v0.12.0); at least one of the two trees |
 | `documents` | document templates (part `documents`): `key`, `name`, `table` (base table), `recipient`, `body`, `file_name`, `language_field`, `file_field` (field names of the base table), `email_to`, `email_subject`, `email_body`, `email_reply_to` (email with placeholders), `qr_bill` (QR bill: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – texts with placeholders), `formats` (`pdf`, `docx` or `both`; if the key is missing, `pdf` applies), `is_active`, `sort_order`. Sections `{{#table}}` name child tables by name; a copy with a new prefix renames them. The letterhead is not included |
-| `automations` | rules, runs and processes (part `automations`, B-142 P5.1, `DefinitionAutomations`): per definition `key` (UUID of the definition), `name` (business key, unique across the installation), `kind` (`rule`, `run`, `process`), `label` and `description` per language, `sort_order`, `log_verbose` and `document` – the `saft-process/1` document of the **approved** version without `key`. Not approved, personal or from the assistant: not included. References in the document: tables and fields by name, reports and menus by key, roles (`to.role`) and templates by name, `call`/`process.start` by business key. Installing creates them inactive without approval before the roles (start permissions `processes.run.<name>`), sets `to.role` to renamed roles and checks them with the `ProcessValidator` (notes); a copy puts the prefix in front of `name`, calls and start permissions. Updating compares with the latest version; a changed `document` becomes a draft through `ProcessDefinition::revise()`. `saft_min` `0.18.0` |
+| `automations` | rules, runs and processes (part `automations`, B-142 P5.1, `DefinitionAutomations`): per definition `key` (UUID of the definition), `name` (business key, unique across the installation), `kind` (`rule`, `run`, `process`), `label` and `description` per language, `sort_order`, `log_verbose` and `document` – the `saft-process/1` document of the **approved** version without `key`. Not approved, personal or from the assistant: not included. References in the document: tables and fields by name, reports and menus by key, roles (`to.role`) and templates by name, `call`/`process.start` by business key; specific people (`to.users`, B-262) do not travel. Installing creates them inactive without approval before the roles (start permissions `processes.run.<name>`), sets `to.role` to renamed roles and checks them with the `ProcessValidator` (notes); a copy puts the prefix in front of `name`, calls and start permissions. Updating compares with the latest version; a changed `document` becomes a draft through `ProcessDefinition::revise()`. `saft_min` `0.18.0` |
 | `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; “Design app” builds without `automations`, `AppDefinition::designParts()`) |
 
 **Reports** (`reports[].definition`) list their fields as `{key, path, field, bucket, label}` with `field` =
@@ -2392,6 +2392,27 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `ParamSuggestions` sets `options_of` for a value from a select field.
 - **Database:** index `process_instances(record_table_id, record_key)` (migration 167); `config/processes.php`.
 - **Tests:** `ManualRecordStartTest`, browser `ProcessFlowsTest` (PRZ-49 to PRZ-51).
+
+**Specific people as recipients (B-262, no. 105).**
+
+- **Format:** `to.users` (list of person IDs, positive, no duplicates, at most `FixedRecipients::MAX` = 20) in `notify`,
+  `mail`, `task.create` and `human` in rules, runs and processes, next to `starter`, `role` and `user`
+  (`ProcessFormat::TO`, `MAIL_TO`, `RuleFormat::NOTIFY_TO`). Not in personal definitions and proposals.
+- **One place:** `App\Processes\FixedRecipients`: `wellFormed()`, `ids()`, `keep()` (sending: active, member, read
+  access to the table of the block via `PersonChoices::allows()` without a record), `gone()` (note), `names()`,
+  `added()` (assistant), `strip()`/`restore()`/`present()` (app package).
+- **Validators:** `RuleValidator` and `ProcessValidator` (`fixedRecipients()`): form as an error
+  (`processes.users_invalid`, `users_max`), people who dropped out as the warning `processes.recipient_gone` – not an
+  error, otherwise `ProcessApproval::problem()` would invalidate the approval. Proposals: `users_assistant`.
+- **Sending:** `RuleActions::message()`, `ProcessRunner::command()` (notify, mail, task.create) and
+  `ProcessFlow::openTask()` (human) merge `keep()` into `to.users` of the command; for tasks a pool.
+- **Form:** `NotifyPart`, `MailPart`, `HumanPart` with `users` (`PartValues::users()`, `userIds()`);
+  `NotifyFields::peopleSelect()` via `ParamInputs::peopleSelect()` (multiple choice, people who dropped out as
+  `processes.ui.person_gone`). Summary: `ProcessSummary::people()`, also in `RuleSummary`.
+- **Assistants:** `rule_step` and `draft_step` reject new IDs (`FixedRecipients::added()`, `processes.users_assistant`).
+- **App package:** `DefinitionAutomations::item()` and `create()` without `to.users`, `update()` puts the people of the
+  installation back per block `id`; `withPeople()` for the note in the export dialog.
+- **Tests:** `FixedRecipientsTest`, `RuleFormAssistantTest`.
 
 ## Appendix A – Step-by-step guides
 

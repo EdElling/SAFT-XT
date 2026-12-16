@@ -144,6 +144,7 @@ return [
         'parts' => 'Exporter aussi',
         'invalid' => 'La définition n’est pas cohérente et n’a pas été téléchargée :',
         'automations_skipped' => 'Non inclus faute d’approbation : :names. Pour chaque règle, traitement et processus, le paquet reprend la version approuvée.',
+        'automations_people' => 'Sans les personnes désignées (elles ne valent que dans cette installation) : :names. Après l’installation, choisir à nouveau les destinataires.',
         'log' => 'App « :name » exportée',
         'part' => [
             'reports' => 'Rapports (partagés et propres)',

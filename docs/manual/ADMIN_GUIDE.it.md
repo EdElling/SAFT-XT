@@ -2177,7 +2177,7 @@ un **conflitto** – non preselezionato, senza scelta resta lo stato in SAFT. Ta
 di riferimento e assenti dal pacchetto figurano sotto «Solo in SAFT, resta invariato» e non vengono mai rimossi. Anche
 un’app senza stato di riferimento (creata qui) si può aggiornare; ogni differenza è allora un conflitto.
 
-**Regole, elaborazioni e processi nell’aggiornamento:** se il pacchetto modifica uno svolgimento, nasce una nuova versione come **bozza**; la versione approvata continua finché qualcuno approva la bozza. Se una definizione manca nel pacchetto, viene disattivata (preselezionato); l’eliminazione è un passo a sé, distruttivo, bloccato finché ci sono istanze aperte – istanze e protocollo restano anche allora. Una definizione con la stessa chiave in SAFT viene ripresa come descritto sotto.
+**Regole, elaborazioni e processi nell’aggiornamento:** se il pacchetto modifica uno svolgimento, nasce una nuova versione come **bozza**; la versione approvata continua finché qualcuno approva la bozza. Se una definizione manca nel pacchetto, viene disattivata (preselezionato); l’eliminazione è un passo a sé, distruttivo, bloccato finché ci sono istanze aperte – istanze e protocollo restano anche allora. Una definizione con la stessa chiave in SAFT viene ripresa come descritto sotto. Le **persone specifiche** come destinatari valgono solo in un’installazione: l’esportazione le omette (il dialogo nomina le definizioni interessate), all’installazione scegliete di nuovo i destinatari, e nell’aggiornamento le persone della vostra installazione restano al loro passo.
 
 **Stesso nome in SAFT:** se il pacchetto porta una tabella, un campo, un ruolo o una voce di menu che in SAFT esiste già
 con lo stesso nome (creato a mano, non dal pacchetto), l’oggetto viene **ripreso** (passo «esiste già in SAFT –
@@ -2716,7 +2716,7 @@ filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibil
 - **Anteprima:** attiva o no, e le colonne.
 - **Per risultato:** i passaggi, ciascuno con il proprio modulo: *Modifica record*, *Crea record* (con «Come
   variabile» è disponibile per i passaggi successivi come `@nome`), *Elimina record*, *Messaggio a …* (persona che ha
-  avviato l’elaborazione, ruolo o persona da un campo), *Compito per …* (le stesse indicazioni e una scadenza), *E-mail a …* (in più indirizzi, vedi [E-mail e passi delicati](#e-mail-e-passi-delicati)), *Allegare un file*,
+  avviato l’elaborazione, ruolo, persona da un campo o persone specifiche), *Compito per …* (le stesse indicazioni e una scadenza), *E-mail a …* (in più indirizzi, vedi [E-mail e passi delicati](#e-mail-e-passi-delicati)), *Allegare un file*,
   *Rimuovere un file* e *Condizione* con «Allora» e «Altrimenti», che contengono a
   loro volta tali passaggi. «Quale record» per modifica ed eliminazione è il risultato, il suo record principale
   tramite una relazione o un record creato da un passaggio precedente. Sotto si trovano «In caso di errore» e
@@ -3054,8 +3054,8 @@ mostrano l’essenziale, come i campi, il titolo o l’oggetto. Dopo il salvatag
 - **Allora:** le **azioni**, ogni tipo con il proprio modulo. Prima del salvataggio: *Impostare campi di questo record*
   e *Impedire il salvataggio* (messaggio per lingua). Dopo il salvataggio: *Creare un record* (tabella, «Solo se non ne
   è ancora collegato nessuno»), *Modificare il record collegato* (collegamento), *Modificare i record figli* (tabella
-  figlia, collegamento, «Solo figli dove»), *Messaggio a …* (persona che ha salvato, ruolo o persona da un campo;
-  titolo e testo) e *Compito per …* (le stesse indicazioni e una scadenza). Un messaggio solo a sé stessi è una [regola personale](#regole-personali); lo segnala l’indicazione
+  figlia, collegamento, «Solo figli dove»), *Messaggio a …* (persona che ha salvato, ruolo, persona da un campo o persone
+  specifiche; titolo e testo) e *Compito per …* (le stesse indicazioni e una scadenza). Un messaggio solo a sé stessi è una [regola personale](#regole-personali); lo segnala l’indicazione
   su «Persona che ha salvato». Per creare e modificare, ogni campo della tabella di destinazione riceve una formula.
 
 Le azioni disponibili dipendono dal momento; le indicazioni sotto «Momento» e sotto l’azione nominano le altre. Se si
@@ -3065,6 +3065,18 @@ quell’azione: si chiama **«Solo nel JSON»**, si può spostare ed eliminare e
 bloccato solo se il JSON non è una regola di questa forma. Non esiste una condizione propria per azione: tutte le azioni vengono
 eseguite quando attivazione e condizione sono soddisfatte; un’altra condizione richiede una seconda regola. La verifica
 rifiuta una chiave come `when` su un’azione.
+
+**Persone specifiche:** in *Messaggio a …*, *E-mail a …* e *Compito per …* – nelle regole, nelle elaborazioni e nei
+processi, lì anche in *Compito per persone* – scegliete sotto **«Persone specifiche»** una o più persone con ricerca, al
+massimo 20 (nel JSON `"to": {"users": [IDs]}`). Sono proposti i membri attivi dell’app che vedono la tabella su cui
+l’azione calcola. La scelta si combina con la persona che ha salvato, un ruolo e una persona da un campo; ogni persona
+riceve il messaggio una volta. Per un compito le persone formano un gruppo come un ruolo: una di loro lo svolge. SAFT non
+verifica se una persona può vedere il singolo record secondo i suoi diritti sulle righe, come per un ruolo o un campo
+persona. Se una persona scelta diventa inattiva, lascia l’app o perde la visibilità sulla tabella, non riceve più nulla;
+la regola resta approvata e continua. Il **risultato della verifica** nomina queste persone in un’avvertenza, e la
+scelta le mostra come «Nome (non più selezionabile)» finché non le rimuovete. Se per un’e-mail o un compito non resta
+nessuno, l’azione fallisce come per un ruolo senza membri. Gli assistenti non scelgono persone: mantengono le persone
+scelte o le rimuovono; le nuove le scegliete voi nel modulo. Regole ed elaborazioni personali conoscono solo «a me».
 
 ### Condizioni e valori
 
@@ -3428,7 +3440,8 @@ fissa. Il modulo ha tre parti, compresse e con un’indicazione breve:
 - **Attivazione:** «A mano, secondo una pianificazione o come sottoprocesso» oppure «Per un record» con la tabella, gli
   eventi (creato, modificato), i campi e la condizione (vedi la sezione Processo per un record più sotto).
   Con «Per un record» c’è anche l’interruttore **«Avviare a mano sul record»**. Per un compito, un messaggio o un’e-mail,
-  «Persona dal campo o dal parametro» offre i parametri «Persona» accanto ai campi di tipo persona.
+  «Persona dal campo o dal parametro» offre i parametri «Persona» accanto ai campi di tipo persona; le persone fisse
+  stanno sotto «Persone specifiche» (vedi [Modulo «Se … e … allora»](#modulo-se--e--allora)).
 - **Passaggi:** in ordine libero e annidati: *Attendere* (una durata, fino a un momento preciso o finché un record
   soddisfa una condizione, con una scadenza e i passaggi alla scadenza), *Compito per persone* (approvare o inserire
   indicazioni), *Condizione*, *Ripetere*, *Avviare un sottoprocesso*, *Selezione* e *Per risultato*, *Interrompere con

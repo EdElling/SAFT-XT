@@ -17,6 +17,7 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Processes\DeclaredEffect;
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessTriggers;
 use Carbon\CarbonImmutable;
@@ -133,7 +134,7 @@ final class RuleActions
      */
     private function task(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
     {
-        $input = $this->message($block, $scope, $moment);
+        $input = $this->message($block, $scope, $moment, $context->appId);
         $key = $scope->record?->getKey();
 
         if ($key !== null) {
@@ -161,7 +162,7 @@ final class RuleActions
     /** @param  array<string, mixed>  $block */
     private function notify(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
     {
-        $input = $this->message($block, $scope, $moment);
+        $input = $this->message($block, $scope, $moment, $context->appId);
         $result = $this->executor()->run('notify', $input, $context);
         self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
     }
@@ -174,7 +175,7 @@ final class RuleActions
      */
     private function mail(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
     {
-        $input = $this->message([...$block, 'title' => $block['subject'] ?? ''], $scope, $moment);
+        $input = $this->message([...$block, 'title' => $block['subject'] ?? ''], $scope, $moment, $context->appId);
         $input['subject'] = $input['title'];
         unset($input['title']);
         $address = isset($block['to']['address']) ? trim($this->expressions->interpolate((string) $block['to']['address'], $scope, $moment)) : '';
@@ -199,7 +200,7 @@ final class RuleActions
      *
      * @throws FormulaException
      */
-    private function message(array $block, RuleScope $scope, CarbonImmutable $moment): array
+    private function message(array $block, RuleScope $scope, CarbonImmutable $moment, ?int $appId): array
     {
         $to = (array) ($block['to'] ?? []);
         $target = [];
@@ -215,6 +216,11 @@ final class RuleActions
         if (isset($to['user'])) {
             $user = $this->expressions->simple((string) $to['user'], $scope);
             $target['users'] = is_numeric($user) ? [(int) $user] : [];
+        }
+
+        // Fest gewählte Personen (B-262): nur, wer noch aktives Mitglied der App ist und die Tabelle sieht.
+        if (($fixed = FixedRecipients::ids($to)) !== []) {
+            $target['users'] = array_values(array_unique([...($target['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, $appId, $scope->table)]));
         }
 
         $render = fn (mixed $text): mixed => is_array($text)

@@ -1134,7 +1134,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |
 | `report_links`, `reports`, `menus`, `roles`, `tasks` | wie im Konfigurationspaket, je mit `key`; Menüs mit Pfad („Lager › Artikel“), Eltern vor Kindern; Rollen zusätzlich `row_access` (nur wenn vorhanden): je Tabelle `table` (Schlüssel der Tabelle), `view` (Baum der Einschränkung *sehen* mit `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` statt IDs) und `formula` (Text nur zur Lesbarkeit), `change` und `change_formula` ebenso für die Einschränkung *ändern* (ab v0.12.0); mindestens einer der beiden Bäume |
 | `documents` | Dokumentvorlagen (Teil `documents`): `key`, `name`, `table` (Grundtabelle), `recipient`, `body`, `file_name`, `language_field`, `file_field` (Feldnamen der Grundtabelle), `email_to`, `email_subject`, `email_body`, `email_reply_to` (E-Mail mit Platzhaltern), `qr_bill` (QR-Rechnung: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – Texte mit Platzhaltern), `formats` (`pdf`, `docx` oder `both`; fehlt der Schlüssel, gilt `pdf`), `is_active`, `sort_order`. Abschnitte `{{#tabelle}}` nennen Kind-Tabellen beim Namen; eine Kopie mit neuem Präfix benennt sie um. Das Briefpapier gehört nicht dazu |
-| `automations` | Regeln, Läufe und Prozesse (Teil `automations`, B-142 P5.1, `DefinitionAutomations`): je Definition `key` (UUID der Definition), `name` (fachlicher Schlüssel, installationsweit eindeutig), `kind` (`rule`, `run`, `process`), `label` und `description` je Sprache, `sort_order`, `log_verbose` und `document` – das Dokument `saft-process/1` der **freigegebenen** Version ohne `key`. Ohne Freigabe, persönlich oder vom Assistenten: nicht dabei. Verweise im Dokument: Tabellen und Felder per Name, Auswertungen und Menüs per Schlüssel, Rollen (`to.role`) und Vorlagen per Name, `call`/`process.start` per fachlichem Schlüssel. Installieren legt sie inaktiv ohne Freigabe vor den Rollen an (Startrechte `processes.run.<name>`), setzt `to.role` auf umbenannte Rollen und prüft sie mit dem `ProcessValidator` (Hinweise); eine Kopie stellt das Präfix vor `name`, Aufrufe und Startrechte. Aktualisieren vergleicht mit der neuesten Version; ein geändertes `document` wird über `ProcessDefinition::revise()` ein Entwurf. `saft_min` `0.18.0` |
+| `automations` | Regeln, Läufe und Prozesse (Teil `automations`, B-142 P5.1, `DefinitionAutomations`): je Definition `key` (UUID der Definition), `name` (fachlicher Schlüssel, installationsweit eindeutig), `kind` (`rule`, `run`, `process`), `label` und `description` je Sprache, `sort_order`, `log_verbose` und `document` – das Dokument `saft-process/1` der **freigegebenen** Version ohne `key`. Ohne Freigabe, persönlich oder vom Assistenten: nicht dabei. Verweise im Dokument: Tabellen und Felder per Name, Auswertungen und Menüs per Schlüssel, Rollen (`to.role`) und Vorlagen per Name, `call`/`process.start` per fachlichem Schlüssel; fest gewählte Personen (`to.users`, B-262) reisen nicht mit. Installieren legt sie inaktiv ohne Freigabe vor den Rollen an (Startrechte `processes.run.<name>`), setzt `to.role` auf umbenannte Rollen und prüft sie mit dem `ProcessValidator` (Hinweise); eine Kopie stellt das Präfix vor `name`, Aufrufe und Startrechte. Aktualisieren vergleicht mit der neuesten Version; ein geändertes `document` wird über `ProcessDefinition::revise()` ein Entwurf. `saft_min` `0.18.0` |
 | `parts` | die gewählten Teile: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; „App gestalten“ baut ohne `automations`, `AppDefinition::designParts()`) |
 
 **Auswertungen** (`reports[].definition`) nennen ihre Felder als `{key, path, field, bucket, label}` mit `field` =
@@ -2430,6 +2430,28 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   `ParamSuggestions` setzt `options_of` für einen Wert aus einem Auswahlfeld.
 - **Datenbank:** Index `process_instances(record_table_id, record_key)` (Migration 167); `config/processes.php`.
 - **Tests:** `ManualRecordStartTest`, Browser `ProcessFlowsTest` (PRZ-49 bis PRZ-51).
+
+**Bestimmte Personen als Empfänger (B-262, Nr. 105).**
+
+- **Format:** `to.users` (Liste von Personen-IDs, positiv, ohne Doppelte, höchstens `FixedRecipients::MAX` = 20) bei
+  `notify`, `mail`, `task.create` und `human` in Regeln, Läufen und Prozessen, neben `starter`, `role` und `user`
+  (`ProcessFormat::TO`, `MAIL_TO`, `RuleFormat::NOTIFY_TO`). Nicht in persönlichen Definitionen und Vorschlägen.
+- **Eine Stelle:** `App\Processes\FixedRecipients`: `wellFormed()`, `ids()`, `keep()` (Versand: aktiv, Mitglied, Leserecht
+  auf die Tabelle des Bausteins über `PersonChoices::allows()` ohne Datensatz), `gone()` (Hinweis), `names()`,
+  `added()` (Assistent), `strip()`/`restore()`/`present()` (App-Paket).
+- **Prüfer:** `RuleValidator` und `ProcessValidator` (`fixedRecipients()`): Form als Fehler (`processes.users_invalid`,
+  `users_max`), weggefallene Personen als Warnung `processes.recipient_gone` – kein Fehler, sonst machte
+  `ProcessApproval::problem()` die Freigabe ungültig. Vorschläge: `users_assistant`.
+- **Versand:** `RuleActions::message()`, `ProcessRunner::command()` (notify, mail, task.create) und
+  `ProcessFlow::openTask()` (human) mischen `keep()` in `to.users` des Befehls; bei Aufgaben ein Pool.
+- **Formular:** `NotifyPart`, `MailPart`, `HumanPart` mit `users` (`PartValues::users()`, `userIds()`);
+  `NotifyFields::peopleSelect()` über `ParamInputs::peopleSelect()` (Mehrfachauswahl, Weggefallene als
+  `processes.ui.person_gone`). Zusammenfassung: `ProcessSummary::people()` auch in `RuleSummary`.
+- **Assistenten:** `rule_step` und `draft_step` lehnen neue IDs ab (`FixedRecipients::added()`,
+  `processes.users_assistant`).
+- **App-Paket:** `DefinitionAutomations::item()` und `create()` ohne `to.users`, `update()` setzt die Personen der
+  Installation je Block-`id` wieder ein; `withPeople()` für den Hinweis im Export-Dialog.
+- **Tests:** `FixedRecipientsTest`, `RuleFormAssistantTest`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

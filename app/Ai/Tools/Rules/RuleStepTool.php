@@ -7,6 +7,8 @@ namespace App\Ai\Tools\Rules;
 use App\Ai\Agent\AgentContext;
 use App\Ai\Proposals\RuleDraft;
 use App\Ai\Tools\ToolOutcome;
+use App\Exceptions\BusinessRuleException;
+use App\Processes\FixedRecipients;
 
 /**
  * `rule_step`: einen Block der Regel hinzufügen, ersetzen oder entfernen, über seine Kennung (B-258). Antwort:
@@ -24,7 +26,7 @@ final class RuleStepTool extends RuleDraftTool
         return 'Add, replace or remove one block of the rule by its id. Add puts it at the end or before the block '
             .'"before". Phase before: {"block": "reject", "message": {"de": "..."}} or {"block": "set", "values": '
             .'{"field": "formula"}}. Phase after: {"block": "command", "command": "record.create" | "record.update" | '
-            .'"notify", ...}. Returns the check result of the whole draft with path and code for each error, and the outline.';
+            .'"notify", ...}. Recipients in "to" may keep or drop "users" (people the person chose in the form), never add ids. Returns the check result of the whole draft with path and code for each error, and the outline.';
     }
 
     public function inputSchema(): array
@@ -45,7 +47,14 @@ final class RuleStepTool extends RuleDraftTool
     public function run(array $input, AgentContext $context): ToolOutcome
     {
         $session = $this->session($context);
-        $definition = RuleDraft::withStep(RuleDraft::draft($session), $input);
+        $before = RuleDraft::draft($session);
+        $definition = RuleDraft::withStep($before, $input);
+
+        // Fest gewählte Personen wählt nur die Person im Formular (B-262).
+        if (FixedRecipients::added($before, $definition) !== []) {
+            throw new BusinessRuleException(__('processes.validation.users_assistant'), 'processes.users_assistant');
+        }
+
         RuleDraft::store($session, $definition);
 
         return new ToolOutcome($this->checked($definition, $context));

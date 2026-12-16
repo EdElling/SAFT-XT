@@ -38,8 +38,11 @@ final class ExportAppAction
                     ->default(AppDefinition::PARTS)
                     ->columns(2)
                     // Regeln, Läufe und Prozesse ohne Freigabe kommen nicht mit (B-142 P5.1): nennen statt verschweigen.
-                    ->helperText(static fn (App $record): ?string => ($skipped = DefinitionAutomations::skipped($record)) === []
-                        ? null : __('apps.export.automations_skipped', ['names' => implode(', ', $skipped)])),
+                    // Fest gewählte Personen reisen nicht mit (B-262): ebenso nennen.
+                    ->helperText(static fn (App $record): ?string => implode(' ', array_filter([
+                        ($skipped = DefinitionAutomations::skipped($record)) === [] ? null : __('apps.export.automations_skipped', ['names' => implode(', ', $skipped)]),
+                        ($people = DefinitionAutomations::withPeople($record)) === [] ? null : __('apps.export.automations_people', ['names' => implode(', ', $people)]),
+                    ])) ?: null),
             ])
             ->action(function (App $record, array $data): ?StreamedResponse {
                 $user = auth()->user();

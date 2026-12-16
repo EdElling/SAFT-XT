@@ -1,6 +1,6 @@
 # Konzept: Masken per Konfiguration in SAFT XT
 
-Stand: 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Stand-Vermerke an den Leitplanken 2, 3 und 7 in Abschnitt 11: Formular einer Ansicht, B-265/E1 und E2, Nr. 103) · 11.12.2026 (ergänzt um Abschnitt 12: Umbauten am bestehenden System) · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
+Stand: 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Auswahl bestimmter Personen aus `ParamInputs`, B-262, Nr. 105) · 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Stand-Vermerke an den Leitplanken 2, 3 und 7 in Abschnitt 11: Formular einer Ansicht, B-265/E1 und E2, Nr. 103) · 11.12.2026 (ergänzt um Abschnitt 12: Umbauten am bestehenden System) · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
 Bezug: B-107 (Apps, `saft-app/1`), B-051 (KI-Assistenz, Modus Gestalten), B-142 (Prozesse, Läufe, Befehle),
 B-125 (Kompakte Formulare), B-022 (Gespeicherte Ansichten), [PORTAL.md](PORTAL.md) (Seiten als Daten)
 
@@ -278,7 +278,9 @@ laufende Entwicklungen und für die übrigen Konzepte:
    Startdialoge werden aus dieser Beschreibung gebaut, nicht je Ablauf von Hand. Das ist die Grundlage der
    Aktionsmaske (Art C) und gilt schon bei der Konsolidierung der Läufe in „App gestalten“. *Stand 16.12.2026
    (B-272/W1, #288, ARCHITECTURE Nr. 104):* Die Auswahl ist Teil der Beschreibung (`options`, `options_of`), dazu die
-   Art „Person“; der Startdialog am Datensatz baut sich wie der der Läufe aus `ParamInputs`.
+   Art „Person“; der Startdialog am Datensatz baut sich wie der der Läufe aus `ParamInputs`. *Stand 16.12.2026 (B-262, #243, Nr. 105):*
+   Die Auswahl „Bestimmte Personen“ in Regeln, Läufen und Prozessen kommt aus demselben Baustein
+   (`ParamInputs::peopleSelect()`, gleiche Auswahl wie die Art „Person“), kein zweites Personenfeld.
 5. **Plugin-Funktionen als Befehle** (B-214), wo es sich anbietet: Was ein Befehl ist, kann später ein Knopf oder
    eine Aktionsmaske auslösen.
 6. **Schritte in „App gestalten“ nach einem Muster** (`DesignStep`, Vorschlag mit Durchsicht), sodass ein Schritt

@@ -2186,6 +2186,7 @@ final class ProcessValidator
         } elseif ($this->personal && ! $this->proposal && $to !== ['starter' => true]) {
             $this->error($at.'.to', 'personal_mail', []);
         } else {
+            $this->fixedRecipients($to, $at, $hit);
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
             }
@@ -2240,6 +2241,11 @@ final class ProcessValidator
 
         if (array_key_exists('role', $to)) {
             $this->error($at.'.to.role', 'proposal_mail_role', []);
+        }
+
+        // Fest gewählte Personen wählt nur die Person im Formular (B-262).
+        if (array_key_exists(FixedRecipients::KEY, $to)) {
+            $this->error($at.'.to.users', 'users_assistant', []);
         }
 
         if (array_key_exists('user', $to) && (! is_string($to['user']) || preg_match(self::FIELD_PATH, $to['user']) !== 1)) {
@@ -2518,13 +2524,14 @@ final class ProcessValidator
     {
         $to = $block['to'] ?? null;
 
-        if (! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== [] || $to === []) {
+        if (! is_array($to) || array_diff(array_keys($to), ProcessFormat::TO) !== [] || $to === []) {
             $this->error($at.'.to', $toCode, []);
         } elseif ($this->personal && $to !== ['starter' => true]) {
             // Mitteilungen nach aussen nur bis zur Obergrenze je App, Vorgabe 0 (Nr. 51): nur an die Eigentümerin; ein
             // Vorschlag des Assistenten nur an die Person selbst, auch Schritte für Menschen (B-051 P6a.2a).
             $this->error($at.'.to', $this->proposal ? 'proposal_to' : $personalCode, []);
         } else {
+            $this->fixedRecipients($to, $at, $hit);
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
             }
@@ -2677,6 +2684,29 @@ final class ProcessValidator
     }
 
     /** @param  array<string, scalar>  $parameters */
+    /**
+     * Fest gewählte Personen (`to.users`, B-262): Form als Fehler, weggefallene Personen als Hinweis. Geprüft wird gegen
+     * die Tabelle, über der der Baustein rechnet (wie beim Versand).
+     *
+     * @param  array<string, mixed>  $to
+     */
+    private function fixedRecipients(array $to, string $at, ?CustomTable $hit): void
+    {
+        if (! array_key_exists(FixedRecipients::KEY, $to)) {
+            return;
+        }
+
+        $users = $to[FixedRecipients::KEY];
+
+        if (! FixedRecipients::wellFormed($users)) {
+            $this->error($at.'.to.users', 'users_invalid', []);
+        } elseif (count($users) > FixedRecipients::MAX) {
+            $this->error($at.'.to.users', 'users_max', ['max' => FixedRecipients::MAX]);
+        } elseif (($gone = app(FixedRecipients::class)->gone($users, $this->appId, $hit)) !== []) {
+            $this->result->warning($at.'.to.users', 'processes.recipient_gone', __('processes.validation.recipient_gone', ['people' => implode(', ', $gone)]));
+        }
+    }
+
     private function error(string $path, string $code, array $parameters): void
     {
         $this->result->error($path, 'processes.'.$code, __('processes.validation.'.$code, $parameters));

@@ -744,6 +744,16 @@ segnala neppure i record che lei non può vedere. Se nell’elenco delle regole 
 `soll_termin <= add_days(today(), 7)` non segnala nulla da sé quando la data si avvicina. Per questo usi
 un’elaborazione personale con pianificazione (vedi [Manuale utente, 4.19](USER_GUIDE.it.md#419-regole-personali)).
 
+### Come invio un messaggio a persone specifiche?
+
+In una regola per tutti, un’elaborazione o un processo, scegliete sotto **«Persone specifiche»** una o più persone (al
+massimo 20) in *Messaggio a …*, *E-mail a …*, *Compito per …* o *Compito per persone*, anche insieme a un ruolo o a una
+persona da un campo. Sono proposti i membri attivi dell’app che vedono la tabella. Se una persona scelta diventa
+inattiva o lascia l’app, non riceve più nulla; la regola continua, e il **risultato della verifica** la nomina in
+un’avvertenza. Per un compito, una delle persone scelte lo svolge. L’assistente non sceglie persone; lo fate voi nel
+modulo. Le persone non viaggiano nel pacchetto dell’app (vedi [Manuale di amministrazione,
+capitolo 18](ADMIN_GUIDE.it.md#modulo-se--e--allora)).
+
 ### Dov’è l’opzione «Registro dettagliato»?
 
 Sulla pagina di una regola, per tutte in alto nella sezione **«Regola»**, accanto all’interruttore «Attivo». Le regole

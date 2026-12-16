@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Support\ProcessBlocks;
 
 use App\DynamicData\Schema\FieldType;
+use App\Filament\Support\ParamInputs;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use Closure;
@@ -19,7 +20,7 @@ use Filament\Schemas\Components\Utilities\Get;
 
 /**
  * Baustein „Nachricht an …“ (`notify`), geteilt von Regeln und Läufen (B-261, Nr. 84): Empfänger (auslösende Person,
- * Rolle der App, Person aus einem Benutzerfeld), Titel und Text je Sprache mit Platzhaltern.
+ * Rolle der App, Person aus einem Benutzerfeld, bestimmte Personen, B-262), Titel und Text je Sprache mit Platzhaltern.
  */
 final class NotifyFields
 {
@@ -42,6 +43,7 @@ final class NotifyFields
                     ->afterStateUpdated($host->sync()),
                 self::userSelect($host, $others),
             ]),
+            self::peopleSelect($host, $others),
             TranslatableInputs::tabs([
                 ['name' => 'title', 'label' => $host->text('notify_title'), 'maxLength' => 200, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated($host->sync())],
                 ['name' => 'text', 'label' => $host->text('notify_text'), 'multiline' => true, 'maxLength' => 1000, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated($host->sync())],
@@ -55,6 +57,21 @@ final class NotifyFields
                 ->live(onBlur: true)
                 ->afterStateUpdated($host->sync()) : null,
         ])))->visible($visible);
+    }
+
+    /**
+     * Fest gewählte Personen (`to.users`, B-262): aktive Mitglieder der App, die die Tabelle des Bausteins sehen.
+     *
+     * @param  Closure(mixed): bool  $visible
+     */
+    public static function peopleSelect(BlockHost $host, Closure $visible): Select
+    {
+        return ParamInputs::peopleSelect('users', static fn (mixed $livewire, Component $component): array => [$host->appId($livewire), $host->base($livewire, $component)])
+            ->label($host->text('to_users'))
+            ->helperText($host->text('to_users_help'))
+            ->visible($visible)
+            ->live()
+            ->afterStateUpdated($host->sync());
     }
 
     /**

@@ -261,8 +261,11 @@ final class ProcessFormat
     /** Ergebnis von `menu.create` mit `as` (`@name.menu` = Schlüssel). */
     public const array MENU_CREATED_RESULT = ['menu' => 'text'];
 
-    /** Empfänger eines Blocks `mail`. */
-    public const array MAIL_TO = ['starter', 'role', 'user', 'address'];
+    /** Empfänger eines Blocks `mail`; `users` sind fest gewählte Personen (B-262, FixedRecipients). */
+    public const array MAIL_TO = ['starter', 'role', 'user', 'users', 'address'];
+
+    /** Empfänger von `notify`, `task.create` und `human`; `users` sind fest gewählte Personen (B-262, FixedRecipients). */
+    public const array TO = ['starter', 'role', 'user', 'users'];
 
     /**
      * Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate; P4.1: mail;

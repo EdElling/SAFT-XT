@@ -3492,3 +3492,46 @@ no. n".
     `ProcessService::params()` with context; toggle in the trigger of the block editor, choice list in the parameter;
     the assistant tools `draft_trigger` and `draft_params` know both. Migration 167 (index), one new read site
     (`PersonChoices`, scope `person`), no new permission, plugin API unchanged.
+
+105. **Specific people as recipients: `to.users` with IDs, checked in one place, dropping out is a note, not in the app
+    package** (16.12.2026, B-262, EdElling/SAFT-XT-planung#243, RULES.md §6; WORKFLOWS.md §9 guardrails 7 and 12,
+    CONFIG_PERSPECTIVE.md §8 guardrails 3, 4 and 7, MASKS.md §11 guardrail 4; addendum to no. 82, 97 and 104).
+    Decided (go 16.12.2026) and implemented:
+    1. **Format:** The recipient object `to` of `notify`, `mail`, `task.create` and `human` gets `users`, a list of
+       person IDs (positive, no duplicates, at most 20), in rules, runs and processes. It combines with `starter`,
+       `role` and `user`; the commands form the union. For tasks the people are a pool like a role; "all" or "in turn"
+       remain B-277 (`to` stays an object). Personal definitions and assistant proposals do not know `users`. This is
+       the first time a person is named in the document (deviation from no. 104 item 4 "no default", which applies to
+       parameters).
+    2. **One place:** `App\Processes\FixedRecipients` checks via `PersonChoices::allows()` without a record: active,
+       member of the app, read access to the table the block works on (base table of the rule, table of the hits or of
+       the process, otherwise none). Choice in the form, the check's note and sending ask the same place. No new
+       permission.
+    3. **Row access:** is checked for no kind of recipient, as before for role and person field. A check only for
+       fixed people would be inconsistent, one for all a change in behaviour of existing definitions; it is B-291
+       (EdElling/SAFT-XT-planung#291).
+    4. **Dropping out is a note, not an error** (deviation from the issue): errors with a code are only the form
+       (`processes.users_invalid`, `users_max`, `users_assistant`). An inactive, deleted or departed person without
+       sight of the table is reported by the check as the warning `processes.recipient_gone` and is silently left out
+       when sending. An error would invalidate the approval via `ProcessApproval::problem()` and stop every rule naming
+       the person. If nobody remains for `mail` or `task.create`, the command fails as for an empty role.
+    5. **Interface:** "Specific people" as a searchable multiple choice next to "Role" and "Person from field" in
+       `NotifyFields` (thus in rule, run, block editor and `human`) and `MailFields`, built by
+       `ParamInputs::peopleSelect()` like the parameter type "person"; people who dropped out stay visible as "Name (no
+       longer selectable)" until someone removes them. `RuleSummary` and `ProcessSummary` name the people; the summary
+       goes to no model.
+    6. **Assistants (data level 0):** only the person in the form chooses people. `rule_step` and `draft_step` reject
+       new IDs (`FixedRecipients::added()`); keeping and removing works. The model sees IDs without names.
+    7. **App package (guardrail 4):** IDs only apply in one installation. `DefinitionAutomations::item()` leaves
+       `to.users` out, the export dialog names the definitions concerned; installing takes over none (not even from a
+       package that names some); updating puts the people of the installation back per block `id`, and the comparison
+       sees no difference. Rejected: matching by email (personal data in the package, hitting someone else) and
+       refusing the export.
+    *Why:* A fixed person is the common case "to Ms X", so far covered only by a one-person role or a personal rule.
+    Checking in one place keeps choice, note and sending the same; dropping out as a note prevents a departure from
+    stopping flows.
+    *Consequence:* New class `App\Processes\FixedRecipients`; `ProcessFormat::TO`, `users` in `MAIL_TO` and
+    `RuleFormat::NOTIFY_TO`; `PartValues::users()`/`userIds()`; `NotifyFields::peopleSelect()`,
+    `ParamInputs::peopleSelect()`, `ProcessSummary::people()`, `DefinitionAutomations::withPeople()`. No migration, no
+    new permission, no new read site, no new `.env` variable, plugin API unchanged. Follow-up issues B-291 (row access
+    for all recipients) and B-292 (usages of a person, EdElling/SAFT-XT-planung#292).

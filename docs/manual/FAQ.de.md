@@ -746,6 +746,16 @@ meldet auch keine Datensätze, die Sie nicht sehen dürfen. Steht in der Liste d
 wie `soll_termin <= add_days(today(), 7)` meldet nicht von selbst, wenn der Termin näher rückt. Dafür nehmen Sie einen
 persönlichen Lauf mit Zeitplan (siehe [Anwenderhandbuch, 4.19](USER_GUIDE.de.md#419-persönliche-regeln)).
 
+### Wie geht eine Nachricht an bestimmte Personen?
+
+In einer Regel für alle, einem Lauf oder einem Prozess wählen Sie bei *Nachricht an …*, *E-Mail an …*, *Aufgabe an …*
+bzw. *Aufgabe für Menschen* unter **„Bestimmte Personen“** eine oder mehrere Personen (höchstens 20), auch zusammen mit
+einer Rolle oder einer Person aus einem Feld. Angeboten werden aktive Mitglieder der App, die die Tabelle sehen. Wird
+eine gewählte Person später inaktiv oder verlässt sie die App, bekommt sie nichts mehr; die Regel läuft weiter, und das
+**Prüfergebnis** nennt sie mit einem Hinweis. Bei einer Aufgabe erledigt eine der gewählten Personen. Der Assistent
+wählt keine Personen; das tun Sie im Formular. Im App-Paket reisen die Personen nicht mit (siehe
+[Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#formular-wenn--und--dann)).
+
 ### Wo ist der Schalter „Protokoll ausführlich“?
 
 Auf der Seite einer Regel für alle oben im Abschnitt **„Regel“**, beim Schalter „Aktiv“. Persönliche Regeln haben ihn

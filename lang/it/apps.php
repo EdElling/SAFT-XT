@@ -144,6 +144,7 @@ return [
         'parts' => 'Esportare anche',
         'invalid' => 'La definizione non è coerente e non è stata scaricata:',
         'automations_skipped' => 'Non inclusi senza approvazione: :names. Per ogni regola, elaborazione e processo il pacchetto riprende la versione approvata.',
+        'automations_people' => 'Senza le persone specifiche scelte (valgono solo in questa installazione): :names. Dopo l’installazione, scegliere di nuovo i destinatari.',
         'log' => 'App «:name» esportata',
         'part' => [
             'reports' => 'Report (condivisi e propri)',

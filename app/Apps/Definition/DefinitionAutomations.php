@@ -7,6 +7,7 @@ namespace App\Apps\Definition;
 use App\Models\App;
 use App\Models\ProcessDefinition;
 use App\Models\Role;
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessValidator;
 use App\Tasks\Types\ProcessStartTask;
@@ -17,7 +18,8 @@ use Illuminate\Support\Collection;
  * Schlüssel (UUID), ihr fachlicher Schlüssel als `name`, Art, Bezeichnung und Beschreibung je Sprache, Reihenfolge,
  * Protokoll und das Dokument `saft-process/1` der **freigegebenen** Version. Die Verweise im Dokument gelten in jeder
  * Installation: Tabellen und Felder per Name, Auswertungen und Menüs per Schlüssel, Rollen und Vorlagen per Name,
- * `call` und `process.start` per fachlichem Schlüssel. Installiert wird inaktiv und ohne Freigabe (Nr. 49).
+ * `call` und `process.start` per fachlichem Schlüssel. Installiert wird inaktiv und ohne Freigabe (Nr. 49). Fest gewählte
+ * Personen (`to.users`, B-262) reisen nicht mit; beim Aktualisieren bleiben die der Installation je Block erhalten.
  */
 final class DefinitionAutomations
 {
@@ -60,6 +62,17 @@ final class DefinitionAutomations
             ->map(static fn (ProcessDefinition $d): string => $d->displayName())->values()->all();
     }
 
+    /**
+     * Definitionen, deren freigegebene Version fest gewählte Personen nennt (Hinweis im Dialog, B-262).
+     *
+     * @return list<string>
+     */
+    public static function withPeople(App $app): array
+    {
+        return self::candidates($app)->filter(static fn (ProcessDefinition $d): bool => FixedRecipients::present((array) $d->currentVersion()?->document()))
+            ->map(static fn (ProcessDefinition $d): string => $d->displayName())->values()->all();
+    }
+
     /** @return array<string, mixed>|null */
     public static function item(ProcessDefinition $definition, bool $latest = false): ?array
     {
@@ -70,6 +83,8 @@ final class DefinitionAutomations
         }
 
         unset($document['key']);
+        // Fest gewählte Personen gelten nur in dieser Installation (B-262): Sie reisen nicht mit.
+        $document = FixedRecipients::strip($document);
 
         return [
             'key' => (string) $definition->uuid,
@@ -119,7 +134,7 @@ final class DefinitionAutomations
             ...self::attributes($item),
             'is_active' => false,
         ]);
-        $definition->revise(self::withRoles((array) $item['document'], $roleNames), $userId);
+        $definition->revise(self::withRoles(FixedRecipients::strip((array) $item['document']), $roleNames), $userId);
 
         return $definition;
     }
@@ -135,8 +150,10 @@ final class DefinitionAutomations
     {
         $definition->fill(self::attributes($values, partial: true))->save();
 
+        // Personen der Installation bleiben je Block erhalten (B-262); ein Paket bringt keine.
         if (array_key_exists('document', $values)) {
-            $definition->revise(self::withRoles((array) $values['document'], $roleNames), $userId);
+            $document = FixedRecipients::restore(FixedRecipients::strip((array) $values['document']), $definition->latestVersion()?->document());
+            $definition->revise(self::withRoles($document, $roleNames), $userId);
         }
     }
 

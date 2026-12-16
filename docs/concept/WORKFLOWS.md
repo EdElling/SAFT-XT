@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 16.12.2026 (B-262 #243: Stand-Vermerke an den Leitplanken 7 und 12 in Abschnitt 9, ARCHITECTURE Nr. 105) · 16.12.2026 (W1 umgesetzt: Abschnitt 3.5, Abschnitt 8, Stand-Vermerke an den Leitplanken 1 bis 4 und 7 in Abschnitt 9, Frage 3 entschieden; B-272/W1 #288, ARCHITECTURE Nr. 104) · 15.12.2026 (Abschnitt 9 Leitplanke 7: Prüf-Assistent für Anträge fragt `ProcessRequests::canDecide`, P6b.2b, Nr. 101) · 15.12.2026 (Abschnitt 9 Leitplanken 1, 6, 8, 10: Assistent für Prozesse nutzt `TriggerForm`, den Prüfer, das Register und `SummaryText`, P6b.2a, Nr. 100) · 15.12.2026 (Abschnitt 9 Leitplanke 1: Auslöser als Baustein im Blockeditor, P5.3a, Nr. 99) · 14.12.2026 (Abschnitt 5: Befehle aus P4 in einmaligen Abläufen des Assistenten, P6a.2b, Nr. 96) · 14.12.2026 (Abschnitt 5: einmalige Prozesse mit Wartepunkten umgesetzt, P6a.2a, Nr. 95) · 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -360,7 +360,9 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
    Gespräch prüfen darf, entscheidet `ProcessRequests::canDecide` (über `ProcessPermissions::canManage`), dazu das
    vorhandene Recht des Assistenten; die Seite und das Profil fragen dieselbe Stelle, kein neues Recht. *Stand
    16.12.2026 (W1, Nr. 104):* Den Start am Datensatz entscheidet `ProcessPermissions::canStartForRecord()`, das
-   Zurückziehen die bestehende Prüfung für das Abbrechen; kein neues Recht.
+   Zurückziehen die bestehende Prüfung für das Abbrechen; kein neues Recht. *Stand 16.12.2026 (B-262, #243, Nr. 105):* Wer
+   als fest gewählte Person bekommt, prüft eine Stelle (`FixedRecipients` über `PersonChoices`) bei Auswahl, Prüfung
+   und Versand; kein neues Recht.
 8. **Listen und Menüs nicht allein nach Art gliedern.** Neue Übersichten (P5, „App gestalten“ Schritt „Aktionen“)
    lassen Platz für eine Gruppe; in `saft-app/1` sind Definitionen ein eigener Teil mit stabilen Schlüsseln, der um
    ein Attribut „Gruppe“ und um die Objektarten „Gruppe“ und „Ereignis“ erweiterbar ist (MASKS Leitplanke 7).
@@ -373,7 +375,9 @@ Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben so
     `call` wird so gebaut, dass das Ziel später ein freigegebener Prozess einer anderen App sein kann (Verweis über
     einen Schlüssel, nicht über eine Annahme „gleiche App“ an vielen Stellen).
 12. **`human … to` bleibt ein Objekt.** Zuweisung und Ergebnis (`@name.approved`, `@name.<feld>`) werden nicht so
-    verengt, dass ein Modus „alle“ oder „nacheinander“ das Format bräche.
+    verengt, dass ein Modus „alle“ oder „nacheinander“ das Format bräche. *Stand 16.12.2026 (B-262, #243, Nr. 105):*
+    `to` bekommt `users` (fest gewählte Personen) als weiteren Schlüssel; mehrere Personen sind bei einer Aufgabe ein
+    Pool wie eine Rolle. Ein Modus „alle“ oder „nacheinander“ (B-277) bleibt ein eigener Schlüssel daneben.
 
 ## 10. Offene Fragen
 

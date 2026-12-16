@@ -144,6 +144,7 @@ return [
         'parts' => 'Mitexportieren',
         'invalid' => 'Die Definition ist nicht stimmig und wurde nicht heruntergeladen:',
         'automations_skipped' => 'Ohne Freigabe nicht dabei: :names. Ins Paket geht je Regel, Lauf und Prozess die freigegebene Version.',
+        'automations_people' => 'Ohne die fest gewählten Personen (sie gelten nur in dieser Installation): :names. Nach dem Installieren die Empfänger dort neu wählen.',
         'log' => 'App „:name“ exportiert',
         'part' => [
             'reports' => 'Auswertungen (freigegebene und eigene)',

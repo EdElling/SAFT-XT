@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes\Forms;
 
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 
 /**
@@ -33,7 +34,7 @@ final class MailPart implements BlockPart
         if (! PartValues::only($block, ProcessFormat::MAIL_KEYS)
             || ! PartValues::texts($block, ['reply_to'])
             || ! is_array($to) || array_diff(array_keys($to), ProcessFormat::MAIL_TO) !== []
-            || ! PartValues::texts($to, ['role', 'user', 'address']) || ! is_bool($to['starter'] ?? false)
+            || ! PartValues::texts($to, ['role', 'user', 'address']) || ! is_bool($to['starter'] ?? false) || ! PartValues::users($to)
             || ! PartValues::translatable($block['subject'] ?? '') || ! PartValues::translatable($block['text'] ?? '')
             || ! PartValues::names($block['attach'] ?? [])) {
             return null;
@@ -43,6 +44,7 @@ final class MailPart implements BlockPart
             'starter' => (bool) ($to['starter'] ?? false),
             'role' => $to['role'] ?? null,
             'user' => $to['user'] ?? null,
+            'users' => FixedRecipients::ids($to),
             'address' => $to['address'] ?? null,
             'subject' => PartValues::localized($block['subject'] ?? ''),
             'text' => PartValues::localized($block['text'] ?? ''),
@@ -57,6 +59,7 @@ final class MailPart implements BlockPart
             'starter' => ($state['starter'] ?? false) ? true : null,
             'role' => PartValues::filled($state['role'] ?? null),
             'user' => PartValues::filled($state['user'] ?? null),
+            'users' => PartValues::userIds($state['users'] ?? null),
             'address' => PartValues::filled($state['address'] ?? null),
         ], static fn (mixed $v): bool => $v !== null);
 

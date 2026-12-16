@@ -180,6 +180,30 @@ class RuleFormAssistantTest extends RuleTestCase
         $this->assertNull(app(RuleFormAssistant::class)->find($this->assistantPerson(['processes.manage', 'processes.assistant'], 'andere'), $session->id), 'Andere Personen sehen die Sitzung nicht.');
     }
 
+    public function test_the_assistant_keeps_or_drops_chosen_people_but_never_adds_one(): void
+    {
+        // B-262: Personen wählt nur die Person im Formular; das Modell sieht IDs ohne Namen.
+        $anna = User::factory()->create(['name' => 'Anna Muster']);
+        $ben = User::factory()->create(['name' => 'Ben Beispiel']);
+        $rule = $this->defineRule($this->rule('melden', ['events' => ['created']], [
+            ['id' => 'info', 'block' => 'command', 'command' => 'notify', 'to' => ['users' => [$anna->id]], 'title' => ['de' => 'Neu']],
+        ], phase: 'after'), approve: false);
+        $this->fake
+            ->tool('rule_step', ['action' => 'replace', 'id' => 'info', 'block' => ['block' => 'command', 'command' => 'notify', 'to' => ['users' => [$anna->id, $ben->id]], 'title' => ['de' => 'Neu']]])
+            ->tool('rule_step', ['action' => 'replace', 'id' => 'info', 'block' => ['block' => 'command', 'command' => 'notify', 'to' => ['users' => [$anna->id]], 'title' => ['de' => 'Neue Anmeldung']]])
+            ->text('Titel geändert.');
+
+        $page = Livewire::test(EditRule::class, ['record' => $rule->uuid])
+            ->set('assistantPrompt', 'Schicke es auch an Ben und ändere den Titel')
+            ->call('askAssistant');
+        $session = $this->finishTurn($page);
+
+        $this->assertStringNotContainsString('Anna Muster', json_encode($this->fake->calls[0]) ?: '');
+        $this->assertSame('processes.users_assistant', json_decode($this->fake->results(1)[0]['content'], true)['error']);
+        $this->assertTrue($this->toolResult(2)['valid']);
+        $this->assertSame(['users' => [$anna->id]], $session->draft['definition']['steps'][0]['to']);
+    }
+
     /** Abschnitt mit dem Attribut $marker eingeklappt gerendert? */
     private function sectionCollapsed(Testable $page, string $marker): bool
     {

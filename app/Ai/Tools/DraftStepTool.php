@@ -6,6 +6,8 @@ namespace App\Ai\Tools;
 
 use App\Ai\Agent\AgentContext;
 use App\Ai\Proposals\RunProposal;
+use App\Exceptions\BusinessRuleException;
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 
 /**
@@ -29,7 +31,8 @@ final class DraftStepTool extends DraftTool
             .'("branch": "then" or "else" of an if, "steps" or "on_max" of a repeat, "on_timeout" of a wait or human block) '
             .'or "top" for the top level. A step is a block "command" (with "command" and its inputs, e.g. record.update '
             .'with "values") or "if" (with "condition", "then", "else" as lists of blocks with their own ids); a process '
-            .'also has "wait", "human", "repeat", "call", "fail" and "end". Returns the check result of the whole draft '
+            .'also has "wait", "human", "repeat", "call", "fail" and "end". Recipients in "to" may keep or drop "users" (people '
+            .'the person chose in the form), never add ids. Returns the check result of the whole draft '
             .'with path and code for each error, and the outline of all blocks.';
     }
 
@@ -53,7 +56,14 @@ final class DraftStepTool extends DraftTool
     public function run(array $input, AgentContext $context): ToolOutcome
     {
         $session = $this->session($context);
-        $definition = RunProposal::withStep(RunProposal::draft($session), $input);
+        $before = RunProposal::draft($session);
+        $definition = RunProposal::withStep($before, $input);
+
+        // Fest gewählte Personen wählt nur die Person im Formular (B-262).
+        if (FixedRecipients::added($before, $definition) !== []) {
+            throw new BusinessRuleException(__('processes.validation.users_assistant'), 'processes.users_assistant');
+        }
+
         RunProposal::store($session, $definition);
 
         $process = ($definition['kind'] ?? null) === ProcessFormat::PROCESS;

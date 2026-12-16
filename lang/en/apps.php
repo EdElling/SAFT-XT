@@ -144,6 +144,7 @@ return [
         'parts' => 'Also export',
         'invalid' => 'The definition is inconsistent and was not downloaded:',
         'automations_skipped' => 'Not included without approval: :names. For each rule, run and process the package takes the approved version.',
+        'automations_people' => 'Without the specific people chosen (they only apply in this installation): :names. After installing, choose the recipients there again.',
         'log' => 'App “:name” exported',
         'part' => [
             'reports' => 'Reports (shared and own)',

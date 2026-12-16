@@ -2249,7 +2249,7 @@ présélectionné, sans choix l’état dans SAFT reste. Les tables et champs cr
 absents du paquet figurent sous « Seulement dans SAFT, reste inchangé » et ne sont jamais retirés. Une app sans état de
 référence (créée ici) peut aussi être mise à jour ; chaque écart est alors un conflit.
 
-**Règles, traitements et processus lors de la mise à jour :** si le paquet modifie un déroulement, une nouvelle version est créée comme **brouillon** ; la version approuvée continue jusqu’à ce que quelqu’un approuve le brouillon. Si une définition manque dans le paquet, elle est désactivée (présélectionné) ; la suppression est une étape distincte et destructive, bloquée tant que des instances sont ouvertes – les instances et le journal restent même alors. Une définition avec la même clé dans SAFT est reprise comme décrit ci-dessous.
+**Règles, traitements et processus lors de la mise à jour :** si le paquet modifie un déroulement, une nouvelle version est créée comme **brouillon** ; la version approuvée continue jusqu’à ce que quelqu’un approuve le brouillon. Si une définition manque dans le paquet, elle est désactivée (présélectionné) ; la suppression est une étape distincte et destructive, bloquée tant que des instances sont ouvertes – les instances et le journal restent même alors. Une définition avec la même clé dans SAFT est reprise comme décrit ci-dessous. Les **personnes désignées** comme destinataires ne valent que dans une installation : l’export les omet (la boîte de dialogue cite les définitions concernées), à l’installation vous choisissez à nouveau les destinataires, et lors de la mise à jour les personnes de votre installation restent à leur étape.
 
 **Même nom dans SAFT :** si le paquet apporte une table, un champ, un rôle ou une entrée de menu qui existe déjà dans SAFT
 sous le même nom (créé à la main, pas issu du paquet), l’objet est **repris** (étape « existe déjà dans SAFT –
@@ -2805,7 +2805,7 @@ visible d’un coup d’œil.
 - **Aperçu :** activé ou non, et les colonnes.
 - **Par résultat :** les étapes, chacune avec son propre formulaire : *Modifier l’enregistrement*, *Créer un
   enregistrement* (avec « Comme variable », il est disponible pour les étapes suivantes sous `@nom`), *Supprimer
-  l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle ou personne d’un champ), *Tâche pour …* (les mêmes
+  l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle, personne d’un champ ou personnes désignées), *Tâche pour …* (les mêmes
   indications et une échéance), *E-mail à …* (en plus des adresses, voir [E-mails et étapes sensibles](#e-mails-et-étapes-sensibles)), *Joindre un fichier*, *Retirer un fichier* et *Condition*
   avec « Alors » et « Sinon », qui contiennent à leur tour de telles étapes. « Quel enregistrement » pour modifier et
   supprimer est le résultat, son enregistrement principal via une relation ou un enregistrement créé par une étape
@@ -3160,7 +3160,7 @@ il existe en plus *E-mail à …* (voir [E-mails et étapes sensibles](#e-mails-
   cet enregistrement* et *Empêcher l’enregistrement* (message par langue). Après l’enregistrement : *Créer un
   enregistrement* (table, « Seulement si aucun n’est encore lié »), *Modifier l’enregistrement lié* (lien), *Modifier
   les enregistrements enfants* (table enfant, lien, « Seulement les enfants où »), *Message à …* (personne qui a
-  enregistré, rôle ou personne d’un champ ; titre et texte) et *Tâche pour …* (les mêmes indications et une échéance). Un message uniquement à soi-même est une [règle
+  enregistré, rôle, personne d’un champ ou personnes désignées ; titre et texte) et *Tâche pour …* (les mêmes indications et une échéance). Un message uniquement à soi-même est une [règle
   personnelle](#règles-personnelles) ; l’indication sous « Personne qui a enregistré » le signale. Pour créer et
   modifier, chaque champ de la table cible reçoit une formule.
 
@@ -3172,6 +3172,19 @@ supprime et reste telle qu’elle figure dans le JSON. Le formulaire entier n’
 une règle de cette forme. Il n’y a pas de condition propre
 à une action : toutes les actions s’exécutent quand le déclencheur et la condition s’appliquent ; une autre condition
 demande une deuxième règle. La vérification refuse une clé comme `when` sur une action.
+
+**Personnes désignées :** dans *Message à …*, *E-mail à …* et *Tâche pour …* – dans les règles, les traitements et les
+processus, là aussi dans *Tâche pour des personnes* – choisissez sous **« Personnes désignées »** une ou plusieurs
+personnes avec recherche, au plus 20 (dans le JSON `"to": {"users": [IDs]}`). Sont proposés les membres actifs de l’app
+qui voient la table sur laquelle l’action calcule. Le choix se combine avec la personne qui a enregistré, un rôle et une
+personne d’un champ ; chaque personne reçoit le message une fois. Pour une tâche, les personnes forment un groupe comme
+un rôle : l’une d’elles l’accomplit. SAFT ne vérifie pas si une personne peut voir l’enregistrement selon ses droits sur
+les lignes, pas plus que pour un rôle ou un champ personne. Si une personne choisie devient inactive, quitte l’app ou
+perd l’accès à la table, elle ne reçoit plus rien ; la règle reste approuvée et continue. Le **résultat de la
+vérification** cite ces personnes dans une remarque, et le choix les affiche comme « Nom (plus sélectionnable) » jusqu’à
+ce que vous les retiriez. S’il ne reste personne pour un e-mail ou une tâche, l’action échoue comme pour un rôle sans
+membres. Les assistants ne choisissent pas de personnes : ils gardent les personnes choisies ou les retirent ; vous
+choisissez les nouvelles dans le formulaire. Les règles et traitements personnels ne connaissent que « à moi ».
 
 ### Conditions et valeurs
 
@@ -3557,7 +3570,8 @@ un processus n’a pas de forme fixe. Le formulaire a trois parties, repliées e
   ci-dessous).
   Avec « Pour un enregistrement », il y a aussi l’interrupteur **« Démarrer à la main sur l’enregistrement »**. Pour
   une tâche, un message ou un e-mail, « Personne du champ ou du paramètre » propose les paramètres « Personne » à côté
-  des champs de type personne.
+  des champs de type personne ; les personnes fixes se trouvent sous « Personnes désignées » (voir
+  [Formulaire « Si … et … alors »](#formulaire--si--et--alors-)).
 - **Étapes :** dans un ordre libre et imbriquées : *Attendre* (une durée, jusqu’à un moment précis ou jusqu’à ce
   qu’un enregistrement remplisse une condition, avec un délai et les étapes à l’expiration du délai), *Tâche pour des
   personnes* (valider ou saisir des indications), *Condition*, *Répéter*, *Démarrer un sous-processus*, *Sélection* et

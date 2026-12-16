@@ -770,6 +770,16 @@ n’agit qu’à l’enregistrement : une condition comme `soll_termin <= add_da
 quand la date approche. Pour cela, utilisez un traitement personnel planifié (voir [Manuel d’utilisation,
 4.19](USER_GUIDE.fr.md#419-règles-personnelles)).
 
+### Comment envoyer un message à des personnes désignées ?
+
+Dans une règle pour tous, un traitement ou un processus, choisissez sous **« Personnes désignées »** une ou plusieurs
+personnes (au plus 20) dans *Message à …*, *E-mail à …*, *Tâche pour …* ou *Tâche pour des personnes*, aussi avec un rôle
+ou une personne d’un champ. Sont proposés les membres actifs de l’app qui voient la table. Si une personne choisie
+devient inactive ou quitte l’app, elle ne reçoit plus rien ; la règle continue, et le **résultat de la vérification** la
+cite dans une remarque. Pour une tâche, l’une des personnes choisies l’accomplit. L’assistant ne choisit pas de
+personnes ; vous le faites dans le formulaire. Les personnes ne voyagent pas dans le paquet d’app (voir
+[Manuel d’administration, chapitre 18](ADMIN_GUIDE.fr.md#formulaire--si--et--alors-)).
+
 ### Où se trouve le réglage « Journal détaillé » ?
 
 Sur la page d’une règle, pour toutes les règles en haut de la section **« Règle »**, près de l’interrupteur « Actif ».

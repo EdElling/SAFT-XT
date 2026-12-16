@@ -693,6 +693,11 @@ final class ProcessFlow
             $target['users'] = is_numeric($user) ? [(int) $user] : [];
         }
 
+        // Fest gewählte Personen (B-262): ein Pool wie eine Rolle; nur, wer noch aktives Mitglied ist und die Tabelle sieht.
+        if (($fixed = FixedRecipients::ids($to)) !== []) {
+            $target['users'] = array_values(array_unique([...($target['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, (int) $instance->app_id, $recordTable)]));
+        }
+
         $render = fn (mixed $text): array => is_array($text)
             ? array_map(fn (mixed $one): string => $this->expressions->interpolate((string) $one, $recordTable, $scope, $hit), $text)
             : [AppLocale::default() => $this->expressions->interpolate((string) $text, $recordTable, $scope, $hit)];

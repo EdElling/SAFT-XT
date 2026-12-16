@@ -46,6 +46,7 @@ use Tests\DuskTestCase;
  * der Knopf einer Regel nennt den Grund, wenn er für keinen Datensatz lief.
  * P4.1 (Nr. 91): Aktion „E-Mail an …“ mit Adresse aus Feld; „Wenn … und … dann“ in eingeklappten Teilen.
  * P5.2 (Nr. 98): Reiter „Verwendet in“ nennt die Regel, Umbenennen eines Felds schreibt sie um, Freigabe bleibt.
+ * B-262 (Nr. 105): „Nachricht an …“ an bestimmte Personen; eine ausgetretene Person ist ein Hinweis und bekommt nichts.
  */
 class RulesTest extends DuskTestCase
 {
@@ -584,6 +585,42 @@ class RulesTest extends DuskTestCase
         $steps = $rule->refresh()->latestVersion()?->document()['steps'];
         $this->assertSame('{{email}}', $steps[0]['to']['address'] ?? null);
         $this->assertTrue($steps[0]['to']['starter'] ?? false);
+    }
+
+    /**
+     * REG-22: „Nachricht an …“ an bestimmte Personen (B-262, Nr. 105): Zusammenfassung mit Namen, eine ausgetretene
+     * Person als Hinweis im Prüfergebnis und „(nicht mehr wählbar)“ in der Auswahl; gemeldet wird nur die aktive.
+     */
+    public function test_a_message_to_specific_people_skips_a_person_who_dropped_out(): void
+    {
+        $role = Role::query()->create(['name' => 'Buchhaltung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo(DataPermissions::name('spesen', 'view'));
+        $anna = User::factory()->create(['name' => 'Anna Muster'])->assignRole($role);
+        $ben = User::factory()->create(['name' => 'Ben Beispiel'])->assignRole($role);
+        $rule = $this->rule('spesen_info', 'Spesen melden', 'betrag > 500', [
+            ['id' => 'info', 'block' => 'command', 'command' => 'notify', 'to' => ['users' => [$anna->id, $ben->id]], 'title' => ['de' => 'Neue Spese {{zweck}}']],
+        ], [['command' => 'notify']], phase: 'after', events: ['created']);
+        $ben->update(['is_active' => false]);
+
+        $this->browse(function (Browser $browser) use ($rule): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$rule->uuid.'/edit')
+                ->waitFor('[data-process-summary]', 15)
+                ->assertSeeIn('[data-process-summary]', 'Anna Muster, Ben Beispiel')
+                ->assertSeeIn('[data-process-check]', 'Nicht mehr aktiv, nicht mehr in der App oder ohne Sicht auf die Tabelle: Ben Beispiel.');
+            $this->expandSection($browser, 'data-rule-form-section');
+            $this->expandSection($browser, 'data-rule-form-part="then"')
+                ->waitForTextIn('[data-rule-form-part="then"]', 'Nachricht an …: Neue Spese {{zweck}}', 15);
+            $browser->script("document.querySelector('[data-rule-form-part=\"then\"] .fi-fo-repeater-item-header').click()");
+            $browser->waitForText('Bestimmte Personen', 15)
+                ->waitForText('Ben Beispiel (nicht mehr wählbar)', 15)
+                ->assertSee('Anna Muster');
+
+            $browser->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
+            $this->newExpense($browser, 'Flug', '800')->waitForText('Flug', 15);
+        });
+
+        $this->assertSame(['Neue Spese Flug'], $anna->notifications()->get()->map(static fn ($n): string => (string) ($n->data['title'] ?? ''))->all());
+        $this->assertSame(0, $ben->notifications()->count());
     }
 
     /** REG-19: Lief der Knopf für keinen Datensatz, nennt die Meldung den Grund aus der Beschreibung der Regel. */

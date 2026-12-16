@@ -2152,7 +2152,7 @@ was nur in SAFT angepasst wurde, bleibt; haben beide dieselbe Eigenschaft versch
 SAFT angelegt wurden und im Paket fehlen, stehen unter „Nur in SAFT, bleibt unverändert“ und werden nie entfernt. Eine
 App ohne Ausgangsstand (hier erstellt) lässt sich ebenfalls aktualisieren; dann ist jede Abweichung ein Konflikt.
 
-**Regeln, Läufe und Prozesse beim Aktualisieren:** Ändert das Paket einen Ablauf, entsteht eine neue Version als **Entwurf**; die freigegebene Version läuft weiter, bis jemand den Entwurf freigibt. Fehlt eine Definition im Paket, wird sie deaktiviert (vorgewählt); Löschen ist ein eigener, zerstörender Schritt und gesperrt, solange Instanzen offen sind – Instanzen und Protokoll bleiben auch dann. Eine Definition mit demselben Schlüssel in SAFT wird wie unten übernommen.
+**Regeln, Läufe und Prozesse beim Aktualisieren:** Ändert das Paket einen Ablauf, entsteht eine neue Version als **Entwurf**; die freigegebene Version läuft weiter, bis jemand den Entwurf freigibt. Fehlt eine Definition im Paket, wird sie deaktiviert (vorgewählt); Löschen ist ein eigener, zerstörender Schritt und gesperrt, solange Instanzen offen sind – Instanzen und Protokoll bleiben auch dann. Eine Definition mit demselben Schlüssel in SAFT wird wie unten übernommen. **Bestimmte Personen** als Empfänger gelten nur in einer Installation: Der Export lässt sie weg (der Dialog nennt die betroffenen Definitionen), beim Installieren wählen Sie die Empfänger neu, und beim Aktualisieren bleiben die Personen Ihrer Installation an ihrem Schritt erhalten.
 
 **Gleichnamiges in SAFT:** Bringt das Paket eine Tabelle, ein Feld, eine Rolle oder einen Menüeintrag, den es in SAFT
 unter demselben Namen schon gibt (von Hand angelegt, nicht aus dem Paket), wird das Objekt **übernommen** (Schritt „in
@@ -2687,7 +2687,7 @@ Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick
 - **Vorschau:** ein oder aus, dazu die Spalten.
 - **Je Treffer:** die Schritte, je Art mit eigenem Formular: *Datensatz ändern*, *Datensatz anlegen* (mit „Als
   Variable“ steht er späteren Schritten als `@name` bereit), *Datensatz löschen*, *Nachricht an …* (Person, die den Lauf
-  gestartet hat, Rolle oder Person aus einem Feld), *Aufgabe an …* (dieselben Angaben und eine Frist), *E-Mail an …* (dazu Adressen, siehe [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)), *Datei anhängen*, *Datei entfernen* und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
+  gestartet hat, Rolle, Person aus einem Feld oder bestimmte Personen), *Aufgabe an …* (dieselben Angaben und eine Frist), *E-Mail an …* (dazu Adressen, siehe [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)), *Datei anhängen*, *Datei entfernen* und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
   enthalten. „Welcher Datensatz“ bei Ändern und Löschen ist der Treffer, sein Haupt-Datensatz über eine Verknüpfung
   oder ein Datensatz, den ein früherer Schritt angelegt hat. Darunter stehen „Bei einem Fehler“ und „Treffer als
   Variable“. Schritte und Parameter sind eingeklappt und nennen in der Überschrift das Wesentliche; ein neuer Schritt
@@ -3014,7 +3014,7 @@ Speichern gibt es zusätzlich *E-Mail an …* (siehe [E-Mails und heikle Schritt
 - **Dann:** die **Aktionen**, je Art mit eigenem Formular. Vor dem Speichern: *Felder dieses Datensatzes setzen* und
   *Speichern verhindern* (Meldung je Sprache). Nach dem Speichern: *Datensatz anlegen* (Tabelle, „Nur wenn noch keiner
   verknüpft ist“), *Verknüpften Datensatz ändern* (Verknüpfung), *Kind-Datensätze ändern* (Kind-Tabelle, Verknüpfung,
-  „Nur Kinder, wo“), *Nachricht an …* (Person, die gespeichert hat, Rolle oder Person aus einem Feld; Titel und
+  „Nur Kinder, wo“), *Nachricht an …* (Person, die gespeichert hat, Rolle, Person aus einem Feld oder bestimmte Personen; Titel und
   Text) und *Aufgabe an …* (dieselben Angaben und eine Frist). Eine Nachricht nur an sich selbst ist eine [persönliche Regel](#persönliche-regeln); darauf weist der Hinweis
   bei „Person, die gespeichert hat“ hin. Beim Anlegen und Ändern bekommt jedes Feld der Zieltabelle eine Formel.
 
@@ -3025,6 +3025,19 @@ Schlüssels), ist nur diese Aktion gesperrt: Sie heisst **„Nur im JSON“**, l
 bleibt, wie sie im JSON steht. Ganz gesperrt ist das Formular nur, wenn das JSON keine Regel dieser Form ist. Eine eigene Bedingung je Aktion
 gibt es nicht: Alle Aktionen laufen, wenn Auslöser und Bedingung zutreffen; für eine andere Bedingung braucht es eine
 zweite Regel. Einen Schlüssel wie `when` an einer Aktion lehnt die Prüfung ab.
+
+**Bestimmte Personen:** Bei *Nachricht an …*, *E-Mail an …* und *Aufgabe an …* – in Regeln, Läufen und Prozessen, dort
+auch bei *Aufgabe für Menschen* – wählen Sie unter **„Bestimmte Personen“** eine oder mehrere Personen mit Suche,
+höchstens 20 (im JSON `"to": {"users": [IDs]}`). Angeboten werden aktive Mitglieder der App, die die Tabelle sehen, über
+der die Aktion rechnet. Die Auswahl lässt sich mit der Person, die gespeichert hat, einer Rolle und einer Person aus
+einem Feld kombinieren; jede Person bekommt die Nachricht einmal. Bei einer Aufgabe bilden die Personen einen Kreis wie
+eine Rolle: Eine von ihnen erledigt. Ob eine Person den einzelnen Datensatz nach ihren Zeilenrechten sehen darf, prüft
+SAFT dabei nicht, so wenig wie bei Rolle und Personenfeld. Wird eine gewählte Person inaktiv, verlässt sie die App oder
+verliert sie die Sicht auf die Tabelle, bekommt sie nichts mehr; die Regel bleibt freigegeben und läuft weiter. Das
+**Prüfergebnis** nennt solche Personen in einem Hinweis, und die Auswahl zeigt sie als „Name (nicht mehr wählbar)“, bis
+Sie sie entfernen. Bleibt bei einer E-Mail oder Aufgabe niemand übrig, scheitert die Aktion wie bei einer Rolle ohne
+Mitglieder. Die Assistenten wählen keine Personen: Sie behalten gewählte Personen oder entfernen sie, neue wählen Sie im
+Formular. Persönliche Regeln und Läufe kennen nur „an mich“.
 
 ### Bedingungen und Werte
 
@@ -3395,7 +3408,8 @@ Formular hat drei Teile, eingeklappt und mit Kurzangabe:
 - **Auslöser:** „Von Hand, nach Zeitplan oder als Unterprozess“ oder „Für einen Datensatz“ mit Tabelle, dem Schalter
   **„Von Hand am Datensatz starten“**, den Ereignissen (angelegt, geändert), den Feldern und der Bedingung (siehe
   [Prozess für einen Datensatz](#prozess-für-einen-datensatz)). Bei einer Aufgabe, Nachricht oder E-Mail bietet
-  „Person aus Feld oder Parameter“ neben den Feldern vom Typ Person die Parameter „Person“ an.
+  „Person aus Feld oder Parameter“ neben den Feldern vom Typ Person die Parameter „Person“ an; fest gewählte Personen
+  stehen unter „Bestimmte Personen“ (siehe [Formular „Wenn … und … dann“](#formular-wenn--und--dann)).
 - **Schritte:** in freier Reihenfolge und verschachtelt: *Warten* (eine Dauer, bis zu einem Zeitpunkt oder bis ein
   Datensatz eine Bedingung erfüllt, mit Frist und den Schritten bei Fristablauf), *Aufgabe für Menschen* (freigeben oder
   Angaben eingeben), *Bedingung*, *Wiederholen*, *Unterprozess starten*, *Auswahl* und *Je Treffer*, *Abbrechen mit

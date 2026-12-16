@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Processes\Forms;
 
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
 
 /**
  * Baustein „Nachricht an …“ (`notify`), geteilt von Regeln und Läufen: Empfänger (`to`), Titel und Text je Sprache.
  * Welche Empfänger es gibt, sagt die Stelle: `starter`, `role`, `user`, in persönlichen Regeln `owner`. `user` ist in
- * Regeln ein Feld des Datensatzes, in Läufen ein einfacher Wert.
+ * Regeln ein Feld des Datensatzes, in Läufen ein einfacher Wert. Wo es eine Rolle gibt, gibt es auch fest gewählte
+ * Personen (`users`, B-262).
  *
  * Derselbe Baustein ist „Aufgabe an …“ (`task.create`, B-142 P3.3, task()): dazu die Frist `timeout` als Formel; eine
  * Dauer als Objekt bleibt beim JSON.
@@ -53,8 +55,8 @@ final class NotifyPart implements BlockPart
 
         if (! PartValues::only($block, $task ? ['id', 'block', 'command', 'to', 'title', 'text', 'timeout'] : ['id', 'block', 'command', 'to', 'title', 'text'])
             || ($task && ! PartValues::texts($block, ['timeout']))
-            || ! is_array($to) || array_diff(array_keys($to), $this->recipients) !== []
-            || ! PartValues::texts($to, ['role', 'user'])
+            || ! is_array($to) || array_diff(array_keys($to), [...$this->recipients, ...(in_array('role', $this->recipients, true) ? [FixedRecipients::KEY] : [])]) !== []
+            || ! PartValues::texts($to, ['role', 'user']) || ! PartValues::users($to)
             || ! PartValues::translatable($block['title'] ?? '') || ! PartValues::translatable($block['text'] ?? '')) {
             return null;
         }
@@ -75,6 +77,7 @@ final class NotifyPart implements BlockPart
             ...$state,
             'role' => $to['role'] ?? null,
             'user' => $to['user'] ?? null,
+            'users' => FixedRecipients::ids($to),
             'title' => PartValues::localized($block['title'] ?? ''),
             'text' => PartValues::localized($block['text'] ?? ''),
             ...($task ? ['timeout' => $block['timeout'] ?? null] : []),
@@ -89,6 +92,10 @@ final class NotifyPart implements BlockPart
             $to[$recipient] = in_array($recipient, self::FLAGS, true)
                 ? (($state[$recipient] ?? false) ? true : null)
                 : PartValues::filled($state[$recipient] ?? null);
+        }
+
+        if (in_array('role', $this->recipients, true)) {
+            $to[FixedRecipients::KEY] = PartValues::userIds($state[FixedRecipients::KEY] ?? null);
         }
 
         return array_filter([

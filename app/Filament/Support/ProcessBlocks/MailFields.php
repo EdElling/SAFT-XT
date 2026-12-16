@@ -41,6 +41,7 @@ final class MailFields
                     ->live()
                     ->afterStateUpdated($host->sync()),
                 NotifyFields::userSelect($host, $others),
+                NotifyFields::peopleSelect($host, $others),
                 TextInput::make('address')
                     ->label($host->text('to_address'))
                     ->helperText($host->text('to_address_help'))

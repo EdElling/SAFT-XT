@@ -10,15 +10,18 @@ use App\DynamicData\RelationDisplay;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\User;
+use App\Processes\FixedRecipients;
 use App\Processes\ParamOptions;
 use App\Processes\PersonChoices;
 use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
+use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 
 /**
  * Eingabefelder aus einer Parameterbeschreibung (`params` bzw. `fields` eines Blocks `human`, MASKS.md §11
@@ -75,6 +78,39 @@ final class ParamInputs
             ->getSearchResultsUsing(static fn (string $search): array => $choices($search))
             ->getOptionLabelUsing(static fn (mixed $value): ?string => User::query()->find((int) $value)?->name)
             ->helperText(__($table === null ? 'processes.ui.person_help' : 'processes.ui.person_help_record'));
+    }
+
+    /**
+     * Mehrfachauswahl fest gewählter Personen als Empfänger (B-262): dieselbe Auswahl wie die Parameterart „Person“
+     * (PersonChoices, ohne Datensatz), höchstens FixedRecipients::MAX. App und Tabelle kommen erst beim Anzeigen aus dem
+     * Formular. Weggefallene Personen bleiben sichtbar und gekennzeichnet, bis jemand sie entfernt.
+     *
+     * @param  Closure(mixed, Component): array{0: int|null, 1: CustomTable|null}  $context  App und Tabelle des Bausteins
+     */
+    public static function peopleSelect(string $name, Closure $context): Select
+    {
+        $choices = static function (mixed $livewire, Component $component, string $search = '') use ($context): array {
+            [$appId, $table] = $context($livewire, $component);
+
+            return $appId === null ? [] : app(PersonChoices::class)->options($appId, $table, [], $search);
+        };
+
+        return Select::make($name)
+            ->multiple()
+            ->searchable()
+            ->maxItems(FixedRecipients::MAX)
+            ->options(static fn (mixed $livewire, Component $component): array => $choices($livewire, $component))
+            ->getSearchResultsUsing(static fn (string $search, mixed $livewire, Component $component): array => $choices($livewire, $component, $search))
+            ->getOptionLabelsUsing(static function (array $values, mixed $livewire, Component $component) use ($context): array {
+                $ids = array_values(array_map('intval', $values));
+                [$appId, $table] = $context($livewire, $component);
+                $gone = array_diff($ids, app(FixedRecipients::class)->keep($ids, $appId, $table));
+                $names = FixedRecipients::names($ids);
+
+                return collect($ids)->mapWithKeys(static fn (int $id): array => [$id => in_array($id, $gone, true)
+                    ? __('processes.ui.person_gone', ['name' => $names[$id] ?? '#'.$id])
+                    : ($names[$id] ?? '#'.$id)])->all();
+            });
     }
 
     /**

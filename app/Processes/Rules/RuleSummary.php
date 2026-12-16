@@ -9,6 +9,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessSummary;
 use App\Processes\SummaryText;
 
 /**
@@ -128,6 +129,7 @@ final class RuleSummary
                     ($to[RuleFormat::OWNER] ?? false) ? __('rules.summary.to_owner') : null,
                     isset($to['role']) && is_scalar($to['role']) ? __('rules.summary.to_role', ['role' => (string) $to['role']]) : null,
                     isset($to['user']) && is_string($to['user']) ? __('rules.summary.to_user', ['field' => $this->label($base, $to['user'])]) : null,
+                    ProcessSummary::people($to) !== null ? __('rules.summary.to_users', ['people' => ProcessSummary::people($to)]) : null,
                     isset($to['address']) && is_string($to['address']) ? __('rules.summary.to_address', ['address' => $to['address']]) : null,
                 ]);
                 $title = SummaryText::text($block[$block['command'] === RuleFormat::MAIL ? 'subject' : 'title'] ?? null);

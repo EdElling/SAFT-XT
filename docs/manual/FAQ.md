@@ -720,6 +720,15 @@ automations* or access to the table. And it only takes effect when saving: a con
 `soll_termin <= add_days(today(), 7)` does not report by itself when the date draws near. For that use a personal run
 with a schedule (see [User guide, 4.19](USER_GUIDE.md#419-personal-rules)).
 
+### How do I send a message to specific people?
+
+In a rule for everyone, a run or a process, choose one or more people (at most 20) under **"Specific people"** in
+*Message to …*, *Email to …*, *Task for …* or *Task for people*, also together with a role or a person from a field. The
+choice offers active members of the app who can see the table. If a chosen person later becomes inactive or leaves the
+app, they receive nothing; the rule keeps running, and the **check result** names them in a note. For a task, one of
+the chosen people completes it. The assistant does not choose people; you do that in the form. People do not travel in
+the app package (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#when--and--then-form)).
+
 ### Where is the switch "Detailed log"?
 
 On the page of a rule, for everyone at the top of the section **"Rule"**, next to the switch "Active". Personal rules do

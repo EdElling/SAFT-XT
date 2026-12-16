@@ -3622,3 +3622,47 @@ durch Nr. n“ markiert.
     `ProcessService::params()` mit Zusammenhang; Schalter im Auslöser des Blockeditors, Auswahlliste im Parameter;
     Werkzeuge `draft_trigger` und `draft_params` des Assistenten kennen beides. Migration 167 (Index), eine neue
     Lesestelle (`PersonChoices`, scope `person`), kein neues Recht, Plugin-API unverändert.
+
+105. **Bestimmte Personen als Empfänger: `to.users` mit IDs, geprüft an einer Stelle, Wegfall als Hinweis, nicht im
+    App-Paket** (16.12.2026, B-262, EdElling/SAFT-XT-planung#243, RULES.md §6; WORKFLOWS.md §9 Leitplanken 7 und 12,
+    CONFIG_PERSPECTIVE.md §8 Leitplanken 3, 4 und 7, MASKS.md §11 Leitplanke 4; Nachtrag zu Nr. 82, 97 und 104).
+    Entschieden (Go 16.12.2026) und umgesetzt:
+    1. **Format:** Das Empfängerobjekt `to` von `notify`, `mail`, `task.create` und `human` bekommt `users`, eine
+       Liste von Personen-IDs (positiv, ohne Doppelte, höchstens 20), in Regeln, Läufen und Prozessen. Es lässt sich
+       mit `starter`, `role` und `user` kombinieren; die Befehle bilden die Vereinigung. Bei Aufgaben sind die Personen
+       ein Pool wie eine Rolle; „alle“ oder „nacheinander“ bleiben B-277 (`to` bleibt ein Objekt). Persönliche
+       Definitionen und Vorschläge des Assistenten kennen `users` nicht. Damit steht erstmals eine Person im Dokument
+       (Abweichung von Nr. 104 Punkt 4 „keine Vorgabe“, die dort für Parameter gilt).
+    2. **Eine Stelle:** `App\Processes\FixedRecipients` prüft über `PersonChoices::allows()` ohne Datensatz: aktiv,
+       Mitglied der App, Leserecht auf die Tabelle, über der der Baustein rechnet (Grundtabelle der Regel, Tabelle der
+       Treffer bzw. des Prozesses, sonst keine). Auswahl im Formular, Hinweis der Prüfung und Versand fragen dieselbe
+       Stelle. Kein neues Recht.
+    3. **Zeilenrechte:** werden für keine Empfängerart geprüft, wie bisher bei Rolle und Personenfeld. Eine Prüfung
+       nur für feste Personen wäre uneinheitlich, eine für alle eine Verhaltensänderung bestehender Definitionen; sie
+       ist B-291 (EdElling/SAFT-XT-planung#291).
+    4. **Wegfall ist ein Hinweis, kein Fehler** (Abweichung vom Issue): Fehler mit Code sind nur die Form
+       (`processes.users_invalid`, `users_max`, `users_assistant`). Eine inaktive, gelöschte oder ausgetretene Person
+       ohne Sicht auf die Tabelle meldet die Prüfung als Warnung `processes.recipient_gone` und entfällt beim Versand
+       still. Ein Fehler machte über `ProcessApproval::problem()` die Freigabe ungültig und hielte jede Regel an, in
+       der die Person steht. Bleibt bei `mail` oder `task.create` niemand, scheitert der Befehl wie bei einer leeren
+       Rolle.
+    5. **Oberfläche:** „Bestimmte Personen“ als Mehrfachauswahl mit Suche neben „Rolle“ und „Person aus Feld“ in
+       `NotifyFields` (damit in Regel, Lauf, Blockeditor und `human`) und `MailFields`, gebaut von
+       `ParamInputs::peopleSelect()` wie die Parameterart „Person“; Weggefallene bleiben als „Name (nicht mehr
+       wählbar)“ sichtbar, bis jemand sie entfernt. `RuleSummary` und `ProcessSummary` nennen die Namen; die
+       Zusammenfassung geht an kein Modell.
+    6. **Assistenten (Datenstufe 0):** Personen wählt nur die Person im Formular. `rule_step` und `draft_step`
+       lehnen neue IDs ab (`FixedRecipients::added()`); behalten und entfernen geht. Das Modell sieht IDs ohne Namen.
+    7. **App-Paket (Leitplanke 4):** IDs gelten nur in einer Installation. `DefinitionAutomations::item()` lässt
+       `to.users` weg, der Export-Dialog nennt die betroffenen Definitionen; das Installieren übernimmt keine (auch
+       nicht aus einem Paket, das welche nennt); das Aktualisieren setzt die Personen der Installation je Block-`id`
+       wieder ein, der Vergleich sieht keine Abweichung. Abgelehnt: Zuordnung über die E-Mail (Personendaten im Paket,
+       Treffer auf eine fremde Person) und Ablehnen des Exports.
+    *Warum:* Eine fest gewählte Person ist der häufige Fall „an Frau X“, den bisher nur eine Ein-Personen-Rolle oder
+    eine persönliche Regel abdeckte. Prüfung an einer Stelle hält Auswahl, Hinweis und Versand gleich; der Wegfall als
+    Hinweis verhindert, dass ein Austritt Abläufe anhält.
+    *Folge:* Neue Klasse `App\Processes\FixedRecipients`; `ProcessFormat::TO`, `users` in `MAIL_TO` und
+    `RuleFormat::NOTIFY_TO`; `PartValues::users()`/`userIds()`; `NotifyFields::peopleSelect()`,
+    `ParamInputs::peopleSelect()`, `ProcessSummary::people()`, `DefinitionAutomations::withPeople()`. Keine Migration,
+    kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert. Folge-Issues B-291
+    (Zeilenrechte aller Empfänger) und B-292 (Nutzungen einer Person, EdElling/SAFT-XT-planung#292).

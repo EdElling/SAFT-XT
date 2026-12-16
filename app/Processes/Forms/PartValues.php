@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes\Forms;
 
+use App\Processes\FixedRecipients;
 use App\Support\AppLocale;
 
 /**
@@ -108,6 +109,24 @@ final class PartValues
     public static function cleanTexts(mixed $texts): array
     {
         return array_filter(array_map(static fn (mixed $t): string => trim((string) $t), is_array($texts) ? $texts : []), static fn (string $t): bool => $t !== '');
+    }
+
+    /** Fest gewählte Personen (`to.users`, B-262) fehlen oder haben die richtige Form. */
+    public static function users(array $to): bool
+    {
+        return ! array_key_exists(FixedRecipients::KEY, $to) || FixedRecipients::wellFormed($to[FixedRecipients::KEY]);
+    }
+
+    /**
+     * Personen-IDs aus der Mehrfachauswahl, in ihrer Reihenfolge, ohne Doppelte; null, wenn keine.
+     *
+     * @return list<int>|null
+     */
+    public static function userIds(mixed $state): ?array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', is_array($state) ? array_values($state) : []), static fn (int $id): bool => $id > 0)));
+
+        return $ids === [] ? null : $ids;
     }
 
     /** Text oder null, wenn leer. */
