@@ -1921,6 +1921,7 @@ durch Nr. n“ markiert.
     1. **Reihenfolge:** Datenmodell zuerst; die übrigen Schritte sind frei wählbar, sobald die App besteht, auch bei
        installierten oder von Hand gebauten Apps (vor dem Erzeugen einer neuen App „nach dem Erzeugen“). Schritt 6
        *Aktionen* (Läufe) folgt mit P6b.3 (v0.19.0, bis 13.12.2026 Teil von P6b.2) und steht als „folgt“ auf der Seite (`DesignSteps::LATER`).
+       *Nachtrag* (17.12.2026, Nr. 111): Er heisst *Automatisierung*, steht nach den Rollen, `DesignSteps::LATER` entfällt.
     2. **Profil je Schritt** (`DesignSteps::PROFILES`) mit eigener, kleiner Werkzeugliste: `report_draft`/
        `report_remove`, `menu_set`/`menu_remove`, `role_set`/`role_remove`, `template_set`/`template_remove`, dazu je
        `design_check` und `propose_design`. Gemeinsame Grundlage `DesignStepProfile`: Modus Gestalten, **Datenstufe 0**,
@@ -3263,6 +3264,8 @@ durch Nr. n“ markiert.
        Eine Definition mit demselben fachlichen Schlüssel in der App wird übernommen (B-217).
     7. **„App gestalten“ ohne Automatisierungen:** Der Assistent · Gestalten baut seinen Stand mit
        `AppDefinition::designParts()`, damit ein Entwurf in SAFT nicht als Abweichung im Plan erscheint.
+       *Nachtrag* (17.12.2026, Nr. 111): Gilt für alle Schritte ausser *Automatisierung*; dieser baut den Stand mit den
+       Automatisierungen in ihrer neuesten Version.
     8. **Musikschule 1.13:** Läufe, Prozesse und Regel der Demo kommen mit der App-Definition samt Startrechten der Rolle
        „Musikschule“; der Seeder gibt sie nur noch frei (Aufgerufenes zuerst). Ältere Installationen übernehmen die
        vom Seeder angelegten Definitionen beim Aktualisieren über den fachlichen Schlüssel.
@@ -3860,3 +3863,49 @@ durch Nr. n“ markiert.
      neues Recht, keine neue Lesestelle, keine neue `.env`-Variable; Plugin-API unverändert (das Prozessformat steht
      nicht im ApiManifest, `task.create` kannte `record` schon). Daten bei der Aufgabe zeigen oder ändern bleibt
      Etappe 2 von #301 (zuerst Konzept, Station „Aufgabe“ der Vorgänge nicht vorwegnehmen).
+111. **Schritt „Automatisierung“ in „App gestalten“: Kopien der Muster und Gruppen, inaktiv und ohne Freigabe; Pläne der
+     Schritte vom aktuellen Stand aus** (17.12.2026, B-051 P6b.3a, EdElling/SAFT-XT-planung#305, Etappe 1 von #285;
+     APPS.md §7.1.3, PROCESSES.md §15; WORKFLOWS.md §9 Leitplanken 8 und 11, CONFIG_PERSPECTIVE.md §8, MASKS.md §11
+     Leitplanke 7, BUSINESS_PROCESSES.md Abschnitt 12; Nachtrag zu Nr. 71, 97, 106 und 107). Entschieden (Go 17.12.2026,
+     alle Empfehlungen) und umgesetzt:
+     1. **Schritt 6 „Automatisierung“** nach *Rollen* und vor *Dokumentvorlagen* (`AutomationStep`,
+        `AppAutomationProfile`), als Eintrag in `DesignSteps::STEPS`/`PROFILES` wie die übrigen (Nr. 71). Recht wie von
+        Hand: `processes.manage` (dazu `assistant.design`). Höchstens 12 Einträge je Vorschlag.
+     2. **Kopien der Muster** (Nr. 106, Werkzeug `pattern_set`): Muster, Tabelle der App (aktiv, nicht angebunden),
+        zuständig Rolle der App, Person beim Start oder startende Person, Frist 1 bis 365 Tage, Gruppe und eine kurze
+        Beschreibung des Assistenten in der Sprache der Person. Das Dokument baut `ProcessPatterns::document()`, der
+        `ProcessValidator` prüft es; Fehler sind Probleme des Entwurfs. Name aus dem Muster (mit „(2)“, wenn es schon
+        Kopien gibt), fachlicher Schlüssel `<muster>_<tabelle>`, frei gemacht wie beim Kopieren von Hand.
+     3. **Herkunft nach dem Anwenden:** `pattern` und `pattern_version` setzt `DesignsAutomations::applied()` an den
+        neu angelegten Definitionen; das Format `saft-app/1` bleibt unverändert (kein neuer Bestandteil, `saft_min`
+        unberührt).
+     4. **Gruppen** (Nr. 107, Werkzeug `group_set`): neu, oder eine vorhandene über ihren Namen in irgendeiner Sprache:
+        umbenennen, Beschreibung, Reihenfolge, und vorhandene Läufe und Prozesse per fachlichem Schlüssel hineinlegen.
+        Regeln haben keine Gruppe. Neue und umbenannte Gruppen sowie die Beschreibungen der Kopien übersetzt
+        `AppPartAssistant` beim Anwenden (`DraftTranslator`); scheitert die Übersetzung, steht der Text der Person in
+        allen Sprachen.
+     5. **Nur zugelassene Planschritte** (`allows()`): `automation` nur anlegen oder als einzige Änderung die Gruppe;
+        `automation_group` anlegen oder Name, Beschreibung, Reihenfolge ändern. Nie freigeben, aktivieren,
+        deaktivieren, löschen, den Inhalt vorhandener Regeln, Läufe und Prozesse ändern oder Startrechte vergeben;
+        das bleibt der Person auf der Seite des Prozesses bzw. im Rollenformular.
+     6. **Stand mit Automatisierungen:** Ein Schritt, der `DesignsAutomations` ist, baut die Definition der App mit
+        allen Teilen und den Automatisierungen in ihrer **neuesten** Version (`DefinitionAutomations::export(latest)`,
+        wie beim Aktualisieren, Nr. 97 Punkt 6); die übrigen Schritte bleiben bei `designParts()` (Nr. 97 Punkt 7).
+     7. **Plan vom aktuellen Stand aus:** Die Schritte nach dem Datenmodell rechnen mit
+        `ChangePlanner::plan(…, fromCurrent: true)`: Ausgangsstand ist der aktuelle Stand statt der Grundlage des
+        Pakets. Sonst galt ein lokal geänderter Wert, den der Schritt auf den Wert des Pakets zurücksetzt (z. B. ein
+        Prozess zurück in seine Gruppe des Pakets), als lokale Anpassung und fiel aus dem Plan.
+     8. **Vorschau:** Jede Zeile nennt die Art (Lauf, Prozess), bei Kopien die Eckdaten (Start, zuständig, Frist,
+        Gruppe, „inaktiv, ohne Freigabe“) und aufklappbar „Was der Prozess tut“ in Sätzen aus `ProcessSummary::lines()`.
+        Der Plan nennt Name und Art, bei gleichen Namen zusätzlich den fachlichen Schlüssel.
+     9. **Sprache der Anweisung:** Das Recht „Prozesse: verwalten“ und das Wort „freigeben“ stehen in der Sprache der
+        Person in der Anweisung, damit der Assistent sie so nennt wie die Oberfläche; bei einer allgemeinen Frage
+        schlägt er zuerst Muster je Tabelle vor und lässt wählen (Nr. 71 Punkt 8).
+     *Warum:* Muster und Gruppen sind fertige, geprüfte Bausteine; der Assistent wählt nur Tabelle, Zuständige und
+     Gruppe, statt Prozesse frei zu schreiben, und nichts wird ohne die Person wirksam (Nr. 49). Der Plan vom aktuellen
+     Stand aus zeigt, was der Schritt wirklich ändert; die Grundlage des Pakets bleibt dem Aktualisieren vorbehalten.
+     *Folge:* Neue Klassen `AutomationStep`, `DesignsAutomations`, `AppAutomationProfile` und die Werkzeuge
+     `pattern_set`, `pattern_remove`, `group_set`, `group_remove`; `ChangePlanner::plan()` mit `fromCurrent`,
+     `DraftTranslator` übersetzt Gruppen und Beschreibungen der Automatisierungen. Keine Migration, kein neues Recht,
+     keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert. Offen: Regeln, Läufe und Prozesse aus
+     Worten und Startrechte je Rolle in diesem Schritt (P6b.3b, B-302, EdElling/SAFT-XT-planung#306).

@@ -11,6 +11,8 @@ use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\DesignStepProfile;
 use App\Ai\AiConfig;
 use App\Ai\AiUsage;
+use App\Ai\Design\AutomationStep;
+use App\Ai\Design\DesignsAutomations;
 use App\Ai\Design\DesignStep;
 use App\Ai\Design\DesignSteps;
 use App\Ai\Proposals\AppModelProposal;
@@ -208,9 +210,32 @@ final class AppPartAssistant
             }
         }
 
+        // Neue und geänderte Gruppen (P6b.3a): Name und Beschreibung stehen nur in der Sprache der Person.
+        $groupSteps = array_filter($compiled['plan']->steps, static fn (ChangeStep $s): bool => $s->kind === 'automation_group'
+            && ($s->action === ChangeStep::CREATE || array_intersect(['name', 'description'], array_column($s->changes, 'attr')) !== []));
+        $groupKeys = array_map(static fn (ChangeStep $s): string => $s->key, $groupSteps);
+        $groupPlaces = [];
+
+        foreach ((array) ($definition['automation_groups'] ?? []) as $i => $group) {
+            if (in_array((string) ($group['key'] ?? ''), $groupKeys, true)) {
+                $mini['automation_groups'][] = $group;
+                $groupPlaces[] = $i;
+            }
+        }
+
+        // Beschreibung neuer Musterkopien (P6b.3a): steht in der Sprache der Person, wenn der Assistent sie schrieb.
+        $copyPlaces = [];
+
+        foreach ((array) ($definition['automations'] ?? []) as $i => $automation) {
+            if (isset($automation[AutomationStep::ORIGIN]) && count(array_filter((array) ($automation['description'] ?? []), filled(...))) === 1) {
+                $mini['automations'][] = ['description' => $automation['description']];
+                $copyPlaces[] = $i;
+            }
+        }
+
         $warning = null;
 
-        if ($places !== []) {
+        if ($places !== [] || $groupPlaces !== [] || $copyPlaces !== []) {
             $translated = app(DraftTranslator::class)->translate($user, $mini);
             $warning = $translated['warning'];
 
@@ -219,6 +244,23 @@ final class AppPartAssistant
                 // Was nicht übersetzt ist, bekommt den Text der Person: kein Menüeintrag ohne Text.
                 $source = (string) (reset($label) ?: '');
                 $definition['menus'][$i]['label'] = [...array_fill_keys(AppLocale::available(), $source), ...array_filter($label, filled(...))];
+            }
+
+            foreach ($copyPlaces as $j => $i) {
+                $text = (array) ($translated['definition']['automations'][$j]['description'] ?? $definition['automations'][$i]['description']);
+                $source = (string) (reset($text) ?: '');
+                $definition['automations'][$i]['description'] = [...array_fill_keys(AppLocale::available(), $source), ...array_filter($text, filled(...))];
+            }
+
+            foreach ($groupPlaces as $j => $i) {
+                foreach (['name', 'description'] as $attr) {
+                    $text = (array) ($translated['definition']['automation_groups'][$j][$attr] ?? $definition['automation_groups'][$i][$attr] ?? []);
+                    $source = (string) (reset($text) ?: '');
+
+                    if ($source !== '') {
+                        $definition['automation_groups'][$i][$attr] = [...array_fill_keys(AppLocale::available(), $source), ...array_filter($text, filled(...))];
+                    }
+                }
             }
         }
 
@@ -238,7 +280,7 @@ final class AppPartAssistant
         $this->assertApplicable($user, $session);
         $app = App::query()->findOrFail((int) $session->app_id);
         $step = $this->step($session);
-        $plan = app(ChangePlanner::class)->plan($app, $definition, $user);
+        $plan = app(ChangePlanner::class)->plan($app, $definition, $user, fromCurrent: true);
 
         foreach ($plan->steps as $change) {
             if (! $step->allows($change)) {
@@ -249,6 +291,11 @@ final class AppPartAssistant
         $step->authorize($plan, $app, $user);
         $items = AppPartProposal::items($session);
         $result = app(ChangeExecutor::class)->apply($app, $plan, array_map(static fn (ChangeStep $s): string => $s->id, $plan->selectable()), false, $user, package: false);
+
+        if ($step instanceof DesignsAutomations) {
+            $step->applied($app, $definition, $user);
+        }
+
         AppPartProposal::store($session, [], ['applied' => AppPartProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null, 'done' => [...(array) (AppPartProposal::meta($session, 'done') ?? []), now()->toIso8601String()], 'last' => ['at' => now()->toIso8601String(), 'items' => $items]]);
 
         return ['steps' => $result['steps'], 'summary' => $step->summary($items)];

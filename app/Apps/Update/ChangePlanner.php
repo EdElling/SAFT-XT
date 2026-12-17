@@ -91,8 +91,13 @@ final class ChangePlanner
     /** Präfix der App (Namen neuer Rollen) */
     private string $prefix = '';
 
-    /** @param  array<string, mixed>  $target */
-    public function plan(App $app, array $target, ?User $user = null): ChangePlan
+    /**
+     * @param  array<string, mixed>  $target
+     * @param  bool  $fromCurrent  Ergänzen durch den Assistenten · Gestalten (B-051 P6b.3a): der Stand von heute ist der
+     *                             Ausgangsstand, jede Abweichung des Ziels ist gewollt. Sonst gälte ein lokal geänderter
+     *                             Wert, den die Person auf den Wert des Pakets zurücksetzt, als zu bewahrende Anpassung.
+     */
+    public function plan(App $app, array $target, ?User $user = null, bool $fromCurrent = false): ChangePlan
     {
         $this->local = [];
         $this->adopted = [];
@@ -125,7 +130,7 @@ final class ChangePlanner
         $current = $this->definitions->build($app, AppDefinition::PARTS, $user);
         $current['automations'] = $this->automations->export($app, latest: true);
         $baseline = AppBaseline::query()->where('app_id', $app->id)->latest('id')->first();
-        $base = $baseline === null ? null : (array) $baseline->definition;
+        $base = $fromCurrent ? $current : ($baseline === null ? null : (array) $baseline->definition);
         [$requires, $missing, $notes] = $this->installer->requirements((array) ($target['requires'] ?? []));
         $warnings = [...$notes, ...$dropped];
 

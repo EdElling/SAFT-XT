@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Design;
 
+use App\Ai\Agent\AppAutomationProfile;
 use App\Ai\Agent\AppMenusProfile;
 use App\Ai\Agent\AppReportsProfile;
 use App\Ai\Agent\AppRolesProfile;
@@ -21,6 +22,7 @@ final class DesignSteps
         ReportsStep::KEY => ReportsStep::class,
         MenusStep::KEY => MenusStep::class,
         RolesStep::KEY => RolesStep::class,
+        AutomationStep::KEY => AutomationStep::class,
         TemplatesStep::KEY => TemplatesStep::class,
     ];
 
@@ -29,11 +31,9 @@ final class DesignSteps
         ReportsStep::KEY => AppReportsProfile::class,
         MenusStep::KEY => AppMenusProfile::class,
         RolesStep::KEY => AppRolesProfile::class,
+        AutomationStep::KEY => AppAutomationProfile::class,
         TemplatesStep::KEY => AppTemplatesProfile::class,
     ];
-
-    /** Schritte der Seite, die noch folgen (APPS.md §7.1.3; Aktionen mit P6b.2). */
-    public const array LATER = ['actions'];
 
     public static function has(?string $key): bool
     {

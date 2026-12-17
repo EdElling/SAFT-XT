@@ -1852,6 +1852,7 @@ no. n".
     1. **Order:** data model first; the other steps can be chosen freely once the app exists, also for installed or
        hand-built apps (before a new app is created: “after creating”). Step 6 *Actions* (runs) follows with P6b.3 (v0.19.0, part of P6b.2 until 13 Dec 2026) and
        is shown as “follows” on the page (`DesignSteps::LATER`).
+       *Addendum* (17.12.2026, no. 111): it is called *Automation*, comes after the roles; `DesignSteps::LATER` is gone.
     2. **A profile per step** (`DesignSteps::PROFILES`) with its own small tool list: `report_draft`/`report_remove`,
        `menu_set`/`menu_remove`, `role_set`/`role_remove`, `template_set`/`template_remove`, plus `design_check` and
        `propose_design` in each. Common base `DesignStepProfile`: design mode, **data level 0**, purpose
@@ -3145,6 +3146,8 @@ no. n".
        with the same business key in the app is taken over (B-217).
     7. **"Design app" without automations:** the assistant · design builds its state with `AppDefinition::designParts()`,
        so that a draft in SAFT does not appear as a difference in the plan.
+       *Addendum* (17.12.2026, no. 111): applies to all steps except *Automation*, which builds the state with the
+       automations in their latest version.
     8. **Music school 1.13:** runs, processes and rule of the demo come with the app definition including the start
        permissions of the role "Musikschule"; the seeder only approves them (called ones first). Older installations
        take over the definitions created by the seeder through the business key when updating.
@@ -3718,3 +3721,47 @@ no. n".
      new permission, no new read site, no new `.env` variable; plugin API unchanged (the process format is not in the
      ApiManifest, `task.create` already knew `record`). Showing or changing data at the task remains stage 2 of #301
      (concept first, do not anticipate the station “task” of business processes).
+111. **Step “Automation” in “Design app”: copies of the patterns and groups, inactive and without approval; plans of the
+     steps from the current state** (17.12.2026, B-051 P6b.3a, EdElling/SAFT-XT-planung#305, stage 1 of #285;
+     APPS.md §7.1.3, PROCESSES.md §15; WORKFLOWS.md §9 guardrails 8 and 11, CONFIG_PERSPECTIVE.md §8, MASKS.md §11
+     guardrail 7, BUSINESS_PROCESSES.md section 12; addendum to no. 71, 97, 106 and 107). Decided (go 17.12.2026, all
+     recommendations) and implemented:
+     1. **Step 6 “Automation”** after *Roles* and before *Document templates* (`AutomationStep`,
+        `AppAutomationProfile`), an entry in `DesignSteps::STEPS`/`PROFILES` like the others (no. 71). Permission as by
+        hand: `processes.manage` (plus `assistant.design`). At most 12 entries per proposal.
+     2. **Copies of the patterns** (no. 106, tool `pattern_set`): pattern, table of the app (active, not connected),
+        responsible role of the app, person chosen at start or starting person, deadline 1 to 365 days, group and a
+        short description by the assistant in the person's language. `ProcessPatterns::document()` builds the
+        document, the `ProcessValidator` checks it; errors are problems of the draft. Name from the pattern (with “(2)”
+        if copies exist), technical key `<pattern>_<table>`, made unique as when copying by hand.
+     3. **Origin after applying:** `DesignsAutomations::applied()` sets `pattern` and `pattern_version` on the newly
+        created definitions; the format `saft-app/1` is unchanged (no new feature, `saft_min` untouched).
+     4. **Groups** (no. 107, tool `group_set`): new, or an existing one by its name in any language: rename,
+        description, order, and move existing runs and processes into it by technical key. Rules have no group.
+        `AppPartAssistant` translates new and renamed groups and the descriptions of the copies when applying
+        (`DraftTranslator`); if translation fails, the person's text stands in all languages.
+     5. **Only permitted plan steps** (`allows()`): `automation` only created, or the group as its only change;
+        `automation_group` created, or name, description, order changed. Never approve, activate, deactivate, delete,
+        change the content of existing rules, runs and processes or grant start rights; that stays with the person on
+        the page of the process or in the role form.
+     6. **State with automations:** a step that is `DesignsAutomations` builds the app definition with all parts and
+        the automations in their **latest** version (`DefinitionAutomations::export(latest)`, as when updating, no. 97
+        point 6); the other steps keep `designParts()` (no. 97 point 7).
+     7. **Plan from the current state:** the steps after the data model plan with
+        `ChangePlanner::plan(…, fromCurrent: true)`: the base is the current state instead of the package baseline.
+        Otherwise a locally changed value that the step sets back to the package value (e.g. a process back into its
+        package group) counted as a local adjustment and dropped out of the plan.
+     8. **Preview:** every row names the kind (run, process), copies their key facts (start, responsible, deadline,
+        group, “inactive, without approval”) and, collapsible, “What the process does” in sentences from
+        `ProcessSummary::lines()`. The plan names name and kind, with equal names also the technical key.
+     9. **Language of the instructions:** the permission “Processes: manage” and the word “approve” are in the
+        person's language in the instructions, so the assistant names them as the interface does; for a general question
+        it first suggests patterns per table and lets the person choose (no. 71 point 8).
+     *Why:* patterns and groups are finished, checked building blocks; the assistant only chooses table, responsible
+     and group instead of writing processes freely, and nothing takes effect without the person (no. 49). Planning from
+     the current state shows what the step really changes; the package baseline stays reserved for updating.
+     *Consequence:* new classes `AutomationStep`, `DesignsAutomations`, `AppAutomationProfile` and the tools
+     `pattern_set`, `pattern_remove`, `group_set`, `group_remove`; `ChangePlanner::plan()` with `fromCurrent`,
+     `DraftTranslator` translates groups and descriptions of automations. No migration, no new permission, no new read
+     site, no new `.env` variable, plugin API unchanged. Open: rules, runs and processes from words and start rights per
+     role in this step (P6b.3b, B-302, EdElling/SAFT-XT-planung#306).

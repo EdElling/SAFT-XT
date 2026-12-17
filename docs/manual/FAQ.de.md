@@ -28,6 +28,7 @@
    - [Wo ist „Mit KI entwerfen“ geblieben?](#wo-ist-mit-ki-entwerfen-geblieben)
    - [Der Assistent in „App gestalten“ ändert ein bestehendes Feld nicht.](#der-assistent-in-app-gestalten-ändert-ein-bestehendes-feld-nicht)
    - [Die neue Rolle hat keine Mitglieder, die neue Vorlage ist inaktiv.](#die-neue-rolle-hat-keine-mitglieder-die-neue-vorlage-ist-inaktiv)
+   - [Der Prozess aus dem Schritt Automatisierung startet nicht.](#der-prozess-aus-dem-schritt-automatisierung-startet-nicht)
    - [Der Assistent der Auswertungen kennt das Fachkonzept nicht.](#der-assistent-der-auswertungen-kennt-das-fachkonzept-nicht)
    - [Im Schritt Testdaten lässt sich keine Tabelle ankreuzen.](#im-schritt-testdaten-lässt-sich-keine-tabelle-ankreuzen)
 - [Datensätze und Listen](#datensätze-und-listen)
@@ -226,6 +227,15 @@ in der Mitgliederliste der App. Im Schritt **Dokumentvorlagen** schreibt der Vor
 Positionen und auf Wunsch die E-Mail, die Vorlage entsteht aber **inaktiv**: Prüfen Sie sie im Vorlagen-Editor mit
 einem Beispieldatensatz, passen Sie sie dort an (auf Wunsch mit dessen Assistenten) und aktivieren Sie sie
 (Administratorhandbuch, Apps).
+
+
+### Der Prozess aus dem Schritt Automatisierung startet nicht.
+
+Er ist noch nicht freigegeben. Im Schritt **Automatisierung** von „App gestalten“ legt der Assistent Kopien der
+mitgelieferten Muster **inaktiv und ohne Freigabe** an und vergibt keine Startrechte. Öffnen Sie den Prozess unter
+**Automatisierung › Prozesse**, prüfen Sie Ablauf und Zuständige, geben Sie ihn frei und aktivieren Sie ihn; das
+braucht *Prozesse: verwalten*. Wer ihn starten darf, legen Sie dort oder im Rollenformular fest, auch für eine ganze
+Gruppe (Administratorhandbuch, Apps und Mitgelieferte Muster).
 
 ### Der Assistent der Auswertungen kennt das Fachkonzept nicht.
 

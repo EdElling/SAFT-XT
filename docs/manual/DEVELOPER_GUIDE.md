@@ -1114,7 +1114,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | `documents` | document templates (part `documents`): `key`, `name`, `table` (base table), `recipient`, `body`, `file_name`, `language_field`, `file_field` (field names of the base table), `email_to`, `email_subject`, `email_body`, `email_reply_to` (email with placeholders), `qr_bill` (QR bill: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – texts with placeholders), `formats` (`pdf`, `docx` or `both`; if the key is missing, `pdf` applies), `is_active`, `sort_order`. Sections `{{#table}}` name child tables by name; a copy with a new prefix renames them. The letterhead is not included |
 | `automations` | rules, runs and processes (part `automations`, B-142 P5.1, `DefinitionAutomations`): per definition `key` (UUID of the definition), `name` (business key, unique across the installation), `kind` (`rule`, `run`, `process`), `label` and `description` per language, `sort_order`, `log_verbose` and `document` – the `saft-process/1` document of the **approved** version without `key`. Not approved, personal or from the assistant: not included. References in the document: tables and fields by name, reports and menus by key, roles (`to.role`) and templates by name, `call`/`process.start` by business key; specific people (`to.users`, B-262) do not travel. Installing creates them inactive without approval before the roles (start permissions `processes.run.<name>`), sets `to.role` to renamed roles and checks them with the `ProcessValidator` (notes); a copy puts the prefix in front of `name`, calls and start permissions. Updating compares with the latest version; a changed `document` becomes a draft through `ProcessDefinition::revise()`. `saft_min` `0.18.0` |
 | `automation_groups` | groups of runs and processes (B-273/W3, no. 107, `DefinitionAutomations::groups()`): per group `key` (UUID), `name` and `description` per language, `sort_order`; only with the `automations` part and only if the app has groups. An automation names its group in the attribute `group` (key). The validator requires a known group (`apps.definition.errors.automation_group`); installation creates groups before the automations, a copy gets new keys and maps `group` along; update knows the object kind `automation_group` (create, change, remove). `saft_min` `0.19.0` (`SaftMinimum::SINCE`). A group's start permission is listed in the roles' permissions as `processes.group.<key>` (B-273/W4, no. 108); the validator requires a group of the package, a copy moves the key |
-| `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; “Design app” builds without `automations`, `AppDefinition::designParts()`) |
+| `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; “Design app” builds without `automations`, `AppDefinition::designParts()`, except in the step Automation) |
 
 **Reports** (`reports[].definition`) list their fields as `{key, path, field, bucket, label}` with `field` =
 `table.field`. A **system column** (created/changed at and by) has no field id: `field` is `null` and `system` names
@@ -2003,7 +2003,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `GrantablePermissions` for roles) and `summary()` (“2 reports”). Implementations `ReportsStep`, `MenusStep`,
   `RolesStep` (allow list `FUNCTIONAL`), `TemplatesStep` (content from the template assistant, `content()`,
   `contentSummary()`, `MAX_BODY`; entries without `body` from older drafts via `TemplateSkeletons` and `EMPTY_BODY`); order and profiles in
-  `DesignSteps::STEPS`/`PROFILES`, what still follows in `LATER`.
+  `DesignSteps::STEPS`/`PROFILES`.
 - **Profile:** `App\Ai\Agent\DesignStepProfile` (mode `design`, `DataLevel::Metadata`, purpose
   `AiPurpose::AppDesigner`) with `instructions()`, `stepKnowledge(App, AgentContext)` and `draftText()`; instructions
   and knowledge block (`appKnowledge()` with the business concept) are cached, the draft is not. Implementations
@@ -2023,7 +2023,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   note and collapsible source). Migration 141 removes
   `app_drafts`, `DraftReports` and `AppDesignerReportsWork`.
 - **Adding a step:** create a class for `DesignStep` and a profile from `DesignStepProfile`, add them to
-  `DesignSteps::STEPS` and `PROFILES` (remove from `LATER`); add tools based on `DesignTool` with `step()` to
+  `DesignSteps::STEPS` and `PROFILES`; add tools based on `DesignTool` with `step()` to
   `ToolRegistry`; tool labels in `lang/*/assistant_chat.php` (`tools`), texts of the step in `lang/*/app_design.php`
   (`steps`, `apply`, `lines` and a section of its own), each in all four languages; extend the preview in
   `AppDesignPage` and the view if the line per entry is not enough. Keep `allows()` as narrow as possible – it is the
@@ -2032,6 +2032,33 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Tests:** `tests/Feature/Ai/AppPartAssistantTest.php` (frame and reports), `AppMenusStepTest.php`,
   `AppRolesStepTest.php`, `AppTemplatesStepTest.php`, plus `tests/Feature/Apps/AppDesignPageTest.php` and
   `AppUpdateTest.php` (hidden menus by key); in the browser FAP-33 ff. in `tests/Browser/AppDesignTest.php`.
+
+**Design app: step Automation (B-051 P6b.3a, no. 111).** Copies of the patterns and groups as a `DesignStep`:
+
+- **Step:** `App\Ai\Design\AutomationStep` (`KEY = 'automation'`, entries of type `PATTERN` and `GROUP`,
+  `MAX_ITEMS = 12`, permission `ProcessPermissions::MANAGE`). `merge()` creates or changes groups (name searched in
+  every language, UUID v5 from app and name) and builds the document of each pattern with `ProcessPatterns::document()`,
+  checked by the `ProcessValidator`; the copy carries `ORIGIN` (pattern, version). `allows()`: `automation` only
+  `create` or `update` with only `group`, `automation_group` `create` or `update` of name, description, order.
+  `itemRow()` returns title, description, key facts and the steps from `ProcessSummary::lines()` for
+  `filament.partials.app-design-item` (`data-design-item-steps`).
+- **State with automations:** a step implementing `App\Ai\Design\DesignsAutomations` gets the definition with all
+  parts and `DefinitionAutomations::export(latest: true)` in `AppPartProposal`; after the `ChangeExecutor`,
+  `AppPartAssistant::execute()` calls `applied()` (here: `pattern` and `pattern_version` on the new definitions).
+- **Plan from the current state:** `ChangePlanner::plan($app, $target, $user, fromCurrent: true)` in
+  `AppPartProposal` and `AppPartAssistant` – the base is the current state, not the package baseline. Updating from a
+  package still calls `plan()` without `fromCurrent`.
+- **Translation:** `AppPartAssistant::prepare()` translates new and renamed groups and the descriptions of the copies
+  (`DraftTranslator` knows `automation_groups` and `automations.description`); without translation the person's text
+  stands for all languages.
+- **Profile and tools:** `AppAutomationProfile` (knowledge: patterns, eligible tables, roles, groups, existing
+  definitions without document; permission and the word “approve” from `app_design.automation.manage_right`/
+  `approve_word` in the person's language), tools `pattern_set`, `pattern_remove`, `group_set`, `group_remove`.
+- **Page:** `AppDesignPage::planSteps()` labels automations with name and kind, with equal names also with the
+  technical key.
+- **Plugin API:** unchanged.
+- **Tests:** `tests/Feature/Ai/AppAutomationStepTest.php` (also the texts of all steps in four languages),
+  `tests/Feature/Apps/AppDesignPageTest.php`; in the browser FAP-42 in `tests/Browser/AppDesignTest.php`.
 
 **Design app: step Test data (B-241, no. 75).** A form, not a `DesignStep`: records are not part of the definition
 `saft-app/1`, hence an own path next to the change plan and the `ChangeExecutor`.

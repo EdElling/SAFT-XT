@@ -196,7 +196,7 @@ final class DraftTranslator
             $definition['app'][$key] = $apply($definition['app'][$key] ?? null, 'app '.$key);
         }
 
-        foreach ((array) $definition['tables'] as $t => $table) {
+        foreach ((array) ($definition['tables'] ?? []) as $t => $table) {
             foreach (['label', 'description'] as $key) {
                 $definition['tables'][$t][$key] = $apply($table[$key] ?? null, $key === 'label' ? 'table' : 'table description');
             }
@@ -213,8 +213,19 @@ final class DraftTranslator
             }
         }
 
-        foreach ((array) $definition['menus'] as $m => $menu) {
+        foreach ((array) ($definition['menus'] ?? []) as $m => $menu) {
             $definition['menus'][$m]['label'] = $apply($menu['label'] ?? null, self::menuKind($menu));
+        }
+
+        // Gruppen der Läufe und Prozesse (P6b.3a): nur, wenn der Teil mitkommt.
+        foreach ((array) ($definition['automation_groups'] ?? []) as $g => $group) {
+            $definition['automation_groups'][$g]['name'] = $apply($group['name'] ?? null, 'automation group');
+            $definition['automation_groups'][$g]['description'] = $apply($group['description'] ?? null, 'automation group description');
+        }
+
+        // Beschreibung einer Musterkopie aus „App gestalten“ (P6b.3a); der Name kommt je Sprache aus dem Muster.
+        foreach ((array) ($definition['automations'] ?? []) as $i => $automation) {
+            $definition['automations'][$i]['description'] = $apply($automation['description'] ?? null, 'process description');
         }
 
         return $definition;

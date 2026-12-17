@@ -28,6 +28,7 @@
    - [Dov’è finito «Progettare con l’IA»?](#dovè-finito-progettare-con-lia)
    - [L’assistente di «Progettare l’app» non modifica un campo esistente.](#lassistente-di-progettare-lapp-non-modifica-un-campo-esistente)
    - [Il nuovo ruolo non ha membri, il nuovo modello è inattivo.](#il-nuovo-ruolo-non-ha-membri-il-nuovo-modello-è-inattivo)
+   - [Il processo del passo Automazione non si avvia.](#il-processo-del-passo-automazione-non-si-avvia)
    - [L’assistente dei report non conosce il concetto funzionale.](#lassistente-dei-report-non-conosce-il-concetto-funzionale)
    - [Non riesco a spuntare nessuna tabella nei dati di test.](#non-riesco-a-spuntare-nessuna-tabella-nei-dati-di-test)
 - [Record ed elenchi](#record-ed-elenchi)
@@ -224,6 +225,14 @@ ruoli, menu e modelli di documento hanno propri passi sulla pagina.
 membri dell’app. Nel passo **Modelli di documento** l’assistente dei modelli scrive testo, destinatario, posizioni e,
 se desiderato, l’e-mail, ma il modello nasce **inattivo**: lo verifichi nell’editor dei modelli con un record di
 esempio, lo adatti se necessario (con il suo assistente) e lo attivi (Guida per l’amministrazione, App).
+
+
+### Il processo del passo Automazione non si avvia.
+
+Non è ancora approvato. Nel passo **Automazione** di «Progettare l’app» l’assistente crea copie dei modelli forniti
+**inattive e senza approvazione** e non assegna diritti di avvio. Apra il processo in **Automazione › Processi**,
+verifichi lo svolgimento e i responsabili, lo approvi e lo attivi; serve *Processi: gestire*. Chi può avviarlo lo
+stabilisce lì o nel modulo del ruolo, anche per un intero gruppo (Guida per l’amministrazione, App e Modelli forniti).
 
 ### L’assistente dei report non conosce il concetto funzionale.
 

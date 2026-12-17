@@ -10,6 +10,7 @@ use App\Ai\Agent\AppModelProfile;
 use App\Ai\Agent\DesignStepProfile;
 use App\Ai\AiConfig;
 use App\Ai\AiUsage;
+use App\Ai\Design\AutomationStep;
 use App\Ai\Design\DesignSteps;
 use App\Ai\Design\MenusStep;
 use App\Ai\Design\RolesStep;
@@ -41,6 +42,7 @@ use App\Models\AssistantSession;
 use App\Models\DocumentTemplate;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
 use App\Work\Types\AppModelApplyWork;
 use App\Work\WorkRunner;
@@ -683,11 +685,36 @@ class AppDesignPage extends Page
             'model' => [],
             'problems' => $compiled['problems'] ?? [],
             'preview' => [],
-            'planSteps' => array_map(static fn (ChangeStep $s): array => ['label' => $s->label, 'kind' => $s->kind, 'action' => $s->action, 'level' => $s->level, 'notes' => $s->notes], $compiled['plan']->steps ?? []),
+            'planSteps' => self::planSteps($compiled['plan']->steps ?? []),
             'diagram' => null,
             'pending' => AppPartProposal::pending($session),
             'applyWorkId' => $this->applyWorkId,
         ];
+    }
+
+    /**
+     * Zeilen des Plans; Regeln, Läufe und Prozesse mit ihrer Art, bei gleichem Namen dazu mit dem fachlichen Schlüssel
+     * (P6b.3a: zwei „Wiedervorlage an mich“ für verschiedene Tabellen).
+     *
+     * @param  list<ChangeStep>  $steps
+     * @return list<array{label: string, kind: string, action: string, level: string, notes: list<string>}>
+     */
+    private static function planSteps(array $steps): array
+    {
+        $counts = array_count_values(array_map(static fn (ChangeStep $s): string => $s->kind.':'.$s->label, $steps));
+
+        return array_map(static function (ChangeStep $step) use ($counts): array {
+            $kind = $step->kind === 'automation' ? ($step->target['kind'] ?? null) : null;
+            $label = $step->label;
+
+            if (is_string($kind) && in_array($kind, ProcessFormat::KINDS, true)) {
+                $kindLabel = __('automation.kinds.'.$kind);
+                $name = (string) ($step->target['name'] ?? '');
+                $label = __('app_design.automation.item.member', ['name' => $label, 'kind' => $counts[$step->kind.':'.$step->label] > 1 && $name !== '' ? $kindLabel.', '.$name : $kindLabel]);
+            }
+
+            return ['label' => $label, 'kind' => $step->kind, 'action' => $step->action, 'level' => $step->level, 'notes' => $step->notes];
+        }, $steps);
     }
 
     /**
@@ -700,6 +727,13 @@ class AppDesignPage extends Page
     private function itemRows(array $items): array
     {
         $templates = $this->step === TemplatesStep::KEY;
+
+        if ($this->step === AutomationStep::KEY) {
+            $step = app(AutomationStep::class);
+            $app = $this->record();
+
+            return array_map(static fn (array $item): array => [...$step->itemRow($item, $app), 'note' => '', 'source' => '', 'url' => null], $items);
+        }
 
         return array_map(fn (array $item): array => [
             'title' => (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''),
@@ -803,7 +837,7 @@ class AppDesignPage extends Page
 
     /**
      * Schrittübersicht (APPS.md §7.1.3, Nr. 71, Punkt 1): Datenmodell zuerst, danach frei wählbar an einer erzeugten
-     * App; was noch folgt, als „folgt“ (Aktionen mit P6b.2).
+     * App; seit P6b.3a (Schritt „Automatisierung“) folgt keiner mehr.
      *
      * @return list<array{key: string, label: string, state: string, current: bool}>
      */
@@ -835,10 +869,6 @@ class AppDesignPage extends Page
             $counts !== [] => 'done',
             default => 'open',
         }];
-
-        foreach (DesignSteps::LATER as $key) {
-            $steps[] = ['key' => $key, 'label' => __('app_design.steps.'.$key), 'current' => false, 'state' => 'later'];
-        }
 
         return $steps;
     }

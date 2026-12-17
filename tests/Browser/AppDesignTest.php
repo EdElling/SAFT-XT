@@ -7,6 +7,7 @@ namespace Tests\Browser;
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMessage;
 use App\Ai\Agent\DesignStepProfile;
+use App\Ai\Design\AutomationStep;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\Proposals\AppModelProposal;
 use App\Ai\Proposals\AppPartProposal;
@@ -23,8 +24,11 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
+use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\Role;
 use App\Models\User;
+use App\Processes\Patterns\PatternSettings;
 use App\Services\DynamicSchemaService;
 use App\Settings\AppSettings;
 use Illuminate\Support\Facades\File;
@@ -83,9 +87,9 @@ class AppDesignTest extends DuskTestCase
                 // Die Seite beginnt mit einem leeren Gespräch; der Entwurf wird aus der Liste geöffnet (B-278).
                 ->click('[data-design-draft="'.$session->id.'"]')
                 ->waitFor('[data-design-step="datamodel"][data-state="proposed"]', 15)
-                // Die Schritte nach dem Datenmodell gibt es erst an der erzeugten App, „Aktionen“ folgt (P6b.1b).
+                // Die Schritte nach dem Datenmodell gibt es erst an der erzeugten App (P6b.1b), auch „Automatisierung“ (P6b.3a).
                 ->assertAttribute('[data-design-step="reports"]', 'data-state', 'after_create')
-                ->assertAttribute('[data-design-step="actions"]', 'data-state', 'later')
+                ->assertAttribute('[data-design-step="automation"]', 'data-state', 'after_create')
                 ->assertSeeIn('[data-design-drafts]', 'Kursverwaltung mit Anmeldungen')
                 ->assertSeeIn('[data-design-app-name]', 'Kurse')
                 ->assertSeeIn('[data-design-app-name]', 'kurse')
@@ -310,6 +314,53 @@ class AppDesignTest extends DuskTestCase
         $template = DocumentTemplate::query()->where('name', 'Vereinsblatt')->firstOrFail();
         $this->assertFalse($template->is_active);
         $this->assertSame(['Verein-{{name}}', 'vorstand@example.test'], [$template->file_name, $template->email_to]);
+    }
+
+    /**
+     * FAP-42: Schritt Automatisierung (B-051 P6b.3a) mit vorbereitetem Vorschlag: Kopie eines Musters und neue Gruppe in
+     * der Vorschau mit Art, Eckdaten und aufklappbaren Schritten, Plan, „Automatisierung anlegen“, danach „Zuletzt
+     * angewendet“; die Kopie ist inaktiv und ohne Freigabe, mit Herkunft.
+     */
+    public function test_automation_step_creates_a_pattern_copy_and_a_group_inactive(): void
+    {
+        $app = App::query()->orderBy('id')->firstOrFail();
+        app(DynamicSchemaService::class)->createTable(['app_id' => $app->id, 'name' => 'au_antraege', 'label' => 'Anträge'], [
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
+        ]);
+        Role::query()->create(['name' => 'Antragsleitung', 'guard_name' => 'web', 'app_id' => $app->id]);
+        $this->partSession($app, AutomationStep::KEY, [
+            ['type' => AutomationStep::GROUP, 'name' => 'Freigaben', 'description' => 'Alles, was jemand freigibt'],
+            ['type' => AutomationStep::PATTERN, 'pattern' => 'approval', 'table' => 'au_antraege', 'assignee' => PatternSettings::ROLE, 'role' => 'Antragsleitung', 'days' => 3, 'group' => 'Freigaben', 'description' => 'Die Leitung gibt neue Anträge frei.'],
+        ]);
+
+        $this->browse(function (Browser $browser) use ($app): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/app-design?app='.$app->id.'&step=automation')
+                ->waitFor('[data-design-step="automation"][data-state="proposed"]', 15)
+                ->assertSee('Der Vorschlag ist geprüft und bereit: „Automatisierung anlegen“.')
+                ->assertPresent('[data-design-item="Gruppe „Freigaben“"]')
+                ->assertPresent('[data-design-item="Freigabe einholen für Anträge"]')
+                ->assertSee('Die Leitung gibt neue Anträge frei.')
+                ->assertSee('Prozess · Start von Hand an einem Datensatz von „Anträge“ · Zuständig: Rolle „Antragsleitung“ · Frist 3 Tage · Gruppe „Freigaben“ · inaktiv, ohne Freigabe')
+                ->click('[data-design-item-steps] summary')
+                ->waitForText('Was der Prozess tut', 5)
+                ->assertPresent('[data-design-item-steps][open] li')
+                ->assertPresent('[data-design-plan-step="automation_group:create"]')
+                ->assertPresent('[data-design-plan-step="automation:create"]');
+
+            $this->clickVisibleButton($browser, 'Automatisierung anlegen');
+            $browser->waitForText('inaktiv und ohne Freigabe angelegt', 15);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Automatisierung anlegen'));
+            $browser->waitForText('Angewendet: 1 Muster, 1 Gruppe.', 60)
+                ->waitFor('[data-design-last-applied]', 15)
+                ->assertSeeIn('[data-design-last-applied]', 'Zuletzt angewendet am')
+                ->assertMissing('[data-design-plan-step="automation:create"]');
+        });
+
+        $copy = ProcessDefinition::query()->where('key', 'approval_au_antraege')->firstOrFail();
+        $group = ProcessGroup::query()->where('app_id', $app->id)->firstOrFail();
+        $this->assertSame([false, null, 'approval', $group->id], [$copy->is_active, $copy->current_version, $copy->pattern, $copy->process_group_id]);
+        $this->assertSame('Die Leitung gibt neue Anträge frei.', $copy->getTranslation('description', 'de'));
     }
 
     /**

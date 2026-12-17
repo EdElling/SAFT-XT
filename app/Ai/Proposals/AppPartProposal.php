@@ -7,9 +7,11 @@ namespace App\Ai\Proposals;
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\ProposalType;
+use App\Ai\Design\DesignsAutomations;
 use App\Ai\Design\DesignStep;
 use App\Ai\Design\DesignSteps;
 use App\Apps\Definition\AppDefinition;
+use App\Apps\Definition\DefinitionAutomations;
 use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangePlanner;
 use App\Commands\Card;
@@ -32,6 +34,7 @@ final readonly class AppPartProposal implements ProposalType
     public function __construct(
         private AppDefinition $definitions,
         private ChangePlanner $planner,
+        private DefinitionAutomations $automations,
     ) {}
 
     public function key(): string
@@ -69,14 +72,13 @@ final readonly class AppPartProposal implements ProposalType
             return ['definition' => null, 'problems' => [__('assistant.errors.not_available')], 'plan' => null];
         }
 
-        // Ohne Regeln, Läufe und Prozesse: Gestalten ergänzt sie nicht (B-142 P5.1), sie sollen im Plan nicht erscheinen.
-        $merged = $step->merge($this->definitions->build($app, AppDefinition::designParts(), $context->user), array_values($items), $app, $context->user);
+        $merged = $step->merge($this->base($app, $step, $context), array_values($items), $app, $context->user);
 
         if ($merged['problems'] !== []) {
             return ['definition' => null, 'problems' => $merged['problems'], 'plan' => null];
         }
 
-        $plan = $this->planner->plan($app, $merged['definition'], $context->user);
+        $plan = $this->planner->plan($app, $merged['definition'], $context->user, fromCurrent: true);
         $problems = $plan->blockers;
 
         foreach ($plan->steps as $change) {
@@ -88,6 +90,24 @@ final readonly class AppPartProposal implements ProposalType
         }
 
         return ['definition' => $merged['definition'], 'problems' => array_values(array_unique($problems)), 'plan' => $plan];
+    }
+
+    /**
+     * Stand der App für den Schritt: ohne Regeln, Läufe und Prozesse (B-142 P5.1), ausser der Schritt gestaltet sie
+     * (P6b.3a) – dann mit der neuesten Version jeder Definition, wie der ChangePlanner den aktuellen Stand liest.
+     *
+     * @return array<string, mixed>
+     */
+    private function base(App $app, DesignStep $step, AgentContext $context): array
+    {
+        if (! $step instanceof DesignsAutomations) {
+            return $this->definitions->build($app, AppDefinition::designParts(), $context->user);
+        }
+
+        $definition = $this->definitions->build($app, AppDefinition::PARTS, $context->user);
+        $definition['automations'] = $this->automations->export($app, latest: true);
+
+        return $definition;
     }
 
     public function card(array $definition, AgentContext $context): Card

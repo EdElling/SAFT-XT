@@ -79,7 +79,7 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSeeHtml('data-design-step="reports" data-state="after_create"')
             ->assertSeeHtml('data-design-step="roles" data-state="after_create"')
             ->assertSeeHtml('data-design-step="templates" data-state="after_create"')
-            ->assertSeeHtml('data-design-step="actions" data-state="later"')
+            ->assertSeeHtml('data-design-step="automation" data-state="after_create"')
             ->assertActionHidden('applyModel')
             ->set('assistantPrompt', 'Eine App für unseren Verein')
             ->call('askAssistant')
@@ -218,7 +218,7 @@ class AppDesignPageTest extends DynamicDataTestCase
 
         Livewire::test(AppDesignPage::class, ['app' => $app->id])
             ->assertSeeHtml('data-design-step="reports" data-state="draft"')
-            ->assertSeeHtml('data-design-step="actions" data-state="later"')
+            ->assertSeeHtml('data-design-step="automation" data-state="open"')
             ->call('openStep', 'reports')
             ->assertSet('step', 'reports')
             ->assertSet('assistantSessionId', $session->id)

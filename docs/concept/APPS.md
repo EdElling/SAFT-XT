@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5) · 11.12.2026 Schritt Testdaten umgesetzt (B-241, ARCHITECTURE Nr. 75; 7.1, 7.1.3) · 11.12.2026 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten (B-245, ARCHITECTURE Nr. 76; 7.1.3) · 15.12.2026 Regeln, Läufe und Prozesse im Paket (B-142 P5.1, ARCHITECTURE Nr. 97; Abschnitt 6)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5) · 11.12.2026 Schritt Testdaten umgesetzt (B-241, ARCHITECTURE Nr. 75; 7.1, 7.1.3) · 11.12.2026 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten (B-245, ARCHITECTURE Nr. 76; 7.1.3) · 15.12.2026 Regeln, Läufe und Prozesse im Paket (B-142 P5.1, ARCHITECTURE Nr. 97; Abschnitt 6) · 17.12.2026 Schritt „Automatisierung“ mit Mustern und Gruppen umgesetzt (B-051 P6b.3a, ARCHITECTURE Nr. 111; 7.1, 7.1.3)
 
 ## 1. Ziel
 
@@ -263,6 +263,10 @@ Muster und Gruppen aus [WORKFLOWS.md](WORKFLOWS.md) vorschlagen kann).
 **Umgesetzt 11.12.2026 (B-241, EdElling/SAFT-XT-planung#215, ARCHITECTURE Nr. 75):** Schritt **Testdaten** nach
 den Dokumentvorlagen; Einzelheiten in 7.1.3.
 
+**Umgesetzt 17.12.2026 (P6b.3a, EdElling/SAFT-XT-planung#305, ARCHITECTURE Nr. 111):** Schritt 6 heisst
+**Automatisierung** und steht nach den Rollen: Kopien der Muster je Tabelle und Gruppen der Läufe und Prozesse, inaktiv
+und ohne Freigabe. Regeln, Läufe und Prozesse aus Worten und Startrechte je Rolle folgen mit P6b.3b (#306).
+
 **Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
 §13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
 App nacheinander, zuerst das Datenmodell, und ruft je Schritt den passenden Assistenten als Werkzeug auf
@@ -321,7 +325,7 @@ getrennte Sitzungen die natürliche Form, und die Schritte gehen auch für insta
 | 3 Rollen | Rollen mit Rechten je Tabelle und ausgeblendeten Menüs | eine Fachrolle mit allen Rechten, automatisch | Rollen-Assistent: Schema, Prüfung, Vorschau als Differenz; weist nie Mitglieder zu. Nach B-020 (Zeilenrechte erweitern die Rolle) |
 | 4 Menüs | Gruppen und Reihenfolge, auch der Auswertungen | Menügruppen im Entwurf, Untermenü „Auswertungen“ | Assistent auf den bestehenden Menüs der App |
 | 5 Dokumentvorlagen | Vorlagen vorschlagen, erzeugen, Grundtabelle und Ablagefeld zuordnen | `TemplateAssistant` (B-124 D2a) | Vorschlagsliste und Zuordnung (B-139 geht hier auf) |
-| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b.3, v0.19.0); schlägt zuerst Muster je Tabelle vor, ordnet Gruppen zu und schlägt Startrechte vor (WORKFLOWS.md) |
+| 6 Automatisierung (bis 17.12.2026 „Aktionen“) | Muster je Tabelle, Gruppen; später Regeln, Läufe, Prozesse und Startrechte | umgesetzt 17.12.2026 mit P6b.3a (Nr. 111): Kopien der Muster und Gruppen, inaktiv und ohne Freigabe | P6b.3b (#306): Regeln, Läufe und Prozesse aus Worten, Startrechte je Rolle; ursprünglich: nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b.3, v0.19.0); schlägt zuerst Muster je Tabelle vor, ordnet Gruppen zu und schlägt Startrechte vor (WORKFLOWS.md) |
 | weitere | Beispieldaten zum Prüfen von Auswertungen und Vorlagen; Handbuch der App | Handbuch je App und Sprache | Beispieldaten: Schritt Testdaten (B-241, Nr. 75); Handbuch: eigener Schritt, später |
 
 Reihenfolge: Datenmodell zuerst, danach frei wählbar und wiederholbar. Menüs sinnvoll nach Auswertungen, weil diese

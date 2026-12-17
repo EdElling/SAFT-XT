@@ -1136,7 +1136,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | `documents` | Dokumentvorlagen (Teil `documents`): `key`, `name`, `table` (Grundtabelle), `recipient`, `body`, `file_name`, `language_field`, `file_field` (Feldnamen der Grundtabelle), `email_to`, `email_subject`, `email_body`, `email_reply_to` (E-Mail mit Platzhaltern), `qr_bill` (QR-Rechnung: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – Texte mit Platzhaltern), `formats` (`pdf`, `docx` oder `both`; fehlt der Schlüssel, gilt `pdf`), `is_active`, `sort_order`. Abschnitte `{{#tabelle}}` nennen Kind-Tabellen beim Namen; eine Kopie mit neuem Präfix benennt sie um. Das Briefpapier gehört nicht dazu |
 | `automations` | Regeln, Läufe und Prozesse (Teil `automations`, B-142 P5.1, `DefinitionAutomations`): je Definition `key` (UUID der Definition), `name` (fachlicher Schlüssel, installationsweit eindeutig), `kind` (`rule`, `run`, `process`), `label` und `description` je Sprache, `sort_order`, `log_verbose` und `document` – das Dokument `saft-process/1` der **freigegebenen** Version ohne `key`. Ohne Freigabe, persönlich oder vom Assistenten: nicht dabei. Verweise im Dokument: Tabellen und Felder per Name, Auswertungen und Menüs per Schlüssel, Rollen (`to.role`) und Vorlagen per Name, `call`/`process.start` per fachlichem Schlüssel; fest gewählte Personen (`to.users`, B-262) reisen nicht mit. Installieren legt sie inaktiv ohne Freigabe vor den Rollen an (Startrechte `processes.run.<name>`), setzt `to.role` auf umbenannte Rollen und prüft sie mit dem `ProcessValidator` (Hinweise); eine Kopie stellt das Präfix vor `name`, Aufrufe und Startrechte. Aktualisieren vergleicht mit der neuesten Version; ein geändertes `document` wird über `ProcessDefinition::revise()` ein Entwurf. `saft_min` `0.18.0` |
 | `automation_groups` | Gruppen der Läufe und Prozesse (B-273/W3, Nr. 107, `DefinitionAutomations::groups()`): je Gruppe `key` (UUID), `name` und `description` je Sprache, `sort_order`; nur mit dem Teil `automations` und nur, wenn die App Gruppen hat. Eine Automatisierung nennt ihre Gruppe im Attribut `group` (Schlüssel). Der Prüfer verlangt eine bekannte Gruppe (`apps.definition.errors.automation_group`); Installieren legt Gruppen vor den Automatisierungen an, eine Kopie bekommt neue Schlüssel und zieht `group` mit; Aktualisieren kennt die Objektart `automation_group` (anlegen, ändern, entfernen). `saft_min` `0.19.0` (`SaftMinimum::SINCE`). Das Startrecht einer Gruppe steht in den Rechten der Rollen als `processes.group.<key>` (B-273/W4, Nr. 108); der Prüfer verlangt eine Gruppe des Pakets, eine Kopie zieht den Schlüssel nach |
-| `parts` | die gewählten Teile: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; „App gestalten“ baut ohne `automations`, `AppDefinition::designParts()`) |
+| `parts` | die gewählten Teile: `reports`, `roles`, `tasks`, `documents`, `automations`, `manual` (`AppDefinition::PARTS`; „App gestalten“ baut ohne `automations`, `AppDefinition::designParts()`, ausser im Schritt Automatisierung) |
 
 **Auswertungen** (`reports[].definition`) nennen ihre Felder als `{key, path, field, bucket, label}` mit `field` =
 `tabelle.feld`. Eine **Systemspalte** (angelegt/geändert am und von) hat keine Feld-ID: `field` ist `null` und
@@ -2038,7 +2038,7 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
   dem Ausführen, z. B. `GrantablePermissions` bei Rollen) und `summary()` („2 Auswertungen“). Umsetzungen
   `ReportsStep`, `MenusStep`, `RolesStep` (Positivliste `FUNCTIONAL`), `TemplatesStep` (Inhalt vom
   Vorlagen-Assistenten, `content()`, `contentSummary()`, `MAX_BODY`; Einträge ohne `body` aus älteren Entwürfen über
-  `TemplateSkeletons` und `EMPTY_BODY`); Reihenfolge und Profile in `DesignSteps::STEPS`/`PROFILES`, noch Folgendes in `LATER`.
+  `TemplateSkeletons` und `EMPTY_BODY`); Reihenfolge und Profile in `DesignSteps::STEPS`/`PROFILES`.
 - **Profil:** `App\Ai\Agent\DesignStepProfile` (Modus `design`, `DataLevel::Metadata`, Zweck
   `AiPurpose::AppDesigner`) mit `instructions()`, `stepKnowledge(App, AgentContext)` und `draftText()`; gecacht sind
   Anweisungen und Wissensblock (`appKnowledge()` mit Fachkonzept), der Entwurf nicht. Umsetzungen
@@ -2058,7 +2058,7 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
   Notiz und aufklappbarem Quelltext). Migration 141 entfernt
   `app_drafts`, `DraftReports` und `AppDesignerReportsWork`.
 - **Einen Schritt hinzufügen:** Klasse für `DesignStep` und Profil von `DesignStepProfile` anlegen, in
-  `DesignSteps::STEPS` und `PROFILES` eintragen (aus `LATER` streichen); Werkzeuge von `DesignTool` mit `step()` in
+  `DesignSteps::STEPS` und `PROFILES` eintragen; Werkzeuge von `DesignTool` mit `step()` in
   `ToolRegistry` eintragen; Beschriftungen der Werkzeuge in `lang/*/assistant_chat.php` (`tools`), Texte des Schritts
   in `lang/*/app_design.php` (`steps`, `apply`, `lines` und ein eigener Abschnitt), je in allen vier Sprachen; die
   Vorschau in `AppDesignPage` und der Ansicht ergänzen, falls die Zeile je Eintrag nicht reicht. `allows()` so eng wie
@@ -2067,6 +2067,34 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
 - **Tests:** `tests/Feature/Ai/AppPartAssistantTest.php` (Rahmen und Auswertungen), `AppMenusStepTest.php`,
   `AppRolesStepTest.php`, `AppTemplatesStepTest.php`, dazu `tests/Feature/Apps/AppDesignPageTest.php` und
   `AppUpdateTest.php` (ausgeblendete Menüs über Schlüssel); im Browser FAP-33 ff. in `tests/Browser/AppDesignTest.php`.
+
+**App gestalten: Schritt Automatisierung (B-051 P6b.3a, Nr. 111).** Kopien der Muster und Gruppen als `DesignStep`:
+
+- **Schritt:** `App\Ai\Design\AutomationStep` (`KEY = 'automation'`, Einträge vom Typ `PATTERN` und `GROUP`,
+  `MAX_ITEMS = 12`, Recht `ProcessPermissions::MANAGE`). `merge()` legt Gruppen an oder ändert sie (Name in jeder
+  Sprache gesucht, UUID v5 aus App und Name) und baut je Muster das Dokument mit `ProcessPatterns::document()`, geprüft
+  vom `ProcessValidator`; die Kopie trägt `ORIGIN` (Muster, Fassung). `allows()`: `automation` nur `create` oder
+  `update` mit einzig `group`, `automation_group` `create` oder `update` von Name, Beschreibung, Reihenfolge.
+  `itemRow()` liefert Titel, Beschreibung, Eckdaten und die Schritte aus `ProcessSummary::lines()` für
+  `filament.partials.app-design-item` (`data-design-item-steps`).
+- **Stand mit Automatisierungen:** Ein Schritt, der `App\Ai\Design\DesignsAutomations` umsetzt, bekommt in
+  `AppPartProposal` die Definition mit allen Teilen und `DefinitionAutomations::export(latest: true)`; nach dem
+  `ChangeExecutor` ruft `AppPartAssistant::execute()` `applied()` auf (hier: `pattern` und `pattern_version` an den
+  neuen Definitionen).
+- **Plan vom aktuellen Stand:** `ChangePlanner::plan($app, $target, $user, fromCurrent: true)` in `AppPartProposal`
+  und `AppPartAssistant` – Ausgangsstand ist der aktuelle Stand, nicht die Grundlage des Pakets. Das Aktualisieren aus
+  einem Paket ruft `plan()` weiter ohne `fromCurrent` auf.
+- **Übersetzen:** `AppPartAssistant::prepare()` übersetzt neue und umbenannte Gruppen und die Beschreibungen der
+  Kopien (`DraftTranslator` kennt `automation_groups` und `automations.description`); ohne Übersetzung gilt der Text
+  der Person für alle Sprachen.
+- **Profil und Werkzeuge:** `AppAutomationProfile` (Wissen: Muster, wählbare Tabellen, Rollen, Gruppen, vorhandene
+  Definitionen ohne Dokument; Recht und Wort „freigeben“ aus `app_design.automation.manage_right`/`approve_word` in
+  der Sprache der Person), Werkzeuge `pattern_set`, `pattern_remove`, `group_set`, `group_remove`.
+- **Seite:** `AppDesignPage::planSteps()` beschriftet Automatisierungen mit Name und Art, bei gleichen Namen mit dem
+  fachlichen Schlüssel.
+- **Plugin-API:** unverändert.
+- **Tests:** `tests/Feature/Ai/AppAutomationStepTest.php` (auch die Texte aller Schritte in vier Sprachen),
+  `tests/Feature/Apps/AppDesignPageTest.php`; im Browser FAP-42 in `tests/Browser/AppDesignTest.php`.
 
 **App gestalten: Schritt Testdaten (B-241, Nr. 75).** Ein Formular, kein `DesignStep`: Datensätze gehören nicht zur
 Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeExecutor`.

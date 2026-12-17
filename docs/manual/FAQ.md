@@ -28,6 +28,7 @@
    - [Where has “Design with AI” gone?](#where-has-design-with-ai-gone)
    - [The assistant in “Design app” does not change an existing field.](#the-assistant-in-design-app-does-not-change-an-existing-field)
    - [The new role has no members, the new template is inactive.](#the-new-role-has-no-members-the-new-template-is-inactive)
+   - [The process from the Automation step does not start.](#the-process-from-the-automation-step-does-not-start)
    - [The report assistant does not know the business concept.](#the-report-assistant-does-not-know-the-business-concept)
    - [No table can be ticked in the step Test data.](#no-table-can-be-ticked-in-the-step-test-data)
 - [Records and lists](#records-and-lists)
@@ -220,6 +221,15 @@ That is intended. In the **Roles** step the assistant only creates new roles and
 the app's member list. In the **Document templates** step the template assistant writes text, recipient, positions and,
 if wanted, the e-mail, but the template is created **inactive**: check it in the template editor with a sample record,
 adjust it there (if you like with its assistant) and activate it (Administrator guide, Apps).
+
+
+### The process from the Automation step does not start.
+
+It is not approved yet. In the **Automation** step of “Design app” the assistant creates copies of the supplied
+patterns **inactive and without approval** and grants no start rights. Open the process under **Automation ›
+Processes**, check its flow and the responsible people, approve and activate it; that needs *Processes: manage*. Who
+may start it you set there or in the role form, also for a whole group (Administrator guide, Apps and Supplied
+patterns).
 
 ### The report assistant does not know the business concept.
 

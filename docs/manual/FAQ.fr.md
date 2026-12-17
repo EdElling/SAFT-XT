@@ -28,6 +28,7 @@
    - [Où est passé « Concevoir avec l’IA » ?](#où-est-passé--concevoir-avec-lia--)
    - [L’assistant de « Concevoir l’app » ne modifie pas un champ existant.](#lassistant-de--concevoir-lapp--ne-modifie-pas-un-champ-existant)
    - [Le nouveau rôle n’a pas de membres, le nouveau modèle est inactif.](#le-nouveau-rôle-na-pas-de-membres-le-nouveau-modèle-est-inactif)
+   - [Le processus de l’étape Automatisation ne démarre pas.](#le-processus-de-létape-automatisation-ne-démarre-pas)
    - [L’assistant des rapports ne connaît pas le concept métier.](#lassistant-des-rapports-ne-connaît-pas-le-concept-métier)
    - [Je ne peux cocher aucune table dans les données de test.](#je-ne-peux-cocher-aucune-table-dans-les-données-de-test)
 - [Enregistrements et listes](#enregistrements-et-listes)
@@ -230,6 +231,15 @@ vous le faites dans la liste des membres de l’app. À l’étape **Modèles de
 texte, le destinataire, les positions et, si souhaité, l’e-mail, mais le modèle est créé **inactif** : vérifiez-le dans
 l’éditeur de modèles avec un enregistrement d’exemple, adaptez-le au besoin (avec son assistant) et activez-le (Guide
 d’administration, Apps).
+
+
+### Le processus de l’étape Automatisation ne démarre pas.
+
+Il n’est pas encore approuvé. À l’étape **Automatisation** de « Concevoir l’app », l’assistant crée des copies des
+modèles fournis **inactives et sans approbation** et n’attribue aucun droit de lancement. Ouvrez le processus sous
+**Automatisation › Processus**, vérifiez le déroulement et les responsables, approuvez-le et activez-le ; il faut
+pour cela *Processus : gérer*. Qui peut le lancer, vous le définissez là ou dans le formulaire du rôle, aussi pour
+tout un groupe (Guide d’administration, Apps et Modèles fournis).
 
 ### L’assistant des rapports ne connaît pas le concept métier.
 
