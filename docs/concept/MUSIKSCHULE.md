@@ -1,6 +1,6 @@
 # Fachkonzept: Verwaltung einer kleineren Musikschule
 
-Stand: 07.12.2026 (App 1.12: Semester und Rechnung an der Anmeldung, Rechnung an beim Schüler, Rechnungslauf aus dem Demo-Seeder, B-142 P1b.2), 06.12.2026 (App 1.10: Mahnfelder, Mahnlauf aus dem Demo-Seeder, B-142 P1a.2), 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
+Stand: 17.12.2026 (App 1.17: Rolle „Schulleitung“ mit Demo-Konto, entscheidet über den Zahlungsaufschub, B-299), 07.12.2026 (App 1.12: Semester und Rechnung an der Anmeldung, Rechnung an beim Schüler, Rechnungslauf aus dem Demo-Seeder, B-142 P1b.2), 06.12.2026 (App 1.10: Mahnfelder, Mahnlauf aus dem Demo-Seeder, B-142 P1a.2), 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
 „Musikschule“ (`database/seeders/apps/musikschule.saft-app.json`, App 1.10, Plugin `musikschule-planung`; die
 Umstellung der Plugin-Seiten auf Zeilenrechte, EdElling/SAFT-XT-planung#138, ist vorausgesetzt),
 [PROCESSES.md](PROCESSES.md) (B-142), [AI_AGENTS.md](AI_AGENTS.md) (B-051), [PORTAL.md](PORTAL.md),
@@ -800,7 +800,7 @@ fachlicher Sicht muss sie:
 |---|---|
 | Datenmodell | alle 21 Tabellen aus Abschnitt 3, mit den abgeleiteten Grössen aus 3.3 als berechnete Felder und Übernahmen (Tarif, Stundensatz, Einzelpreis) |
 | Nummernvergabe F-21 | Nummernkreis `R-{YYYY}-{000}`, jährlich, vergeben ausserhalb des Entwurfs |
-| Rollen | „Musikschule“ (alle Rechte) und „Lehrperson“ mit Zeilenrechten auf Kurse, Anmeldungen, Lektionen, Präsenzen, Schüler und Lehrpersonen |
+| Rollen | „Musikschule“ (alle Rechte), „Lehrperson“ mit Zeilenrechten auf Kurse, Anmeldungen, Lektionen, Präsenzen, Schüler und Lehrpersonen, seit 1.17 „Schulleitung“ (liest alles, pflegt die Unterrichtsplanung, Finanzen nur lesend, entscheidet im Prozess „Zahlungsaufschub“; Konto `schulleitung@musikschule.example`). Sekretariat und Finanzen bleiben in der Rolle „Musikschule“ vereint (AS1) |
 | F-1, F-2, F-14 | Plugin `musikschule-planung`: Konfliktprüfung, Hinweis zur Raumgrösse, Hinweis zur Warteliste |
 | M-1, M-2 | Plugin: Semester fortschreiben (mit Vorschau, Anmeldungen als Warteliste, Tarif neu) und Lektionen erzeugen (mit Ferien, wiederholbar) |
 | UC-S5, UC-T2 | Plugin: Seiten „Stundenplan“ und „Präsenz erfassen“ |

@@ -145,8 +145,8 @@ class DemoResetTest extends DynamicDataTestCase
         $this->assertSame($before, $this->counts($tables));
         $this->assertTrue(DynamicRecord::forTableName('musikschule_faecher')->newQuery()->where('bezeichnung', 'Violine')->exists());
         $this->assertSame(array_sum($before), $result->data['records']['musikschule']);
-        // Die Benutzer der Lehrpersonen bleiben und werden wieder eingetragen (B-134).
-        $this->assertSame(6, User::query()->where('email', 'like', '%'.MusikschuleDemoSeeder::TEACHER_DOMAIN)->count());
+        // Die Benutzer der Lehrpersonen bleiben und werden wieder eingetragen (B-134); dazu die Schulleitung (B-299).
+        $this->assertSame(7, User::query()->where('email', 'like', '%'.MusikschuleDemoSeeder::TEACHER_DOMAIN)->count());
         $this->assertSame(6, DynamicRecord::forTableName('musikschule_lehrpersonen')->newQuery()->whereNotNull('benutzer')->count());
     }
 

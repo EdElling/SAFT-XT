@@ -55,6 +55,14 @@ ruoli *benutzer* e *Lehrperson* e come **persona** p. es. *Luca Moretti* – SAF
 **Termina** nella banda gialla riporta indietro. Un nuovo docente ottiene l'accesso quando si crea un utente con i
 ruoli *benutzer* e *Lehrperson* e lo si inserisce nel campo **Account utente** del docente.
 
+### Lavorare come direzione
+
+Il ruolo **Schulleitung** (direzione; demo: `schulleitung@musikschule.example`) vede tutti i dati della scuola di
+musica. Gestisce la pianificazione dell’insegnamento – corsi, lezioni, docenti con le loro materie, aule, semestri,
+vacanze ed eventi – e vede fatture, pagamenti e contratti di noleggio senza modificarli. Quando l’amministrazione
+richiede una **dilazione di pagamento** (Zahlungsaufschub), la direzione riceve il compito in **I miei compiti** e
+approva o respinge.
+
 ### Fattura semestrale
 
 1. In **Finanze & strumenti › Fatture** creare una fattura alla persona di contatto (per i minorenni) o all'allievo

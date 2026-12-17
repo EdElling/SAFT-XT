@@ -2208,7 +2208,9 @@ invoices, payments, rental contracts or contact persons. From version 1.8 the ro
 *Timetable* and *Record attendance* of the plugin *Music school: planning*; both pages then show only the teacher's own
 teaching. The demo seeder creates one user per teacher,
 `firstname.lastname@musikschule.example`, with the roles *benutzer* and *Lehrperson*, and enters it in the teacher's
-record. The password comes from `DEMO_USER_PASSWORD` in `.env` ([sysadmin guide](SYSADMIN_GUIDE.md)), otherwise it is
+record. From version 1.17 there is also the role *Schulleitung* (school management) with the user
+`schulleitung@musikschule.example`: it reads everything, maintains the teaching plan (courses, lessons, teachers,
+rooms, semesters), sees the finances read-only and decides on payment deferrals. The password comes from `DEMO_USER_PASSWORD` in `.env` ([sysadmin guide](SYSADMIN_GUIDE.md)), otherwise it is
 random. Without signing in as a teacher: **View as role …** with *Lehrperson* and as person e.g. *Luca Moretti*
 (see *View as role and person* in [chapter 2](#2-roles-and-permissions)).
 
@@ -3439,7 +3441,7 @@ a remark), an **input** (`"kind": "input"` with `fields`) or an **acknowledgemen
 with a remark, no rejecting). The task appears for the assignees under **My tasks**
 ([User guide 4.21](USER_GUIDE.md#421-my-tasks)), in the widget of the same name and in the bell; once it is done, the
 process continues immediately. The example **"Zahlungsaufschub"** (payment deferral) of the music school asks the
-starting person for reason and days and submits the request to the role "Musikschule":
+starting person for reason and days and submits the request to the role "Schulleitung" (the office requests, the school management decides):
 
 ```json
 {
@@ -3452,7 +3454,7 @@ starting person for reason and days and submits the request to the role "Musiksc
       "title": { "en": "Give reasons for deferring invoice {{param(rechnung).rechnungsnummer}}" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "en": "Reason" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "en": "Days of deferral" } } ] },
-    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
       "timeout": "add_days(today(), 5)",
       "title": { "en": "Defer invoice {{param(rechnung).rechnungsnummer}} by {{@antrag.tage}} days" },
       "text": { "en": "Reason: {{@antrag.grund}}" } },

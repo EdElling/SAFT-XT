@@ -1309,7 +1309,7 @@ er wartet, mit abgebrochen. Manche Prozesse startet die Administration auch zu f
 
 **Prozesse mit Aufgaben:** Ein Prozess kann auf Sie oder Ihre Kolleginnen und Kollegen warten, etwa auf eine Freigabe.
 In der Musikschule fragt **„Zahlungsaufschub“** zuerst Sie nach Grund und Anzahl Tagen und legt den Antrag dann der
-Rolle „Musikschule“ zur Freigabe vor. Die Instanz steht dabei auf **„Wartet auf Aufgabe“**, die Seite nennt die
+Rolle „Schulleitung“ zur Freigabe vor. Die Instanz steht dabei auf **„Wartet auf Aufgabe“**, die Seite nennt die
 Aufgabe mit einem Link **„Zur Aufgabe“**. Wie Sie eine Aufgabe erledigen, steht im nächsten Abschnitt.
 
 ### 4.21 Meine Aufgaben

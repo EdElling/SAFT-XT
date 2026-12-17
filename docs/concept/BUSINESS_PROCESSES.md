@@ -1,6 +1,6 @@
 # Konzept: Vorgänge – Benutzerführung entlang der Geschäftsprozesse in SAFT XT
 
-Stand: 16.12.2026 (Abschnitt 9 mit der Musikschule-Demo 1.13 abgeglichen; daraus Abschnitte 3, 5, 11, 12 und 13
+Stand: 17.12.2026 (Abschnitt 9: dritte Rolle „Schulleitung“ der Musikschule 1.17, B-299) · 16.12.2026 (Abschnitt 9 mit der Musikschule-Demo abgeglichen; daraus Abschnitte 3, 5, 11, 12 und 13
 nachgeführt) · 16.12.2026 (erste Fassung, Stand der Diskussion vom 16.12.2026) · Status: **Konzept, nicht eingeplant**.
 Dieses Dokument beschreibt eine Ebene über Tabellen, Ansichten, Regeln, Läufen, Prozessen und Auswertungen: den
 **Vorgang**, der einen Geschäftsprozess als Folge von Stationen zeigt und unerfahrene Personen auf Wunsch Schritt
@@ -236,9 +236,11 @@ Dieselbe Definition, verschiedene Sichten:
 
 ## 9. Beispiele aus der Musikschule
 
-Abgeglichen am 16.12.2026 mit der Demo-App (`musikschule.saft-app.json`, Stand 1.13) und dem Plugin
-`musikschule-planung`. Die Demo hat zwei Rollen: „Musikschule“ (Verwaltung, alle Rechte der App) und „Lehrperson“
-(liest Stammdaten, erfasst Präsenzen, sieht den Stundenplan). Verrechnet wird je Semester. Rechnungen kennen
+Abgeglichen am 16.12.2026 mit der Demo-App (`musikschule.saft-app.json`) und dem Plugin `musikschule-planung`,
+nachgeführt am 17.12.2026 auf Stand 1.17. Die Demo hat drei Rollen: „Musikschule“ (Verwaltung, alle Rechte der
+App), „Lehrperson“ (liest Stammdaten, erfasst Präsenzen, sieht den Stundenplan) und seit 1.17 „Schulleitung“ (liest
+alles, pflegt die Unterrichtsplanung, sieht die Finanzen nur lesend, entscheidet über den Zahlungsaufschub; B-299,
+EdElling/SAFT-XT-planung#303). Verrechnet wird je Semester. Rechnungen kennen
 „Entwurf“, „Versendet“ und „Storniert“; „bezahlt“ ergibt sich aus dem berechneten Feld „Offen“. Anmeldungen kennen
 „Warteliste“, „Aktiv“ und „Abgemeldet“.
 
@@ -274,33 +276,34 @@ Dazu gehört: Auswertung „Einnahmen je Fach und Semester“, Vorlage „Semest
 Punkt: „Versenden“ ist in der Demo ein Wechsel im Statusfeld ohne eigenen Namen. Als Station bräuchte es eine Regel
 mit Knopf (Nr. 82) oder später einen Übergang des Zustandsmodells.
 
-### 9.3 Mahnwesen (periodisch, Rolle Musikschule, Parameter: Stichtag)
+### 9.3 Mahnwesen (periodisch, Rollen Musikschule und Schulleitung, Parameter: Stichtag)
 
 | Nr. | Station | Art | Objekt in der Demo |
 |---|---|---|---|
 | 1 | Offene Posten sichten | Kontrolle | Auswertung „Offene Rechnungen je Kontaktperson“: **vorhanden** |
 | 2 | Mahnen | Automatisch | Lauf „Mahnlauf“ mit Vorschau; vor der dritten Mahnung eine Mitteilung: **vorhanden** |
 | 3 | Einzelfall auf Wiedervorlage | Automatisch | Prozess „Rechnung nachfassen“: **vorhanden** |
-| 4 | Zahlungsaufschub beantragen und entscheiden | Automatisch (mit Aufgaben) | Prozess „Zahlungsaufschub“: **vorhanden** |
+| 4 | Zahlungsaufschub beantragen und entscheiden | Automatisch (mit Aufgaben) | Prozess „Zahlungsaufschub“: **vorhanden**; die Verwaltung beantragt, die Schulleitung entscheidet |
 
 „Zahlungsaufschub“ ist kein eigener Vorgang: Der Prozess enthält Antrag, Entscheid und Mitteilung schon als
 Aufgaben. Ein Vorgang beschreibt das Innere eines Prozesses nicht nach; die Station zeigt dessen Zusammenfassung
 und später das Ablaufbild (B-287).
 
-### 9.4 Semester vorbereiten und Unterricht (periodisch, zwei Rollen)
+### 9.4 Semester vorbereiten und Unterricht (periodisch, drei Rollen)
 
 | Nr. | Station | Art | Rolle | Objekt in der Demo |
 |---|---|---|---|---|
-| 1 | Semester und Ferien anlegen | Erfassen | Musikschule | Tabellen „Semester“, „Ferien“: **vorhanden** |
-| 2 | Kurse ins nächste Semester übernehmen | Automatisch | Musikschule | Aktion des Plugins an der Liste „Kurse“: **vorhanden**, aber *nicht als Station ansprechbar* |
-| 3 | Kurse prüfen (Lehrperson, Raum, Zeit) | Kontrolle | Musikschule | Tabelle „Kurse“, Auswertung „Belegung je Kurs“: **vorhanden** |
-| 4 | Lektionen erzeugen | Automatisch | Musikschule | Aktion des Plugins: **vorhanden**, *nicht ansprechbar* |
-| 5 | Stundenplan | Seite | beide | Seite des Plugins: **vorhanden** |
+| 1 | Semester und Ferien anlegen | Erfassen | Schulleitung | Tabellen „Semester“, „Ferien“: **vorhanden** |
+| 2 | Kurse ins nächste Semester übernehmen | Automatisch | Schulleitung | Aktion des Plugins an der Liste „Kurse“: **vorhanden**, aber *nicht als Station ansprechbar* |
+| 3 | Kurse prüfen (Lehrperson, Raum, Zeit) | Kontrolle | Schulleitung | Tabelle „Kurse“, Auswertung „Belegung je Kurs“: **vorhanden** |
+| 4 | Lektionen erzeugen | Automatisch | Schulleitung | Aktion des Plugins: **vorhanden**, *nicht ansprechbar* |
+| 5 | Stundenplan | Seite | alle | Seite des Plugins: **vorhanden** |
 | 6 | Präsenz erfassen | Seite | Lehrperson | Seite des Plugins: **vorhanden** |
-| 7 | Präsenz und Honorar auswerten | Kontrolle | Musikschule | Auswertungen „Präsenzquote je Schüler“, „Unterrichtsstunden und Honorar je Lehrperson“: **vorhanden** |
+| 7 | Präsenz und Honorar auswerten | Kontrolle | Schulleitung, Musikschule | Auswertungen „Präsenzquote je Schüler“, „Unterrichtsstunden und Honorar je Lehrperson“: **vorhanden** |
 
-Der einzige Vorgang der Demo mit Rollenwechsel. Die Lehrperson sieht die Stationen 1 bis 4 und 7 abgeblendet und
-bedient 5 und 6.
+Die Schulleitung plant (1 bis 4), die Lehrperson unterrichtet (5 und 6), ausgewertet wird wieder oben (7). Die
+Lehrperson sieht die Stationen 1 bis 4 und 7 abgeblendet. Die Rolle „Musikschule“ darf in der Demo weiterhin alles;
+die Spalte nennt, wer fachlich zuständig ist.
 
 ### 9.5 Weitere
 
@@ -336,9 +339,10 @@ bedient 5 und 6.
 8. **Ein Prozess mit Aufgaben ist eine Station**, kein Vorgang (9.3). Die Stationsart „Aufgabe“ braucht kein
    Beispiel der Demo; sie bleibt für Vorgänge, in denen eine Aufgabe zwischen manuellen Schritten liegt, ist aber
    für V1 entbehrlich.
-9. **Rollenwechsel sind in der Demo selten** (nur 9.4). Für die Demo zählt darum der Durchgang mehr als die
-   abgeblendeten Stationen; den Wechsel der Zuständigkeit prüft eher die Lager-Demo oder das Fachkonzept
-   „Vorhaben“ ([VORHABEN_SOLUTION.md](../projects/VORHABEN_SOLUTION.md)).
+9. **Rollenwechsel waren in der Demo selten** (nur 9.4). Seit 1.17 zeigt die Rolle „Schulleitung“ zwei: Planung
+   und Unterricht in 9.4, Antrag und Entscheid im Zahlungsaufschub (9.3). Sekretariat und Finanzen sind weiter eine
+   Rolle; mehr Wechsel prüft die Lager-Demo oder das Fachkonzept „Vorhaben“
+   ([VORHABEN_SOLUTION.md](../projects/VORHABEN_SOLUTION.md)).
 10. **Eine Station liegt ausserhalb der Daten der App** (Mitglied mit Rolle eintragen, 9.5). Sie ist als „Seite“
     ansprechbar, aber nur für Personen, die die App verwalten.
 
@@ -408,4 +412,5 @@ Zusätzlich zu WORKFLOWS.md Abschnitt 9, CONFIG_PERSPECTIVE.md Abschnitt 8 und M
    Musikschule (9.6 Nr. 4) spricht dafür, das Zustandsmodell näher an die Vorgänge zu rücken.
 8. Durchgang bei Kind-Datensätzen: eigenes Formular je Station oder Führung zur Kind-Liste am Haupt-Datensatz
    (9.6 Nr. 7)?
-9. Bekommt die Demo eine dritte Rolle (Schulleitung, Buchhaltung), damit sie den Wechsel der Zuständigkeit zeigt?
+9. ~~Bekommt die Demo eine dritte Rolle?~~ Entschieden 16.12.2026: Rolle „Schulleitung“, umgesetzt mit Musikschule
+   1.17 (B-299).

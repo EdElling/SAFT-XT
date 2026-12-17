@@ -2323,7 +2323,9 @@ riga con un esempio completo. La tabella *Docenti* ha il campo utente **Account 
 registrare le presenze e non vede fatture, pagamenti, contratti di noleggio né persone di contatto. Dalla versione 1.8
 il ruolo ha anche i diritti *Orario* e *Registrare le presenze* del plugin *Scuola di musica: pianificazione*; le due
 pagine mostrano allora solo il proprio insegnamento. Il seeder della demo crea per ogni docente un utente `nome.cognome@musikschule.example` con i ruoli *benutzer* e *Lehrperson* e lo
-inserisce nel record del docente. La password proviene da `DEMO_USER_PASSWORD` nel `.env`, altrimenti è casuale. Senza
+inserisce nel record del docente. Dalla versione 1.17 si aggiunge il ruolo *Schulleitung* (direzione) con l’utente
+`schulleitung@musikschule.example`: legge tutto, gestisce la pianificazione dell’insegnamento (corsi, lezioni,
+docenti, aule, semestri), vede le finanze in sola lettura e decide sulla dilazione di pagamento. La password proviene da `DEMO_USER_PASSWORD` nel `.env`, altrimenti è casuale. Senza
 accedere come docente: **Visualizza come ruolo …** con *Lehrperson* e come persona p. es. *Luca Moretti* (vedi *Visualizza come ruolo e persona* nel [capitolo 2](#2-ruoli-e-diritti)).
 
 ## 16. Documenti
@@ -3608,7 +3610,7 @@ respingere con un’osservazione), un **inserimento** (`"kind": "input"` con `fi
 destinatari sotto **I miei compiti** ([Guida dell’utente 4.21](USER_GUIDE.it.md#421-i-miei-compiti)), nel widget
 omonimo e nella campanella; una volta svolto, il processo prosegue subito. L’esempio **«Zahlungsaufschub»**
 (dilazione di pagamento) della scuola di musica chiede alla persona che avvia motivo e giorni e sottopone la richiesta
-al ruolo «Musikschule»:
+al ruolo «Schulleitung» (l’amministrazione richiede, la direzione decide):
 
 ```json
 {
@@ -3621,7 +3623,7 @@ al ruolo «Musikschule»:
       "title": { "it": "Motivare la dilazione della fattura {{param(rechnung).rechnungsnummer}}" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "it": "Motivo" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "it": "Giorni di dilazione" } } ] },
-    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
       "timeout": "add_days(today(), 5)",
       "title": { "it": "Dilazionare la fattura {{param(rechnung).rechnungsnummer}} di {{@antrag.tage}} giorni" },
       "text": { "it": "Motivo: {{@antrag.grund}}" } },

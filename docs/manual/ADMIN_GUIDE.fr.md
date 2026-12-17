@@ -2404,7 +2404,10 @@ inscriptions et présences (`master(…)`), les élèves inscrits (`exists(musik
 d'enseignant ; il peut saisir les présences et ne voit ni factures, ni paiements, ni contrats de location, ni personnes
 de contact. Dès la version 1.8, le rôle a aussi les droits *Horaire* et *Saisir les présences* du plugin *École de
 musique : planification* ; les deux pages ne montrent alors que son propre enseignement. Le seeder de la démo crée pour chaque enseignant un utilisateur `prenom.nom@musikschule.example` avec les
-rôles *benutzer* et *Lehrperson* et l'inscrit dans la fiche de l'enseignant. Le mot de passe vient de
+rôles *benutzer* et *Lehrperson* et l'inscrit dans la fiche de l'enseignant. Dès la version 1.17 s’y ajoute le rôle
+*Schulleitung* (direction) avec l’utilisateur `schulleitung@musikschule.example` : il lit tout, gère la planification
+de l’enseignement (cours, leçons, enseignants, salles, semestres), voit les finances en lecture seule et décide du
+report de paiement. Le mot de passe vient de
 `DEMO_USER_PASSWORD` dans le `.env`, sinon il est aléatoire. Sans se connecter comme enseignant : **Afficher en tant que
 rôle …** avec *Lehrperson* et comme personne p. ex. *Luca Moretti* (voir *Afficher en tant que rôle et personne* au [chapitre 2](#2-rôles-et-droits)).
 
@@ -3743,7 +3746,7 @@ refuser avec une remarque), une **saisie** (`"kind": "input"` avec `fields`) ou 
 destinataires sous **Mes tâches** ([Guide de l’utilisateur 4.21](USER_GUIDE.fr.md#421-mes-tâches)), dans le widget du
 même nom et dans la cloche ; une fois effectuée, le processus continue immédiatement. L’exemple **« Zahlungsaufschub »**
 (report de paiement) de l’école de musique demande à la personne qui lance le motif et le nombre de jours et soumet la
-demande au rôle « Musikschule » :
+demande au rôle « Schulleitung » (l’administration demande, la direction décide) :
 
 ```json
 {
@@ -3756,7 +3759,7 @@ demande au rôle « Musikschule » :
       "title": { "fr": "Motiver le report de la facture {{param(rechnung).rechnungsnummer}}" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "fr": "Motif" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "fr": "Jours de report" } } ] },
-    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
       "timeout": "add_days(today(), 5)",
       "title": { "fr": "Reporter la facture {{param(rechnung).rechnungsnummer}} de {{@antrag.tage}} jours" },
       "text": { "fr": "Motif : {{@antrag.grund}}" } },

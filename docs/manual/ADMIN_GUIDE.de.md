@@ -2301,7 +2301,9 @@ sieht nur die eigenen Kurse (`lehrperson.benutzer = user()`), deren Lektionen, A
 Datensatz bei den Lehrpersonen; Präsenzen darf sie erfassen, Rechnungen, Zahlungen, Mietverträge und Kontaktpersonen
 sieht sie nicht. Ab Version 1.8 hat die Rolle auch die Rechte *Stundenplan* und *Präsenz erfassen* des Plugins
 *Musikschule: Planung*; beide Seiten zeigen dann nur den eigenen Unterricht. Der Demo-Seeder legt je Lehrperson einen Benutzer `vorname.nachname@musikschule.example` mit den
-Rollen *benutzer* und *Lehrperson* an und trägt ihn bei der Lehrperson ein. Das Passwort kommt aus
+Rollen *benutzer* und *Lehrperson* an und trägt ihn bei der Lehrperson ein. Ab Version 1.17 gibt es dazu die Rolle
+*Schulleitung* mit dem Benutzer `schulleitung@musikschule.example`: Sie liest alles, pflegt die Unterrichtsplanung
+(Kurse, Lektionen, Lehrpersonen, Räume, Semester), sieht die Finanzen nur und entscheidet über den Zahlungsaufschub. Das Passwort kommt aus
 `DEMO_USER_PASSWORD` in der `.env` ([Sysadmin-Handbuch](SYSADMIN_GUIDE.de.md)), sonst ist es zufällig. Ohne
 Anmeldung als Lehrperson: **Ansicht als Rolle …** mit *Lehrperson* und als Person z. B. *Luca Moretti*
 (siehe *Ansicht als Rolle und Person* in [Kapitel 2](#2-rollen-und-rechte)).
@@ -3577,7 +3579,7 @@ oder ablehnen mit Bemerkung), eine **Eingabe** (`"kind": "input"` mit `fields`) 
 Zugewiesenen unter **Meine Aufgaben** ([Anwenderhandbuch 4.21](USER_GUIDE.de.md#421-meine-aufgaben)), im
 gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sofort weiter. Das Beispiel
 **„Zahlungsaufschub“** der Musikschule fragt die startende Person nach Grund und Tagen und legt den Antrag der Rolle
-„Musikschule“ vor:
+„Schulleitung“ vor (die Verwaltung beantragt, die Schulleitung entscheidet):
 
 ```json
 {
@@ -3590,7 +3592,7 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
       "title": { "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} begründen" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "de": "Begründung" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "de": "Tage Aufschub" } } ] },
-    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
       "timeout": "add_days(today(), 5)",
       "title": { "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} um {{@antrag.tage}} Tage" },
       "text": { "de": "Begründung: {{@antrag.grund}}" } },

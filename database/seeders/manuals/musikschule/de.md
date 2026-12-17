@@ -55,6 +55,13 @@ Ausprobieren ohne Passwort: Als Administrator oben rechts im Benutzermenü **Ans
 **Beenden** im gelben Band kehrt zurück. Eine neue Lehrperson bekommt Zugang, indem Sie einen Benutzer mit den Rollen
 *benutzer* und *Lehrperson* anlegen und ihn bei der Lehrperson im Feld **Benutzerkonto** eintragen.
 
+### Als Schulleitung arbeiten
+
+Die Rolle **Schulleitung** (Demo: `schulleitung@musikschule.example`) sieht alle Daten der Musikschule. Sie pflegt die
+Unterrichtsplanung – Kurse, Lektionen, Lehrpersonen mit ihren Fächern, Räume, Semester, Ferien und Veranstaltungen –
+und sieht Rechnungen, Zahlungen und Mietverträge, ohne sie zu ändern. Beantragt die Verwaltung einen
+**Zahlungsaufschub**, erhält die Schulleitung die Aufgabe in **Meine Aufgaben** und gibt frei oder lehnt ab.
+
 ### Semesterrechnung
 
 1. Unter **Finanzen & Instrumente › Rechnungen** eine Rechnung an die Kontaktperson (bei Minderjährigen) oder an die

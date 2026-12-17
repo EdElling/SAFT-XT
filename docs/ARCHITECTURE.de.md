@@ -2741,8 +2741,8 @@ durch Nr. n“ markiert.
     `App\Filament\Resources\MyTasks\*`, `App\Filament\Widgets\MyTasksWidget`, `ParamInputs` (aus
     `StartProcessAction` herausgelöst, Lesestelle dorthin verschoben); `ProcessInstance::WAITING_TASK`,
     `ProcessService::continueAfterTask()`, `ProcessFlow::deadline()`; Migrationen 157 und 158. Beispiel
-    „Zahlungsaufschub“ (Eingabe durch die startende Person, Freigabe durch die Rolle „Musikschule“ mit Frist) im
-    Seeder der Musikschule. Neues persönliches Recht `widgets.my_tasks`, keine neue `.env`-Variable; Plugin-API
+    „Zahlungsaufschub“ (Eingabe durch die startende Person, Freigabe durch die Rolle „Musikschule“ mit Frist; seit Musikschule 1.17 durch die
+    Rolle „Schulleitung“, B-299) im Seeder der Musikschule. Neues persönliches Recht `widgets.my_tasks`, keine neue `.env`-Variable; Plugin-API
     unverändert. Offen: P3.4. Die Meldung „ist fertig“ an Wartepunkten ist mit B-270 behoben (Nachtrag zu Nr. 86).
 89. **Prozesse wiederholen Schritte (`repeat`), rufen Unterprozesse auf (`call`), arbeiten Mengen ab
     (`select`/`foreach`) und starten nach Zeitplan** (13.12.2026, B-142 P3.4a, EdElling/SAFT-XT-planung#256,

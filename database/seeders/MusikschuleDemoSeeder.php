@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Apps\Definition\AppInstaller;
+use App\Apps\Definition\DefinitionAutomations;
 use App\Apps\Update\ChangeExecutor;
 use App\Apps\Update\ChangePlanner;
 use App\Documents\Templates\TemplateFields;
@@ -67,7 +68,8 @@ use RuntimeException;
  * mit Knopf „Zahlung überwachen“ startet ihn für gewählte, schon versendete Rechnungen (`process.start`).
  *
  * Prozess „Zahlungsaufschub“ (B-142 P3.3): Beispiel für Schritte mit Menschen. Wer ihn startet, gibt in „Meine Aufgaben“
- * Begründung und Tage ein; die Rolle „Musikschule“ gibt frei oder lehnt ab (Frist fünf Tage, danach eine Erinnerung).
+ * Begründung und Tage ein; die Rolle „Schulleitung“ (bis 1.16 „Musikschule“) gibt frei oder lehnt ab (Frist fünf Tage,
+ * danach eine Erinnerung).
  * Die startende Person erhält eine Mitteilung mit dem Ergebnis.
  *
  * Prozess „Offene Rechnungen überwachen“ (B-142 P3.4a): Beispiel für Auswahl und Unterprozesse. Er wählt die versendeten
@@ -85,6 +87,12 @@ use RuntimeException;
  *
  * Startrecht je Gruppe (1.16, B-273 W4, Nr. 108): Die Rolle „Musikschule“ startet über „Gruppe starten: Fakturierung“
  * und „Gruppe starten: Zahlungen“; direkt bleibt nur „Wiedervorlage an mich“ (Schüler), ohne Gruppe.
+ *
+ * Schulleitung (1.17, B-299): Dritte Rolle für den Wechsel der Zuständigkeit. Sie liest alles, pflegt die
+ * Unterrichtsplanung (Kurse, Lektionen, Lehrpersonen, Räume, Semester, Ferien, Fächer, Kursarten, Veranstaltungen),
+ * sieht die Finanzen nur und entscheidet im Prozess „Zahlungsaufschub“, den die Verwaltung startet. Dazu der Benutzer
+ * schulleitung@musikschule.example mit den Rollen „benutzer“ und „Schulleitung“. Beim Aktualisieren gibt der Seeder
+ * den Entwurf eines schon freigegebenen Prozesses frei, wenn er dem Paket entspricht.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -121,6 +129,12 @@ class MusikschuleDemoSeeder extends Seeder
 
     /** Rolle der Lehrpersonen aus der App-Definition (1.7, B-134). */
     public const string TEACHER_ROLE = 'Lehrperson';
+
+    /** Rolle der Schulleitung aus der App-Definition (1.17, B-299): entscheidet über den Zahlungsaufschub. */
+    public const string MANAGEMENT_ROLE = 'Schulleitung';
+
+    /** Benutzer der Demo-Schulleitung (1.17, B-299). */
+    public const string MANAGEMENT_EMAIL = 'schulleitung@musikschule.example';
 
     /** E-Mail-Domain der Demo-Lehrpersonen und ihrer Benutzer. */
     public const string TEACHER_DOMAIN = '@musikschule.example';
@@ -178,6 +192,7 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         $this->seedTeacherAccounts();
+        $this->seedManagementAccount();
         $this->seedInvoiceLinks();
         $this->approveDemoAutomations();
         $this->seedDemoManual();
@@ -302,6 +317,7 @@ class MusikschuleDemoSeeder extends Seeder
     {
         $this->seedRecords();
         $this->seedTeacherAccounts();
+        $this->seedManagementAccount();
         $this->seedInvoiceLinks();
     }
 
@@ -337,6 +353,25 @@ class MusikschuleDemoSeeder extends Seeder
             $user->assignRole([User::ROLE_DEFAULT, $role]);
             $teacher->setAttribute('benutzer', $user->id)->save();
         }
+    }
+
+    /**
+     * Benutzer der Demo-Schulleitung (1.17, B-299): anlegen, falls er fehlt, mit den Rollen „benutzer“ und
+     * „Schulleitung“. Wiederholbar; ein gelöschter Benutzer wird nicht zurückgeholt, ein vorhandener behält, was ihm
+     * seither zugewiesen wurde. Ohne die Rolle (Aktualisieren abgewählt) geschieht nichts.
+     */
+    private function seedManagementAccount(): void
+    {
+        $role = Role::query()->where('app_id', self::installedApp()?->id)->where('name', self::MANAGEMENT_ROLE)->first();
+
+        if ($role === null || User::withTrashed()->where('email', self::MANAGEMENT_EMAIL)->exists()) {
+            return;
+        }
+
+        $user = new User;
+        $user->fill(['name' => 'Schulleitung Musikschule', 'email' => self::MANAGEMENT_EMAIL, 'password' => $this->demoUserPassword(),
+            'email_verified_at' => now(), 'is_active' => true])->save();
+        $user->assignRole([User::ROLE_DEFAULT, $role]);
     }
 
     /**
@@ -415,7 +450,9 @@ class MusikschuleDemoSeeder extends Seeder
     /**
      * Regeln, Läufe und Prozesse der Demo (1.13, B-142 P5.1): Sie kommen mit der App-Definition, inaktiv und ohne Freigabe.
      * Die Demo gibt sie frei, Aufgerufenes vor dem Aufrufenden; was sich nicht freigeben lässt (z. B. beim Aktualisieren
-     * abgewählte Felder), bleibt als Entwurf. Eine schon freigegebene Definition bleibt unverändert.
+     * abgewählte Felder), bleibt als Entwurf. Eine schon freigegebene Definition bleibt unverändert, ausser ihr neuester
+     * Stand ist ein Entwurf, der dem Paket entspricht (vom Aktualisieren angelegt, 1.17): Auch er wird freigegeben. Ein
+     * eigener Entwurf der Installation bleibt Entwurf.
      */
     private function approveDemoAutomations(): void
     {
@@ -426,8 +463,18 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         $admin = $this->superAdmin();
-        $pending = ProcessDefinition::query()->where('app_id', $app->id)->whereNull('owner_id')->whereNull('current_version')
-            ->whereIn('key', array_column((array) ($this->appDefinition()['automations'] ?? []), 'name'))->get();
+        $packaged = collect((array) ($this->appDefinition()['automations'] ?? []))->keyBy('name');
+        $pending = ProcessDefinition::query()->where('app_id', $app->id)->whereNull('owner_id')->whereIn('key', $packaged->keys()->all())->get()
+            ->filter(static function (ProcessDefinition $definition) use ($packaged): bool {
+                if ($definition->current_version === null) {
+                    return true;
+                }
+
+                $latest = $definition->latestVersion();
+
+                return $latest !== null && $latest->version > $definition->current_version
+                    && (DefinitionAutomations::item($definition, latest: true)['document'] ?? null) == $packaged[$definition->key]['document'];
+            });
 
         // Mehrere Durchgänge: Ein Aufruf (call, process.start) braucht die Freigabe des aufgerufenen Prozesses.
         for ($pass = 0; $pending->isNotEmpty() && $pass < 5; $pass++) {

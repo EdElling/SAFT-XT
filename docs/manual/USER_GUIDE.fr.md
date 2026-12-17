@@ -1380,7 +1380,7 @@ processus à heures fixes (planification).
 
 **Processus avec tâches :** un processus peut attendre après vous ou vos collègues, par exemple une approbation. Dans
 l’école de musique, **« Zahlungsaufschub »** (report de paiement) vous demande d’abord le motif et le nombre de jours,
-puis soumet la demande au rôle « Musikschule » pour approbation. L’instance affiche **« Attend une tâche »**, et la
+puis soumet la demande au rôle « Schulleitung » (direction) pour approbation. L’instance affiche **« Attend une tâche »**, et la
 page nomme la tâche avec un lien **« Ouvrir la tâche »**. La section suivante explique comment effectuer une tâche.
 
 ### 4.21 Mes tâches

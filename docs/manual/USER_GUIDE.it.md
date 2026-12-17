@@ -1310,7 +1310,7 @@ attende. L’amministrazione può anche avviare alcuni processi a orari fissi (p
 
 **Processi con compiti:** un processo può attendere voi o i vostri colleghi, per esempio un’approvazione. Nella scuola
 di musica **«Zahlungsaufschub»** (dilazione di pagamento) chiede prima a voi il motivo e il numero di giorni e poi
-sottopone la richiesta al ruolo «Musikschule» per l’approvazione. L’istanza mostra **«In attesa di un compito»**, e la
+sottopone la richiesta al ruolo «Schulleitung» (direzione) per l’approvazione. L’istanza mostra **«In attesa di un compito»**, e la
 pagina nomina il compito con un link **«Apri il compito»**. Come svolgere un compito è spiegato nella sezione
 seguente.
 

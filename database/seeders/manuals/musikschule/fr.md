@@ -56,6 +56,14 @@ montre alors exactement ce qu'il voit. **Terminer** dans la bande jaune permet d
 l'accès lorsque vous créez un utilisateur avec les rôles *benutzer* et *Lehrperson* et l'inscrivez dans le champ
 **Compte utilisateur** de l'enseignant.
 
+### Travailler en tant que direction
+
+Le rôle **Schulleitung** (direction ; démo : `schulleitung@musikschule.example`) voit toutes les données de l’école de
+musique. Il gère la planification de l’enseignement – cours, leçons, enseignants avec leurs branches, salles,
+semestres, vacances et événements – et voit les factures, paiements et contrats de location sans les modifier. Quand
+l’administration demande un **report de paiement** (Zahlungsaufschub), la direction reçoit la tâche dans **Mes
+tâches** et approuve ou refuse.
+
 ### Facture semestrielle
 
 1. Sous **Finances & instruments › Factures**, créer une facture à la personne de contact (pour les mineurs) ou à

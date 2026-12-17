@@ -54,6 +54,14 @@ roles *benutzer* and *Lehrperson* and as **person** e.g. *Luca Moretti* – SAFT
 **End** in the yellow bar returns. A new teacher gets access when you create a user with the roles *benutzer* and
 *Lehrperson* and enter it in the teacher's **User account** field.
 
+### Working as school management
+
+The role **Schulleitung** (school management; demo: `schulleitung@musikschule.example`) sees all data of the music
+school. It maintains the teaching plan – courses, lessons, teachers with their subjects, rooms, semesters, holidays
+and events – and sees invoices, payments and rental contracts without changing them. When the office requests a
+**payment deferral** (Zahlungsaufschub), the school management receives the task in **My tasks** and approves or
+rejects.
+
 ### Semester invoice
 
 1. Under **Finance & instruments › Invoices**, create an invoice to the contact person (for minors) or to the adult

@@ -2644,7 +2644,7 @@ no. n".
     `App\Filament\Resources\MyTasks\*`, `App\Filament\Widgets\MyTasksWidget`, `ParamInputs` (extracted from
     `StartProcessAction`, read site moved there); `ProcessInstance::WAITING_TASK`, `ProcessService::continueAfterTask()`,
     `ProcessFlow::deadline()`; migrations 157 and 158. Example “Zahlungsaufschub” (input by the starting person,
-    approval by the role “Musikschule” with a deadline) in the seeder of the music school. New personal permission
+    approval by the role “Musikschule” with a deadline; since Musikschule 1.17 by the role “Schulleitung”, B-299) in the seeder of the music school. New personal permission
     `widgets.my_tasks`, no new `.env` variable; plugin API unchanged. Open: P3.4. The notice “is done” at wait points
     is fixed with B-270 (addendum to no. 86).
 89. **Processes repeat steps (`repeat`), call subprocesses (`call`), work through sets (`select`/`foreach`) and start

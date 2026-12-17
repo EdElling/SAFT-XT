@@ -1228,7 +1228,7 @@ also start some processes at fixed times (schedule).
 
 **Processes with tasks:** a process can wait for you or your colleagues, for instance for an approval. In the music
 school **"Zahlungsaufschub"** (payment deferral) first asks you for the reason and the number of days and then submits
-the request to the role "Musikschule" for approval. The instance shows **"Waiting for task"**, and the page names the
+the request to the role "Schulleitung" (school management) for approval. The instance shows **"Waiting for task"**, and the page names the
 task with a link **"Open task"**. How to complete a task is described in the next section.
 
 ### 4.21 My tasks
