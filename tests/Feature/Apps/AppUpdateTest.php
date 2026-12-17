@@ -206,6 +206,15 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame([$entry->id], $role->hiddenMenus()->pluck('menus.id')->map(static fn (mixed $id): int => (int) $id)->all());
     }
 
+    /** Ein Paket für eine neuere SAFT-Fassung hält das Aktualisieren auf, statt Teile zu verlieren (B-293, Nr. 109). */
+    public function test_a_package_for_a_newer_saft_is_a_blocker_without_steps(): void
+    {
+        $plan = $this->plan($this->package(static fn (array $d): array => [...$d, 'app' => [...$d['app'], 'saft_min' => '99.0.0']]));
+
+        $this->assertStringContainsString(__('apps.definition.errors.saft_min', ['version' => '99.0.0', 'current' => (string) config('saft.version')]), implode(' ', $plan->blockers));
+        $this->assertSame([], $plan->steps);
+    }
+
     /** Feldbeschreibung (B-172): Teil der Definition, eine Änderung ist ein gefahrloser Schritt. */
     /** Formular der Ansicht (B-265, Nr. 103): Teil des Menüziels; unverändert kein Schritt, geändert ein Schritt am Menü. */
     public function test_form_of_a_data_view_is_compared_with_the_menu_target(): void

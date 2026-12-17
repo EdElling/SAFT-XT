@@ -378,6 +378,53 @@ final class ProcessFormat
     }
 
     /**
+     * Bestandteile des Dokuments, die erst eine bestimmte SAFT-Fassung kennt (B-293, Nr. 109); die Fassungen stehen in
+     * `SaftMinimum::SINCE`. Erkannt wird an der Struktur, auch in verschachtelten Blöcken und Eingaben einer Aufgabe.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<string>
+     */
+    public static function features(array $document): array
+    {
+        $features = [];
+        $steps = is_array($document['steps'] ?? null) ? $document['steps'] : [];
+        $blocks = self::allBlocks($steps);
+        $params = is_array($document['params'] ?? null) ? $document['params'] : [];
+
+        foreach ($blocks as $block) {
+            if (($block['block'] ?? null) === self::HUMAN && is_array($block['fields'] ?? null)) {
+                $params = [...$params, ...$block['fields']];
+            }
+        }
+
+        if (is_array($document['trigger'] ?? null) && ! empty($document['trigger'][self::MANUAL_START])) {
+            $features[] = 'manual_start';
+        }
+
+        foreach ($params as $param) {
+            if (! is_array($param)) {
+                continue;
+            }
+
+            if (($param['type'] ?? null) === self::PERSON_PARAM) {
+                $features[] = 'person_param';
+            }
+
+            if (array_key_exists(self::OPTIONS, $param) || array_key_exists(self::OPTIONS_OF, $param)) {
+                $features[] = 'param_options';
+            }
+        }
+
+        foreach ($blocks as $block) {
+            if (($block['block'] ?? null) === self::HUMAN && ($block['kind'] ?? null) === 'confirm') {
+                $features[] = 'confirm_task';
+            }
+        }
+
+        return array_values(array_unique($features));
+    }
+
+    /**
      * Alle Blöcke der Schritte in Dokumentreihenfolge, auch in foreach, if, repeat und den Fristen von wait und human.
      *
      * @param  array<mixed>  $steps

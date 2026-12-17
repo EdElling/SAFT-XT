@@ -3657,3 +3657,28 @@ no. n".
     `App\Processes\Overview\AutomationRights`, `AutomationRightsPage`; migration 171; `lang/*/automation.php`. New
     permission per group (`processes.group.<uuid>`, app-scoped via the prefix `processes.`), no new read site, no new
     `.env` variable, plugin API unchanged.
+109. **`app.saft_min` from one table component → version** (17.12.2026, B-293, EdElling/SAFT-XT-planung#294;
+     WORKFLOWS.md §9 guardrails 7 and 8, CONFIG_PERSPECTIVE.md §8 guardrail 7, MASKS.md §11 guardrail 7; addendum to
+     no. 40, 97, 103 to 108). Decided (go 17.12.2026) and implemented:
+     1. **One table in one place:** `App\Apps\Definition\SaftMinimum::SINCE` names for each component the SAFT version
+        that introduced it. `saft_min` is the highest version of the components used; without any, the entry is
+        missing as before. The individual constants `AppDefinition::SAFT_MIN_*` and their if checks are gone.
+     2. **Rule for future components:** Every component of `saft-app/1` or `saft-process/1` that an older version
+        rejects **or misreads** (silently skips) gets an entry. What the export drops (`to.users`, B-262; origin of a
+        pattern, no. 106) needs none.
+     3. **Detected by structure, not by text:** `SaftMinimum::features()` reads the finished definition (field type
+        `user`, `row_access` with `me()`/`has_role()`, `automations`, `automation_groups`, `form` in a menu item's
+        target); components of a process document are reported by `ProcessFormat::features()` – also in nested blocks
+        and in the inputs of a task.
+     4. **As of v0.19.0:** `trigger.manual`, parameter type `person` and choice list `options`/`options_of` (W1,
+        B-236), task kind `confirm` (W2), groups with their group permission (W3/W4) and – user decision – the form of a
+        view (`form`/`read_only`, B-265): v0.18.0 skips these keys and would make the view writable.
+     5. **What this installation understands:** `SaftMinimum::understood()` is the maximum of `saft.version` and the
+        table, so this version accepts its own package even before `saft.version` is raised for the release. The
+        validator rejects a higher `saft_min` (`apps.definition.errors.saft_min`); installing and updating already show
+        this as a blocker without steps – no new message.
+     *Why:* Until now every new component had to be added by hand in two places (export and `understoodVersion()`);
+     forgotten components made older installations reject automations or lose restrictions. One table makes the rule
+     checkable.
+     *Consequence:* New class `SaftMinimum`, `ProcessFormat::features()`; Musikschule 1.16 stays at 0.19.0 (groups).
+     No migration, no new permission, no new read site, no new `.env` variable, no GUI change, plugin API unchanged.

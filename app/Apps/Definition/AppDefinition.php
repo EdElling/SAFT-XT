@@ -8,7 +8,6 @@ use App\Apps\AppInterfaces;
 use App\Apps\PermissionScopes;
 use App\Apps\PluginApps;
 use App\DynamicData\DataPermissions;
-use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Schema\FieldType;
 use App\Models\App;
@@ -28,7 +27,6 @@ use App\Plugins\Api\ApiManifest;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\PluginRegistry;
 use App\Support\AppLocale;
-use Illuminate\Support\Arr;
 
 /**
  * App-Definition „saft-app/1“ (B-107, Etappe 4): beschreibt eine App vollständig – Tabellen mit Feldern und Regeln,
@@ -46,23 +44,6 @@ use Illuminate\Support\Arr;
 final readonly class AppDefinition
 {
     public const string FORMAT = 'saft-app/1';
-
-    /**
-     * Kleinste SAFT-Version für eine App mit Benutzer-Feldern oder Einschränkungen der Zeilenrechte (B-020 Z1b-e, Z2d,
-     * Nr. 40): `app.saft_min` steht nur in der
-     * Definition, wenn die App etwas enthält, das sie braucht. Diese Fassung versteht alles bis hierher, auch bevor
-     * `saft.version` beim Release nachgeführt ist.
-     */
-    public const string SAFT_MIN_USER_FIELDS = '0.12.0';
-
-    /** Kleinste SAFT-Version für Einschränkungen mit `me()` oder `has_role()` (B-020 Z4, Nr. 77). */
-    public const string SAFT_MIN_PERSON_TABLES = '0.18.0';
-
-    /** Kleinste SAFT-Version für Regeln, Läufe und Prozesse im Paket (B-142 P5.1, Nr. 97). */
-    public const string SAFT_MIN_AUTOMATIONS = '0.18.0';
-
-    /** Kleinste SAFT-Version für Gruppen der Läufe und Prozesse im Paket (B-273 W3, Nr. 107). */
-    public const string SAFT_MIN_AUTOMATION_GROUPS = '0.19.0';
 
     /** Was neben Tabellen und Menüs (immer dabei) mitkommen kann. */
     public const array PARTS = ['reports', 'roles', 'tasks', 'documents', 'automations', 'manual'];
@@ -178,24 +159,9 @@ final readonly class AppDefinition
         $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => collect($this->rolePermissions($app, $role['permissions']))
             ->filter(static fn (string $p): bool => ! str_starts_with($p, ProcessGroup::START_PERMISSION_PREFIX) || in_array(substr($p, strlen(ProcessGroup::START_PERMISSION_PREFIX)), $groupKeys, true))
             ->sort()->values()->all()], $definition['roles']);
-        // Benutzer-Felder und Einschränkungen der Zeilenrechte (Z2d) brauchen SAFT 0.12 (Nr. 40).
-        if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))
-            || collect($definition['roles'])->contains(static fn (array $role): bool => ($role['row_access'] ?? []) !== [])) {
-            $definition['app']['saft_min'] = self::SAFT_MIN_USER_FIELDS;
-        }
-
-        if (collect($definition['roles'])->contains(static fn (array $role): bool => collect($role['row_access'] ?? [])->contains(
-            static fn (mixed $a): bool => is_array($a) && collect(Arr::only($a, ['view', 'change']))->contains(static fn (mixed $tree): bool => is_array($tree) && self::usesPersonTables($tree)),
-        ))) {
-            $definition['app']['saft_min'] = self::SAFT_MIN_PERSON_TABLES;
-        }
-
-        if ($definition['automations'] !== [] && version_compare(self::SAFT_MIN_AUTOMATIONS, (string) ($definition['app']['saft_min'] ?? '0.0.0'), '>')) {
-            $definition['app']['saft_min'] = self::SAFT_MIN_AUTOMATIONS;
-        }
-
-        if ($groups !== [] && version_compare(self::SAFT_MIN_AUTOMATION_GROUPS, (string) ($definition['app']['saft_min'] ?? '0.0.0'), '>')) {
-            $definition['app']['saft_min'] = self::SAFT_MIN_AUTOMATION_GROUPS;
+        // Kleinste SAFT-Fassung nach den verwendeten Bestandteilen (B-293, Nr. 109); ohne solche fehlt die Angabe.
+        if (($minimum = SaftMinimum::required($definition)) !== null) {
+            $definition['app']['saft_min'] = $minimum;
         }
 
         $definition['requires'] = $this->requires($definition);
@@ -287,29 +253,10 @@ final readonly class AppDefinition
         return $parameters;
     }
 
-    /** Höchste `app.saft_min`, die diese Installation versteht. */
+    /** Höchste `app.saft_min`, die diese Installation versteht (B-293, Nr. 109). */
     public static function understoodVersion(): string
     {
-        $version = (string) config('saft.version');
-
-        // Was diese Fassung selbst exportiert, versteht sie auch, bevor saft.version zum Release nachgeführt ist.
-        return collect([$version, self::SAFT_MIN_PERSON_TABLES, self::SAFT_MIN_AUTOMATION_GROUPS])
-            ->reduce(static fn (string $max, string $v): string => version_compare($v, $max, '>') ? $v : $max, '0.0.0');
-    }
-
-    /**
-     * Nennt ein Baum mit Schlüsseln `me()` oder `has_role()` (Z4)?
-     *
-     * @param  array<string, mixed>  $tree
-     */
-    private static function usesPersonTables(array $tree): bool
-    {
-        $found = false;
-        RowFilterTree::walk($tree, static function (array $node) use (&$found): void {
-            $found = $found || isset($node['me']) || isset($node['role_key']);
-        });
-
-        return $found;
+        return SaftMinimum::understood();
     }
 
     /** Dateiname für den Download, z. B. „lager-1.2.saft-app.json“. */

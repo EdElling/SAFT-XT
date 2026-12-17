@@ -3797,3 +3797,29 @@ durch Nr. n“ markiert.
     `App\Processes\Overview\AutomationRights`, `AutomationRightsPage`; Migration 171; `lang/*/automation.php`. Neues
     Recht je Gruppe (`processes.group.<uuid>`, app-bezogen über das Präfix `processes.`), keine neue Lesestelle, keine
     neue `.env`-Variable, Plugin-API unverändert.
+109. **`app.saft_min` aus einer Tabelle Bestandteil → Fassung** (17.12.2026, B-293, EdElling/SAFT-XT-planung#294;
+     WORKFLOWS.md §9 Leitplanken 7 und 8, CONFIG_PERSPECTIVE.md §8 Leitplanke 7, MASKS.md §11 Leitplanke 7; Nachtrag zu
+     Nr. 40, 97, 103 bis 108). Entschieden (Go 17.12.2026) und umgesetzt:
+     1. **Eine Tabelle an einer Stelle:** `App\Apps\Definition\SaftMinimum::SINCE` nennt je Bestandteil die
+        SAFT-Fassung, die ihn einführte. `saft_min` ist die höchste Fassung der verwendeten Bestandteile; ohne solche
+        fehlt die Angabe wie bisher. Die einzelnen Konstanten `AppDefinition::SAFT_MIN_*` und ihre if-Abfragen entfallen.
+     2. **Regel für künftige Bestandteile:** Einen Eintrag bekommt jeder Bestandteil von `saft-app/1` oder
+        `saft-process/1`, den eine ältere Fassung ablehnt **oder missversteht** (stillschweigend übergeht). Was beim
+        Export wegfällt (`to.users`, B-262; Herkunft eines Musters, Nr. 106), braucht keinen.
+     3. **Erkannt an der Struktur, nicht im Text:** `SaftMinimum::features()` liest die fertige Definition (Feldtyp
+        `user`, `row_access` mit `me()`/`has_role()`, `automations`, `automation_groups`, `form` im Ziel eines
+        Menüeintrags); Bestandteile eines Prozessdokuments meldet `ProcessFormat::features()` – auch in verschachtelten
+        Blöcken und in den Eingaben einer Aufgabe.
+     4. **Stand v0.19.0:** `trigger.manual`, Parameterart `person` und Auswahlliste `options`/`options_of` (W1, B-236),
+        Aufgabenart `confirm` (W2), Gruppen samt Gruppenrecht (W3/W4) und – Nutzerentscheid – das Formular einer
+        Ansicht (`form`/`read_only`, B-265): v0.18.0 übergeht diese Schlüssel und machte die Ansicht schreibbar.
+     5. **Was diese Installation versteht:** `SaftMinimum::understood()` ist das Maximum aus `saft.version` und der
+        Tabelle, damit die eigene Fassung ihr Paket auch vor dem Nachführen von `saft.version` zum Release annimmt.
+        Ein höheres `saft_min` lehnt der Validator ab (`apps.definition.errors.saft_min`); Installieren und
+        Aktualisieren zeigen das schon heute als Hinderungsgrund ohne Schritte – keine neue Meldung.
+     *Warum:* Jeder neue Bestandteil musste bisher an zwei Stellen (Export und `understoodVersion()`) von Hand
+     nachgetragen werden; vergessene Bestandteile führten dazu, dass ältere Installationen Automatisierungen ablehnten
+     oder Einschränkungen verloren. Eine Tabelle macht die Regel prüfbar.
+     *Folge:* Neue Klasse `SaftMinimum`, `ProcessFormat::features()`; Musikschule 1.16 bleibt auf 0.19.0 (Gruppen).
+     Keine Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, keine GUI-Änderung,
+     Plugin-API unverändert.

@@ -57,7 +57,7 @@ class AppAutomationsTest extends ProcessTestCase
 
         $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition));
         $this->assertEqualsCanonicalizing(['mahnlauf', 'pruefen', 'aufrufer'], array_column($definition['automations'], 'name'));
-        $this->assertSame(AppDefinition::SAFT_MIN_AUTOMATIONS, $definition['app']['saft_min']);
+        $this->assertSame('0.18.0', $definition['app']['saft_min']);
         $this->assertSame(['entwurf'], DefinitionAutomations::skipped($this->salesApp));
 
         $mahnlauf = collect($definition['automations'])->firstWhere('name', 'mahnlauf');
@@ -175,6 +175,23 @@ class AppAutomationsTest extends ProcessTestCase
         $this->assertNull(collect($again->steps)->firstWhere('id', 'automation:'.$mahnlauf->uuid.':conflict'));
     }
 
+    /** Ein Bestandteil aus v0.19.0 im Dokument hebt saft_min (B-293, Nr. 109); erkannt an der freigegebenen Version. */
+    public function test_a_manual_start_in_an_approved_document_raises_saft_min(): void
+    {
+        $this->automation([
+            'format' => 'saft-process/1', 'kind' => 'process', 'key' => 'freigabe',
+            'trigger' => ['on' => 'record', 'table' => 'rechnungen', 'manual' => true],
+            'effect' => [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'notify']],
+            'steps' => [['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true], 'title' => ['de' => 'Hallo']]],
+        ]);
+
+        $definition = app(AppDefinition::class)->build($this->salesApp, AppDefinition::PARTS, $this->admin);
+
+        $this->assertContains('freigabe', array_column($definition['automations'], 'name'));
+        $this->assertSame('0.19.0', $definition['app']['saft_min']);
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition), 'Die eigene Fassung versteht ihr Paket.');
+    }
+
     /** Gruppen der Läufe und Prozesse im Paket (B-273 W3, Nr. 107): Export, Prüfung, Kopie mit neuen Schlüsseln. */
     public function test_groups_travel_with_the_automations_and_get_new_keys_in_a_copy(): void
     {
@@ -187,7 +204,7 @@ class AppAutomationsTest extends ProcessTestCase
         $this->assertSame([['key' => (string) $group->uuid, 'name' => ['de' => 'Fakturierung', 'en' => 'Billing'], 'description' => null, 'sort_order' => 3]], $definition['automation_groups']);
         $this->assertSame((string) $group->uuid, collect($definition['automations'])->firstWhere('name', 'mahnlauf')['group']);
         $this->assertArrayNotHasKey('group', collect($definition['automations'])->firstWhere('name', 'pruefen'), 'Ohne Gruppe keine Angabe.');
-        $this->assertSame(AppDefinition::SAFT_MIN_AUTOMATION_GROUPS, $definition['app']['saft_min']);
+        $this->assertSame('0.19.0', $definition['app']['saft_min']);
         $this->assertArrayNotHasKey('automation_groups', app(AppDefinition::class)->build($this->salesApp, AppDefinition::designParts(), $this->admin));
 
         $broken = $definition;

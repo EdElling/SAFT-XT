@@ -7,6 +7,7 @@ namespace Tests\Feature\Apps;
 use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppDefinitionValidator;
 use App\Apps\Definition\AppInstaller;
+use App\Apps\Definition\SaftMinimum;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Numbering\NumberCondition;
@@ -219,7 +220,7 @@ class AppInstallerTest extends DynamicDataTestCase
         $formula = "nummer = me('vk_personal').nummer or has_role('zentrale')";
         RowRestriction::query()->create(['role_id' => $vertrieb->id, 'custom_table_id' => $orders->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile($formula, $orders)]);
         $definition = $this->definition();
-        $this->assertSame(AppDefinition::SAFT_MIN_PERSON_TABLES, $definition['app']['saft_min']);
+        $this->assertSame('0.18.0', $definition['app']['saft_min']);
         $view = collect($definition['roles'])->firstWhere('name', 'vertrieb')['row_access'][0]['view'];
         $this->assertSame($personal->uuid, $view['left']['right']['me']['table_key']);
         $this->assertSame(Role::findByName('zentrale')->uuid, $view['right']['role_key']);
@@ -350,6 +351,19 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame('vk2_bestellungen', app(DefinitionResolver::class)->resolve($report->definitionObject())->field('f2')->child->table->name);
     }
 
+    /** Ein Paket für eine neuere SAFT-Fassung ist ein Hinderungsgrund (B-293, Nr. 109); die eigene Fassung versteht ihre Bestandteile. */
+    public function test_a_package_for_a_newer_saft_is_a_blocker(): void
+    {
+        $definition = $this->definition();
+        $versions = array_values(SaftMinimum::SINCE);
+        usort($versions, version_compare(...));
+        $definition['app']['saft_min'] = end($versions);
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition), 'Auch bevor saft.version zum Release nachgeführt ist.');
+
+        $definition['app']['saft_min'] = '99.0.0';
+        $this->assertStringContainsString(__('apps.definition.errors.saft_min', ['version' => '99.0.0', 'current' => (string) config('saft.version')]), implode(' ', $this->installer()->analyze($definition)->blockers));
+    }
+
     /** Formular der Ansicht (B-265, Nr. 103): als Feld-Schlüssel, in der Kopie auf die neuen Felder; ohne Einschränkung ohne Schlüssel. */
     public function test_form_of_a_data_view_travels_as_field_keys(): void
     {
@@ -361,6 +375,8 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame(['vk_bestellungen.menge', 'vk_bestellungen.kunde_id'], $targets['vk_bestellungen']['form']);
         $this->assertSame(['vk_bestellungen.kunde_id'], $targets['vk_bestellungen']['read_only']);
         $this->assertArrayNotHasKey('form', $targets['vk_kunden'], 'Ohne Einschränkung bleibt das Ziel wie bisher.');
+        // Ältere Fassungen verlören „nur lesen“ (B-293, Nr. 109).
+        $this->assertSame('0.19.0', $definition['app']['saft_min']);
 
         $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'vk2'], $this->admin);
 
