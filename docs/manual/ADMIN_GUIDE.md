@@ -3451,11 +3451,12 @@ starting person for reason and days and submits the request to the role "Schulle
   "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
   "steps": [
     { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "record": "param(rechnung)",
       "title": { "en": "Give reasons for deferring invoice {{param(rechnung).rechnungsnummer}}" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "en": "Reason" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "en": "Days of deferral" } } ] },
     { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
-      "timeout": "add_days(today(), 5)",
+      "timeout": "add_days(today(), 5)", "record": "param(rechnung)",
       "title": { "en": "Defer invoice {{param(rechnung).rechnungsnummer}} by {{@antrag.tage}} days" },
       "text": { "en": "Reason: {{@antrag.grund}}" } },
     { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",

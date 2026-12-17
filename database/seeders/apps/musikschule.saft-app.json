@@ -24,7 +24,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.17",
+        "version": "1.18",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.19.0"
@@ -6833,7 +6833,8 @@
                                     "it": "Giorni di dilazione"
                                 }
                             }
-                        ]
+                        ],
+                        "record": "param(rechnung)"
                     },
                     {
                         "id": "freigabe",
@@ -6855,7 +6856,8 @@
                             "en": "Reason: {{@antrag.grund}}",
                             "fr": "Motif : {{@antrag.grund}}",
                             "it": "Motivo: {{@antrag.grund}}"
-                        }
+                        },
+                        "record": "param(rechnung)"
                     },
                     {
                         "id": "ergebnis",

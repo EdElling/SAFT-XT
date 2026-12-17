@@ -3620,11 +3620,12 @@ al ruolo «Schulleitung» (l’amministrazione richiede, la direzione decide):
   "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
   "steps": [
     { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "record": "param(rechnung)",
       "title": { "it": "Motivare la dilazione della fattura {{param(rechnung).rechnungsnummer}}" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "it": "Motivo" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "it": "Giorni di dilazione" } } ] },
     { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
-      "timeout": "add_days(today(), 5)",
+      "timeout": "add_days(today(), 5)", "record": "param(rechnung)",
       "title": { "it": "Dilazionare la fattura {{param(rechnung).rechnungsnummer}} di {{@antrag.tage}} giorni" },
       "text": { "it": "Motivo: {{@antrag.grund}}" } },
     { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",

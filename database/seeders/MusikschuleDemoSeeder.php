@@ -93,6 +93,9 @@ use RuntimeException;
  * sieht die Finanzen nur und entscheidet im Prozess „Zahlungsaufschub“, den die Verwaltung startet. Dazu der Benutzer
  * schulleitung@musikschule.example mit den Rollen „benutzer“ und „Schulleitung“. Beim Aktualisieren gibt der Seeder
  * den Entwurf eines schon freigegebenen Prozesses frei, wenn er dem Paket entspricht.
+ *
+ * Datensatz der Aufgabe (1.18, B-300, Nr. 110): Beide Aufgaben des „Zahlungsaufschubs“ nennen die Rechnung mit
+ * `record: param(rechnung)`; die Seite der Aufgabe verlinkt sie.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

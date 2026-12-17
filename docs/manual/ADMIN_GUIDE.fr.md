@@ -3756,11 +3756,12 @@ demande au rôle « Schulleitung » (l’administration demande, la direction d�
   "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
   "steps": [
     { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "record": "param(rechnung)",
       "title": { "fr": "Motiver le report de la facture {{param(rechnung).rechnungsnummer}}" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "fr": "Motif" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "fr": "Jours de report" } } ] },
     { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
-      "timeout": "add_days(today(), 5)",
+      "timeout": "add_days(today(), 5)", "record": "param(rechnung)",
       "title": { "fr": "Reporter la facture {{param(rechnung).rechnungsnummer}} de {{@antrag.tage}} jours" },
       "text": { "fr": "Motif : {{@antrag.grund}}" } },
     { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",

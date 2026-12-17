@@ -3589,11 +3589,12 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
   "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
   "steps": [
     { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "record": "param(rechnung)",
       "title": { "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} begründen" },
       "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "de": "Begründung" } },
                   { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "de": "Tage Aufschub" } } ] },
     { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Schulleitung" }, "as": "freigabe",
-      "timeout": "add_days(today(), 5)",
+      "timeout": "add_days(today(), 5)", "record": "param(rechnung)",
       "title": { "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} um {{@antrag.tage}} Tage" },
       "text": { "de": "Begründung: {{@antrag.grund}}" } },
     { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",
