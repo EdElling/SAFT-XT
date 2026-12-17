@@ -2744,6 +2744,9 @@ durch Nr. n“ markiert.
     „Zahlungsaufschub“ (Eingabe durch die startende Person, Freigabe durch die Rolle „Musikschule“ mit Frist; seit Musikschule 1.17 durch die
     Rolle „Schulleitung“, B-299) im Seeder der Musikschule. Neues persönliches Recht `widgets.my_tasks`, keine neue `.env`-Variable; Plugin-API
     unverändert. Offen: P3.4. Die Meldung „ist fertig“ an Wartepunkten ist mit B-270 behoben (Nachtrag zu Nr. 86).
+    *Nachtrag (17.12.2026, B-298/E1, EdElling/SAFT-XT-planung#302):* Punkt 3 „Den Datensatz trägt eine Aufgabe nur in
+    einem Prozess für einen Datensatz“ gilt nicht mehr: `human` und `task.create` nennen ihren Datensatz mit `record`
+    (Nr. 110).
 89. **Prozesse wiederholen Schritte (`repeat`), rufen Unterprozesse auf (`call`), arbeiten Mengen ab
     (`select`/`foreach`) und starten nach Zeitplan** (13.12.2026, B-142 P3.4a, EdElling/SAFT-XT-planung#256,
     PROCESSES.md §6.2, §6.5, §7.2, §7.3, §7.4, §7.7, §15, Frage 28; Nachtrag zu Nr. 86 und 87). Entschieden und
@@ -3823,3 +3826,37 @@ durch Nr. n“ markiert.
      *Folge:* Neue Klasse `SaftMinimum`, `ProcessFormat::features()`; Musikschule 1.16 bleibt auf 0.19.0 (Gruppen).
      Keine Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, keine GUI-Änderung,
      Plugin-API unverändert.
+110. **Eine Aufgabe nennt ihren Datensatz mit `record`; er hat Vorrang vor dem Datensatz der Stelle** (17.12.2026,
+     B-298/E1, EdElling/SAFT-XT-planung#302, Etappe 1 von #301; WORKFLOWS.md §9 Leitplanke 12, CONFIG_PERSPECTIVE.md §8,
+     MASKS.md §11 Leitplanke 7, BUSINESS_PROCESSES.md Abschnitt 12; Nachtrag zu Nr. 88 und 109). Entschieden (Go
+     17.12.2026) und umgesetzt:
+     1. **Schlüssel `record`** am Block `human` und am Befehl `task.create`, in Läufen und Prozessen: ein Ausdruck wie
+        bei `wait` und `call` (`param(x)` mit Art „Datensatz“ oder `@name` eines früheren Schritts); die Tabelle ergibt
+        sich aus dem Ausdruck, ein eigener Schlüssel `table` entfällt. `to` bleibt ein Objekt (Leitplanke 12). Regeln
+        kennen weder Parameter noch Variablen und lehnen `record` als unbekannten Schlüssel ab; dort bleibt die Aufgabe
+        beim Datensatz der Regel.
+     2. **Vorrang:** `record` gilt vor dem Treffer bzw. dem Datensatz des Prozesses (`ProcessFlow::taskRecord()`, eine
+        Stelle für `human` und `task.create`). Ist der Ausdruck zur Laufzeit leer (optionaler Parameter), entsteht die
+        Aufgabe ohne Datensatz; das Stück scheitert nicht, denn der Datensatz ist nur ein Link.
+     3. **Rechte an einer Stelle:** Sichtbarkeit und Link prüfen wie bisher Leserecht und Zeilenrecht über
+        `HumanTasks::recordLabel()` (`RecordChoices::labelOf()`); keine neue Lesestelle. Fest gewählte Personen
+        (`to.users`, Nr. 105) müssen die Tabelle des Datensatzes der Aufgabe sehen, im Prüfer (Warnung
+        `recipient_gone`) wie beim Anlegen.
+     4. **Prüfer:** Liefert der Ausdruck keinen Datensatz einer Tabelle, ist das ein Fehler an `….record`
+        (`invalid_value`).
+     5. **Oberfläche:** Im Blockeditor das Feld „Zu welchem Datensatz“ an „Aufgabe für Menschen“ und „Aufgabe an …“
+        (Auswahl aus Parametern „Datensatz“ und `@name`, leer = Datensatz der Stelle); die Zusammenfassung hängt „Zum
+        Datensatz …“ an. Auf der Seite einer Aufgabe steht der Datensatz als erkennbarer Link unter dem Text und öffnet
+        sich in einem neuen Tab, damit die Aufgabe zum Weitermachen offen bleibt. Die Bezeichnung eines Schritts im
+        Blockeditor ist bis 160 Zeichen lang (vorher 80).
+     6. **Assistenten:** Der Daten-Assistent (einmalige Prozesse) und der Assistent für Prozesse setzen `record`, wenn
+        eine Aufgabe einen bestimmten Datensatz betrifft (Systemtext, Beschreibung von `draft_step`).
+     7. **`saft_min` (Nr. 109):** Bestandteil `task_record` → 0.19.0, erkannt in `ProcessFormat::features()`; v0.18.0
+        lehnt den Schlüssel ab.
+     *Warum:* Aufgaben aus einmaligen Prozessen nannten den Datensatz nur im Titel; wer sie bearbeitet, musste ihn
+     suchen, obwohl das Ergebnis oft eine Änderung an ihm verlangt. Ein Ausdruck wie bei `wait` und `call` hält eine
+     Schreibweise für „welcher Datensatz“.
+     *Folge:* `ProcessFormat::HUMAN_KEYS`/`TASK_KEYS` mit `record`, `ProcessFlow::taskRecord()`. Keine Migration, kein
+     neues Recht, keine neue Lesestelle, keine neue `.env`-Variable; Plugin-API unverändert (das Prozessformat steht
+     nicht im ApiManifest, `task.create` kannte `record` schon). Daten bei der Aufgabe zeigen oder ändern bleibt
+     Etappe 2 von #301 (zuerst Konzept, Station „Aufgabe“ der Vorgänge nicht vorwegnehmen).

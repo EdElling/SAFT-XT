@@ -2417,7 +2417,7 @@ final class ProcessValidator
         }
 
         $this->result->derive(ProcessFormat::TASK, null);
-        $this->addressed($block, $at, $scope, $hit, 'task_to', 'personal_task');
+        $this->addressed($block, $at, $scope, $hit, 'task_to', 'personal_task', $this->taskRecord($block, $at, $scope));
 
         if (array_key_exists('timeout', $block)) {
             $this->timeout($block['timeout'], $at.'.timeout', $scope, $hit);
@@ -2443,7 +2443,7 @@ final class ProcessValidator
             $this->error($at.'.kind', 'human_kind', ['kinds' => implode(', ', ProcessFormat::HUMAN_KINDS)]);
         }
 
-        $this->addressed($block, $at, $scope, $hit, 'human_to', 'human_to');
+        $this->addressed($block, $at, $scope, $hit, 'human_to', 'human_to', $this->taskRecord($block, $at, $scope));
         $types = [];
 
         if ($kind === 'input') {
@@ -2500,6 +2500,30 @@ final class ProcessValidator
         }
     }
 
+    /**
+     * Datensatz einer Aufgabe (`record` an `human` und `task.create`, B-298/E1, Nr. 110): `param(x)` oder `@name` wie bei
+     * `wait` und `call`; die Tabelle ergibt sich aus dem Ausdruck. Ohne Angabe gilt der Treffer bzw. der Datensatz des
+     * Prozesses (null).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function taskRecord(array $block, string $at, ProcessScope $scope): ?CustomTable
+    {
+        if (! array_key_exists('record', $block)) {
+            return null;
+        }
+
+        try {
+            [$name] = $this->expressions->recordOf(is_string($block['record']) ? $block['record'] : '', $scope);
+
+            return $name === null ? null : $this->lookup->byName($name);
+        } catch (FormulaException $e) {
+            $this->error($at.'.record', 'invalid_value', ['message' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
     /** Frist (`timeout`): Formel mit Ergebnis Datum oder Zeitpunkt, oder eine Dauer wie bei `wait for`. */
     private function timeout(mixed $timeout, string $at, ProcessScope $scope, ?CustomTable $hit): void
     {
@@ -2522,7 +2546,7 @@ final class ProcessValidator
      *
      * @param  array<string, mixed>  $block
      */
-    private function addressed(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, string $toCode, string $personalCode): void
+    private function addressed(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, string $toCode, string $personalCode, ?CustomTable $taskTable = null): void
     {
         $to = $block['to'] ?? null;
 
@@ -2533,7 +2557,7 @@ final class ProcessValidator
             // Vorschlag des Assistenten nur an die Person selbst, auch Schritte für Menschen (B-051 P6a.2a).
             $this->error($at.'.to', $this->proposal ? 'proposal_to' : $personalCode, []);
         } else {
-            $this->fixedRecipients($to, $at, $hit);
+            $this->fixedRecipients($to, $at, $taskTable ?? $hit);
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
             }

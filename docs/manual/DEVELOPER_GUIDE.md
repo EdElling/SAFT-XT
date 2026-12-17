@@ -1106,7 +1106,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | Key | Content |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT and API version, time |
-| `app` | `key`, name and description per language (languages the installation does not offer are kept as well), `source_locale` (the language the app was written in; a hint only), icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it: the highest version of the components used, from the table `SaftMinimum::SINCE` (B-293, no. 109) – user fields and row-level restrictions `0.12.0`; restrictions with `me()` or `has_role()` and automations `0.18.0`; in the process document `trigger.manual`, parameter type `person`, choice list `options`/`options_of` and task kind `confirm` (`ProcessFormat::features()`), groups and the form of a view (`form`/`read_only` in the menu target) `0.19.0`. A new component that an older version rejects or silently skips gets an entry there. The validator rejects a definition with a higher `saft_min` (`SaftMinimum::understood()`: maximum of `saft.version` and the table); installing and updating show this as a blocker |
+| `app` | `key`, name and description per language (languages the installation does not offer are kept as well), `source_locale` (the language the app was written in; a hint only), icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it: the highest version of the components used, from the table `SaftMinimum::SINCE` (B-293, no. 109) – user fields and row-level restrictions `0.12.0`; restrictions with `me()` or `has_role()` and automations `0.18.0`; in the process document `trigger.manual`, parameter type `person`, choice list `options`/`options_of`, task kind `confirm` and the record of a task `record` on `human`/`task.create` (`ProcessFormat::features()`), groups and the form of a view (`form`/`read_only` in the menu target) `0.19.0`. A new component that an older version rejects or silently skips gets an entry there. The validator rejects a definition with a higher `saft_min` (`SaftMinimum::understood()`: maximum of `saft.version` and the table); installing and updating show this as a blocker |
 | `plugins` | required plugins with installed version |
 | `tables` | tables in the input format of the table designer like `saft-schema/1` (fields with options and field rules, table rules, details), plus `key` per table and field |
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |
@@ -2153,6 +2153,13 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `SystemObjects::routes()`), fields through `App\Filament\Support\ParamInputs` (shared with the start dialog, read
   site `scope: person`), building block "Task for …" (`NotifyPart`/`NotifyFields` with kind `task`). Command
   `App\Commands\Tasks\TaskCreate` (`Effect::External`, not undoable, counts against `limits.max_notifications`).
+- **Record of the task (B-298/E1, no. 110):** `record` in `HUMAN_KEYS` and `TASK_KEYS` (not in
+  `RuleFormat::TASK_KEYS`), an expression as with `wait`/`call` via `ProcessExpressions::recordOf()`. Validator:
+  `ProcessValidator::taskRecord()` (error `invalid_value` at `….record`); the table goes to the check of fixed people.
+  Run time: `ProcessFlow::taskRecord()` (precedence over the hit or the record of the process, empty → no record) for
+  `openTask()` and `ProcessRunner::taskInput()`; `FixedRecipients::keep()` with the table of the task. Block editor:
+  `FlowFields::record()` on `human` and, only with `RunHost`, on the part `task`; summary
+  `processes.summary.task_record`. `saft_min`: component `task_record`.
 - **Tests:** `HumanBlockTest`, `TaskCreateTest`, `MyTasksPageTest`, `DemoSeedersTest` (process "Zahlungsaufschub").
 
 **Repeating, subprocesses, sets and schedule (B-142 P3.4a, no. 89).**

@@ -13,8 +13,8 @@ use App\Processes\ProcessFormat;
  * Regeln ein Feld des Datensatzes, in Läufen ein einfacher Wert. Wo es eine Rolle gibt, gibt es auch fest gewählte
  * Personen (`users`, B-262).
  *
- * Derselbe Baustein ist „Aufgabe an …“ (`task.create`, B-142 P3.3, task()): dazu die Frist `timeout` als Formel; eine
- * Dauer als Objekt bleibt beim JSON.
+ * Derselbe Baustein ist „Aufgabe an …“ (`task.create`, B-142 P3.3, task()): dazu die Frist `timeout` als Formel (eine
+ * Dauer als Objekt bleibt beim JSON) und in Läufen und Prozessen der Datensatz `record` (B-298/E1).
  */
 final class NotifyPart implements BlockPart
 {
@@ -53,8 +53,8 @@ final class NotifyPart implements BlockPart
         $to = $block['to'] ?? [];
         $task = $this->command === ProcessFormat::TASK;
 
-        if (! PartValues::only($block, $task ? ['id', 'block', 'command', 'to', 'title', 'text', 'timeout'] : ['id', 'block', 'command', 'to', 'title', 'text'])
-            || ($task && ! PartValues::texts($block, ['timeout']))
+        if (! PartValues::only($block, $task ? ['id', 'block', 'command', 'to', 'title', 'text', 'record', 'timeout'] : ['id', 'block', 'command', 'to', 'title', 'text'])
+            || ($task && ! PartValues::texts($block, ['timeout', 'record']))
             || ! is_array($to) || array_diff(array_keys($to), [...$this->recipients, ...(in_array('role', $this->recipients, true) ? [FixedRecipients::KEY] : [])]) !== []
             || ! PartValues::texts($to, ['role', 'user']) || ! PartValues::users($to)
             || ! PartValues::translatable($block['title'] ?? '') || ! PartValues::translatable($block['text'] ?? '')) {
@@ -80,7 +80,7 @@ final class NotifyPart implements BlockPart
             'users' => FixedRecipients::ids($to),
             'title' => PartValues::localized($block['title'] ?? ''),
             'text' => PartValues::localized($block['text'] ?? ''),
-            ...($task ? ['timeout' => $block['timeout'] ?? null] : []),
+            ...($task ? ['record' => $block['record'] ?? null, 'timeout' => $block['timeout'] ?? null] : []),
         ];
     }
 
@@ -104,6 +104,7 @@ final class NotifyPart implements BlockPart
             'to' => array_filter($to, static fn (mixed $v): bool => $v !== null),
             'title' => PartValues::cleanTexts($state['title'] ?? []),
             'text' => PartValues::cleanTexts($state['text'] ?? []) ?: null,
+            'record' => $this->command === ProcessFormat::TASK ? PartValues::filled($state['record'] ?? null) : null,
             'timeout' => $this->command === ProcessFormat::TASK ? PartValues::filled($state['timeout'] ?? null) : null,
         ], static fn (mixed $v): bool => $v !== null);
     }

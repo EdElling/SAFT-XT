@@ -56,7 +56,7 @@ final class ProcessDocumentFormTest extends ProcessTestCase
             ]],
             ['id' => 'freigabe', 'block' => 'human', 'kind' => 'approve', 'to' => ['role' => 'Buchhaltung'], 'title' => ['de' => 'Aufschub {{nummer}}'], 'as' => 'entscheid',
                 'timeout' => 'add_days(today(), 2)', 'on_timeout' => [['id' => 'zu_spaet', 'block' => 'fail', 'message' => ['de' => 'Niemand hat entschieden']]]],
-            ['id' => 'angaben', 'block' => 'human', 'kind' => 'input', 'to' => ['starter' => true], 'title' => ['de' => 'Neuer Termin'], 'as' => 'termin',
+            ['id' => 'angaben', 'block' => 'human', 'kind' => 'input', 'to' => ['starter' => true], 'title' => ['de' => 'Neuer Termin'], 'as' => 'termin', 'record' => '@offene',
                 'fields' => [['name' => 'bis', 'type' => 'date', 'label' => ['de' => 'Zahlbar bis'], 'required' => true]]],
             ['id' => 'wenn', 'block' => 'if', 'condition' => '@entscheid.approved', 'then' => [
                 ['id' => 'tiefer', 'block' => 'if', 'condition' => 'mahnstufe > 1', 'then' => [
@@ -69,12 +69,14 @@ final class ProcessDocumentFormTest extends ProcessTestCase
             ['id' => 'offene', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'offene', 'where' => "status = 'offen'"],
             ['id' => 'je', 'block' => 'foreach', 'in' => '@offene', 'do' => [
                 ['id' => 'unter', 'block' => 'call', 'process' => 'nachfassen', 'wait' => false],
+                ['id' => 'anrufen', 'block' => 'command', 'command' => 'task.create', 'to' => ['starter' => true], 'title' => ['de' => 'Anrufen'], 'record' => 'param(rechnung)'],
             ]],
         ]]);
         $state = ProcessDocumentForm::state($document);
 
         $this->assertNotNull($state);
         $this->assertSame(['wait', 'wait', 'wait', 'human', 'human', 'if', 'repeat', 'select', 'foreach'], $this->types($state['steps']));
+        $this->assertSame(['call', 'task'], $this->types(array_values($state['steps'])[8]['steps']), 'task.create mit Datensatz bleibt ein Baustein (B-298/E1).');
         $this->assertEquals($document, ProcessDocumentForm::document($state, $document));
     }
 

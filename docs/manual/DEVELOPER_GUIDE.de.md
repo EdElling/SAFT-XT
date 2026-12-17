@@ -1128,7 +1128,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | Schlüssel | Inhalt |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT- und API-Version, Zeitpunkt |
-| `app` | `key`, Name und Beschreibung je Sprache (auch Sprachen, die die Installation nicht anbietet, bleiben erhalten), `source_locale` (Sprache, in der die App geschrieben wurde; nur ein Hinweis), Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht: die höchste Fassung der verwendeten Bestandteile aus der Tabelle `SaftMinimum::SINCE` (B-293, Nr. 109) – Benutzer-Felder und Einschränkungen der Zeilenrechte `0.12.0`; Einschränkungen mit `me()` oder `has_role()` und Automatisierungen `0.18.0`; im Prozessdokument `trigger.manual`, Parameterart `person`, Auswahlliste `options`/`options_of` und Aufgabenart `confirm` (`ProcessFormat::features()`), Gruppen und das Formular einer Ansicht (`form`/`read_only` im Menüziel) `0.19.0`. Ein neuer Bestandteil, den eine ältere Fassung ablehnt oder stillschweigend übergeht, bekommt dort einen Eintrag. Der Validator lehnt eine Definition mit höherem `saft_min` ab (`SaftMinimum::understood()`: Maximum aus `saft.version` und der Tabelle); Installieren und Aktualisieren zeigen das als Hinderungsgrund |
+| `app` | `key`, Name und Beschreibung je Sprache (auch Sprachen, die die Installation nicht anbietet, bleiben erhalten), `source_locale` (Sprache, in der die App geschrieben wurde; nur ein Hinweis), Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht: die höchste Fassung der verwendeten Bestandteile aus der Tabelle `SaftMinimum::SINCE` (B-293, Nr. 109) – Benutzer-Felder und Einschränkungen der Zeilenrechte `0.12.0`; Einschränkungen mit `me()` oder `has_role()` und Automatisierungen `0.18.0`; im Prozessdokument `trigger.manual`, Parameterart `person`, Auswahlliste `options`/`options_of`, Aufgabenart `confirm` und der Datensatz einer Aufgabe `record` an `human`/`task.create` (`ProcessFormat::features()`), Gruppen und das Formular einer Ansicht (`form`/`read_only` im Menüziel) `0.19.0`. Ein neuer Bestandteil, den eine ältere Fassung ablehnt oder stillschweigend übergeht, bekommt dort einen Eintrag. Der Validator lehnt eine Definition mit höherem `saft_min` ab (`SaftMinimum::understood()`: Maximum aus `saft.version` und der Tabelle); Installieren und Aktualisieren zeigen das als Hinderungsgrund |
 | `plugins` | benötigte Plugins mit installierter Version |
 | `tables` | Tabellen im Eingabeformat des Table-Designers wie `saft-schema/1` (Felder mit Optionen und Feldregeln, Tabellenregeln, Details), zusätzlich `key` je Tabelle und Feld |
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |
@@ -2189,6 +2189,13 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   Felder über `App\Filament\Support\ParamInputs` (gemeinsam mit dem Startdialog, Lesestelle `scope: person`),
   Baustein „Aufgabe an …“ (`NotifyPart`/`NotifyFields` mit Art `task`). Befehl `App\Commands\Tasks\TaskCreate`
   (`Effect::External`, nicht zurücknehmbar, zählt gegen `limits.max_notifications`).
+- **Datensatz der Aufgabe (B-298/E1, Nr. 110):** `record` in `HUMAN_KEYS` und `TASK_KEYS` (nicht in
+  `RuleFormat::TASK_KEYS`), ein Ausdruck wie bei `wait`/`call` über `ProcessExpressions::recordOf()`. Prüfer:
+  `ProcessValidator::taskRecord()` (Fehler `invalid_value` an `….record`), die Tabelle geht an die Prüfung der festen
+  Personen. Laufzeit: `ProcessFlow::taskRecord()` (Vorrang vor Treffer bzw. Datensatz des Prozesses, leer → ohne
+  Datensatz) für `openTask()` und `ProcessRunner::taskInput()`; `FixedRecipients::keep()` mit der Tabelle der Aufgabe.
+  Blockeditor: `FlowFields::record()` an `human` und, nur mit `RunHost`, am Baustein `task`; Zusammenfassung
+  `processes.summary.task_record`. `saft_min`: Bestandteil `task_record`.
 - **Tests:** `HumanBlockTest`, `TaskCreateTest`, `MyTasksPageTest`, `DemoSeedersTest` (Prozess „Zahlungsaufschub“).
 
 **Wiederholen, Unterprozesse, Mengen und Zeitplan (B-142 P3.4a, Nr. 89).**

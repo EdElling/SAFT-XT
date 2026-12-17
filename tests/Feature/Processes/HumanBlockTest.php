@@ -56,7 +56,7 @@ class HumanBlockTest extends ProcessTestCase
         $task = $instance->waitingTask();
         $this->assertNotNull($task);
         $this->assertSame([HumanTask::APPROVE, HumanTask::OPEN, 'Rechnung R-1 freigeben'], [$task->kind, $task->status, $task->displayTitle()]);
-        // Ein Datensatz als Parameter hängt nicht an der Aufgabe; nur der Datensatz eines Prozesses für einen Datensatz.
+        // Ohne `record` hängt ein Datensatz als Parameter nicht an der Aufgabe (B-298/E1: mit `record` schon).
         $this->assertSame([null, null], [$task->record_table_id, $task->record_key]);
         $this->assertContains(__('human_tasks.notifications.new'), $this->titles($approver));
         $this->assertSame('Rechnung R-1 freigeben', $approver->notifications()->sole()->data['body'] ?? null);
@@ -289,6 +289,64 @@ class HumanBlockTest extends ProcessTestCase
         $this->assertSame('12.50', (string) $this->value('R-1', 'gebuehr'));
     }
 
+    public function test_a_task_with_record_links_the_record_of_a_parameter_and_stays_without_one_when_it_is_empty(): void
+    {
+        $leader = $this->leader();
+        $document = $this->approval();
+        $document['params'][0]['required'] = false;
+        $document['steps'][0]['record'] = 'param(rechnung)';
+        $definition = $this->process($document);
+
+        $task = $this->start($definition, ['rechnung' => $this->invoices['R-1']])->waitingTask();
+        $this->assertSame([$this->table()->id, (string) $this->invoices['R-1']], [$task?->record_table_id, $task?->record_key]);
+        $this->actingAs($leader);
+        $this->assertSame('Rechnungen: R-1', app(HumanTasks::class)->recordLabel($task));
+
+        // Ohne Datensatz im Parameter entsteht die Aufgabe ohne Link; der Prozess scheitert nicht.
+        $empty = $this->start($definition, [])->waitingTask();
+        $this->assertNotNull($empty);
+        $this->assertSame([null, null], [$empty->record_table_id, $empty->record_key]);
+    }
+
+    public function test_fixed_people_must_read_the_table_of_the_record_of_the_task(): void
+    {
+        $reader = $this->person(self::dataRights('view'), 'Buchhaltung');
+        $blind = $this->person([], 'Empfang');
+        $document = $this->approval();
+        $document['steps'][0]['to'] = ['users' => [$reader->id, $blind->id]];
+        $definition = $this->process($document);
+        $users = static fn (?HumanTask $task): array => $task?->users()->pluck('users.id')->map(static fn (mixed $id): int => (int) $id)->sort()->values()->all() ?? [];
+
+        // Ohne Datensatz an der Aufgabe genügt die Mitgliedschaft in der App.
+        $this->assertSame(collect([$reader->id, $blind->id])->sort()->values()->all(), $users($this->start($definition, ['rechnung' => $this->invoices['R-1']])->waitingTask()));
+
+        $document['key'] = 'freigabe_mit_datensatz';
+        $document['steps'][0]['record'] = 'param(rechnung)';
+        $linked = $this->process($document);
+        $this->assertSame([$reader->id], $users($this->start($linked, ['rechnung' => $this->invoices['R-1']])->waitingTask()));
+    }
+
+    public function test_record_wins_over_the_record_of_the_process(): void
+    {
+        $this->leader();
+        $this->process([
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'key' => 'kopie',
+            'trigger' => ['on' => 'record', 'table' => 'rechnungen', 'events' => ['updated'], 'fields' => ['mahnstufe'], 'when' => 'mahnstufe >= 1'],
+            'effect' => [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.create', 'table' => 'rechnungen']],
+            'steps' => [
+                ['id' => 'neu', 'block' => 'command', 'command' => 'record.create', 'table' => 'rechnungen', 'values' => ['nummer' => "'R-9'"], 'as' => 'neu'],
+                ['id' => 'pruefen', 'block' => 'human', 'kind' => 'confirm', 'to' => ['role' => 'Leitung'], 'title' => 'Kopie prüfen', 'record' => '@neu'],
+            ],
+        ]);
+
+        app(RecordWriter::class)->update(DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($this->invoices['R-1']), ['mahnstufe' => 1]);
+
+        $copy = DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->where('nummer', 'R-9')->sole();
+        $this->assertSame((string) $copy->getKey(), HumanTask::query()->sole()->record_key);
+    }
+
     /** @param  array<string, mixed>  $step */
     #[DataProvider('invalidSteps')]
     public function test_the_validator_refuses(array $step, string $code, string $path): void
@@ -310,6 +368,8 @@ class HumanBlockTest extends ProcessTestCase
             'Felder bei Freigabe' => [[...$human, 'fields' => [['name' => 'a', 'type' => 'text']]], 'human_fields_input', 'steps[0].fields'],
             'on_timeout ohne Frist' => [[...$human, 'on_timeout' => [['id' => 'e', 'block' => 'end']]], 'wait_on_timeout', 'steps[0].on_timeout'],
             'Ergebnis heisst record' => [[...$human, 'as' => 'record'], 'name', 'steps[0].as'],
+            'Datensatz ist ein Feld' => [[...$human, 'record' => 'nummer'], 'invalid_value', 'steps[0].record'],
+            'Datensatz unbekannt' => [[...$human, 'record' => 'param(fehlt)'], 'invalid_value', 'steps[0].record'],
         ];
     }
 

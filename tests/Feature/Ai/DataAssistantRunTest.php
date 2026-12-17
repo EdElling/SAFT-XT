@@ -140,6 +140,8 @@ class DataAssistantRunTest extends DynamicDataTestCase
         $started = $this->toolResult(1);
         $this->assertSame([true, []], [$started['valid'], $started['errors']]);
         $this->assertContains('human', $started['blocks']);
+        // Aufgaben zu einem bestimmten Datensatz nennen ihn mit "record" (B-298/E1).
+        $this->assertStringContainsString('so that "My tasks" links to it', implode("\n", array_column($this->fake->calls[0]['system'], 'text')));
 
         // Heikel nach einem Wartepunkt ohne Rückfrage: Pflicht-Haltepunkt mit Pfad und Code.
         $unsafe = $this->toolResult(3);

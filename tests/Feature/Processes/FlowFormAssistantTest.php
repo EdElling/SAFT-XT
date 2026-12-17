@@ -93,6 +93,8 @@ class FlowFormAssistantTest extends ProcessTestCase
         $this->assertStringContainsString('The process is empty.', $system);
         $this->assertStringNotContainsString('"warten"', $system);
         $this->assertStringContainsString('Einkauf', $system);
+        // Eine Aufgabe zu einem anderen Datensatz nennt ihn (B-298/E1).
+        $this->assertStringContainsString('so that "My tasks" links to that record', $system);
 
         // Der Auslöser ist noch ohne Schritte gültig; für einen Datensatz gibt es keinen Probelauf.
         $trigger = $this->toolResult(1);

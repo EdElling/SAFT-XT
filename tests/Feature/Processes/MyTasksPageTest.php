@@ -66,6 +66,21 @@ class MyTasksPageTest extends ProcessTestCase
         Livewire::test(ListMyTasks::class)->filterTable('status', HumanTask::DONE)->assertCanNotSeeTableRecords([$task]);
     }
 
+    public function test_a_task_of_a_process_without_record_links_the_record_named_in_the_block(): void
+    {
+        $approver = $this->leader();
+        $document = $this->document();
+        $document['steps'][0]['record'] = 'param(rechnung)';
+        $task = $this->start($this->process($document), ['rechnung' => $this->invoices['R-1']])->waitingTask();
+        $this->assertNotNull($task);
+
+        $this->actingAs($approver);
+        $url = MyTaskResource::recordUrl($task);
+        $this->assertNotNull($url);
+        $this->get(MyTaskResource::getUrl('index'))->assertOk()->assertSee('Rechnungen: R-1');
+        $this->get(MyTaskResource::getUrl('view', ['record' => $task]))->assertOk()->assertSee(e($url), false);
+    }
+
     public function test_an_input_task_offers_its_fields(): void
     {
         $leader = $this->leader();

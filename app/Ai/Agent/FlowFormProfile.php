@@ -94,6 +94,8 @@ final class FlowFormProfile implements AgentProfile
                 '  "kind": "input" and "fields" (a list like parameters: name, type, label, required) it asks for values;',
                 '  then @name.<field>. With "kind": "confirm" the person only confirms having taken note (no rejecting,',
                 '  not an approval); then @name.comment. Without "on_timeout" SAFT reminds once and the task stays open.',
+                '  The task belongs to the record of the process; when it is about another record, add "record":',
+                '  "param(name)" or "@name" (also for task.create) so that "My tasks" links to that record.',
                 '- "to" of human, task.create and notify: {"starter": true} (who started the process or saved the record),',
                 '  {"role": "name of a role"} or {"user": "a person field"}: a field of type user of the record or one',
                 '  link away, e.g. betreuer, kunde.betreuer or param(x).leitung (not over two links). Use only role names',

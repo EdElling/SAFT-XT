@@ -10,6 +10,7 @@ use App\Models\DynamicRecord;
 use App\Models\HumanTask;
 use App\Models\ProcessInstance;
 use App\Processes\HumanTasks;
+use App\Processes\ProcessFormat;
 use App\Processes\ProcessSummary;
 use App\Processes\ProcessValidator;
 use App\Processes\Rules\RuleSummary;
@@ -120,6 +121,21 @@ class TaskCreateTest extends RuleTestCase
         ]);
     }
 
+    public function test_a_run_links_the_task_to_the_record_of_a_parameter(): void
+    {
+        $definition = $this->define($this->dunning([
+            'params' => [['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]],
+            'steps' => [['id' => 'aufgabe', 'block' => 'command', 'command' => 'task.create', 'to' => ['starter' => true], 'title' => 'Anrufen', 'record' => 'param(rechnung)']],
+            'effect' => [['command' => 'task.create']],
+        ]));
+
+        $this->start($definition, ['rechnung' => $this->invoices['R-2']]);
+
+        $task = HumanTask::query()->sole();
+        $this->assertSame([$this->table()->id, (string) $this->invoices['R-2']], [$task->record_table_id, $task->record_key]);
+        $this->assertContains('task_record', ProcessFormat::features($definition->currentVersion()?->document() ?? []));
+    }
+
     public function test_the_validators_refuse_task_create_where_it_does_not_belong(): void
     {
         $appId = (int) $this->rulesTable()->app_id;
@@ -133,6 +149,8 @@ class TaskCreateTest extends RuleTestCase
         $this->assertContains('steps[0].timeout processes.wait_for', $codes($this->rule('x', [], [[...$task, 'timeout' => ['years' => 1]]], phase: 'after')));
         $this->assertContains('steps[0].to processes.notify_to', $codes($this->rule('x', [], [[...$task, 'to' => []]], phase: 'after')));
         $this->assertSame([], $codes($this->rule('x', [], [[...$task, 'timeout' => 'add_days(bestaetigt_am, 3)']], [['command' => 'task.create']], phase: 'after')));
+        // Regeln kennen keine Parameter und Variablen: dort bleibt die Aufgabe beim Datensatz der Regel (B-298/E1).
+        $this->assertContains('steps[0].record processes.unknown_key', $codes($this->rule('x', [], [[...$task, 'record' => 'id']], [['command' => 'task.create']], phase: 'after')));
 
         // Persönlicher Lauf: nur an die startende Person.
         $run = $this->dunning(['limits' => ['max_records' => 10], 'steps' => [[...$task, 'to' => ['role' => 'Buchhaltung']]]]);
@@ -148,6 +166,9 @@ class TaskCreateTest extends RuleTestCase
         ], phase: 'after')), 'text')));
         $this->assertStringContainsString('„Prüfen“', implode(' ', array_column(app(ProcessSummary::class)->lines($this->dunning(['steps' => [
             ['id' => 'a', 'block' => 'command', 'command' => 'task.create', 'to' => ['starter' => true], 'title' => 'Prüfen'],
+        ]])), 'text')));
+        $this->assertStringContainsString(__('processes.summary.task_record', ['record' => '@neu']), implode(' ', array_column(app(ProcessSummary::class)->lines($this->dunning(['steps' => [
+            ['id' => 'a', 'block' => 'command', 'command' => 'task.create', 'to' => ['starter' => true], 'title' => 'Prüfen', 'record' => '@neu'],
         ]])), 'text')));
     }
 

@@ -3777,8 +3777,13 @@ demande au rôle « Schulleitung » (l’administration demande, la direction d�
   `param(x)` avec un paramètre « Personne ») ;
   plusieurs indications s’additionnent. Un rôle s’applique en continu : qui le reçoit plus tard voit aussi la tâche.
   Si personne ne peut effectuer la tâche, l’instance échoue.
-- **Qui la voit :** les membres actifs de l’app parmi les destinataires et, si la tâche est liée à un enregistrement
-  (processus pour un enregistrement), seulement ceux qui peuvent lire cet enregistrement. Qui a *Processus: gérer* voit
+- **`record` :** l’enregistrement dont il s’agit dans la tâche, p. ex. `"record": "param(rechnung)"` ou `@nom` d’une
+  étape précédente. « Mes tâches » l’affiche comme lien, pour que personne ne doive le chercher. Sans indication, la
+  tâche est liée à l’enregistrement du processus ou au résultat ; dans un processus sans enregistrement (lancé à la
+  main), donc à aucun. Si le paramètre est vide à l’exécution, la tâche est créée sans lien. Dans le formulaire, le
+  champ s’appelle **« Pour quel enregistrement »**.
+- **Qui la voit :** les membres actifs de l’app parmi les destinataires et, si la tâche est liée à un enregistrement,
+  seulement ceux qui peuvent lire cet enregistrement ; les personnes choisies doivent voir sa table. Qui a *Processus: gérer* voit
   et effectue toute tâche ouverte de l’app. La première personne qui effectue la tâche l’effectue pour tous.
 - **`title` et `text` :** par langue avec des espaces réservés (`{{champ}}`, `{{param(x).champ}}`, `{{@nom.champ}}`),
   insérés à la création de la tâche.
@@ -3806,7 +3811,8 @@ demande au rôle « Schulleitung » (l’administration demande, la direction d�
 **Tâches sans attente :** la commande **`task.create`** crée une tâche **à faire** sans que personne ne l’attende – dans
 les règles après l’enregistrement, dans les traitements par résultat et dans les processus. Indications comme pour
 `notify` (`to`, `title`, `text`), plus `timeout` comme échéance : une fois atteinte, SAFT rappelle une fois. La tâche est
-liée à l’enregistrement enregistré ou au résultat. Dans l’effet, `task.create` figure comme `notify` ; un essai ne crée
+liée à l’enregistrement enregistré ou au résultat ; dans les traitements et les processus, `record` en désigne un autre
+comme pour `human` (les règles ne le connaissent pas). Dans l’effet, `task.create` figure comme `notify` ; un essai ne crée
 pas de tâche, et elle ne peut pas être annulée. Les traitements et règles personnels ne créent des tâches que pour leur
 propriétaire. Dans les formulaires, l’action s’appelle **« Tâche pour … »**.
 

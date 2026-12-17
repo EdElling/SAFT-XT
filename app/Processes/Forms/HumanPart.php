@@ -10,7 +10,7 @@ use App\Processes\ProcessFormat;
 /**
  * Baustein `human` (B-142 P5.3a; Block seit P3.3, Nr. 88): Aufgabe für Menschen, auf die der Prozess wartet. Freigeben
  * oder Eingeben (`kind`), Empfänger und Texte wie „Nachricht an …“, bei Eingeben die Felder wie Parameter (ParamRows),
- * Frist und Schritte bei Fristablauf, Ergebnis als Variable (`as`).
+ * der Datensatz der Aufgabe (`record`, B-298/E1), Frist und Schritte bei Fristablauf, Ergebnis als Variable (`as`).
  */
 final class HumanPart implements BlockPart
 {
@@ -33,7 +33,7 @@ final class HumanPart implements BlockPart
 
         if (! PartValues::only($block, ProcessFormat::HUMAN_KEYS) || ! in_array($kind, ProcessFormat::HUMAN_KINDS, true)
             || ! is_array($to) || array_diff(array_keys($to), ProcessFormat::TO) !== [] || ! is_bool($to['starter'] ?? false) || ! PartValues::users($to)
-            || ! PartValues::texts($to, ['role', 'user']) || ! PartValues::texts($block, ['as'])
+            || ! PartValues::texts($to, ['role', 'user']) || ! PartValues::texts($block, ['as', 'record'])
             || ! PartValues::translatable($block['title'] ?? '') || ! PartValues::translatable($block['text'] ?? '')
             || ($kind !== 'input' && isset($block['fields']))) {
             return null;
@@ -56,6 +56,7 @@ final class HumanPart implements BlockPart
             'title' => PartValues::localized($block['title'] ?? ''),
             'text' => PartValues::localized($block['text'] ?? ''),
             'inputs' => $fields,
+            'record' => $block['record'] ?? null,
             ...$timeout,
             'on_timeout' => $onTimeout,
             'as' => $block['as'] ?? null,
@@ -80,6 +81,7 @@ final class HumanPart implements BlockPart
             'title' => PartValues::cleanTexts($state['title'] ?? []),
             'text' => PartValues::cleanTexts($state['text'] ?? []) ?: null,
             'fields' => $kind === 'input' ? ParamRows::list($state['inputs'] ?? []) : null,
+            'record' => PartValues::filled($state['record'] ?? null),
             'timeout' => $timeout,
             'on_timeout' => $onTimeout === [] ? null : $onTimeout,
             'as' => PartValues::filled($state['as'] ?? null),

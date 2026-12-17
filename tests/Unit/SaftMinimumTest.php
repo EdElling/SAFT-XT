@@ -46,6 +46,8 @@ class SaftMinimumTest extends TestCase
             'Auswahlliste eines Felds in einer Eingabe' => [$human(['kind' => 'input', 'fields' => [['name' => 's', 'type' => 'text', 'options_of' => 't.f']]]), 'param_options', '0.19.0'],
             'Person in einer Eingabe' => [$human(['kind' => 'input', 'fields' => [['name' => 'p', 'type' => 'person']]]), 'person_param', '0.19.0'],
             'Aufgabe bestätigen, verschachtelt' => [$human(['kind' => 'confirm']), 'confirm_task', '0.19.0'],
+            'Datensatz einer Aufgabe' => [$human(['kind' => 'approve', 'record' => 'param(r)']), 'task_record', '0.19.0'],
+            'Datensatz eines To-dos' => [$automation(['steps' => [['id' => 't', 'block' => 'command', 'command' => 'task.create', 'record' => '@neu']]]), 'task_record', '0.19.0'],
             'Gruppen' => [['automation_groups' => [['key' => 'g']]], 'automation_groups', '0.19.0'],
             'Formular einer Ansicht' => [['menus' => [['target' => ['type' => 'data', 'table' => 't', 'columns' => [], 'form' => ['t.f'], 'read_only' => []]]]], 'view_form', '0.19.0'],
         ];

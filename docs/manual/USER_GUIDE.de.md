@@ -1323,7 +1323,9 @@ Anzahl.
 - **Liste:** Aufgabe, App, Datensatz (mit Link, wenn Sie ihn sehen dürfen), Frist (überfällig rot), Zustand und an
   wen sie geht. Der Filter zeigt offene oder erledigte Aufgaben; erledigte sehen Sie, wenn Sie sie selbst erledigt
   haben.
-- **Seite einer Aufgabe:** ein Klick öffnet sie mit Beschreibung, Datensatz und Prozess. Je nach Art:
+- **Seite einer Aufgabe:** ein Klick öffnet sie mit Beschreibung, Datensatz und Prozess. Geht es um einen
+  bestimmten Datensatz, steht er als Link direkt unter der Beschreibung und öffnet sich in einem neuen Tab; die Aufgabe
+  bleibt offen, und Sie erledigen sie danach. Je nach Art:
   - **Freigabe:** **„Freigeben“** oder **„Ablehnen“**, jeweils mit einer Bemerkung.
   - **Eingabe:** **„Ausfüllen“** öffnet die Felder, die der Prozess braucht (z. B. Grund und Anzahl Tage);
     **„Absenden“** schickt sie ab.

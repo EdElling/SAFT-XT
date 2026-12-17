@@ -32,7 +32,8 @@ final class DraftStepTool extends DraftTool
             .'or "top" for the top level. A step is a block "command" (with "command" and its inputs, e.g. record.update '
             .'with "values") or "if" (with "condition", "then", "else" as lists of blocks with their own ids); a process '
             .'also has "wait", "human", "repeat", "call", "fail" and "end". Recipients in "to" may keep or drop "users" (people '
-            .'the person chose in the form), never add ids. Returns the check result of the whole draft '
+            .'the person chose in the form), never add ids. A "human" block or a task.create command about one record names '
+            .'it in "record" ("param(x)" or "@name"). Returns the check result of the whole draft '
             .'with path and code for each error, and the outline of all blocks.';
     }
 

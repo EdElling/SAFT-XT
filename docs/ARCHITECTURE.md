@@ -2647,6 +2647,8 @@ no. n".
     approval by the role “Musikschule” with a deadline; since Musikschule 1.17 by the role “Schulleitung”, B-299) in the seeder of the music school. New personal permission
     `widgets.my_tasks`, no new `.env` variable; plugin API unchanged. Open: P3.4. The notice “is done” at wait points
     is fixed with B-270 (addendum to no. 86).
+    *Addendum (17.12.2026, B-298/E1, EdElling/SAFT-XT-planung#302):* Point 3 “A task carries the record only in a
+    process for a record” no longer applies: `human` and `task.create` name their record with `record` (no. 110).
 89. **Processes repeat steps (`repeat`), call subprocesses (`call`), work through sets (`select`/`foreach`) and start
     on a schedule** (13 December 2026, B-142 P3.4a, EdElling/SAFT-XT-planung#256, PROCESSES.md §6.2, §6.5, §7.2,
     §7.3, §7.4, §7.7, §15, question 28; addendum to no. 86 and 87). Decided and implemented on 13 December 2026:
@@ -3682,3 +3684,37 @@ no. n".
      checkable.
      *Consequence:* New class `SaftMinimum`, `ProcessFormat::features()`; Musikschule 1.16 stays at 0.19.0 (groups).
      No migration, no new permission, no new read site, no new `.env` variable, no GUI change, plugin API unchanged.
+110. **A task names its record with `record`; it takes precedence over the record at that point** (17.12.2026,
+     B-298/E1, EdElling/SAFT-XT-planung#302, stage 1 of #301; WORKFLOWS.md §9 guardrail 12, CONFIG_PERSPECTIVE.md §8,
+     MASKS.md §11 guardrail 7, BUSINESS_PROCESSES.md section 12; addendum to no. 88 and 109). Decided (go 17.12.2026)
+     and implemented:
+     1. **Key `record`** on the block `human` and on the command `task.create`, in runs and processes: an expression as
+        with `wait` and `call` (`param(x)` of type “record” or `@name` of an earlier step); the table follows from the
+        expression, there is no separate key `table`. `to` stays an object (guardrail 12). Rules know neither
+        parameters nor variables and refuse `record` as an unknown key; there the task stays with the record of the
+        rule.
+     2. **Precedence:** `record` wins over the hit or the record of the process (`ProcessFlow::taskRecord()`, one place
+        for `human` and `task.create`). If the expression is empty at run time (optional parameter), the task is
+        created without a record; the piece does not fail, because the record is only a link.
+     3. **Rights in one place:** visibility and link check read permission and row access as before via
+        `HumanTasks::recordLabel()` (`RecordChoices::labelOf()`); no new read site. Fixed people (`to.users`, no. 105)
+        must see the table of the task's record, in the validator (warning `recipient_gone`) as when the task is
+        created.
+     4. **Validator:** if the expression yields no record of a table, that is an error at `….record`
+        (`invalid_value`).
+     5. **User interface:** in the block editor the field “For which record” on “Task for people” and “Task for …”
+        (choice of parameters of type “record” and `@name`, empty = the record at that point); the summary adds “For
+        the record …”. On the page of a task the record is a recognisable link below the text and opens in a new tab,
+        so that the task stays open to carry on. The label of a step in the block editor is up to 160 characters long
+        (before 80).
+     6. **Assistants:** the data assistant (one-off processes) and the process assistant set `record` when a task is
+        about one particular record (system text, description of `draft_step`).
+     7. **`saft_min` (no. 109):** component `task_record` → 0.19.0, detected in `ProcessFormat::features()`; v0.18.0
+        refuses the key.
+     *Why:* tasks from one-off processes named the record only in the title; whoever worked on them had to look for it,
+     although the outcome often requires a change to it. An expression as with `wait` and `call` keeps one way of
+     writing “which record”.
+     *Consequence:* `ProcessFormat::HUMAN_KEYS`/`TASK_KEYS` with `record`, `ProcessFlow::taskRecord()`. No migration, no
+     new permission, no new read site, no new `.env` variable; plugin API unchanged (the process format is not in the
+     ApiManifest, `task.create` already knew `record`). Showing or changing data at the task remains stage 2 of #301
+     (concept first, do not anticipate the station “task” of business processes).

@@ -697,9 +697,12 @@ final class ProcessFlow
             $target['users'] = is_numeric($user) ? [(int) $user] : [];
         }
 
-        // Fest gewählte Personen (B-262): ein Pool wie eine Rolle; nur, wer noch aktives Mitglied ist und die Tabelle sieht.
+        [$taskTable, $taskKey] = $this->taskRecord($block, $scope, $recordTable, $hit);
+
+        // Fest gewählte Personen (B-262): ein Pool wie eine Rolle; nur, wer noch aktives Mitglied ist und die Tabelle der
+        // Aufgabe sieht.
         if (($fixed = FixedRecipients::ids($to)) !== []) {
-            $target['users'] = array_values(array_unique([...($target['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, (int) $instance->app_id, $recordTable)]));
+            $target['users'] = array_values(array_unique([...($target['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, (int) $instance->app_id, $taskTable ?? $recordTable)]));
         }
 
         $render = fn (mixed $text): array => is_array($text)
@@ -716,10 +719,31 @@ final class ProcessFlow
             'title' => $render($block['title']),
             'text' => isset($block['text']) ? $render($block['text']) : null,
             'fields' => $block['kind'] === HumanTask::INPUT ? array_values((array) ($block['fields'] ?? [])) : null,
-            'record_table_id' => $hit === null ? null : $recordTable?->id,
-            'record_key' => $hit === null ? null : (string) $hit->getKey(),
+            'record_table_id' => $taskKey === null ? null : $taskTable?->id,
+            'record_key' => $taskKey === null || $taskTable === null ? null : (string) $taskKey,
             'due_at' => $deadline,
         ], $roleId, $users);
+    }
+
+    /**
+     * Datensatz einer Aufgabe (`human`, `task.create`; B-298/E1, Nr. 110): `record` des Blocks (`param(x)`, `@name`) hat
+     * Vorrang vor dem Treffer bzw. dem Datensatz des Prozesses. Ist er leer, entsteht die Aufgabe ohne Datensatz.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array{0: CustomTable|null, 1: int|string|null}
+     *
+     * @throws FormulaException
+     */
+    public function taskRecord(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        if (! isset($block['record'])) {
+            return [$hit === null ? null : $hitTable, $hit?->getKey()];
+        }
+
+        [$name, $key] = $this->expressions->recordOf((string) $block['record'], $scope);
+        $table = $name === null || $key === null ? null : $this->lookup->byName($name);
+
+        return [$table, $table === null ? null : $key];
     }
 
     /**

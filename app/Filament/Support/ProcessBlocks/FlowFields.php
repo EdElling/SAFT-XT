@@ -78,6 +78,7 @@ final class FlowFields
                 ->live()
                 ->afterStateUpdated($host->sync()),
             NotifyFields::make($host, static fn (): bool => true),
+            self::record($host, 'task_record', 'task_record_help'),
             Group::make([
                 Text::make($host->text('human_fields_help'))->color('gray'),
                 ParamFields::make($host, 'inputs')->label($host->text('human_fields'))->hiddenLabel(false),
@@ -282,8 +283,11 @@ final class FlowFields
         ])->visible($visible);
     }
 
-    /** Der Datensatz, um den es geht: der der Stelle, eine Variable oder ein Parameter „Datensatz“. */
-    private static function record(FlowHost $host, string $label, string $help): Select
+    /**
+     * Der Datensatz, um den es geht: der der Stelle, eine Variable oder ein Parameter „Datensatz“ (`call`, `human`,
+     * `task.create`).
+     */
+    public static function record(BlockHost $host, string $label, string $help): Select
     {
         return Select::make('record')
             ->label($host->text($label))

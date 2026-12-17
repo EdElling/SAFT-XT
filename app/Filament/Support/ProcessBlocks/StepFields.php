@@ -144,6 +144,7 @@ final class StepFields
             $has(MenuUpdatePart::TYPE) && $host instanceof RunHost ? StructureFields::menuUpdate($host, self::is(MenuUpdatePart::TYPE)) : null,
             $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
             $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
+            $has(NotifyPart::TASK_TYPE) && $host instanceof RunHost ? FlowFields::record($host, 'task_record', 'task_record_help')->visible(self::is(NotifyPart::TASK_TYPE)) : null,
             $has(MailPart::TYPE) ? MailFields::make($host, self::is(MailPart::TYPE)) : null,
             $has(UpdatePart::TYPE, CreatePart::TYPE) ? ValuesFields::make($host, self::is(UpdatePart::TYPE, CreatePart::TYPE)) : null,
             $has(IfPart::TYPE) && $nests ? Group::make([
@@ -189,6 +190,9 @@ final class StepFields
      *
      * @param  array<string, mixed>  $state
      */
+    /** Höchstlänge der Angabe hinter der Art eines Schritts; reicht für Titel mit Platzhaltern (B-298/E1). */
+    private const int LABEL_LIMIT = 160;
+
     public static function label(BlockHost $host, array $state): string
     {
         if (! is_string($state['type'] ?? null)) {
@@ -226,7 +230,7 @@ final class StepFields
             default => '',
         };
 
-        return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, 80));
+        return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, self::LABEL_LIMIT));
     }
 
     /** Text der aktuellen Sprache, sonst der erste. */

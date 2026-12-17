@@ -1323,7 +1323,9 @@ compiti»** della dashboard mostra quelli aperti, la scadenza più vicina per pr
 
 - **Elenco:** compito, app, record (con link se potete vederlo), scadenza (in rosso se superata), stato e a chi è
   assegnato. Il filtro mostra i compiti aperti o svolti; vedete i compiti svolti se li avete svolti voi.
-- **Pagina di un compito:** un clic la apre con descrizione, record e processo. A seconda del tipo:
+- **Pagina di un compito:** un clic la apre con descrizione, record e processo. Se riguarda un record preciso, questo
+  compare come link subito sotto la descrizione e si apre in una nuova scheda; il compito resta aperto, e lo svolgete
+  dopo. A seconda del tipo:
   - **Approvazione:** **«Approva»** o **«Respingi»**, ciascuno con un’osservazione.
   - **Inserimento:** **«Compila»** apre i campi di cui il processo ha bisogno (p. es. motivo e numero di giorni);
     **«Invia»** li trasmette.

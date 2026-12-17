@@ -1240,7 +1240,9 @@ ones, the next deadline first, with their number in the heading.
 
 - **List:** task, app, record (with a link if you may see it), deadline (overdue in red), status and to whom it is
   assigned. The filter shows open or done tasks; you see done tasks that you completed yourself.
-- **Page of a task:** a click opens it with description, record and process. Depending on the kind:
+- **Page of a task:** a click opens it with description, record and process. If it is about a particular record, the
+  record is a link right below the description and opens in a new tab; the task stays open, and you complete it
+  afterwards. Depending on the kind:
   - **Approval:** **"Approve"** or **"Reject"**, each with a remark.
   - **Input:** **"Fill in"** opens the fields the process needs (e.g. reason and number of days); **"Submit"** sends
     them.

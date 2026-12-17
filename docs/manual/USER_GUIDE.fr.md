@@ -1394,7 +1394,9 @@ plus proche d’abord, et leur nombre dans l’en-tête.
 - **Liste :** tâche, app, enregistrement (avec lien si vous pouvez le voir), échéance (en rouge si dépassée), état et
   destinataire. Le filtre affiche les tâches ouvertes ou effectuées ; vous voyez les tâches effectuées si vous les
   avez effectuées vous-même.
-- **Page d’une tâche :** un clic l’ouvre avec la description, l’enregistrement et le processus. Selon le type :
+- **Page d’une tâche :** un clic l’ouvre avec la description, l’enregistrement et le processus. S’il s’agit d’un
+  enregistrement précis, il figure comme lien juste sous la description et s’ouvre dans un nouvel onglet ; la tâche
+  reste ouverte, et vous l’effectuez ensuite. Selon le type :
   - **Approbation :** **« Approuver »** ou **« Refuser »**, chacun avec une remarque.
   - **Saisie :** **« Remplir »** ouvre les champs dont le processus a besoin (p. ex. motif et nombre de jours) ;
     **« Envoyer »** les transmet.

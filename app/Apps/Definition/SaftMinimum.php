@@ -31,6 +31,8 @@ final class SaftMinimum
         'param_options' => '0.19.0',
         // Aufgabenart „Bestätigen“ (B-272 W2, Nr. 106).
         'confirm_task' => '0.19.0',
+        // Datensatz einer Aufgabe (`record` an `human` und `task.create`, B-298/E1, Nr. 110).
+        'task_record' => '0.19.0',
         // Gruppen und Startrecht je Gruppe (B-273 W3/W4, Nr. 107, 108).
         'automation_groups' => '0.19.0',
         // Formular einer Ansicht mit „nur lesen“ am Menüeintrag (B-265, Nr. 103); älter verlöre „nur lesen“.

@@ -3472,8 +3472,12 @@ starting person for reason and days and submits the request to the role "Schulle
   parameter); several entries add up. A role
   applies continuously: whoever gets it later sees the task too. If nobody is found who can complete the task, the
   instance fails.
-- **Who sees it:** active members of the app among the assignees and, if the task is attached to a record (process for
-  a record), only those who may read that record. Whoever has *Processes: manage* sees and completes every open task of
+- **`record`:** the record the task is about, e.g. `"record": "param(rechnung)"` or `@name` from an earlier step.
+  “My tasks” shows it as a link, so nobody has to look for it. Without it the task is attached to the record of the
+  process or the hit; in a process without a record (started by hand) therefore to none. If the parameter is empty
+  when the process runs, the task is created without a link. In the form the field is called **“For which record”**.
+- **Who sees it:** active members of the app among the assignees and, if the task is attached to a record, only those
+  who may read that record; selected people must see its table. Whoever has *Processes: manage* sees and completes every open task of
   the app. Whoever completes first completes for everyone.
 - **`title` and `text`:** per language with placeholders (`{{field}}`, `{{param(x).field}}`, `{{@name.field}}`), filled
   in when the task is created.
@@ -3496,7 +3500,8 @@ starting person for reason and days and submits the request to the role "Schulle
 
 **Tasks without waiting:** the command **`task.create`** creates a task **to do** without anyone waiting for it – in
 rules after saving, in runs per hit and in processes. Entries as for `notify` (`to`, `title`, `text`), plus `timeout`
-as a deadline: when it is reached, SAFT reminds once. The task is attached to the saved record or the hit. In the
+as a deadline: when it is reached, SAFT reminds once. The task is attached to the saved record or the hit; in runs and
+processes `record` names another one as with `human` (rules do not know this). In the
 effect `task.create` appears like `notify`, a trial run creates no task, and it cannot be undone. Personal runs and
 rules create tasks only for their owner. In the forms the action is called **"Task for …"**.
 

@@ -235,7 +235,7 @@ class AssistantProcessProposalTest extends ProcessTestCase
     {
         $user = $this->assistantUser();
         $instance = $this->approve($this->propose($user, $this->reminder([
-            ['id' => 'frage', 'block' => 'human', 'kind' => 'approve', 'to' => ['starter' => true], 'title' => 'Rechnung {{param(rechnung).nummer}} mahnen?', 'as' => 'ok'],
+            ['id' => 'frage', 'block' => 'human', 'kind' => 'approve', 'to' => ['starter' => true], 'title' => 'Rechnung {{param(rechnung).nummer}} mahnen?', 'as' => 'ok', 'record' => 'param(rechnung)'],
             ['id' => 'pruefen', 'block' => 'if', 'condition' => '@ok.approved', 'then' => [
                 ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => 'param(rechnung).mahnstufe + 1']],
             ]],
@@ -244,6 +244,8 @@ class AssistantProcessProposalTest extends ProcessTestCase
         $task = $instance->waitingTask();
         $this->assertNotNull($task);
         $this->assertSame([HumanTask::APPROVE, 'Rechnung R-1 mahnen?'], [$task->kind, $task->displayTitle()]);
+        // Der einmalige Prozess nennt den Datensatz der Aufgabe (B-298/E1): „Meine Aufgaben“ verlinkt ihn.
+        $this->assertSame([$this->table()->id, (string) $this->invoices['R-1']], [$task->record_table_id, $task->record_key]);
 
         app(HumanTasks::class)->complete($task, $user, ['approved' => true]);
 

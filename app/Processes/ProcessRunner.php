@@ -754,7 +754,7 @@ final class ProcessRunner
 
         // Fest gewählte Personen (B-262): nur, wer noch aktives Mitglied der App ist und die Tabelle des Bausteins sieht.
         if (in_array($command, ['notify', ProcessFormat::MAIL, ProcessFormat::TASK], true) && ($fixed = FixedRecipients::ids((array) ($block['to'] ?? []))) !== []) {
-            $input['to']['users'] = array_values(array_unique([...(array) ($input['to']['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, (int) $instance->app_id, $hitTable)]));
+            $input['to']['users'] = array_values(array_unique([...(array) ($input['to']['users'] ?? []), ...app(FixedRecipients::class)->keep($fixed, (int) $instance->app_id, $this->recipientTable($command, $input, $hitTable))]));
         }
 
         // „starter“ ist die Person, die die Instanz gestartet hat (B-142 P3.3): Nach einem Wartepunkt handelt niemand
@@ -1348,8 +1348,8 @@ final class ProcessRunner
     }
 
     /**
-     * Eingabe von `task.create` (B-142 P3.3): Empfänger und Texte wie `notify`, Bezug zum Treffer bzw. zum Datensatz des
-     * Prozesses, Frist aus `timeout` (Formel oder Dauer ab jetzt).
+     * Eingabe von `task.create` (B-142 P3.3): Empfänger und Texte wie `notify`, Bezug zum Datensatz aus `record` bzw. zum
+     * Treffer oder Datensatz des Prozesses (B-298/E1), Frist aus `timeout` (Formel oder Dauer ab jetzt).
      *
      * @param  array<string, mixed>  $block
      * @return array<string, mixed>
@@ -1360,8 +1360,10 @@ final class ProcessRunner
     {
         $input = $this->notifyInput($block, $scope, $hitTable, $hit);
 
-        if ($hitTable !== null && $hit !== null) {
-            $input['record'] = ['table' => $hitTable->name, 'id' => $hit->getKey()];
+        [$table, $key] = $this->flow->taskRecord($block, $scope, $hitTable, $hit);
+
+        if ($table !== null && $key !== null) {
+            $input['record'] = ['table' => $table->name, 'id' => $key];
         }
 
         if (isset($block['timeout'])) {
@@ -1369,6 +1371,19 @@ final class ProcessRunner
         }
 
         return array_filter($input, static fn (mixed $value): bool => $value !== null);
+    }
+
+    /**
+     * Tabelle, die fest gewählte Personen sehen müssen: bei `task.create` mit Datensatz dessen Tabelle (B-298/E1), sonst
+     * die des Bausteins.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function recipientTable(string $command, array $input, ?CustomTable $hitTable): ?CustomTable
+    {
+        $name = $command === ProcessFormat::TASK ? ($input['record']['table'] ?? null) : null;
+
+        return is_string($name) ? ($this->lookup->byName($name) ?? $hitTable) : $hitTable;
     }
 
     /** @param  array<string, mixed>  $document */

@@ -303,9 +303,21 @@ final class ProcessSummary
             $text .= ' '.__('processes.summary.human_fields', ['fields' => implode(', ', $fields)]);
         }
 
-        $text .= $this->deadline($block['timeout'] ?? null, 'timeout', $hitTable);
+        $text .= $this->taskRecord($block, $hitTable).$this->deadline($block['timeout'] ?? null, 'timeout', $hitTable);
 
         return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.report_as', ['as' => $block['as']]) : $text;
+    }
+
+    /**
+     * Datensatz einer Aufgabe als Zusatz (B-298/E1): „ Zum Datensatz „Rechnung“ (Parameter).“; ohne `record` nichts.
+     *
+     * @param  array<mixed>  $block
+     */
+    private function taskRecord(array $block, ?string $hitTable): string
+    {
+        return is_string($block['record'] ?? null) && trim($block['record']) !== ''
+            ? ' '.__('processes.summary.task_record', ['record' => $this->text->record($block['record'], $hitTable)])
+            : '';
     }
 
     /**
@@ -509,7 +521,7 @@ final class ProcessSummary
         // To-do in „Meine Aufgaben“ (B-142 P3.3), mit Frist.
         if ($command === ProcessFormat::TASK) {
             return __('processes.summary.task', ['to' => $this->recipients((array) ($block['to'] ?? []), $hitTable), 'title' => SummaryText::text($block['title'] ?? null)])
-                .$this->deadline($block['timeout'] ?? null, 'due', $hitTable);
+                .$this->taskRecord($block, $hitTable).$this->deadline($block['timeout'] ?? null, 'due', $hitTable);
         }
 
         $table = is_string($block['table'] ?? null) ? $block['table'] : null;

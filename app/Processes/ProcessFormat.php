@@ -102,7 +102,7 @@ final class ProcessFormat
      * Schlüssel eines Blocks `human`; `kind` ist `approve`, `input` (dann mit `fields` wie `params`) oder `confirm`
      * (B-272 W2: zur Kenntnis nehmen ohne Ablehnen).
      */
-    public const array HUMAN_KEYS = ['id', 'block', 'kind', 'to', 'title', 'text', 'fields', 'timeout', 'on_timeout', 'as'];
+    public const array HUMAN_KEYS = ['id', 'block', 'kind', 'to', 'title', 'text', 'fields', 'record', 'timeout', 'on_timeout', 'as'];
 
     public const array HUMAN_KINDS = ['approve', 'input', 'confirm'];
 
@@ -119,7 +119,7 @@ final class ProcessFormat
     public const string TASK = 'task.create';
 
     /** Schlüssel eines Befehlsblocks `task.create`. */
-    public const array TASK_KEYS = ['id', 'block', 'command', 'to', 'title', 'text', 'timeout'];
+    public const array TASK_KEYS = ['id', 'block', 'command', 'to', 'title', 'text', 'record', 'timeout'];
 
     /** Einheiten von `wait for` mit ihrer Obergrenze (zusammen höchstens ein Jahr). */
     public const array WAIT_UNITS = ['minutes' => 525_600, 'hours' => 8_760, 'days' => 365];
@@ -418,6 +418,11 @@ final class ProcessFormat
         foreach ($blocks as $block) {
             if (($block['block'] ?? null) === self::HUMAN && ($block['kind'] ?? null) === 'confirm') {
                 $features[] = 'confirm_task';
+            }
+
+            // Datensatz einer Aufgabe (B-298/E1, Nr. 110): v0.18.0 lehnt `record` an `human` und `task.create` ab.
+            if (array_key_exists('record', $block) && (($block['block'] ?? null) === self::HUMAN || ($block['command'] ?? null) === self::TASK)) {
+                $features[] = 'task_record';
             }
         }
 

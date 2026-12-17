@@ -3610,8 +3610,12 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
   einem Parameter „Person“); mehrere Angaben
   ergänzen sich. Eine Rolle gilt laufend: Wer sie später bekommt, sieht die Aufgabe auch. Findet sich niemand, der
   die Aufgabe erledigen kann, schlägt die Instanz fehl.
-- **Wer sie sieht:** aktive Mitglieder der App unter den Zugewiesenen und, wenn die Aufgabe an einem Datensatz hängt
-  (Prozess für einen Datensatz), nur wer diesen Datensatz lesen darf. Wer *Prozesse: verwalten* hat, sieht und
+- **`record`:** der Datensatz, um den es in der Aufgabe geht, etwa `"record": "param(rechnung)"` oder `@name` aus einem
+  früheren Schritt. „Meine Aufgaben“ zeigt ihn als Link, damit niemand ihn suchen muss. Ohne Angabe hängt die Aufgabe
+  am Datensatz des Prozesses bzw. am Treffer; in einem Prozess ohne Datensatz (Start von Hand) also an keinem. Ist der
+  Parameter beim Lauf leer, entsteht die Aufgabe ohne Link. Im Formular heisst das Feld **„Zu welchem Datensatz“**.
+- **Wer sie sieht:** aktive Mitglieder der App unter den Zugewiesenen und, wenn die Aufgabe an einem Datensatz hängt,
+  nur wer diesen Datensatz lesen darf; bestimmte Personen müssen seine Tabelle sehen. Wer *Prozesse: verwalten* hat, sieht und
   erledigt jede offene Aufgabe der App. Wer zuerst erledigt, erledigt für alle.
 - **`title` und `text`:** je Sprache mit Platzhaltern (`{{feld}}`, `{{param(x).feld}}`, `{{@name.feld}}`), beim
   Anlegen der Aufgabe eingesetzt.
@@ -3636,7 +3640,8 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
 **Aufgaben ohne Warten:** Der Befehl **`task.create`** legt eine Aufgabe zum **Erledigen** an, ohne dass jemand darauf
 wartet – in Regeln nach dem Speichern, in Läufen je Treffer und in Prozessen. Angaben wie bei `notify` (`to`,
 `title`, `text`), dazu `timeout` als Frist: Ist sie erreicht, erinnert SAFT einmal. Die Aufgabe hängt am gespeicherten
-Datensatz bzw. am Treffer. In der Wirkung steht `task.create` wie `notify`, im Probelauf entsteht keine Aufgabe, und
+Datensatz bzw. am Treffer; in Läufen und Prozessen nennt `record` wie bei `human` einen anderen (Regeln kennen das
+nicht). In der Wirkung steht `task.create` wie `notify`, im Probelauf entsteht keine Aufgabe, und
 zurücknehmen lässt sie sich nicht. Persönliche Läufe und Regeln legen Aufgaben nur für ihre Eigentümerin an. In den
 Formularen heisst die Aktion **„Aufgabe an …“**.
 

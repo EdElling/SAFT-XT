@@ -24,6 +24,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\IconPosition;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
@@ -115,6 +117,16 @@ class ViewMyTask extends ViewRecord
                 TextEntry::make('text')->label(__('human_tasks.fields.text'))->columnSpanFull()
                     ->state(fn (HumanTask $record): ?string => $record->displayText())
                     ->visible(fn (HumanTask $record): bool => $record->displayText() !== null),
+                // Der Datensatz, an dem die Aufgabe hängt (B-298/E1): erkennbar als Link, in neuem Tab, damit die Aufgabe
+                // zum Weitermachen offen bleibt.
+                TextEntry::make('record_key')->label(__('human_tasks.fields.record'))->columnSpanFull()
+                    ->state(fn (HumanTask $record): ?string => app(HumanTasks::class)->recordLabel($record))
+                    ->url(fn (HumanTask $record): ?string => MyTaskResource::recordUrl($record), shouldOpenInNewTab: true)
+                    ->color('primary')
+                    ->icon('heroicon-m-arrow-top-right-on-square')
+                    ->iconPosition(IconPosition::After)
+                    ->weight(FontWeight::SemiBold)
+                    ->visible(fn (HumanTask $record): bool => $record->record_key !== null),
                 TextEntry::make('kind')->label(__('human_tasks.fields.kind'))
                     ->state(fn (HumanTask $record): string => __('human_tasks.kinds.'.$record->kind)),
                 TextEntry::make('status')->label(__('human_tasks.fields.status'))->badge()
@@ -124,10 +136,6 @@ class ViewMyTask extends ViewRecord
                         HumanTask::DONE => 'success',
                         default => 'gray',
                     }),
-                TextEntry::make('record_key')->label(__('human_tasks.fields.record'))
-                    ->state(fn (HumanTask $record): ?string => app(HumanTasks::class)->recordLabel($record))
-                    ->url(fn (HumanTask $record): ?string => MyTaskResource::recordUrl($record))
-                    ->visible(fn (HumanTask $record): bool => $record->record_key !== null),
                 TextEntry::make('process')->label(__('human_tasks.fields.process'))
                     ->state(fn (HumanTask $record): ?string => $record->process_instance?->displayName())
                     ->visible(fn (HumanTask $record): bool => $record->process_instance !== null),

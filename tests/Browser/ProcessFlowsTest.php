@@ -51,6 +51,7 @@ use Tests\DuskTestCase;
  * B-272 W2 (Nr. 106): Muster einschalten in der Liste der Prozesse und im Table-Designer, Herkunft, „Zur Kenntnis genommen“.
  * B-273 W3 (Nr. 107): Gruppen, Seite „Automatisierung“ mit Kacheln, Reiter „Handlungsbedarf“, inaktive Kacheln.
  * B-273 W4 (Nr. 108): Startrecht je Gruppe im Formular der Gruppe, Matrix „Wer darf was“, Kachel über das Gruppenrecht.
+ * B-298/E1 (Nr. 110): „Zu welchem Datensatz“ an der Aufgabe, Link auf der Seite der Aufgabe.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -293,6 +294,53 @@ class ProcessFlowsTest extends DuskTestCase
 
         $this->assertSame(1, $this->level());
         $this->assertEquals(['approved' => true, 'comment' => 'Passt so'], $task->refresh()->result);
+    }
+
+    /**
+     * PRZ-83 (B-298/E1, Nr. 110): Im Blockeditor zeigt der Schritt „Aufgabe für Menschen“ seinen langen Titel ungekürzt; im
+     * Feld „Zu welchem Datensatz“ den Parameter wählen und speichern. Die Aufgabe des einmaligen Prozesses zeigt den
+     * Datensatz auf ihrer Seite als Link unter dem Text, der sich in einem neuen Tab öffnet.
+     */
+    public function test_a_task_names_its_record_in_the_block_editor_and_links_it_on_its_page(): void
+    {
+        $title = 'Rechnung {{param(rechnung).nummer}} freigeben, vorher Betrag, Fälligkeit und Mahnstufe prüfen';
+        $definition = $this->defineHuman('freigabe_link', 'Rechnung freigeben', [
+            ['id' => 'freigabe', 'block' => 'human', 'kind' => 'approve', 'to' => ['starter' => true], 'title' => ['de' => $title], 'text' => ['de' => 'Bitte prüfen']],
+        ], [['command' => 'record.search', 'table' => 'rechnungen']]);
+
+        $this->browse(function (Browser $browser) use ($definition, $title): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-flow-form-section')
+                ->waitForTextIn('[data-flow-form-part="steps"]', '1 Schritt', 15);
+            $this->expandSection($browser, 'data-flow-form-part="steps"')
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Aufgabe für Menschen: Freigeben oder ablehnen: '.$title, 15);
+            $browser->clickAtXPath("//*[@data-flow-form-part='steps']//*[contains(@class, 'fi-fo-repeater-item-header')][contains(., 'Aufgabe für Menschen')]")
+                ->waitForText('Zu welchem Datensatz', 15);
+            // Native Auswahl im offenen Eintrag; sein Schlüssel ist unbekannt.
+            $record = (string) $browser->driver->executeScript("return [...document.querySelectorAll('[data-flow-form-part=\"steps\"] select[id$=\".record\"]')].find(s => s.offsetParent !== null)?.id ?? '';");
+            $this->assertNotSame('', $record);
+            $browser->select('select[id="'.$record.'"]', 'param(rechnung)')->pause(800);
+            $this->assertSame('param(rechnung)', $browser->value('select[id="'.$record.'"]'));
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $version = $definition->refresh()->latestVersion();
+        $this->assertSame('param(rechnung)', $version?->document()['steps'][0]['record'] ?? null);
+        app(ProcessApproval::class)->approve($version, $this->admin);
+        $this->start($definition->refresh(), $this->admin);
+        $task = HumanTask::query()->sole();
+        $this->assertSame((string) $this->invoice, $task->record_key);
+
+        $this->browse(function (Browser $browser) use ($task): void {
+            $browser->visit('/admin/my-tasks/'.$task->uuid)
+                ->waitForText('Bitte prüfen', 15)
+                ->assertSee('Rechnungen: R-1');
+            $link = $browser->driver->executeScript("const a = [...document.querySelectorAll('a')].find(a => a.innerText.includes('Rechnungen: R-1')); return a ? [a.getAttribute('href'), a.getAttribute('target')] : null;");
+            $this->assertIsArray($link);
+            $this->assertStringContainsString('/admin/data/rechnungen', (string) $link[0]);
+            $this->assertSame('_blank', $link[1]);
+        });
     }
 
     /** PRZ-11: Eingabe: „Ausfüllen“ zeigt die Felder der Beschreibung, der Wert steht dem nächsten Schritt bereit; wer nicht zugewiesen ist, bekommt „Nicht gefunden“. */

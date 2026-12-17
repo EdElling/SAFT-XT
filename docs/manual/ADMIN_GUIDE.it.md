@@ -3641,8 +3641,12 @@ al ruolo «Schulleitung» (l’amministrazione richiede, la direzione decide):
   `param(x)` con un parametro «Persona»); più indicazioni si sommano. Un ruolo
   vale in modo continuo: chi lo riceve più tardi vede anche il compito. Se non si trova nessuno che possa svolgere il
   compito, l’istanza non riesce.
-- **Chi lo vede:** i membri attivi dell’app tra i destinatari e, se il compito è legato a un record (processo per un
-  record), solo chi può leggere quel record. Chi ha *Processi: gestire* vede e svolge ogni compito aperto dell’app. Chi
+- **`record`:** il record di cui si tratta nel compito, ad es. `"record": "param(rechnung)"` o `@nome` da un passo
+  precedente. «I miei compiti» lo mostra come link, così nessuno deve cercarlo. Senza indicazione il compito è legato
+  al record del processo o al risultato; in un processo senza record (avviato a mano) quindi a nessuno. Se il parametro
+  è vuoto durante l’esecuzione, il compito nasce senza link. Nel modulo il campo si chiama **«Per quale record»**.
+- **Chi lo vede:** i membri attivi dell’app tra i destinatari e, se il compito è legato a un record, solo chi può
+  leggere quel record; le persone scelte devono vedere la sua tabella. Chi ha *Processi: gestire* vede e svolge ogni compito aperto dell’app. Chi
   lo svolge per primo lo svolge per tutti.
 - **`title` e `text`:** per lingua con segnaposto (`{{campo}}`, `{{param(x).campo}}`, `{{@nome.campo}}`), inseriti alla
   creazione del compito.
@@ -3668,7 +3672,8 @@ al ruolo «Schulleitung» (l’amministrazione richiede, la direzione decide):
 **Compiti senza attesa:** il comando **`task.create`** crea un compito **da fare** senza che nessuno lo attenda – nelle
 regole dopo il salvataggio, nelle elaborazioni per risultato e nei processi. Indicazioni come per `notify` (`to`,
 `title`, `text`), più `timeout` come scadenza: una volta raggiunta, SAFT ricorda una volta. Il compito è legato al
-record salvato o al risultato. Nell’effetto `task.create` figura come `notify`; una prova non crea compiti, e il compito
+record salvato o al risultato; nelle elaborazioni e nei processi `record` ne indica un altro come per `human` (le regole
+non lo conoscono). Nell’effetto `task.create` figura come `notify`; una prova non crea compiti, e il compito
 non si può annullare. Elaborazioni e regole personali creano compiti solo per la loro proprietaria. Nei moduli l’azione
 si chiama **«Compito per …»**.
 
