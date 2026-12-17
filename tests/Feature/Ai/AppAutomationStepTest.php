@@ -217,7 +217,8 @@ class AppAutomationStepTest extends DynamicDataTestCase
         RunProposal::store($session->refresh(), ['name' => ['de' => 'Lauf'], 'steps' => []]);
         $this->assertSame(['name' => ['de' => 'Lauf'], 'steps' => []], RunProposal::draft($session->refresh()));
         $this->assertSame([], RuleDraft::draft($session), 'Der Lauf ist keine Regel.');
-        $this->assertSame([['type' => AutomationStep::GROUP, 'name' => 'G']], AppPartProposal::items($session), 'Die Einträge bleiben.');
+        // assertEquals: MySQL ordnet die Schlüssel einer JSON-Spalte neu.
+        $this->assertEquals([['type' => AutomationStep::GROUP, 'name' => 'G']], AppPartProposal::items($session), 'Die Einträge bleiben.');
         $this->assertSame(ProcessFormat::RUN, AutomationStep::piece($session)['kind'], 'Die Art bleibt beim Speichern.');
 
         $names = array_keys(app(ToolRegistry::class)->for($context(), $context()->maxLevel));
