@@ -1614,7 +1614,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 - **App gestalten:** die Beschreibung, die letzten Gesprächsrunden, das **Fachkonzept** der App, der Entwurf, Name,
   Beschreibung und Tabellen der App mit Feldern (Namen, Typen, Verknüpfungen, Formeln), die freigegebenen Tabellen
   anderer Apps und die Prüfergebnisse. Keine Datensätze. Beim Erzeugen bzw. Ergänzen gehen die neuen Bezeichnungen zum
-  Übersetzen an den Anbieter. In den weiteren Schritten zusätzlich die vorhandenen Auswertungen, der Menübaum der App, die Rollen der App mit ihren Rechten und der Anzahl Mitglieder (keine Namen) bzw. die Vorlagen der App mit Grundtabelle. Im Schritt Automatisierung die Muster, die Tabellen der App, ihre Rollen und Gruppen und die Regeln, Läufe und Prozesse der App mit Schlüssel, Name, Art, Gruppe und Stand – ohne ihren Inhalt. Im Schritt Testdaten je Tabelle die Felder mit Pflicht, Grenzen und Auswahlwerten, die Tabellenregeln und Ihr Hinweis – keine Datensätze, auch keine Stammdaten, auf die SAFT verknüpft.
+  Übersetzen an den Anbieter. In den weiteren Schritten zusätzlich die vorhandenen Auswertungen, der Menübaum der App, die Rollen der App mit ihren Rechten und der Anzahl Mitglieder (keine Namen) bzw. die Vorlagen der App mit Grundtabelle. Im Schritt Automatisierung die Muster, die Tabellen der App, ihre Rollen und Gruppen und die Regeln, Läufe und Prozesse der App mit Schlüssel, Name, Art, Gruppe und Stand – ohne ihren Inhalt – und die Startrechte der Rollen; beim Bauen einer Regel, eines Laufs oder Prozesses aus Worten zusätzlich deren Entwurf. Im Schritt Testdaten je Tabelle die Felder mit Pflicht, Grenzen und Auswahlwerten, die Tabellenregeln und Ihr Hinweis – keine Datensätze, auch keine Stammdaten, auf die SAFT verknüpft.
 - **Fachkonzept beim Auswertungs-Assistenten:** Hat die Person in der aktuellen App *KI-Assistent: App gestalten*,
   geht das Fachkonzept der App mit; der Hinweis über dem Eingabefeld nennt es.
 - **Assistent für Läufe:** die Anfrage, die letzten Gesprächsrunden, der Lauf im Editor (Definition ohne Datensätze), das
@@ -2041,6 +2041,18 @@ Entwurf sichtbar, und ein Hinweis steht über der Vorschau.
   geben frei und aktivieren sie auf der Seite des Prozesses und vergeben dort oder im Rollenformular die Startrechte.
   Vorhandene Regeln, Läufe und Prozesse ändert der Schritt nur in ihrer Gruppe, nie im Inhalt; er löscht, deaktiviert
   und gibt nichts frei. Höchstens zwölf Einträge je Vorschlag.
+  Wo kein Muster passt, baut der Assistent **Regeln, Läufe und Prozesse aus Ihren Worten**, eines nach dem anderen
+  mit denselben Bausteinen und derselben Prüfung wie die Assistenten auf den Seiten der Regeln, Läufe und Prozesse
+  (Auslöser oder Auswahl, Parameter, Schritte). Was die Prüfung nicht besteht, kommt nicht in den Entwurf. Die Vorschau
+  zeigt je Eintrag Art und Name, die Beschreibung und aufklappbar **„Was die Regel / der Lauf / der Prozess tut“**.
+  Zuständig ist immer eine Rolle, die startende Person oder ein Personenfeld, nie eine fest gewählte Person; ein
+  Zeitplan gehört nicht dazu, er wird nach der Freigabe eingerichtet. Höchstens drei Regeln, Läufe und Prozesse aus
+  Worten je Vorschlag. Haben Sie zusätzlich *Rollen: bearbeiten*, schlägt der Assistent auch **Startrechte je Rolle**
+  vor: für einen Lauf, Prozess oder eine Regel mit Knopf, auch für einen neuen aus demselben Vorschlag, oder für eine
+  ganze Gruppe (wie [„Starten dürfen“](#startrechte-und-wer-darf-was)). Er gibt Rechte nur dazu, nimmt keine weg und
+  legt keine Rolle an; hat die Rolle das Recht schon oder noch keine Mitglieder, steht das als Hinweis in der Zeile.
+  Ein Startrecht gibt nichts frei: Gestartet werden kann erst, wenn Sie die Definition freigegeben und aktiviert
+  haben.
 - **Dokumentvorlagen** (dazu *Dokumente: verwalten* in der App): Der Assistent sammelt die gewünschten Dokumente und
   lässt jede Vorlage vom **Vorlagen-Assistenten** schreiben – aus dem Gespräch und dem Fachkonzept: Empfänger, Text mit
   Platzhaltern, Positionen aus einer Kind-Tabelle, Dateiname und, wenn Sie einen Versand wünschen, die E-Mail (An,

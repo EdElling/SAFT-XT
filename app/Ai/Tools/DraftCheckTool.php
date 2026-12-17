@@ -69,11 +69,11 @@ final class DraftCheckTool extends DraftTool
         }
 
         // Für einen Datensatz gestartet (Nr. 87): Im Gespräch gibt es keinen Datensatz, also nur die Prüfung.
-        if ($context->isFlowForm() && (($definition['trigger']['on'] ?? null) === ProcessFormat::ON_RECORD)) {
+        if ($context->draftKind() === ProcessFormat::PROCESS && (($definition['trigger']['on'] ?? null) === ProcessFormat::ON_RECORD)) {
             return new ToolOutcome([...$content, 'trial_skipped' => 'The process starts for a record, and there is none here. The check above is complete; there is no trial run.']);
         }
 
-        if ($context->isProcessForm() || $context->isFlowForm()) {
+        if ($context->draftKind() !== null) {
             try {
                 $params = $this->service->params(array_values(array_filter((array) ($definition['params'] ?? []), 'is_array')), [], CarbonImmutable::now());
             } catch (Throwable) {

@@ -226,9 +226,10 @@ adjust it there (if you like with its assistant) and activate it (Administrator 
 ### The process from the Automation step does not start.
 
 It is not approved yet. In the **Automation** step of “Design app” the assistant creates copies of the supplied
-patterns **inactive and without approval** and grants no start rights. Open the process under **Automation ›
-Processes**, check its flow and the responsible people, approve and activate it; that needs *Processes: manage*. Who
-may start it you set there or in the role form, also for a whole group (Administrator guide, Apps and Supplied
+patterns and rules, runs and processes from your words **inactive and without approval**. Open the process under
+**Automation › Processes** (runs and rules in their lists), check the flow and the responsible, approve and activate
+it; this needs *Processes: manage*. A start right the assistant gave a role also takes effect only then. Who may
+start it you set there or in the role form, also for a whole group (Administrator guide, Apps and Supplied
 patterns).
 
 ### The report assistant does not know the business concept.

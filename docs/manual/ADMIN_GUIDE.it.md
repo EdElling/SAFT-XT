@@ -1638,7 +1638,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 - **Progettare l’app:** la descrizione, gli ultimi turni della conversazione, il **concetto funzionale** dell’app, la
   bozza, nome, descrizione e tabelle dell’app con i campi (nomi, tipi, collegamenti, formule), le tabelle condivise di
   altre app e i risultati delle verifiche. Nessun record. Alla creazione o al completamento le nuove etichette vanno al
-  provider per la traduzione. Nei passi successivi inoltre i report esistenti, l’albero dei menu dell’app, i ruoli dell’app con i loro diritti e il numero di membri (senza nomi) o i modelli dell’app con la tabella di base. Nel passo Automazione i modelli forniti, le tabelle, i ruoli e i gruppi dell’app e le sue regole, elaborazioni e processi con chiave, nome, tipo, gruppo e stato – senza il loro contenuto. Nel passo Dati di test per tabella i campi con obbligo, limiti e valori di scelta, le regole della tabella e la Sua indicazione – nessun record, nemmeno i dati di base a cui SAFT collega.
+  provider per la traduzione. Nei passi successivi inoltre i report esistenti, l’albero dei menu dell’app, i ruoli dell’app con i loro diritti e il numero di membri (senza nomi) o i modelli dell’app con la tabella di base. Nel passo Automazione i modelli forniti, le tabelle, i ruoli e i gruppi dell’app e le sue regole, elaborazioni e processi con chiave, nome, tipo, gruppo e stato – senza il loro contenuto – e i diritti di avvio dei ruoli; durante la costruzione di una regola, elaborazione o processo dalle parole anche la sua bozza. Nel passo Dati di test per tabella i campi con obbligo, limiti e valori di scelta, le regole della tabella e la Sua indicazione – nessun record, nemmeno i dati di base a cui SAFT collega.
 - **Concetto funzionale nell’assistente dei report:** se la persona ha *Assistente IA: progettare l’app* nell’app
   attuale, il concetto funzionale dell’app viene trasmesso; l’avviso sopra il campo di inserimento lo menziona.
 - **Assistente per le elaborazioni:** la richiesta, gli ultimi turni della conversazione, l’elaborazione nell’editor
@@ -2067,6 +2067,17 @@ bozza restano visibili e sopra l’anteprima compare un avviso.
   descrizioni; le verificate, approvate e attivate sulla pagina del processo e assegnate i diritti di avvio lì o nel
   modulo del ruolo. Il passo modifica regole, elaborazioni e processi esistenti solo nel loro gruppo, mai nel
   contenuto; non elimina, non disattiva e non approva nulla. Al massimo dodici voci per proposta.
+  Dove nessun modello è adatto, l’assistente costruisce **regole, elaborazioni e processi dalle vostre parole**, uno
+  dopo l’altro, con gli stessi elementi e la stessa verifica degli assistenti sulle pagine di regole, elaborazioni e
+  processi (attivazione o selezione, parametri, passi). Ciò che non supera la verifica non entra nella bozza.
+  L’anteprima indica per ogni voce tipo e nome, la descrizione e, apribile, **«Cosa fa la regola / l’elaborazione /
+  il processo»**. Responsabile è sempre un ruolo, la persona che avvia o un campo persona, mai una persona fissa; una
+  pianificazione non ne fa parte e si imposta dopo l’approvazione. Al massimo tre regole, elaborazioni e processi
+  descritti per proposta. Se avete anche *Ruoli: modificare*, l’assistente propone anche **diritti di avvio per
+  ruolo**: per un’elaborazione, un processo o una regola con pulsante, anche nuovi della stessa proposta, o per un
+  intero gruppo (come [«Possono avviare»](#diritti-di-avvio-e-chi-può-cosa)). Aggiunge soltanto diritti, non ne toglie
+  e non crea ruoli; se il ruolo ha già il diritto o non ha ancora membri, la riga lo segnala. Un diritto di avvio non
+  approva nulla: l’avvio è possibile solo dopo che avete approvato e attivato la definizione.
 - **Modelli di documento** (in più *Documenti: gestire* nell’app): l’assistente raccoglie i documenti desiderati e fa
   scrivere ogni modello dall’**assistente dei modelli** – dalla conversazione e dal concetto funzionale: destinatario,
   testo con segnaposto, posizioni da una tabella figlia, nome del file e, se desidera un invio, l’e-mail (a, oggetto,

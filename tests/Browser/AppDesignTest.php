@@ -364,6 +364,56 @@ class AppDesignTest extends DuskTestCase
     }
 
     /**
+     * FAP-45: Schritt Automatisierung (B-051 P6b.3b) mit vorbereitetem Vorschlag: ein Prozess aus Worten und ein
+     * Startrecht für eine Rolle; Vorschau mit Art, Name, aufklappbaren Schritten und Startrecht, Plan mit Rollenschritt,
+     * „Automatisierung anlegen“. Der Prozess ist inaktiv und ohne Freigabe, die Rolle hat das Startrecht.
+     */
+    public function test_automation_step_creates_a_process_from_words_and_a_start_right(): void
+    {
+        $app = App::query()->orderBy('id')->firstOrFail();
+        app(DynamicSchemaService::class)->createTable(['app_id' => $app->id, 'name' => 'aw_antraege', 'label' => 'Anträge'], [
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
+        ]);
+        $role = Role::query()->create(['name' => 'Antragsleitung', 'guard_name' => 'web', 'app_id' => $app->id]);
+        $process = ['name' => self::label('Antrag prüfen'), 'description' => self::label('Die Leitung prüft einen Antrag.'), 'kind' => 'process', 'format' => 'saft-process/1',
+            'trigger' => ['on' => 'record', 'table' => 'aw_antraege', 'manual' => true],
+            'steps' => [['id' => 'ok', 'block' => 'human', 'kind' => 'approve', 'to' => ['role' => 'Antragsleitung'], 'title' => 'Antrag prüfen', 'as' => 'ok']]];
+        $this->partSession($app, AutomationStep::KEY, [
+            ['type' => 'process', 'name' => 'antrag_pruefen', 'definition' => $process],
+            ['type' => AutomationStep::START_RIGHT, 'role' => 'Antragsleitung', 'automation' => 'antrag_pruefen'],
+        ]);
+
+        $this->browse(function (Browser $browser) use ($app): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/app-design?app='.$app->id.'&step=automation')
+                ->waitFor('[data-design-step="automation"][data-state="proposed"]', 15)
+                ->assertSee('Der Vorschlag ist geprüft und bereit: „Automatisierung anlegen“.')
+                ->assertSee('Antrag prüfen')
+                ->assertSee('Die Leitung prüft einen Antrag.')
+                ->assertSee('Startrecht für Rolle „Antragsleitung“')
+                ->assertSee('darf „antrag_pruefen“ starten')
+                ->assertSee('Hinweis: Die Rolle hat noch keine Mitglieder')
+                ->click('[data-design-item-steps] summary')
+                ->waitForText('Was der Prozess tut', 5)
+                ->assertPresent('[data-design-item-steps][open] li')
+                ->assertPresent('[data-design-plan-step="automation:create"]')
+                ->assertPresent('[data-design-plan-step="role:update"]');
+
+            $this->clickVisibleButton($browser, 'Automatisierung anlegen');
+            $browser->waitForText('inaktiv und ohne Freigabe angelegt', 15);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Automatisierung anlegen'));
+            $browser->waitForText('Angewendet:', 60)
+                ->waitFor('[data-design-last-applied]', 15)
+                ->assertSeeIn('[data-design-last-applied]', 'Zuletzt angewendet am')
+                ->assertMissing('[data-design-plan-step="role:update"]');
+        });
+
+        $created = ProcessDefinition::query()->where('key', 'antrag_pruefen')->firstOrFail();
+        $this->assertSame([false, null], [$created->is_active, $created->current_version]);
+        $this->assertTrue($role->refresh()->hasPermissionTo('processes.run.antrag_pruefen'));
+    }
+
+    /**
      * FAP-38: Schritt Testdaten (B-241): Tabellen in der Reihenfolge der Verknüpfungen, eine Tabelle mit Daten gesperrt,
      * Prüfung der Auswahl, Hinweis über der Liste und am Datensatz, „Testdaten entfernen“ mit Rückfrage. Erzeugen fragt
      * die KI und lässt sich im Dusk-Server nicht fälschen: Die Testdaten entstehen hier wie aus der Arbeit, über den

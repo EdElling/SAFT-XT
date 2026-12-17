@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Ai\Agent;
 
+use App\Ai\Design\AutomationStep;
+use App\Ai\Proposals\AppPartProposal;
 use App\Commands\DataLevel;
 use App\Models\AssistantSession;
 use App\Models\User;
+use App\Processes\ProcessFormat;
 
 /**
  * Wer mit dem Assistenten arbeitet, wo und woran (AI_AGENTS.md §13.8 Anforderung 1): Person, App, Modus und Gegenstand
@@ -82,6 +85,22 @@ final readonly class AgentContext
         return is_string($step) && $step !== '' ? $step : null;
     }
 
+    /**
+     * Art des Entwurfs, an dem die Entwurfswerkzeuge arbeiten (B-051 P6b.3b): `run`, `process` oder `rule` im
+     * Formular-Assistenten der Läufe, Prozesse bzw. Regeln oder im offenen Stück des Schritts „Automatisierung“; sonst
+     * null. Die Werkzeuge fragen diese eine Stelle.
+     */
+    public function draftKind(): ?string
+    {
+        return match (true) {
+            $this->isProcessForm() => ProcessFormat::RUN,
+            $this->isFlowForm() => ProcessFormat::PROCESS,
+            $this->isRuleForm() => ProcessFormat::RULE,
+            $this->designStep() === AutomationStep::KEY && in_array($this->subject[AutomationStep::PIECE] ?? null, AutomationStep::PIECE_KINDS, true) => (string) $this->subject[AutomationStep::PIECE],
+            default => null,
+        };
+    }
+
     /** Persönlicher Lauf im Formular-Assistenten der Läufe. */
     public function personal(): bool
     {
@@ -90,6 +109,14 @@ final readonly class AgentContext
 
     public static function of(AssistantSession $session, User $user): self
     {
-        return new self($user, $session->app_id, $session->agentMode(), (array) ($session->context ?? []), sessionId: $session->id);
+        $subject = (array) ($session->context ?? []);
+        // Offenes Stück des Schritts „Automatisierung“ (P6b.3b): seine Art bestimmt die Werkzeuge der nächsten Anfrage.
+        $draft = (array) ($session->draft ?? []);
+
+        if (($subject['step'] ?? null) === AutomationStep::KEY && ($draft['type'] ?? null) === AppPartProposal::KEY && isset($draft[AutomationStep::PIECE]['kind'])) {
+            $subject[AutomationStep::PIECE] = (string) $draft[AutomationStep::PIECE]['kind'];
+        }
+
+        return new self($user, $session->app_id, $session->agentMode(), $subject, sessionId: $session->id);
     }
 }

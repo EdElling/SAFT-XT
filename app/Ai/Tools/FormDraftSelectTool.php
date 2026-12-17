@@ -7,6 +7,7 @@ namespace App\Ai\Tools;
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMode;
 use App\Ai\Proposals\RunProposal;
+use App\Processes\ProcessFormat;
 
 /**
  * `draft_select` im Formular-Assistenten der Läufe (B-233): setzt die Auswahl des Laufs im Editor, ohne Auswahlkarte und
@@ -27,7 +28,7 @@ final class FormDraftSelectTool extends DraftTool
     /** Nur auf der Seite eines Laufs; ein Prozess hat keine Auswahl vorne (`draft_trigger`). */
     public function available(AgentContext $context): bool
     {
-        return $context->sessionId !== null && $context->isProcessForm();
+        return $context->sessionId !== null && $context->draftKind() === ProcessFormat::RUN;
     }
 
     public function description(): string

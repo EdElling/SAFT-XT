@@ -3765,3 +3765,52 @@ no. n".
      `DraftTranslator` translates groups and descriptions of automations. No migration, no new permission, no new read
      site, no new `.env` variable, plugin API unchanged. Open: rules, runs and processes from words and start rights per
      role in this step (P6b.3b, B-302, EdElling/SAFT-XT-planung#306).
+     *Addendum* (17.12.2026, No. 112): Point 5 holds with two extensions: new rules, runs and processes from words, and
+     start rights added to roles.
+112. **Step “Automation”: rules, runs and processes from words in the open piece, start rights per role only added**
+     (17.12.2026, B-051 P6b.3b, EdElling/SAFT-XT-planung#306, stage 2 of #285; APPS.md §7.1.3, PROCESSES.md §15;
+     WORKFLOWS.md §9 guardrails 1, 3, 7, 8, 9, 11 and 12, CONFIG_PERSPECTIVE.md §8 guardrails 3, 4 and 7, MASKS.md §11
+     guardrails 4, 6 and 7, BUSINESS_PROCESSES.md section 12 points 3 and 5; addendum to No. 60, 69, 81, 100, 108 and
+     111). Decided (go 17.12.2026, all recommendations) and implemented:
+     1. **One open piece (“workbench”):** `automation_open` opens a new rule, run or process or an entry of the draft;
+        the piece is kept in the draft of the session under `piece`. While it is open, the **existing draft tools** of
+        the form assistants work on it (rules `rule_trigger`, `rule_step`, `rule_check`, No. 81; runs `draft_select`,
+        `draft_params`, `draft_step`, `draft_check`, No. 69; processes `draft_trigger`, `draft_params`, `draft_step`,
+        `draft_check`, `app_objects`, No. 100; plus `validate`). `RunProposal` and `RuleDraft` then read and write their
+        draft in the piece. The tools ask `AgentContext::draftKind()`; `AgentContext::of()` reads the kind of the open
+        piece so that the next request gets exactly the tools of that kind.
+     2. **One text source for the formats:** the description of rule, run and process is a set of static methods of
+        `RuleFormProfile`, `ProcessFormProfile` and `FlowFormProfile`; the form assistants and the step use the same
+        lines (the instructions of the form assistants are unchanged character for character). All three formats are
+        in the cached part of the step's instructions, the open piece uncached with the draft.
+     3. **Taken over checked:** `automation_take` checks like the page of the definition (`RunProposal::formCheck`,
+        `RuleDraft::formCheck`, i.e. `ProcessValidator` with derived effect); errors stop it, warnings go along. The key
+        is made from the name (transliterated in the language of the person, free in the installation). `merge()`
+        checks the entry again with the same validator.
+     4. **Entry** `{type: rule|run|process, name, definition, group}` becomes an automation in the part `automations`:
+        new, inactive, without approval (No. 49, 97), origin “from words” only until applied. Not possible and reported
+        as a problem: an existing key (the step does not change what exists, point 5 of No. 111 holds), fixed persons
+        `to.users` (they do not travel, No. 105), a group on a rule, a `call` outside the definitions of the app. Name and
+        description are in the language of the person; `DraftTranslator` translates them when applying.
+     5. **Start rights** `{type: start_right, role, automation | group}`: `processes.run.<key>` for a run, process or
+        rule with a button, also for a new one in the draft, or `processes.group.<uuid>` for a group. `merge()` adds the
+        right to the permissions of the role in the definition, sorted and without duplicates (B-294).
+     6. **Only with *Roles: edit*** (`StartRoles::grantable()`, No. 108): without it the tools
+        `start_right_set`/`start_right_remove` are missing and such an entry is a problem. When proposing: only roles of
+        the app, an existing target only through `GrantablePermissions` (No. 60). When applying (`authorize()`):
+        *Roles: edit* and every added right through `GrantablePermissions`, unless it belongs to a definition or group
+        the same plan creates (the executor creates automations before roles).
+     7. **`allows()` stays narrow:** for roles only a change whose only attribute is `permissions` and which only adds
+        rights starting with `processes.run.` or `processes.group.`; nothing removed, no role created, no other right.
+        Removing stays with the matrix, the role form and “May start”.
+     8. **State as a note** (lesson of B-262): if the role already has the right, there is no plan step; if it has no
+        members, the row says so. Neither stops the proposal.
+     9. **Limits:** at most 12 entries, of them at most 3 rules, runs and processes from words. A start right approves
+        nothing; a new definition starts only after its approval.
+     *Why:* the same tools and validators as on the pages of the definitions keep format and rules in one place; one
+     piece at a time keeps the tool list and the instructions small. Start rights are rights of roles: they follow the
+     same limits as the role form and “May start” and are checked again when applying.
+     *Consequence:* new tools `automation_open`, `automation_take`, `automation_remove`, `start_right_set`,
+     `start_right_remove`; `AgentContext::draftKind()`; formats as static methods of the three form profiles.
+     `saft-app/1` unchanged (rules, runs, processes and start rights existed; no entry in `SaftMinimum::SINCE`). No
+     migration, no new permission, no new read site, no new `.env` variable, plugin API unchanged.

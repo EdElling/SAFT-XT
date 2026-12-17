@@ -3909,3 +3909,55 @@ durch Nr. n“ markiert.
      `DraftTranslator` übersetzt Gruppen und Beschreibungen der Automatisierungen. Keine Migration, kein neues Recht,
      keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert. Offen: Regeln, Läufe und Prozesse aus
      Worten und Startrechte je Rolle in diesem Schritt (P6b.3b, B-302, EdElling/SAFT-XT-planung#306).
+     *Nachtrag* (17.12.2026, Nr. 112): Punkt 5 gilt mit zwei Erweiterungen: neue Regeln, Läufe und Prozesse aus Worten
+     und bei Rollen hinzugefügte Startrechte.
+112. **Schritt „Automatisierung“: Regeln, Läufe und Prozesse aus Worten im offenen Stück, Startrechte je Rolle nur
+     hinzufügen** (17.12.2026, B-051 P6b.3b, EdElling/SAFT-XT-planung#306, Etappe 2 von #285; APPS.md §7.1.3,
+     PROCESSES.md §15; WORKFLOWS.md §9 Leitplanken 1, 3, 7, 8, 9, 11 und 12, CONFIG_PERSPECTIVE.md §8 Leitplanken 3, 4
+     und 7, MASKS.md §11 Leitplanken 4, 6 und 7, BUSINESS_PROCESSES.md Abschnitt 12 Punkte 3 und 5; Nachtrag zu Nr. 60,
+     69, 81, 100, 108 und 111). Entschieden (Go 17.12.2026, alle Empfehlungen) und umgesetzt:
+     1. **Ein offenes Stück („Werkbank“):** `automation_open` öffnet eine neue Regel, einen Lauf oder Prozess oder einen
+        Eintrag des Entwurfs; das Stück steht im Entwurf der Sitzung unter `piece`. Solange es offen ist, arbeiten die
+        **vorhandenen Entwurfswerkzeuge** der Formular-Assistenten daran (Regeln `rule_trigger`, `rule_step`,
+        `rule_check`, Nr. 81; Läufe `draft_select`, `draft_params`, `draft_step`, `draft_check`, Nr. 69; Prozesse
+        `draft_trigger`, `draft_params`, `draft_step`, `draft_check`, `app_objects`, Nr. 100; dazu `validate`).
+        `RunProposal` und `RuleDraft` lesen und schreiben ihren Entwurf dann im Stück. Die Werkzeuge fragen
+        `AgentContext::draftKind()`; `AgentContext::of()` liest die Art des offenen Stücks, damit die nächste Anfrage
+        genau die Werkzeuge dieser Art bekommt.
+     2. **Eine Textquelle für die Formate:** Die Beschreibung von Regel, Lauf und Prozess steht als statische Methoden in
+        `RuleFormProfile`, `ProcessFormProfile` und `FlowFormProfile`; die Formular-Assistenten und der Schritt nutzen
+        dieselben Zeilen (die Anweisungen der Formular-Assistenten sind Zeichen für Zeichen unverändert). Alle drei
+        Formate stehen im gecachten Teil der Anweisung des Schritts, das offene Stück ungecacht beim Entwurf.
+     3. **Übernehmen geprüft:** `automation_take` prüft wie die Seite der Definition (`RunProposal::formCheck`,
+        `RuleDraft::formCheck`, also `ProcessValidator` mit abgeleiteter Wirkung); Fehler halten an, Hinweise gehen mit.
+        Der fachliche Schlüssel entsteht aus dem Namen (in der Sprache der Person umschrieben, frei in der Installation).
+        `merge()` prüft den Eintrag noch einmal mit demselben Prüfer.
+     4. **Eintrag** `{type: rule|run|process, name, definition, group}` wird zur Automatisierung im Teil `automations`:
+        neu, inaktiv, ohne Freigabe (Nr. 49, 97), Herkunft „aus Worten“ nur bis zum Anwenden. Nicht möglich und als
+        Problem gemeldet: ein vorhandener Schlüssel (Vorhandenes ändert der Schritt nicht, Punkt 5 von Nr. 111 bleibt),
+        fest gewählte Personen `to.users` (reisen nicht, Nr. 105), eine Gruppe an einer Regel, ein `call` ausserhalb der
+        Definitionen der App. Name und Beschreibung stehen in der Sprache der Person; `DraftTranslator` übersetzt sie
+        beim Anwenden.
+     5. **Startrechte** `{type: start_right, role, automation | group}`: `processes.run.<key>` für einen Lauf, Prozess
+        oder eine Regel mit Knopf, auch für eine neue im Entwurf, oder `processes.group.<uuid>` für eine Gruppe. `merge()`
+        ergänzt das Recht in den Rechten der Rolle in der Definition, sortiert und ohne Doppel (B-294).
+     6. **Nur mit *Rollen: bearbeiten*** (`StartRoles::grantable()`, Nr. 108): Ohne dieses Recht fehlen die Werkzeuge
+        `start_right_set`/`start_right_remove`, und ein solcher Eintrag ist ein Problem. Beim Vorschlag: nur Rollen der
+        App, ein vorhandenes Ziel nur über `GrantablePermissions` (Nr. 60). Beim Anwenden (`authorize()`): *Rollen:
+        bearbeiten* und jedes hinzugefügte Recht über `GrantablePermissions`, ausser es gehört zu einer Definition oder
+        Gruppe, die derselbe Plan anlegt (der Ausführer legt Automatisierungen vor den Rollen an).
+     7. **`allows()` bleibt eng:** Bei Rollen nur eine Änderung, deren einziges Attribut `permissions` ist und die nur
+        Rechte mit `processes.run.` oder `processes.group.` hinzufügt; nichts entfernen, keine Rolle anlegen, kein anderes
+        Recht. Entfernen bleibt Matrix, Rollenformular und „Starten dürfen“.
+     8. **Zustand als Hinweis** (Lehre B-262): Hat die Rolle das Recht schon, entsteht kein Planschritt; hat sie keine
+        Mitglieder, sagt es die Zeile. Beides hält den Vorschlag nicht an.
+     9. **Grenzen:** höchstens 12 Einträge, davon höchstens 3 Regeln, Läufe und Prozesse aus Worten. Ein Startrecht gibt
+        nichts frei; eine neue Definition startet erst nach der Freigabe.
+     *Warum:* Dieselben Werkzeuge und Prüfer wie auf den Seiten der Definitionen halten Format und Regeln an einer Stelle;
+     ein Stück auf einmal hält Werkzeugliste und Anweisung klein. Startrechte sind Rechte an Rollen: Sie folgen denselben
+     Grenzen wie das Rollenformular und „Starten dürfen“ und werden beim Anwenden noch einmal geprüft.
+     *Folge:* Neue Werkzeuge `automation_open`, `automation_take`, `automation_remove`, `start_right_set`,
+     `start_right_remove`; `AgentContext::draftKind()`; Formate als statische Methoden der drei Formular-Profile.
+     `saft-app/1` unverändert (Regeln, Läufe, Prozesse und Startrechte gab es schon; kein Eintrag in
+     `SaftMinimum::SINCE`). Keine Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable,
+     Plugin-API unverändert.

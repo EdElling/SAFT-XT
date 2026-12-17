@@ -236,10 +236,11 @@ d’administration, Apps).
 ### Le processus de l’étape Automatisation ne démarre pas.
 
 Il n’est pas encore approuvé. À l’étape **Automatisation** de « Concevoir l’app », l’assistant crée des copies des
-modèles fournis **inactives et sans approbation** et n’attribue aucun droit de lancement. Ouvrez le processus sous
-**Automatisation › Processus**, vérifiez le déroulement et les responsables, approuvez-le et activez-le ; il faut
-pour cela *Processus : gérer*. Qui peut le lancer, vous le définissez là ou dans le formulaire du rôle, aussi pour
-tout un groupe (Guide d’administration, Apps et Modèles fournis).
+modèles fournis et des règles, traitements et processus à partir de vos mots **inactifs et sans approbation**.
+Ouvrez le processus sous **Automatisation › Processus** (traitements et règles dans leurs listes), vérifiez le
+déroulement et les responsables, approuvez-le et activez-le ; il faut pour cela *Processus : gérer*. Un droit de
+lancement que l’assistant a donné à un rôle n’agit lui aussi qu’ensuite. Qui peut lancer, vous le définissez là ou
+dans le formulaire du rôle, aussi pour tout un groupe (Guide d’administration, Apps et Modèles fournis).
 
 ### L’assistant des rapports ne connaît pas le concept métier.
 

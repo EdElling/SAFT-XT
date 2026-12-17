@@ -4,33 +4,52 @@ declare(strict_types=1);
 
 namespace App\Ai\Design;
 
+use App\Ai\Proposals\AppPartProposal;
+use App\Ai\Proposals\RuleDraft;
+use App\Ai\Proposals\RunProposal;
+use App\Apps\GrantablePermissions;
 use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
 use App\Exceptions\BusinessRuleException;
 use App\Models\App;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
 use App\Models\Role;
 use App\Models\User;
+use App\Processes\FixedRecipients;
 use App\Processes\Patterns\PatternSettings;
 use App\Processes\Patterns\ProcessPatterns;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessSummary;
 use App\Processes\ProcessValidator;
+use App\Processes\Rules\RuleFormat;
+use App\Processes\Rules\RuleSummary;
+use App\Processes\StartRoles;
 use Ramsey\Uuid\Uuid;
+use Throwable;
 
 /**
  * Schritt „Automatisierung“ (B-051 P6b.3a, EdElling/SAFT-XT-planung#305, APPS.md §7.1.3 Schritt 6): mitgelieferte
  * Muster je Tabelle als Kopie (gewöhnlicher Prozess, Nr. 106) und Gruppen der Läufe und Prozesse (Nr. 107). Neue
  * Definitionen entstehen über den Änderungsplan inaktiv und ohne Freigabe (Nr. 49, 97); vorhandene ändert der Schritt
- * nur in ihrer Gruppe. Startrechte und Regeln, Läufe und Prozesse aus Worten folgen mit P6b.3b.
+ * nur in ihrer Gruppe. Dazu Regeln, Läufe und Prozesse aus Worten (P6b.3b, #306): Der Assistent baut sie Stück für
+ * Stück mit den Entwurfswerkzeugen der Formular-Assistenten (Nr. 69, 81, 100) im offenen Stück der Sitzung (`piece`)
+ * und übernimmt sie geprüft als Eintrag; ihr Inhalt prüft hier noch einmal derselbe ProcessValidator.
  *
  * Einträge des Entwurfs:
  * - `{type: pattern, pattern, table, assignee, role, days, group}`: Kopie eines Musters; `group` ist der Name einer
  *   vorhandenen oder im Entwurf neuen Gruppe.
  * - `{type: group, name, new_name, description, sort_order, automations}`: neue Gruppe bzw. vorhandene (gleicher Name)
  *   ändern; `automations` sind fachliche Schlüssel vorhandener Läufe und Prozesse, die in die Gruppe kommen.
+ * - `{type: rule|run|process, name, definition, group}`: neue Definition aus Worten; `name` ist der fachliche Schlüssel,
+ *   `definition` der Entwurf der Werkzeuge (mit Name und Beschreibung in der Sprache der Person).
+ * - `{type: start_right, role, automation | group}`: Startrecht einer Rolle der App je Definition
+ *   (`processes.run.<key>`, auch für eine neue im Entwurf) oder je Gruppe (`processes.group.<uuid>`). Nur hinzufügen,
+ *   nur mit *Rollen: bearbeiten* und nur, was GrantablePermissions zulässt – beim Vorschlag und beim Anwenden (Nr. 60,
+ *   108).
  */
 final readonly class AutomationStep implements DesignsAutomations, DesignStep
 {
@@ -40,8 +59,19 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
 
     public const string GROUP = 'group';
 
+    public const string START_RIGHT = 'start_right';
+
     /** Höchstens so viele Einträge je Vorschlag. */
     public const int MAX_ITEMS = 12;
+
+    /** Höchstens so viele Regeln, Läufe und Prozesse aus Worten je Vorschlag (P6b.3b). */
+    public const int MAX_WORDS = 3;
+
+    /** Offenes Stück im Entwurf der Sitzung: `{kind, entry, …Entwurf der Werkzeuge}`. */
+    public const string PIECE = 'piece';
+
+    /** Arten aus Worten. */
+    public const array PIECE_KINDS = [ProcessFormat::RULE, ProcessFormat::RUN, ProcessFormat::PROCESS];
 
     /** Herkunft einer Kopie in der Definition, nur zwischen Einfügen und applied() (geht nicht ins Paket). */
     public const string ORIGIN = 'origin';
@@ -49,7 +79,12 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
     /** Was der Schritt an vorhandenen Gruppen ändern darf. */
     private const array GROUP_ATTRS = ['name', 'description', 'sort_order'];
 
-    public function __construct(private ProcessPatterns $patterns, private ProcessValidator $validator) {}
+    public function __construct(
+        private ProcessPatterns $patterns,
+        private ProcessValidator $validator,
+        private RunProposal $runs,
+        private RuleDraft $rules,
+    ) {}
 
     public function key(): string
     {
@@ -71,6 +106,10 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
 
         if (count($items) > self::MAX_ITEMS) {
             $problems[] = __('app_design.automation.errors.too_many', ['max' => self::MAX_ITEMS]);
+        }
+
+        if (count(array_filter($items, static fn (array $item): bool => in_array($item['type'] ?? null, self::PIECE_KINDS, true))) > self::MAX_WORDS) {
+            $problems[] = __('app_design.automation.errors.too_many_words', ['max' => self::MAX_WORDS]);
         }
 
         $locale = app()->getLocale();
@@ -96,6 +135,16 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
                 continue;
             }
 
+            if (in_array($type, self::PIECE_KINDS, true)) {
+                $problems = [...$problems, ...$this->words($definition, $item, $app, $taken)];
+
+                continue;
+            }
+
+            if ($type === self::START_RIGHT) {
+                continue;
+            }
+
             if ($type !== self::PATTERN) {
                 $problems[] = __('app_design.automation.errors.type', ['type' => is_scalar($type) ? (string) $type : '?']);
 
@@ -105,9 +154,20 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
             $problems = [...$problems, ...$this->pattern($definition, $item, $app, $tables->all(), $roles, $taken, $seen)];
         }
 
+        // Startrechte zuletzt: Sie nennen Definitionen und Gruppen auch aus dem Entwurf.
+        $rights = array_values(array_filter($items, static fn (array $item): bool => ($item['type'] ?? null) === self::START_RIGHT));
+
+        if ($rights !== []) {
+            $problems = [...$problems, ...$this->startRights($definition, $rights, $app, $user)];
+        }
+
         return ['definition' => $definition, 'problems' => array_values(array_unique($problems))];
     }
 
+    /**
+     * Eng: neue Definitionen und Gruppen, die Gruppe vorhandener, Gruppen ändern und bei Rollen nur hinzugefügte
+     * Startrechte (`processes.run.`, `processes.group.`) – nichts entfernen, keine Rolle anlegen, kein anderes Recht.
+     */
     public function allows(ChangeStep $step): bool
     {
         $attrs = array_column($step->changes, 'attr');
@@ -115,15 +175,160 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
         return match ($step->kind) {
             'automation' => $step->action === ChangeStep::CREATE || ($step->action === ChangeStep::UPDATE && $attrs !== [] && array_diff($attrs, ['group']) === []),
             'automation_group' => $step->action === ChangeStep::CREATE || ($step->action === ChangeStep::UPDATE && $attrs !== [] && array_diff($attrs, self::GROUP_ATTRS) === []),
+            'role' => $step->action === ChangeStep::UPDATE && $attrs === ['permissions'] && self::onlyAddsStartRights($step->changes[0]),
             default => false,
         };
     }
 
+    /**
+     * Prozesse verwalten; für Startrechte dazu *Rollen: bearbeiten* und jedes neue Recht über GrantablePermissions,
+     * ausser es gehört zu einer Definition oder Gruppe, die derselbe Plan anlegt (es gibt sie vorher noch nicht).
+     */
     public function authorize(ChangePlan $plan, App $app, User $user): void
     {
         if (! ProcessPermissions::canManage($user, (int) $app->id)) {
             throw new BusinessRuleException(__('processes.errors.manage'), 'app_design.automation.manage');
         }
+
+        $roles = array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->kind === 'role');
+
+        if ($roles === []) {
+            return;
+        }
+
+        if (StartRoles::grantable($user, (int) $app->id) === []) {
+            throw new BusinessRuleException(__('app_design.automation.errors.start_right_update'), 'app_design.automation.roles');
+        }
+
+        $created = [];
+
+        foreach ($plan->steps as $step) {
+            if ($step->action === ChangeStep::CREATE && $step->kind === 'automation') {
+                $created[] = ProcessDefinition::RUN_PERMISSION_PREFIX.($step->target['name'] ?? '');
+            } elseif ($step->action === ChangeStep::CREATE && $step->kind === 'automation_group') {
+                $created[] = ProcessGroup::START_PERMISSION_PREFIX.$step->key;
+            }
+        }
+
+        foreach ($roles as $step) {
+            $change = $step->changes[0];
+            $added = array_values(array_diff(array_diff((array) $change['to'], (array) $change['from']), $created));
+
+            if (count(GrantablePermissions::filter($added, (int) $app->id, GrantablePermissions::isCentral($user, 'update'))) !== count($added)) {
+                throw new BusinessRuleException(__('app_design.automation.errors.start_right_grant', ['role' => $step->label]), 'app_design.automation.grant');
+            }
+        }
+    }
+
+    /** @param  array{attr: string, from: mixed, to: mixed}  $change */
+    private static function onlyAddsStartRights(array $change): bool
+    {
+        $from = (array) $change['from'];
+        $to = (array) $change['to'];
+        $added = array_diff($to, $from);
+
+        return array_diff($from, $to) === [] && $added !== [] && array_filter($added, static fn (mixed $p): bool => ! is_string($p)
+            || ! (str_starts_with($p, ProcessDefinition::RUN_PERMISSION_PREFIX) || str_starts_with($p, ProcessGroup::START_PERMISSION_PREFIX))) === [];
+    }
+
+    /**
+     * Startrechte in die Rollen der Definition (sortiert, ohne Doppel; B-294). Ein Recht, das die Rolle schon hat,
+     * ändert nichts (die Zeile sagt es).
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  list<array<string, mixed>>  $items
+     * @return list<string>
+     */
+    private function startRights(array &$definition, array $items, App $app, User $user): array
+    {
+        if (StartRoles::grantable($user, (int) $app->id) === []) {
+            return [__('app_design.automation.errors.start_right_update')];
+        }
+
+        $problems = [];
+        $central = GrantablePermissions::isCentral($user, 'update');
+        $existing = ProcessDefinition::query()->where('app_id', $app->id)->pluck('key')->flip()->all();
+        $groups = ProcessGroup::query()->where('app_id', $app->id)->pluck('uuid')->flip()->all();
+        $roles = Role::query()->where('app_id', $app->id)->pluck('uuid', 'name')->all();
+
+        foreach ($items as $item) {
+            $target = $this->startTarget($definition, $item);
+
+            if (is_string($target)) {
+                $problems[] = $target;
+
+                continue;
+            }
+
+            $permission = $target['permission'];
+            // Neu im Entwurf: gehört zu dieser App, GrantablePermissions kennt es erst nach dem Anlegen.
+            $new = ! ($target['group'] ? isset($groups[$target['key']]) : isset($existing[$target['key']]));
+            $roleName = trim((string) ($item['role'] ?? ''));
+            $index = null;
+
+            foreach ((array) ($definition['roles'] ?? []) as $i => $role) {
+                if (($role['key'] ?? null) === ($roles[$roleName] ?? false)) {
+                    $index = $i;
+                }
+            }
+
+            if ($index === null) {
+                $problems[] = __('app_design.automation.errors.start_right_role', ['role' => $roleName === '' ? '?' : $roleName]);
+
+                continue;
+            }
+
+            if (! $new && GrantablePermissions::filter([$permission], (int) $app->id, $central) === []) {
+                $problems[] = __('app_design.automation.errors.start_right_grant', ['role' => $roleName]);
+
+                continue;
+            }
+
+            $permissions = array_values(array_unique([...array_map(strval(...), (array) ($definition['roles'][$index]['permissions'] ?? [])), $permission]));
+            sort($permissions);
+            $definition['roles'][$index]['permissions'] = $permissions;
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Ziel eines Startrechts: Recht, Schlüssel und ob es eine Gruppe ist; sonst das Problem als Text.
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, mixed>  $item
+     * @return array{permission: string, key: string, group: bool}|string
+     */
+    private function startTarget(array $definition, array $item): array|string
+    {
+        if (filled($item['group'] ?? null) === filled($item['automation'] ?? null)) {
+            return __('app_design.automation.errors.start_right_target', ['role' => (string) ($item['role'] ?? '?')]);
+        }
+
+        if (filled($item['group'] ?? null)) {
+            $index = self::groupIndex($definition, (string) $item['group']);
+
+            return $index === null
+                ? __('app_design.automation.errors.unknown_group', ['pattern' => (string) ($item['role'] ?? '?'), 'group' => (string) $item['group']])
+                : ['permission' => ProcessGroup::START_PERMISSION_PREFIX.$definition['automation_groups'][$index]['key'], 'key' => (string) $definition['automation_groups'][$index]['key'], 'group' => true];
+        }
+
+        $key = (string) $item['automation'];
+
+        foreach ((array) ($definition['automations'] ?? []) as $automation) {
+            if (($automation['name'] ?? null) !== $key) {
+                continue;
+            }
+
+            // Regeln haben ein Startrecht nur als Knopf (P2.4).
+            if (($automation['kind'] ?? null) === ProcessFormat::RULE && ! in_array(RuleFormat::MANUAL, (array) ($automation['document']['trigger']['events'] ?? []), true)) {
+                return __('app_design.automation.errors.start_right_rule', ['key' => $key]);
+            }
+
+            return ['permission' => ProcessDefinition::RUN_PERMISSION_PREFIX.$key, 'key' => $key, 'group' => false];
+        }
+
+        return __('app_design.automation.errors.unknown_automation', ['key' => $key]);
     }
 
     public function applied(App $app, array $definition, User $user): void
@@ -145,6 +350,10 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
         return implode(', ', array_filter([
             ($patterns = $count(self::PATTERN)) > 0 ? trans_choice('app_design.lines.patterns', $patterns, ['count' => $patterns]) : null,
             ($groups = $count(self::GROUP)) > 0 ? trans_choice('app_design.lines.groups', $groups, ['count' => $groups]) : null,
+            ($rules = $count(ProcessFormat::RULE)) > 0 ? trans_choice('app_design.lines.rules', $rules, ['count' => $rules]) : null,
+            ($runs = $count(ProcessFormat::RUN)) > 0 ? trans_choice('app_design.lines.runs', $runs, ['count' => $runs]) : null,
+            ($processes = $count(ProcessFormat::PROCESS)) > 0 ? trans_choice('app_design.lines.processes', $processes, ['count' => $processes]) : null,
+            ($rights = $count(self::START_RIGHT)) > 0 ? trans_choice('app_design.lines.start_rights', $rights, ['count' => $rights]) : null,
         ]));
     }
 
@@ -153,10 +362,18 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
      * (ProcessSummary, die eine Stelle für Klartext).
      *
      * @param  array<string, mixed>  $item
-     * @return array{title: string, description: string, summary: string, steps: list<array{depth: int, text: string}>}
+     * @return array{title: string, description: string, summary: string, steps: list<array{depth: int, text: string}>, steps_label?: string}
      */
     public function itemRow(array $item, App $app): array
     {
+        if (in_array($item['type'] ?? null, self::PIECE_KINDS, true)) {
+            return $this->wordsRow($item);
+        }
+
+        if (($item['type'] ?? null) === self::START_RIGHT) {
+            return $this->startRightRow($item, $app);
+        }
+
         if (($item['type'] ?? null) === self::GROUP) {
             $keys = array_values(array_filter(array_map(static fn (mixed $k): string => is_scalar($k) ? (string) $k : '', (array) ($item['automations'] ?? [])), filled(...)));
             $members = ProcessDefinition::query()->where('app_id', $app->id)->whereIn('key', $keys)->get()->keyBy('key');
@@ -371,11 +588,223 @@ final readonly class AutomationStep implements DesignsAutomations, DesignStep
     }
 
     /**
+     * Regel, Lauf oder Prozess aus Worten einfügen (P6b.3b): derselbe Prüfer wie auf der Seite der Definition, neu und
+     * inaktiv, ohne fest gewählte Personen (sie reisen nicht, Nr. 105).
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $taken  fachliche Schlüssel der App und des Entwurfs
+     * @return list<string>
+     */
+    private function words(array &$definition, array $item, App $app, array &$taken): array
+    {
+        $kind = (string) $item['type'];
+        $draft = (array) ($item['definition'] ?? []);
+        $label = self::text($draft['name'] ?? null);
+        $named = $label === '' ? (string) ($item['name'] ?? '?') : $label;
+        $key = (string) ($item['name'] ?? '');
+
+        if ($label === '') {
+            return [__('app_design.automation.errors.words_name', ['kind' => __('automation.kinds.'.$kind)])];
+        }
+
+        // Schlüssel sind in der Installation eindeutig, auch über Apps hinweg.
+        if (preg_match(ProcessFormat::NAME_PATTERN, $key) !== 1 || isset($taken[$key]) || ProcessDefinition::query()->where('key', $key)->exists()) {
+            return [__('app_design.automation.errors.words_key', ['name' => $named, 'key' => $key])];
+        }
+
+        $taken[$key] = true;
+        $groupKey = null;
+
+        if (filled($item['group'] ?? null)) {
+            if ($kind === ProcessFormat::RULE) {
+                return [__('app_design.automation.errors.rule_group', ['key' => $named])];
+            }
+
+            $index = self::groupIndex($definition, (string) $item['group']);
+
+            if ($index === null) {
+                return [__('app_design.automation.errors.unknown_group', ['pattern' => $named, 'group' => (string) $item['group']])];
+            }
+
+            $groupKey = (string) $definition['automation_groups'][$index]['key'];
+        }
+
+        if (($draft['kind'] ?? $kind) !== $kind) {
+            return [__('app_design.automation.errors.words_kind', ['name' => $named])];
+        }
+
+        $document = $kind === ProcessFormat::RULE ? $this->rules->formDocument($draft, (int) $app->id) : $this->runs->formDocument($draft, (int) $app->id, false);
+
+        if (FixedRecipients::present($document)) {
+            return [__('app_design.automation.errors.words_people', ['name' => $named])];
+        }
+
+        $errors = $this->validator->validate($document, (int) $app->id)->errors;
+
+        if ($errors !== []) {
+            return [__('app_design.automation.errors.check', ['pattern' => $named, 'errors' => implode(' · ', array_slice(array_column($errors, 'message'), 0, 3))])];
+        }
+
+        $description = array_filter((array) ($draft['description'] ?? []), static fn (mixed $text): bool => is_string($text) && filled($text));
+
+        $definition['automations'][] = array_filter([
+            'key' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'saft-app:'.$app->uuid.':automation:'.$key)->toString(),
+            'name' => $key,
+            'kind' => $kind,
+            'label' => array_filter((array) $draft['name'], static fn (mixed $text): bool => is_string($text) && filled($text)),
+            'description' => $description === [] ? null : $description,
+            'sort_order' => 0,
+            'log_verbose' => false,
+            'group' => $groupKey,
+            'document' => $document,
+            self::ORIGIN => ['words' => $kind],
+        ], static fn (mixed $value): bool => $value !== null);
+
+        return [];
+    }
+
+    /**
+     * Zeile einer Definition aus Worten: Art und Name, Beschreibung, Eckdaten, Schritte in Sätzen (ProcessSummary bzw.
+     * RuleSummary, die eine Stelle für Klartext).
+     *
+     * @param  array<string, mixed>  $item
+     * @return array{title: string, description: string, summary: string, steps: list<array{depth: int, text: string}>, steps_label: string}
+     */
+    private function wordsRow(array $item): array
+    {
+        $kind = (string) $item['type'];
+        $draft = (array) ($item['definition'] ?? []);
+        $document = $draft;
+        unset($document['name'], $document['description']);
+        $lines = [];
+
+        try {
+            $lines = $kind === ProcessFormat::RULE ? app(RuleSummary::class)->lines($document) : app(ProcessSummary::class)->lines($document);
+        } catch (Throwable) {
+            // Ein unfertiger Entwurf hat noch keine Sätze; die Prüfung nennt, was fehlt.
+        }
+
+        return [
+            'title' => __('app_design.automation.item.words', ['kind' => __('automation.kinds.'.$kind), 'name' => self::text($draft['name'] ?? null) ?: (string) ($item['name'] ?? '')]),
+            'description' => self::text($draft['description'] ?? null),
+            'summary' => implode(' · ', array_filter([
+                filled($item['group'] ?? null) ? __('app_design.automation.item.in_group', ['group' => (string) $item['group']]) : null,
+                __('app_design.automation.item.inactive'),
+            ], filled(...))),
+            'steps' => array_map(static fn (array $line): array => ['depth' => (int) $line['depth'], 'text' => (string) $line['text']], $lines),
+            'steps_label' => __('app_design.automation.item.steps_'.$kind),
+        ];
+    }
+
+    /**
+     * Zeile eines Startrechts; was nur am Zustand liegt (Recht schon da, Rolle ohne Mitglieder), steht als Hinweis da
+     * und hält den Vorschlag nicht an (Lehre B-262).
+     *
+     * @param  array<string, mixed>  $item
+     * @return array{title: string, description: string, summary: string, steps: list<array{depth: int, text: string}>}
+     */
+    private function startRightRow(array $item, App $app): array
+    {
+        $roleName = (string) ($item['role'] ?? '');
+        $role = Role::query()->where('app_id', $app->id)->where('name', $roleName)->with('permissions')->withCount('users')->first();
+        $group = filled($item['group'] ?? null);
+        $key = (string) ($item['automation'] ?? '');
+        $definition = $group ? null : ProcessDefinition::query()->where('app_id', $app->id)->where('key', $key)->first();
+        $permission = $group
+            ? (($uuid = ProcessGroup::query()->where('app_id', $app->id)->get()->first(fn (ProcessGroup $g): bool => self::sameName($g->getTranslations('name'), (string) $item['group']))?->uuid) === null ? null : ProcessGroup::START_PERMISSION_PREFIX.$uuid)
+            : ProcessDefinition::RUN_PERMISSION_PREFIX.$key;
+
+        return [
+            'title' => __('app_design.automation.item.start_right', ['role' => $roleName]),
+            'description' => $group
+                ? __('app_design.automation.item.start_group', ['group' => (string) $item['group']])
+                : __('app_design.automation.item.start_one', ['name' => $definition?->displayName() ?? $key]),
+            'summary' => implode(' · ', array_filter([
+                $role !== null && $permission !== null && $role->permissions->contains('name', $permission) ? __('app_design.automation.item.start_has') : null,
+                $role !== null && (int) $role->users_count === 0 ? __('app_design.automation.item.start_no_members') : null,
+            ])),
+            'steps' => [],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $names */
+    private static function sameName(array $names, string $name): bool
+    {
+        foreach ($names as $text) {
+            if (is_scalar($text) && mb_strtolower(trim((string) $text)) === mb_strtolower(trim($name))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Offenes Stück der Sitzung, null ohne (P6b.3b).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function piece(?AssistantSession $session): ?array
+    {
+        $draft = (array) ($session->draft ?? []);
+
+        if (($draft['type'] ?? null) !== AppPartProposal::KEY || ! is_array($draft[self::PIECE] ?? null)) {
+            return null;
+        }
+
+        return in_array($draft[self::PIECE]['kind'] ?? null, self::PIECE_KINDS, true) ? $draft[self::PIECE] : null;
+    }
+
+    /**
+     * Den Entwurf der Werkzeuge ins offene Stück schreiben; Art und Herkunft des Stücks bleiben.
+     *
+     * @param  array<string, mixed>  $slot
+     */
+    public static function storePiece(AssistantSession $session, array $slot): void
+    {
+        $piece = self::piece($session) ?? [];
+        $draft = (array) $session->draft;
+        $draft[self::PIECE] = [...$slot, 'kind' => $piece['kind'] ?? null, 'entry' => $piece['entry'] ?? null];
+        $session->forceFill(['draft' => $draft])->saveQuietly();
+    }
+
+    /**
+     * Stück öffnen (null: schliessen, ohne zu übernehmen).
+     *
+     * @param  array<string, mixed>|null  $piece
+     */
+    public static function openPiece(AssistantSession $session, ?array $piece): void
+    {
+        $draft = (array) $session->draft;
+
+        if ($piece === null) {
+            unset($draft[self::PIECE]);
+        } else {
+            $draft[self::PIECE] = $piece;
+        }
+
+        $session->forceFill(['draft' => [...$draft, 'type' => AppPartProposal::KEY, 'items' => array_values((array) ($draft['items'] ?? []))]])->saveQuietly();
+    }
+
+    /** Text in der Sprache der Person, sonst der erste vorhandene. */
+    public static function text(mixed $value): string
+    {
+        if (is_string($value)) {
+            return trim($value);
+        }
+
+        $value = array_filter((array) $value, static fn (mixed $text): bool => is_string($text) && filled($text));
+
+        return trim((string) ($value[app()->getLocale()] ?? reset($value) ?: ''));
+    }
+
+    /**
      * Freier fachlicher Schlüssel: in der Installation und im Entwurf noch nicht vergeben, bei Bedarf mit `_2`, `_3` …
      *
      * @param  array<string, mixed>  $taken
      */
-    private static function freeKey(string $base, array $taken): string
+    public static function freeKey(string $base, array $taken): string
     {
         $key = $base;
 

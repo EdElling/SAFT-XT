@@ -223,9 +223,16 @@ final class DraftTranslator
             $definition['automation_groups'][$g]['description'] = $apply($group['description'] ?? null, 'automation group description');
         }
 
-        // Beschreibung einer Musterkopie aus „App gestalten“ (P6b.3a); der Name kommt je Sprache aus dem Muster.
+        // Beschreibung einer Musterkopie aus „App gestalten“ (P6b.3a; der Name kommt je Sprache aus dem Muster), Name
+        // und Beschreibung einer Regel, eines Laufs oder Prozesses aus Worten (P6b.3b).
         foreach ((array) ($definition['automations'] ?? []) as $i => $automation) {
-            $definition['automations'][$i]['description'] = $apply($automation['description'] ?? null, 'process description');
+            if (array_key_exists('label', (array) $automation)) {
+                $definition['automations'][$i]['label'] = $apply($automation['label'], 'process name');
+            }
+
+            if (array_key_exists('description', (array) $automation)) {
+                $definition['automations'][$i]['description'] = $apply($automation['description'], 'process description');
+            }
         }
 
         return $definition;

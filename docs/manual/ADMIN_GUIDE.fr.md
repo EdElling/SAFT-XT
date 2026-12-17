@@ -1687,7 +1687,7 @@ l’assistant » supprime les anciennes conversations.
 - **Concevoir l’app :** la description, les derniers tours de la conversation, le **concept métier** de l’app, le
   brouillon, le nom, la description et les tables de l’app avec leurs champs (noms, types, liaisons, formules), les
   tables partagées d’autres apps et les résultats de vérification. Aucun enregistrement. Lors de la création ou du
-  complément, les nouveaux libellés partent chez le fournisseur pour être traduits. Dans les étapes suivantes en plus les rapports existants, l’arborescence des menus de l’app, les rôles de l’app avec leurs droits et le nombre de membres (sans noms) ou les modèles de l’app avec leur table de base. À l’étape Automatisation les modèles fournis, les tables, rôles et groupes de l’app et ses règles, traitements et processus avec clé, nom, type, groupe et état – sans leur contenu. À l’étape Données de test, par table les champs avec obligation, limites et valeurs de choix, les règles de la table et votre indication – aucun enregistrement, pas même les données de base vers lesquelles SAFT crée des liaisons.
+  complément, les nouveaux libellés partent chez le fournisseur pour être traduits. Dans les étapes suivantes en plus les rapports existants, l’arborescence des menus de l’app, les rôles de l’app avec leurs droits et le nombre de membres (sans noms) ou les modèles de l’app avec leur table de base. À l’étape Automatisation les modèles fournis, les tables, rôles et groupes de l’app et ses règles, traitements et processus avec clé, nom, type, groupe et état – sans leur contenu – et les droits de lancement des rôles ; lors de la construction d’une règle, d’un traitement ou d’un processus à partir de mots, aussi son brouillon. À l’étape Données de test, par table les champs avec obligation, limites et valeurs de choix, les règles de la table et votre indication – aucun enregistrement, pas même les données de base vers lesquelles SAFT crée des liaisons.
 - **Concept métier dans l’assistant des rapports :** si la personne a *Assistant IA : concevoir l’app* dans l’app
   actuelle, le concept métier de l’app est transmis ; la remarque au-dessus du champ de saisie le mentionne.
 - **Assistant pour les traitements :** la demande, les derniers tours de la conversation, le traitement dans l’éditeur
@@ -2136,6 +2136,18 @@ métier et le brouillon restent visibles et une remarque figure au-dessus de l�
   vérifiez, approuvez et activez sur la page du processus et attribuez les droits de lancement là ou dans le
   formulaire du rôle. L’étape ne modifie les règles, traitements et processus existants que dans leur groupe, jamais
   dans leur contenu ; elle ne supprime, ne désactive et n’approuve rien. Au plus douze entrées par proposition.
+  Là où aucun modèle ne convient, l’assistant construit des **règles, traitements et processus à partir de vos mots**,
+  l’un après l’autre, avec les mêmes éléments et la même vérification que les assistants des pages des règles,
+  traitements et processus (déclencheur ou sélection, paramètres, étapes). Ce qui ne passe pas la vérification n’entre
+  pas dans le brouillon. L’aperçu indique pour chaque entrée le type et le nom, la description et, dépliable, **« Ce
+  que fait la règle / le traitement / le processus »**. Le responsable est toujours un rôle, la personne qui lance ou
+  un champ de personne, jamais une personne fixe ; une planification n’en fait pas partie, elle se règle après
+  l’approbation. Au plus trois règles, traitements et processus décrits par proposition. Si vous avez aussi *Rôles :
+  modifier*, l’assistant propose aussi des **droits de lancement par rôle** : pour un traitement, un processus ou une
+  règle avec bouton, même nouveau dans la même proposition, ou pour tout un groupe (comme [« Peuvent
+  lancer »](#droits-de-lancement-et--qui-peut-quoi-)). Il ne fait qu’ajouter des droits, n’en retire aucun et ne crée
+  pas de rôle ; si le rôle a déjà le droit ou n’a pas encore de membres, la ligne le signale. Un droit de lancement
+  n’approuve rien : le lancement n’est possible qu’une fois la définition approuvée et activée.
 - **Modèles de documents** (en plus *Documents : gérer* dans l’app) : l’assistant recueille les documents souhaités et
   fait rédiger chaque modèle par l’**assistant de modèles** – à partir de la conversation et du concept métier :
   destinataire, texte avec espaces réservés, positions d’une table enfant, nom de fichier et, si vous souhaitez un envoi,

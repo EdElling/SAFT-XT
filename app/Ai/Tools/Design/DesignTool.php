@@ -6,6 +6,7 @@ namespace App\Ai\Tools\Design;
 
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMode;
+use App\Ai\Design\AutomationStep;
 use App\Ai\Proposals\AppPartProposal;
 use App\Ai\Tools\AgentTool;
 use App\Commands\DataLevel;
@@ -74,7 +75,9 @@ abstract class DesignTool implements AgentTool
         return [
             'valid' => $items !== [] && $problems === [],
             'problems' => array_slice($problems, 0, 30),
-            'items' => array_values(array_map(static fn (array $item): string => (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''), $items)),
+            'items' => array_values(array_map(static fn (array $item): string => ($item['type'] ?? null) === AutomationStep::START_RIGHT
+                ? 'start right: '.($item['role'] ?? '?').' → '.(isset($item['group']) ? 'group '.$item['group'] : ($item['automation'] ?? '?'))
+                : (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''), $items)),
         ];
     }
 }

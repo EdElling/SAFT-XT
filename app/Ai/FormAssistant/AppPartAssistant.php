@@ -223,12 +223,22 @@ final class AppPartAssistant
             }
         }
 
-        // Beschreibung neuer Musterkopien (P6b.3a): steht in der Sprache der Person, wenn der Assistent sie schrieb.
+        // Beschreibung neuer Musterkopien (P6b.3a), Name und Beschreibung neuer Definitionen aus Worten (P6b.3b): stehen
+        // in der Sprache der Person, wenn der Assistent sie schrieb.
         $copyPlaces = [];
 
         foreach ((array) ($definition['automations'] ?? []) as $i => $automation) {
-            if (isset($automation[AutomationStep::ORIGIN]) && count(array_filter((array) ($automation['description'] ?? []), filled(...))) === 1) {
-                $mini['automations'][] = ['description' => $automation['description']];
+            if (! isset($automation[AutomationStep::ORIGIN])) {
+                continue;
+            }
+
+            $texts = array_filter([
+                'label' => isset($automation[AutomationStep::ORIGIN]['words']) ? $automation['label'] ?? null : null,
+                'description' => $automation['description'] ?? null,
+            ], static fn (mixed $text): bool => count(array_filter((array) $text, filled(...))) === 1);
+
+            if ($texts !== []) {
+                $mini['automations'][] = $texts;
                 $copyPlaces[] = $i;
             }
         }
@@ -247,9 +257,11 @@ final class AppPartAssistant
             }
 
             foreach ($copyPlaces as $j => $i) {
-                $text = (array) ($translated['definition']['automations'][$j]['description'] ?? $definition['automations'][$i]['description']);
-                $source = (string) (reset($text) ?: '');
-                $definition['automations'][$i]['description'] = [...array_fill_keys(AppLocale::available(), $source), ...array_filter($text, filled(...))];
+                foreach (array_keys($mini['automations'][$j]) as $attr) {
+                    $text = (array) ($translated['definition']['automations'][$j][$attr] ?? $definition['automations'][$i][$attr]);
+                    $source = (string) (reset($text) ?: '');
+                    $definition['automations'][$i][$attr] = [...array_fill_keys(AppLocale::available(), $source), ...array_filter($text, filled(...))];
+                }
             }
 
             foreach ($groupPlaces as $j => $i) {

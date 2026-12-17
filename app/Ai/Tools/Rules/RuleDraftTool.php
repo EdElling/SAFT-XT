@@ -11,6 +11,7 @@ use App\Ai\Tools\AgentTool;
 use App\Commands\DataLevel;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
+use App\Processes\ProcessFormat;
 
 /**
  * Werkzeug des Entwurfs einer Regel (B-258, ARCHITECTURE Nr. 81): nur im Formular-Assistenten der Regeln, Stufe 0. Nach
@@ -32,7 +33,7 @@ abstract class RuleDraftTool implements AgentTool
 
     public function available(AgentContext $context): bool
     {
-        return $context->sessionId !== null && $context->isRuleForm();
+        return $context->sessionId !== null && $context->draftKind() === ProcessFormat::RULE;
     }
 
     /** @throws BusinessRuleException */

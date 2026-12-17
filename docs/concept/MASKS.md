@@ -1,6 +1,6 @@
 # Konzept: Masken per Konfiguration in SAFT XT
 
-Stand: 16.12.2026 (Stand-Vermerke an den Leitplanken 6 und 7 in Abschnitt 11: mitgelieferte Muster, B-272/W2, Nr. 106) · 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Auswahl bestimmter Personen aus `ParamInputs`, B-262, Nr. 105) · 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Stand-Vermerke an den Leitplanken 2, 3 und 7 in Abschnitt 11: Formular einer Ansicht, B-265/E1 und E2, Nr. 103) · 11.12.2026 (ergänzt um Abschnitt 12: Umbauten am bestehenden System) · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
+Stand: 17.12.2026 (Stand-Vermerk an Leitplanke 6 in Abschnitt 11: Schritt „Automatisierung“, P6b.3a/b, Nr. 111 und 112) · 16.12.2026 (Stand-Vermerke an den Leitplanken 6 und 7 in Abschnitt 11: mitgelieferte Muster, B-272/W2, Nr. 106) · 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Auswahl bestimmter Personen aus `ParamInputs`, B-262, Nr. 105) · 16.12.2026 (Stand-Vermerk an Leitplanke 4 in Abschnitt 11: Parameterarten „Person“ und Auswahlliste, B-272/W1, Nr. 104) · 15.12.2026 (Stand-Vermerke an den Leitplanken 2, 3 und 7 in Abschnitt 11: Formular einer Ansicht, B-265/E1 und E2, Nr. 103) · 11.12.2026 (ergänzt um Abschnitt 12: Umbauten am bestehenden System) · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
 Bezug: B-107 (Apps, `saft-app/1`), B-051 (KI-Assistenz, Modus Gestalten), B-142 (Prozesse, Läufe, Befehle),
 B-125 (Kompakte Formulare), B-022 (Gespeicherte Ansichten), [PORTAL.md](PORTAL.md) (Seiten als Daten)
 
@@ -287,6 +287,9 @@ laufende Entwicklungen und für die übrigen Konzepte:
    „Masken“ später ohne Umbau dazukommt. Wo ein Schritt Vorhandenes ändert, als Änderungsplan. *Stand 16.12.2026
    (B-272/W2, #293, ARCHITECTURE Nr. 106):* „Muster einschalten“ ist ein Dialog, kein Schritt in „App gestalten“;
    `ProcessPatterns::enable()` ist die eine Stelle, die ein späterer Schritt „Aktionen“ (P6b.3) aufrufen kann.
+   *Stand 17.12.2026 (P6b.3a/b, Nr. 111 und 112):* Der Schritt „Automatisierung“ ist ein `DesignStep` mit
+   Änderungsplan; Regeln, Läufe und Prozesse baut er mit denselben Werkzeugen wie die Formular-Assistenten, Parameter
+   bleiben Daten (Leitplanke 4).
 7. **`saft-app/1` bleibt um Teile erweiterbar:** neue Objektarten mit stabilem Schlüssel und als eigener Teil
    (`DefinitionParts`), Import lehnt Unbekanntes mit Hinweis ab. Einstellungen einer Ansicht am Menüeintrag bleiben
    in `menus.view_config`. *Stand 15.12.2026 (B-265/E1, Nr. 103):* `view_config` trägt `form` und `read_only` (Feld-IDs);

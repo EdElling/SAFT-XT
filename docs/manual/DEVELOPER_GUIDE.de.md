@@ -2096,6 +2096,29 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
 - **Tests:** `tests/Feature/Ai/AppAutomationStepTest.php` (auch die Texte aller Schritte in vier Sprachen),
   `tests/Feature/Apps/AppDesignPageTest.php`; im Browser FAP-42 in `tests/Browser/AppDesignTest.php`.
 
+**App gestalten: Regeln, Läufe, Prozesse aus Worten und Startrechte (B-051 P6b.3b, Nr. 112).** Erweiterung von
+`AutomationStep`:
+
+- **Offenes Stück:** Einträge vom Typ `rule`, `run`, `process` (`AutomationStep::PIECE_KINDS`) entstehen im Stück
+  `piece` des Sitzungsentwurfs (`AutomationStep::piece()`, `openPiece()`, `storePiece()`). `RunProposal` und
+  `RuleDraft` lesen und schreiben ihren Entwurf dort, solange ein Stück offen ist (`slot()`).
+  `AgentContext::of()` übernimmt die Art des Stücks in den Gegenstand; `AgentContext::draftKind()` liefert `run`,
+  `process` oder `rule` für die Formular-Assistenten und das offene Stück. Neue Werkzeuge fragen diese eine Stelle,
+  nicht `isProcessForm()`/`isFlowForm()`/`isRuleForm()`.
+- **Werkzeuge:** `automation_open`, `automation_take` (prüft mit `RunProposal::formCheck()` bzw.
+  `RuleDraft::formCheck()`, Schlüssel aus dem Namen über `Str::slug` in der Sprache der Person und `freeKey()`),
+  `automation_remove`; dazu `start_right_set`/`start_right_remove`, nur mit `roles.update` in der App sichtbar.
+- **Formate:** `RuleFormProfile::formatTrigger()`, `formatAfter()`, `formatValues()`,
+  `ProcessFormProfile::format()`, `conditions()`, `FlowFormProfile::format()`, `formulas()` – eine Quelle für die
+  Formular-Assistenten und `AppAutomationProfile`. Wer ein Format ändert, ändert es für beide.
+- **Startrechte:** Eintrag `{type: start_right, role, automation | group}`; `merge()` ergänzt `processes.run.<key>`
+  bzw. `processes.group.<uuid>` in `roles[].permissions` (sortiert). `allows()` lässt bei `role` nur ein `update` von
+  `permissions` zu, das nur solche Rechte hinzufügt; `authorize()` prüft `StartRoles::grantable()` und
+  `GrantablePermissions::filter()` für alles, was der Plan nicht selbst anlegt.
+- **Übersetzen:** `AppPartAssistant::prepare()` übersetzt Name und Beschreibung der Einträge aus Worten
+  (`DraftTranslator` kennt `automations.label`).
+- **Tests:** `tests/Feature/Ai/AppAutomationStepTest.php`; im Browser FAP-45 in `tests/Browser/AppDesignTest.php`.
+
 **App gestalten: Schritt Testdaten (B-241, Nr. 75).** Ein Formular, kein `DesignStep`: Datensätze gehören nicht zur
 Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeExecutor`.
 

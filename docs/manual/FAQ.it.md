@@ -230,9 +230,11 @@ esempio, lo adatti se necessario (con il suo assistente) e lo attivi (Guida per 
 ### Il processo del passo Automazione non si avvia.
 
 Non è ancora approvato. Nel passo **Automazione** di «Progettare l’app» l’assistente crea copie dei modelli forniti
-**inattive e senza approvazione** e non assegna diritti di avvio. Apra il processo in **Automazione › Processi**,
-verifichi lo svolgimento e i responsabili, lo approvi e lo attivi; serve *Processi: gestire*. Chi può avviarlo lo
-stabilisce lì o nel modulo del ruolo, anche per un intero gruppo (Guida per l’amministrazione, App e Modelli forniti).
+e regole, elaborazioni e processi dalle Sue parole **inattivi e senza approvazione**. Apra il processo in
+**Automazione › Processi** (elaborazioni e regole nei loro elenchi), verifichi lo svolgimento e i responsabili, lo
+approvi e lo attivi; serve *Processi: gestire*. Anche un diritto di avvio che l’assistente ha dato a un ruolo agisce
+solo dopo. Chi può avviare lo stabilisce lì o nel modulo del ruolo, anche per un intero gruppo (Guida per
+l’amministrazione, App e Modelli forniti).
 
 ### L’assistente dei report non conosce il concetto funzionale.
 

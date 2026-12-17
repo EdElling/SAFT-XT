@@ -29,7 +29,7 @@ final class DraftTriggerTool extends DraftTool
 
     public function available(AgentContext $context): bool
     {
-        return $context->sessionId !== null && $context->isFlowForm();
+        return $context->sessionId !== null && $context->draftKind() === ProcessFormat::PROCESS;
     }
 
     public function description(): string

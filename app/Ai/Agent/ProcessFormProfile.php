@@ -46,7 +46,6 @@ final class ProcessFormProfile implements AgentProfile
         $language = AppLocale::aiLanguage($locale);
         // Knopf so benannt, wie die Person ihn auf der Seite sieht.
         $apply = __('assistant.chat.apply');
-        $functions = implode(', ', FormulaContextKind::Selection->functions());
 
         $system = [[
             'text' => implode("\n", [
@@ -66,22 +65,7 @@ final class ProcessFormProfile implements AgentProfile
                 '1. The run as it is now stands at the end of these instructions. Change only what the person asks for and',
                 '   keep the ids of the other blocks; an empty run is built from the start.',
                 '2. Find tables and fields with "schema"; set table and condition with "draft_select".',
-                '3. Add the steps per hit with "draft_step", one block at a time, e.g. {"block": "command", "command":',
-                '   "record.update", "values": {"level": "coalesce(level, 0) + 1"}}. Commands: record.update (the hit),',
-                '   record.create ("table", "values", optional "as" to use @name and @name.field in later steps), record.delete',
-                '   (the hit), record.update_where ("table", "where", "values"), record.create_each ("children", "table",',
-                '   "values", optional "where" and "then"), document.generate ("template", optional "record", "store",',
-                '   "collect": "pdf" or "zip"), notify ("to": {"starter": true}, "title"). Values are formulas over the fields',
-                '   of the hit: text in single quotes, coalesce(field, 0) for empty numbers. Decisions: {"block": "if",',
-                '   "condition": "...", "then": [blocks], "else": [blocks]}; add into them with "parent" and "branch". A block',
-                '   {"block": "preview"} after the selection shows the hits before the steps run; add it at "top" with',
-                '   "before" set to the foreach block.',
-                '4. Values that differ from start to start (a date, an amount, a particular record) are parameters, never',
-                '   fixed values: set them with "draft_params" and write param(name). A run about one particular record',
-                '   (a customer, a semester) gets a parameter of type record on that table and compares the link field, e.g.',
-                '   kunde = param(kunde); a run on exactly that record of its own table uses id = param(name). A field of the',
-                '   chosen record is param(name).field, also over links (param(name).link.field). Dates relative to the start',
-                '   are defaults like add_days(today(), -30).',
+                ...self::format(),
                 '5. Fix every error of the check by its path and code, then call "draft_check" again. When the trial run is',
                 '   skipped because a parameter has no default, say that the trial runs when the person starts the run.',
                 '6. When the person asks for an explanation, explain the run as it is now in plain words (which records it',
@@ -93,10 +77,7 @@ final class ProcessFormProfile implements AgentProfile
                     ? 'This is a personal run: it runs with the rights of the person, needs the limit "max_records" (set in the form) and notifies only the person.'
                     : 'This run is for everyone: SAFT declares its effect from the steps when it is applied, and an administrator approves it before it runs.',
                 '',
-                'Conditions use the formula language of SAFT: technical field names, numbers, text in single quotes,',
-                'comparisons = <> < <= > >=, and/or, brackets (there is no not()); select fields compare the stored value.',
-                "Functions: {$functions}. Child records: exists(child_table, condition) and notexists(child_table, condition).",
-                'Check a condition with "validate" when you are unsure.',
+                ...self::conditions(),
                 "Answer in {$language}. Use short Markdown, no HTML, no tables.",
             ]),
             'cache' => true,
@@ -125,5 +106,49 @@ final class ProcessFormProfile implements AgentProfile
             : 'The run now (JSON):'."\n".json_encode($draft, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
 
         return $system;
+    }
+
+    /**
+     * Bausteine eines Laufs für das Modell (Punkte 3 und 4; B-051 P6b.3b): eine Quelle für diesen Assistenten und das offene Stück im Schritt „Automatisierung“.
+     *
+     * @return list<string>
+     */
+    public static function format(): array
+    {
+        return [
+            '3. Add the steps per hit with "draft_step", one block at a time, e.g. {"block": "command", "command":',
+            '   "record.update", "values": {"level": "coalesce(level, 0) + 1"}}. Commands: record.update (the hit),',
+            '   record.create ("table", "values", optional "as" to use @name and @name.field in later steps), record.delete',
+            '   (the hit), record.update_where ("table", "where", "values"), record.create_each ("children", "table",',
+            '   "values", optional "where" and "then"), document.generate ("template", optional "record", "store",',
+            '   "collect": "pdf" or "zip"), notify ("to": {"starter": true}, "title"). Values are formulas over the fields',
+            '   of the hit: text in single quotes, coalesce(field, 0) for empty numbers. Decisions: {"block": "if",',
+            '   "condition": "...", "then": [blocks], "else": [blocks]}; add into them with "parent" and "branch". A block',
+            '   {"block": "preview"} after the selection shows the hits before the steps run; add it at "top" with',
+            '   "before" set to the foreach block.',
+            '4. Values that differ from start to start (a date, an amount, a particular record) are parameters, never',
+            '   fixed values: set them with "draft_params" and write param(name). A run about one particular record',
+            '   (a customer, a semester) gets a parameter of type record on that table and compares the link field, e.g.',
+            '   kunde = param(kunde); a run on exactly that record of its own table uses id = param(name). A field of the',
+            '   chosen record is param(name).field, also over links (param(name).link.field). Dates relative to the start',
+            '   are defaults like add_days(today(), -30).',
+        ];
+    }
+
+    /**
+     * Formelsprache in Bedingungen eines Laufs (B-051 P6b.3b), eine Quelle wie format().
+     *
+     * @return list<string>
+     */
+    public static function conditions(): array
+    {
+        $functions = implode(', ', FormulaContextKind::Selection->functions());
+
+        return [
+            'Conditions use the formula language of SAFT: technical field names, numbers, text in single quotes,',
+            'comparisons = <> < <= > >=, and/or, brackets (there is no not()); select fields compare the stored value.',
+            "Functions: {$functions}. Child records: exists(child_table, condition) and notexists(child_table, condition).",
+            'Check a condition with "validate" when you are unsure.',
+        ];
     }
 }

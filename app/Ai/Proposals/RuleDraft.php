@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Proposals;
 
+use App\Ai\Design\AutomationStep;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
 use App\Processes\ProcessFormat;
@@ -30,7 +31,7 @@ final readonly class RuleDraft
      */
     public static function draft(?AssistantSession $session): array
     {
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
 
         return ($draft['type'] ?? null) === self::KEY ? (array) ($draft['definition'] ?? []) : [];
     }
@@ -43,15 +44,39 @@ final readonly class RuleDraft
      */
     public static function store(AssistantSession $session, array $definition, array $extra = []): void
     {
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
         $keep = ($draft['type'] ?? null) === self::KEY ? array_diff_key($draft, array_flip(['type', 'definition'])) : [];
-        $session->forceFill(['draft' => [...$keep, ...$extra, 'type' => self::KEY, 'definition' => $definition]])->saveQuietly();
+        $slot = [...$keep, ...$extra, 'type' => self::KEY, 'definition' => $definition];
+
+        if (AutomationStep::piece($session) !== null) {
+            AutomationStep::storePiece($session, $slot);
+
+            return;
+        }
+
+        $session->forceFill(['draft' => $slot])->saveQuietly();
+    }
+
+    /**
+     * Ort des Entwurfs: die Sitzung oder das offene Stück einer Regel im Schritt „Automatisierung“ (B-051 P6b.3b).
+     *
+     * @return array<string, mixed>
+     */
+    private static function slot(?AssistantSession $session): array
+    {
+        $piece = AutomationStep::piece($session);
+
+        if ($piece !== null) {
+            return ($piece['kind'] ?? null) === ProcessFormat::RULE ? $piece : [];
+        }
+
+        return (array) ($session->draft ?? []);
     }
 
     /** Weitere Angabe des Entwurfs (`editor`, `seeded`, `applied`); null ohne Entwurf. */
     public static function meta(?AssistantSession $session, string $key): mixed
     {
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
 
         return ($draft['type'] ?? null) === self::KEY ? ($draft[$key] ?? null) : null;
     }

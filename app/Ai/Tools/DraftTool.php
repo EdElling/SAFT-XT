@@ -10,12 +10,13 @@ use App\Ai\Proposals\RunProposal;
 use App\Commands\DataLevel;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
+use App\Processes\ProcessFormat;
 
 /**
  * Werkzeug des Entwurfs in Schritten (B-051 P6a.1a, AI_AGENTS.md §13.5, ARCHITECTURE Nr. 51): SAFT hält den Entwurf
  * eines Laufs in der Sitzung, das Modell setzt ihn Baustein für Baustein und bekommt nach jedem Schritt das Prüfergebnis
  * mit Pfad und Code (Stufe 0). Nur in einer Sitzung: im Modus Daten, im Modus Gestalten nur im Formular-Assistenten
- * der Läufe (B-233) und der Prozesse (B-051 P6b.2a).
+ * der Läufe (B-233) und der Prozesse (B-051 P6b.2a) und im offenen Stück des Schritts „Automatisierung“ (P6b.3b).
  */
 abstract class DraftTool implements AgentTool
 {
@@ -33,7 +34,7 @@ abstract class DraftTool implements AgentTool
 
     public function available(AgentContext $context): bool
     {
-        return $context->sessionId !== null && ($context->mode === AgentMode::Data || $context->isProcessForm() || $context->isFlowForm());
+        return $context->sessionId !== null && ($context->mode === AgentMode::Data || in_array($context->draftKind(), [ProcessFormat::RUN, ProcessFormat::PROCESS], true));
     }
 
     /** @throws BusinessRuleException */
@@ -66,7 +67,7 @@ abstract class DraftTool implements AgentTool
     {
         $checked = $this->checked($definition, $context);
 
-        if ($context->isFlowForm() && ($definition['steps'] ?? []) === []) {
+        if ($context->draftKind() === ProcessFormat::PROCESS && ($definition['steps'] ?? []) === []) {
             $checked['errors'] = array_values(array_filter($checked['errors'], static fn (array $error): bool => $error['path'] !== 'steps' || $error['code'] !== 'processes.steps'));
             $checked['valid'] = $checked['errors'] === [];
         }

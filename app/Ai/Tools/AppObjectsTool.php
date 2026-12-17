@@ -12,6 +12,7 @@ use App\Commands\Work\WorkStart;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\Report;
+use App\Processes\ProcessFormat;
 use App\Processes\WorkParams;
 use App\Reports\ReportRunner;
 use App\Work\WorkRegistry;
@@ -58,7 +59,7 @@ final readonly class AppObjectsTool implements AgentTool
     /** Im Modus Daten und auf der Seite eines Prozesses (B-051 P6b.2a). */
     public function available(AgentContext $context): bool
     {
-        return $context->appId !== null && $context->sessionId !== null && ($context->mode === AgentMode::Data || $context->isFlowForm());
+        return $context->appId !== null && $context->sessionId !== null && ($context->mode === AgentMode::Data || $context->draftKind() === ProcessFormat::PROCESS);
     }
 
     public function run(array $input, AgentContext $context): ToolOutcome

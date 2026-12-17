@@ -2060,6 +2060,28 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Tests:** `tests/Feature/Ai/AppAutomationStepTest.php` (also the texts of all steps in four languages),
   `tests/Feature/Apps/AppDesignPageTest.php`; in the browser FAP-42 in `tests/Browser/AppDesignTest.php`.
 
+**Design app: rules, runs, processes from words and start rights (B-051 P6b.3b, no. 112).** Extension of
+`AutomationStep`:
+
+- **Open piece:** entries of type `rule`, `run`, `process` (`AutomationStep::PIECE_KINDS`) are built in the piece
+  `piece` of the session draft (`AutomationStep::piece()`, `openPiece()`, `storePiece()`). `RunProposal` and
+  `RuleDraft` read and write their draft there while a piece is open (`slot()`). `AgentContext::of()` puts the kind of
+  the piece into the subject; `AgentContext::draftKind()` returns `run`, `process` or `rule` for the form assistants
+  and the open piece. New tools ask this one place, not `isProcessForm()`/`isFlowForm()`/`isRuleForm()`.
+- **Tools:** `automation_open`, `automation_take` (checks with `RunProposal::formCheck()` or `RuleDraft::formCheck()`,
+  key from the name via `Str::slug` in the person's language and `freeKey()`), `automation_remove`; plus
+  `start_right_set`/`start_right_remove`, visible only with `roles.update` in the app.
+- **Formats:** `RuleFormProfile::formatTrigger()`, `formatAfter()`, `formatValues()`, `ProcessFormProfile::format()`,
+  `conditions()`, `FlowFormProfile::format()`, `formulas()` – one source for the form assistants and
+  `AppAutomationProfile`. Changing a format changes it for both.
+- **Start rights:** entry `{type: start_right, role, automation | group}`; `merge()` adds `processes.run.<key>` or
+  `processes.group.<uuid>` to `roles[].permissions` (sorted). `allows()` permits for `role` only an `update` of
+  `permissions` that only adds such rights; `authorize()` checks `StartRoles::grantable()` and
+  `GrantablePermissions::filter()` for everything the plan does not create itself.
+- **Translation:** `AppPartAssistant::prepare()` translates name and description of entries from words
+  (`DraftTranslator` knows `automations.label`).
+- **Tests:** `tests/Feature/Ai/AppAutomationStepTest.php`; in the browser FAP-45 in `tests/Browser/AppDesignTest.php`.
+
 **Design app: step Test data (B-241, no. 75).** A form, not a `DesignStep`: records are not part of the definition
 `saft-app/1`, hence an own path next to the change plan and the `ChangeExecutor`.
 

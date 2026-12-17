@@ -7,6 +7,7 @@ namespace App\Ai\Proposals;
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\ProposalType;
+use App\Ai\Design\AutomationStep;
 use App\Ai\Tools\RecordReference;
 use App\Commands\Card;
 use App\Exceptions\BusinessRuleException;
@@ -121,7 +122,7 @@ final readonly class RunProposal implements ProposalType
      */
     public static function draft(?AssistantSession $session): array
     {
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
 
         return ($draft['type'] ?? null) === self::KEY ? (array) ($draft['definition'] ?? []) : [];
     }
@@ -138,15 +139,40 @@ final readonly class RunProposal implements ProposalType
     public static function store(AssistantSession $session, array $definition, ?array $bindings = null, array $extra = []): void
     {
         $bindings ??= self::bindings($session);
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
         $keep = ($draft['type'] ?? null) === self::KEY ? array_diff_key($draft, array_flip(['type', 'definition', 'bindings'])) : [];
-        $session->forceFill(['draft' => [...$keep, ...$extra, 'type' => self::KEY, 'definition' => $definition, 'bindings' => $bindings]])->saveQuietly();
+        $slot = [...$keep, ...$extra, 'type' => self::KEY, 'definition' => $definition, 'bindings' => $bindings];
+
+        if (AutomationStep::piece($session) !== null) {
+            AutomationStep::storePiece($session, $slot);
+
+            return;
+        }
+
+        $session->forceFill(['draft' => $slot])->saveQuietly();
+    }
+
+    /**
+     * Ort des Entwurfs: die Sitzung selbst oder, im Schritt „Automatisierung“ (B-051 P6b.3b), das offene Stück eines
+     * Laufs oder Prozesses. So arbeiten dieselben Werkzeuge an beiden Orten.
+     *
+     * @return array<string, mixed>
+     */
+    private static function slot(?AssistantSession $session): array
+    {
+        $piece = AutomationStep::piece($session);
+
+        if ($piece !== null) {
+            return in_array($piece['kind'] ?? null, [ProcessFormat::RUN, ProcessFormat::PROCESS], true) ? $piece : [];
+        }
+
+        return (array) ($session->draft ?? []);
     }
 
     /** Weitere Angabe des Entwurfs (z. B. `trial`, `editor`, `applied`); null, wenn es keinen Entwurf gibt. */
     public static function meta(?AssistantSession $session, string $key): mixed
     {
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
 
         return ($draft['type'] ?? null) === self::KEY ? ($draft[$key] ?? null) : null;
     }
@@ -154,7 +180,7 @@ final readonly class RunProposal implements ProposalType
     /** @return array<string, string> Parameter => Verweis des Entwurfs */
     public static function bindings(?AssistantSession $session): array
     {
-        $draft = (array) ($session->draft ?? []);
+        $draft = self::slot($session);
 
         return ($draft['type'] ?? null) === self::KEY ? array_filter((array) ($draft['bindings'] ?? []), 'is_string') : [];
     }

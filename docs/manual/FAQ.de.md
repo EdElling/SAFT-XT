@@ -232,10 +232,11 @@ einem Beispieldatensatz, passen Sie sie dort an (auf Wunsch mit dessen Assistent
 ### Der Prozess aus dem Schritt Automatisierung startet nicht.
 
 Er ist noch nicht freigegeben. Im Schritt **Automatisierung** von „App gestalten“ legt der Assistent Kopien der
-mitgelieferten Muster **inaktiv und ohne Freigabe** an und vergibt keine Startrechte. Öffnen Sie den Prozess unter
-**Automatisierung › Prozesse**, prüfen Sie Ablauf und Zuständige, geben Sie ihn frei und aktivieren Sie ihn; das
-braucht *Prozesse: verwalten*. Wer ihn starten darf, legen Sie dort oder im Rollenformular fest, auch für eine ganze
-Gruppe (Administratorhandbuch, Apps und Mitgelieferte Muster).
+mitgelieferten Muster und Regeln, Läufe und Prozesse aus Ihren Worten **inaktiv und ohne Freigabe** an. Öffnen Sie
+den Prozess unter **Automatisierung › Prozesse** (Läufe und Regeln in ihren Listen), prüfen Sie Ablauf und
+Zuständige, geben Sie ihn frei und aktivieren Sie ihn; das braucht *Prozesse: verwalten*. Auch ein Startrecht, das
+der Assistent einer Rolle gegeben hat, wirkt erst danach. Wer starten darf, legen Sie dort oder im Rollenformular
+fest, auch für eine ganze Gruppe (Administratorhandbuch, Apps und Mitgelieferte Muster).
 
 ### Der Assistent der Auswertungen kennt das Fachkonzept nicht.
 
