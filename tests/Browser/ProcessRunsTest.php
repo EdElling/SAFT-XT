@@ -1086,9 +1086,9 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitForText('Was dieser Lauf tut', 10)
                 ->assertSee('Rechnungsstatus')
                 ->assertSee('Fällig am')
-                ->assertInputValue('.fi-modal-window input[id$=".status"]', 'offen')
-                ->clear('.fi-modal-window input[id$=".status"]')
-                ->type('.fi-modal-window input[id$=".status"]', 'bezahlt')
+                // Der Parameter vergleicht ein Auswahlfeld: der Startdialog zeigt die Auswahlliste (B-236).
+                ->assertSelected('.fi-modal-window select[id$=".status"]', 'offen')
+                ->select('.fi-modal-window select[id$=".status"]', 'bezahlt')
                 ->pause(300);
             $this->clickVisibleButton($browser, 'Starten')
                 ->waitFor('[data-preview-row="'.$this->invoices['R-3'].'"]', 30)
