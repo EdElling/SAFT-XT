@@ -23,6 +23,7 @@ use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Work\Types\ProcessWork;
+use App\Work\WorkNotifier;
 use App\Work\WorkService;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -43,6 +44,7 @@ final class ProcessService
         private readonly ProcessExpiry $expiry,
         private readonly ProcessWaits $waits,
         private readonly CommandRisk $risk,
+        private readonly WorkNotifier $notifier,
     ) {}
 
     /** So lange weckt eine Seite fällige Wartepunkte, wenn kein Cron läuft (B-142 P3.1); der Rest beim nächsten Öffnen. */
@@ -880,6 +882,12 @@ final class ProcessService
         // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, statt auf den nächsten Treiber zu warten.
         $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
         $instance->update(['work_item_id' => $item->id]);
+
+        // Nach einem Wartepunkt sieht die Person der Instanz nicht zu, auch wenn das Stück hier im Request endet: Es
+        // meldet sich wie unter dem Scheduler (fertig, fehlgeschlagen, angehalten; am nächsten Wartepunkt nichts).
+        if (! $item->isOpen()) {
+            $this->notifier->concluded($item);
+        }
 
         return true;
     }

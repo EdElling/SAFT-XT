@@ -393,6 +393,8 @@ finden Systemmenüs auch ohne eigene Bezeichnung, in jeder aktiven Sprache. Die 
 erneutes Einspielen der Grundausstattung (`php artisan db:seed --class=MenuSeeder`) setzt eigene Bezeichnungen der
 Systemmenüs zurück. Beim Export einer App reisen Kennung und Texte mit; eine ältere Installation zeigt die Texte, eine
 aktuelle erkennt die Gruppe an der Kennung und übernimmt nur Bezeichnungen, die vom mitgelieferten Text abweichen.
+Beim **Aktualisieren** trägt ein Paket die Kennung auch an einer schon installierten Gruppe nach (Zeile „Systemmenü
+– → Auswertungen“); erst dann findet etwa der Befehl *Menüeintrag anlegen* ohne Gruppe das Untermenü „Auswertungen“.
 
 **Icons:** Die Schaltfläche rechts im Feld **Icon** öffnet einen Auswahldialog mit allen vorhandenen Icons, getrennt
 nach Stil auf den Reitern **Outline**, **Solid**, **Mini** und **Micro**. Das Suchfeld filtert sofort (z. B. „user“),

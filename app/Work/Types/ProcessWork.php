@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Work\Types;
 
 use App\Models\ProcessInstance;
+use App\Models\ProcessStep;
+use App\Models\User;
 use App\Models\WorkItem;
+use App\Processes\ProcessFormat;
 use App\Processes\ProcessNotices;
 use App\Processes\ProcessRunner;
 use App\Work\CleansUp;
@@ -80,16 +83,55 @@ final readonly class ProcessWork implements CleansUp, ConcludesItself, Describes
         }
     }
 
+    /** Die Person der Instanz: Ein Stück nach einem Wartepunkt läuft ohne Person, gemeldet wird trotzdem ihr. */
+    public function recipient(WorkItem $item): ?User
+    {
+        $instance = self::instance($item->parameterValues());
+
+        if ($instance !== null && $instance->user_id !== null) {
+            return $instance->user;
+        }
+
+        return $item->user_id === null ? null : User::query()->find($item->user_id);
+    }
+
     public function conclusion(WorkItem $item): ?Notification
     {
         $instance = self::instance($item->parameterValues());
 
-        return $instance === null ? null : ProcessNotices::pieceConcluded($instance);
+        if ($instance === null) {
+            return null;
+        }
+
+        // Hat das letzte Stück der Person schon selbst etwas gemeldet (z. B. „Wiedervorlage: …“), wäre „ist fertig“
+        // doppelt (Abnahme 0.19, B3); fehlgeschlagen und angehalten kommen immer, ebenso das Ergebnis eines Laufs.
+        if ($instance->status === ProcessInstance::DONE && $instance->isProcess() && self::notifiedAfterLastWait($instance)) {
+            return null;
+        }
+
+        return ProcessNotices::pieceConcluded($instance);
     }
 
     public function progress(array $state, int $done, ?int $total): ?string
     {
         return null;
+    }
+
+    /** Hat die Instanz nach ihrem letzten Wartepunkt (Warten, Aufgabe) eine Nachricht verschickt? */
+    private static function notifiedAfterLastWait(ProcessInstance $instance): bool
+    {
+        $document = $instance->document();
+        $notified = false;
+
+        foreach (ProcessStep::query()->where('process_instance_id', $instance->id)->where('attempt', $instance->attempt())->orderBy('id')->get(['block', 'command', 'status']) as $step) {
+            if (in_array(ProcessFormat::blockKind($document, (string) $step->block), [ProcessFormat::WAIT, ProcessFormat::HUMAN], true)) {
+                $notified = false;
+            } elseif ($step->command === 'notify' && $step->status === ProcessStep::DONE) {
+                $notified = true;
+            }
+        }
+
+        return $notified;
     }
 
     /** @param  array<string, mixed>  $parameters */

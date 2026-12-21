@@ -1197,7 +1197,8 @@ see the processes you may start.
    condition took. If a step fails after a waiting time, you get a notification in the bell with a link to the
    instance. If you have left the page, the bell tells you with the name of the process when it is done, has failed
    or is paused. While it stands at a wait point the bell says nothing: it is not done then; a task for you
-   announces itself with "New task".
+   announces itself with "New task". If the process sends you a message itself at the end (such as "Reminder: …"),
+   the notice "is done" is left out.
 
 **"Cancel"** ends the instance; what it has done so far remains. Processes have no preview as runs do.
 After a waiting time the process no longer acts in your name but with the rights the administration approved for it;

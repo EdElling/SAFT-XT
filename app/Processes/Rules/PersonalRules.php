@@ -61,7 +61,7 @@ final readonly class PersonalRules
      * @throws AuthorizationException ohne *Eigene Automatisierungen*
      * @throws BusinessRuleException mit Code rules.personal_max über der Höchstzahl
      */
-    public function create(User $owner, int $appId, array $name, array $document): ProcessDefinition
+    public function create(User $owner, int $appId, array $name, array $document, bool $active = true): ProcessDefinition
     {
         if (! ProcessPermissions::canOwn($owner, $appId) || app(RoleSimulation::class)->isActive()) {
             throw new AuthorizationException(__('processes.errors.own'));
@@ -71,13 +71,13 @@ final readonly class PersonalRules
             throw new BusinessRuleException(__('rules.personal.max', ['max' => self::max()]), 'rules.personal_max');
         }
 
-        return DB::transaction(function () use ($owner, $appId, $name, $document): ProcessDefinition {
+        return DB::transaction(function () use ($owner, $appId, $name, $document, $active): ProcessDefinition {
             $definition = ProcessDefinition::query()->create([
                 'app_id' => $appId,
                 'key' => PersonalProcesses::freeKey('meldung_'.(reset($name) ?: 'regel')),
                 'kind' => ProcessFormat::RULE,
                 'name' => $name,
-                'is_active' => true,
+                'is_active' => $active,
                 'owner_id' => $owner->id,
                 'is_shared' => false,
             ]);

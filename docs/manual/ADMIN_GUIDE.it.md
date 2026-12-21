@@ -397,7 +397,9 @@ fornito. La ricerca nella gestione dei menu e la ricerca globale trovano i menu 
 propria, in ogni lingua attiva. L’identificativo non si può modificare; ripetere l’installazione di base (`php artisan
 db:seed --class=MenuSeeder`) ripristina le denominazioni proprie dei menu di sistema. Nell’esportazione di un’app
 identificativo e testi viaggiano insieme; un’installazione più vecchia mostra i testi, una attuale riconosce il gruppo
-dall’identificativo e riprende solo le denominazioni che differiscono dal testo fornito.
+dall’identificativo e riprende solo le denominazioni che differiscono dal testo fornito. Con l’**aggiornamento** un
+pacchetto aggiunge l’identificativo anche a un gruppo già installato (riga «menu di sistema – → Report»); solo allora il
+comando *Creare una voce di menu* senza gruppo trova il sottomenu «Report».
 
 **Icone:** il pulsante a destra nel campo **Icona** apre una finestra di selezione con tutte le icone disponibili,
 suddivise per stile nelle schede **Contorno**, **Pieno**, **Mini** e **Micro**. Il campo di ricerca filtra subito (ad

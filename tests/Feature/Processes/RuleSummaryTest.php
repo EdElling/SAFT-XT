@@ -49,4 +49,21 @@ class RuleSummaryTest extends RuleTestCase
             app(RuleSummary::class)->lines($rule),
         );
     }
+
+    /** Anführungszeichen der Sprache und zusammengezogene Präpositionen (Abnahme 0.19, B6/B7). */
+    public function test_other_languages_quote_their_own_way_and_contract_prepositions(): void
+    {
+        $rule = $this->rule('sprachen', ['events' => ['created']], [
+            ['id' => 'setzen', 'block' => 'set', 'values' => ['bemerkung' => "name & '!'", 'status' => 'name']],
+        ]);
+        $texts = static function (string $locale) use ($rule): array {
+            app()->setLocale($locale);
+
+            return array_column(app(RuleSummary::class)->lines($rule), 'text');
+        };
+
+        $this->assertContains('set “Bemerkung” to the result of name & \'!\'', $texts('en'));
+        $this->assertSame(['mettre « Bemerkung » au résultat de name & \'!\'', 'mettre « Status » à la valeur de « Name »'], array_slice($texts('fr'), 2));
+        $this->assertSame(['imposta «Bemerkung» al risultato di name & \'!\'', 'imposta «Status» al valore di «Name»'], array_slice($texts('it'), 2));
+    }
 }

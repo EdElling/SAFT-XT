@@ -58,7 +58,8 @@ final class ChangePlanner
         'external_tables' => ['external_table', ['label', 'description', 'icon', 'connection', 'source', 'key_columns', 'allow', 'export_enabled', 'personal', 'fields']],
         'report_links' => ['report_link', ['label', 'source', 'target_table', 'target_field']],
         'reports' => ['report', ['name', 'description', 'is_shared', 'definition']],
-        'menus' => ['menu', ['label', 'icon', 'parent', 'permission_name', 'sort_order', 'is_active', 'target']],
+        // Systemkennung (z. B. „Auswertungen“): Ein Paket kann sie einer Gruppe nachtragen (Abnahme 0.19, B5).
+        'menus' => ['menu', ['label', 'icon', 'parent', 'permission_name', 'sort_order', 'is_active', 'target', 'system_key']],
         'roles' => ['role', ['name', 'permissions', 'hidden_menus', 'row_access']],
         'tasks' => ['task', ['name', 'type', 'parameters', 'frequency', 'interval_hours', 'at_time', 'weekday', 'is_active']],
         'documents' => ['document', ['name', 'table', 'recipient', 'body', 'file_name', 'language_field', 'file_field', 'email_to', 'email_subject', 'email_body', 'email_reply_to', 'qr_bill', 'formats', 'is_active', 'sort_order']],

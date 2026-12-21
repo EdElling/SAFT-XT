@@ -337,7 +337,12 @@ final class ChangeExecutor
 
         foreach ($of('menu', ChangeStep::UPDATE) as $step) {
             $values = self::values($step->changes);
-            $data = Arr::only($values, ['label', 'icon', 'permission_name', 'sort_order', 'is_active']);
+            $data = Arr::only($values, ['label', 'icon', 'permission_name', 'sort_order', 'is_active', 'system_key']);
+
+            // Mit Systemkennung nur die Texte speichern, die vom mitgelieferten Text abweichen (wie beim Anlegen).
+            if (filled($values['system_key'] ?? null)) {
+                $data['label'] = array_diff_assoc((array) ($step->target['label'] ?? []), SystemMenus::texts((string) $values['system_key']));
+            }
 
             if (array_key_exists('parent', $values)) {
                 $data['parent_id'] = $this->menuParent($values['parent'] === null ? null : (string) $values['parent'], $menus);

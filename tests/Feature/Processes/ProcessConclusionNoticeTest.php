@@ -59,6 +59,33 @@ class ProcessConclusionNoticeTest extends ProcessTestCase
         $this->assertSame([parse_url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin'), PHP_URL_PATH)], $this->urls($this->admin));
     }
 
+    public function test_a_piece_woken_after_a_wait_point_tells_the_starter_how_the_process_ended(): void
+    {
+        $done = $this->process([
+            ['id' => 'warten', 'block' => 'wait', 'for' => ['hours' => 1]],
+            ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'record' => 'param(rechnung)', 'table' => 'rechnungen', 'values' => ['mahnstufe' => '1']],
+        ]);
+        $failed = $this->process([
+            ['id' => 'warten', 'block' => 'wait', 'for' => ['hours' => 1]],
+            ['id' => 'abbruch', 'block' => 'fail', 'message' => 'Rechnung gesperrt'],
+        ], 'sperren');
+        $first = $this->start($done, ['rechnung' => $this->invoices['R-1']]);
+        $second = $this->start($failed, ['rechnung' => $this->invoices['R-1']]);
+
+        // Geweckt vom Scheduler, ohne Person und im selben Request zu Ende geführt.
+        auth()->logout();
+        $this->travel(2)->hours();
+        app(ProcessService::class)->wakeDue();
+
+        $this->assertSame(ProcessInstance::DONE, $first->refresh()->status);
+        $this->assertSame(ProcessInstance::FAILED, $second->refresh()->status);
+        $this->assertNull(WorkItem::query()->findOrFail($first->work_item_id)->user_id);
+        $this->assertEqualsCanonicalizing([
+            'Prozess „Rechnung nachfassen“ ist fertig',
+            'Prozess „Rechnung nachfassen“ ist fehlgeschlagen',
+        ], $this->titles($this->admin));
+    }
+
     public function test_a_task_is_announced_once_by_the_task_itself(): void
     {
         $definition = $this->process([
@@ -129,12 +156,12 @@ class ProcessConclusionNoticeTest extends ProcessTestCase
     }
 
     /** @param  list<array<string, mixed>>  $steps */
-    private function process(array $steps): ProcessDefinition
+    private function process(array $steps, string $key = 'nachfassen'): ProcessDefinition
     {
         $document = [
             'format' => 'saft-process/1',
             'kind' => 'process',
-            'key' => 'nachfassen',
+            'key' => $key,
             'trigger' => ['on' => 'manual'],
             'params' => [['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]],
             'effect' => [
@@ -145,7 +172,7 @@ class ProcessConclusionNoticeTest extends ProcessTestCase
         ];
         $definition = ProcessDefinition::query()->create([
             'app_id' => $this->table()->app_id,
-            'key' => 'nachfassen',
+            'key' => $key,
             'kind' => 'process',
             'name' => ['de' => 'Rechnung nachfassen', 'en' => 'Follow up invoice'],
         ]);

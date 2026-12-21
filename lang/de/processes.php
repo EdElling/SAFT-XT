@@ -451,6 +451,8 @@ return [
     /** Zusammenfassung in Sätzen (ProcessSummary, PROCESSES.md §12). */
     'summary' => [
         // B-142 P5.3b: fehlende Angaben, Bedingungen als „Genaue Bedingung“.
+        // Namen von Feldern, Parametern und Texten in den Anführungszeichen der Sprache (Abnahme 0.19, B6).
+        'quoted' => '„:text“',
         'detail_inline' => '(Genaue Bedingung: :detail)',
         'trigger_manual' => 'Wird von Hand gestartet.',
         'schedule_skip' => 'Nach Zeitplan geht es ohne Bestätigung der Vorschau weiter.',

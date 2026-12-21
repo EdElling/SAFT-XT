@@ -1276,7 +1276,8 @@ sehen Sie die Prozesse, die Sie starten dürfen.
    eine Bedingung genommen hat. Scheitert ein Schritt nach einer Wartezeit, erhalten Sie eine Mitteilung in der Glocke
    mit einem Link auf die Instanz. Haben Sie die Seite verlassen, meldet die Glocke mit dem Namen des Prozesses, wenn
    er fertig, fehlgeschlagen oder angehalten ist. Solange er an einem Wartepunkt steht, meldet sie nichts: Er ist
-   dann nicht fertig; eine Aufgabe für Sie meldet sich selbst mit „Neue Aufgabe“.
+   dann nicht fertig; eine Aufgabe für Sie meldet sich selbst mit „Neue Aufgabe“. Schickt Ihnen der Prozess am Ende
+   selbst eine Nachricht (etwa „Wiedervorlage: …“), entfällt die Meldung „ist fertig“.
 
 **„Abbrechen“** beendet die Instanz; was sie bisher getan hat, bleibt bestehen. Eine Vorschau wie
 beim Lauf gibt es bei Prozessen nicht. Nach einer Wartezeit handelt der Prozess nicht mehr in Ihrem Namen, sondern mit

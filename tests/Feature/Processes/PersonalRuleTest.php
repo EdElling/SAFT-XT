@@ -77,6 +77,9 @@ final class PersonalRuleTest extends RuleTestCase
         // Die App ist vorbelegt, auch ohne *Prozesse: verwalten* (nur eine Auswahl auf `app_id`).
         Livewire::withQueryParams(['personal' => 1])->test(CreateRule::class)
             ->assertSet('data.app_id', (int) $this->rulesTable()->app_id)
+            // Gilt nach dem Speichern: Der Schalter steht an und lässt sich bedienen (Abnahme 0.19, B1).
+            ->assertSet('data.is_active', true)
+            ->assertFormFieldIsEnabled('is_active')
             ->fillForm(['name' => ['de' => 'Bestätigte Anmeldungen']])
             ->set('data.rule.table', 'anmeldungen')
             ->set('data.rule.when', "status = 'bestaetigt'")
@@ -92,6 +95,25 @@ final class PersonalRuleTest extends RuleTestCase
         $this->actingAs(User::factory()->create());
         $this->enrol('Anna');
         $this->assertSame(['Bestätigt: Anna'], $this->titles());
+    }
+
+    public function test_switched_off_on_creation_it_stays_off(): void
+    {
+        $this->actingAs($this->owner);
+
+        Livewire::withQueryParams(['personal' => 1])->test(CreateRule::class)
+            ->fillForm(['name' => ['de' => 'Später'], 'is_active' => false])
+            ->set('data.rule.table', 'anmeldungen')
+            ->set('data.rule.when', "status = 'bestaetigt'")
+            ->set('data.rule.steps.b0.title.de', 'Bestätigt: {{name}}')
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse(ProcessDefinition::query()->where('owner_id', $this->owner->id)->sole()->is_active);
+
+        $this->actingAs(User::factory()->create());
+        $this->enrol('Anna');
+        $this->assertSame([], $this->titles());
     }
 
     public function test_validator_allows_only_notify_me_on_own_fields(): void

@@ -410,7 +410,9 @@ globale trouvent les menus système même sans libellé personnel, dans chaque l
 pas ; relancer l’installation de base (`php artisan db:seed --class=MenuSeeder`) réinitialise les libellés personnels
 des menus système. À l’export d’une app, identifiant et textes voyagent avec elle ; une installation plus ancienne
 affiche les textes, une installation actuelle reconnaît le groupe à son identifiant et ne reprend que les libellés qui
-diffèrent du texte fourni.
+diffèrent du texte fourni. Lors d’une **mise à jour**, un paquet ajoute aussi l’identifiant à un groupe déjà installé
+(ligne « menu système – → Rapports ») ; ce n’est qu’alors que la commande *Créer une entrée de menu* sans groupe trouve
+le sous-menu « Rapports ».
 
 **Icônes :** le bouton à droite du champ **Icône** ouvre une boîte de dialogue avec toutes les icônes disponibles,
 réparties par style dans les onglets **Contour**, **Plein**, **Mini** et **Micro**. Le champ de recherche filtre

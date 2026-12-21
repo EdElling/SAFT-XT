@@ -67,7 +67,7 @@ gilt zudem als eigene Anmeldung neben `http://localhost:8000`.
 
 1. Claude lässt (nach Rückfrage) den Seeder laufen:
    `php artisan db:seed --class='Database\Seeders\Acceptance\Abnahme019Seeder'`
-2. Er bringt die Musikschule auf **1.18** (Update wie „Aktualisieren …“, mit Sicherung vorher), legt das Konto der
+2. Er bringt die Musikschule auf **1.19** (Update wie „Aktualisieren …“, mit Sicherung vorher), legt das Konto der
    Schulleitung an, falls es fehlt, und stellt her:
    - **9 versendete Rechnungen mit offenem Betrag** (R-2026-005, -006, -010, -012, -015, -018, -020, -024, -025), keine
      gemahnt;
@@ -124,7 +124,7 @@ abnahme@musikschule.example · eingestellt hier“.
 3. Als **Verwaltung**: Datenansicht **Anmeldungen › Neu**: Schüler Lena Meier, Kurs **Gitarre Lena**, Status
    „aktiv“, Datum heute, speichern. Dasselbe mit Status „Warteliste“; danach diese Anmeldung auf „aktiv“ ändern; dann
    nur den Rabatt auf 10 setzen.
-4. Zwei aktive Anmeldungen für **Klavier Leo** (1 Platz frei) anlegen, z. B. für Lena Meier und für Sarah Fischer.
+4. Drei aktive Anmeldungen für **Kinderchor** (2 Plätze frei) anlegen, z. B. für Lena Meier, Sarah Fischer und Tim Wyss.
 5. Als **Administrator**: Regel `abn_kurs_voll` öffnen, **Aktiv** ausschalten, speichern; Schritt 3 (aktiv auf Gitarre
    Lena) wiederholen.
 6. **Automatisierung › Läufe** öffnen.
@@ -132,12 +132,11 @@ abnahme@musikschule.example · eingestellt hier“.
 **Erwartet:**
 - Schritt 1: Zusammenfassung „Wenn in „Anmeldungen“ ein Datensatz angelegt oder geändert wird … verhindere das
   Speichern mit der Meldung …“; die Freigabe zeigt die Wirkung als Rechte.
-- Schritt 2: Das Formular schreibt das JSON; das Prüfergebnis warnt, dass „Datum“ ein Pflichtfeld ist, und rät zu
-  „Vorbelegen“ im Table-Designer. Im Formular der Anmeldung trägt das Feld „Datum“ den Hinweis „Setzt die Regel
+- Schritt 2: Das Formular schreibt das JSON; das Prüfergebnis warnt, dass „Datum“ ein Pflichtfeld ist. Im Formular der Anmeldung trägt das Feld „Datum“ den Hinweis „Setzt die Regel
   „Anmeldedatum“ beim Speichern“.
 - Schritt 3: Aktiv: abgelehnt mit „Der Kurs Gitarre Lena ist voll. Bitte auf die Warteliste setzen. (Regel „Kurs
   voll“)“, nichts gespeichert. Warteliste: gespeichert. Wechsel auf aktiv: abgelehnt. Nur Rabatt: gespeichert.
-- Schritt 4: die erste gespeichert, die zweite abgelehnt.
+- Schritt 4: die ersten zwei gespeichert, die dritte abgelehnt.
 - Schritt 5: gespeichert. Schritt 6: Regeln stehen nicht in der Liste der Läufe.
 
 **Testliste:** REG-05.
@@ -207,7 +206,8 @@ Link auf den Datensatz. Eigene Änderungen melden nichts.
 ### A2.1 „Zahlung überwachen“: Start beim Versenden, Wecken durch Zahlung
 
 1. Als **Verwaltung**: Abnahme-Rechnung öffnen, Status **Versendet**, speichern.
-2. **Automatisierung › Prozesse**, „Zahlung überwachen“, Spalte **Offene Instanzen**; die Instanz öffnen.
+2. **Automatisierung › Prozesse**, „Zahlung überwachen“, Spalte **Offene Instanzen**; die Instanz öffnen. **Jetzt
+   zuerst A2.3 durchführen**, solange die Abnahme-Rechnung offen ist; danach hier weiter.
 3. Zur Rechnung eine **Zahlung** über 250.00 erfassen, Bemerkung `Abnahme 0.19`.
 4. Instanz neu laden; Glocke der Verwaltung.
 
@@ -237,20 +237,24 @@ Instanz **Fertig**; die Rolle „Musikschule“ hat „Rechnung R-2026-… ist b
 - Schritt 4: Die Schulleitung sieht „Zahlungsaufschub für Rechnung R-2026-005 um 30 Tage“ mit „Begründung: Abnahme:
   Härtefall“, Link auf die Rechnung, Frist.
 - Schritt 5: „Zahlungsaufschub abgelehnt“ mit der Bemerkung; nach Freigabe „Zahlungsaufschub freigegeben“. Die Glocke
-  meldete am Wartepunkt **nicht** „ist fertig“, nur „Neue Aufgabe“; erst am Ende „Prozess „Zahlungsaufschub“ ist
-  fertig“ (wenn die Seite verlassen war).
+  meldete am Wartepunkt **nicht** „ist fertig“, nur „Neue Aufgabe“. Nach der Entscheidung meldet der Prozess selbst
+  („abgelehnt“ bzw. „freigegeben“); ein zusätzliches „Prozess „Zahlungsaufschub“ ist fertig“ kommt **nicht**.
 
 **Testliste:** PRZ-14, PRZ-48 (Teil 1).
 
 ### A2.3 „Offene Rechnungen überwachen“: Unterprozesse
 
+Zwischen A2.1 Schritt 2 und 3 durchführen: Die Abnahme-Rechnung ist versendet, noch nicht fällig, und „Zahlung
+überwachen“ wartet für sie. Die neun Demo-Rechnungen sind dagegen alle seit mehr als zehn Tagen fällig.
+
 1. Als **Verwaltung**: **Offene Rechnungen überwachen › Starten**. Instanz ansehen, einen Unterprozess öffnen.
 2. Ein zweites Mal starten.
 
-**Erwartet:** Schritt 1: Instanz **Fertig** mit „Je Treffer: 9 verarbeitet · 0 mit Fehler“ (die Abnahme-Rechnung ist
-seit A2.1 bezahlt) und unter **Unterprozesse** neun Instanzen von „Zahlung überwachen“ („Wartet auf Rechnungen: R-…“), jede mit **Aufgerufen von**.
-Schritt 2: fertig, keine weiteren Instanzen; das Protokoll nennt „Nicht gestartet: Für diesen Datensatz läuft der
-Prozess schon.“
+**Erwartet:** Schritt 1: Instanz **Fertig**. Für die Abnahme-Rechnung nennt das Protokoll „Nicht gestartet: Für diesen
+Datensatz läuft der Prozess schon.“ Unter **Unterprozesse** neun Instanzen von „Zahlung überwachen“, jede mit
+**Aufgerufen von**; sie sind gleich **Fertig**, weil die Frist schon vorbei ist, und die Rolle „Musikschule“ bekommt
+neun Erinnerungen. Schritt 2: wieder „läuft schon“ für die Abnahme-Rechnung; die neun Demo-Rechnungen laufen erneut
+durch (ihre ersten Instanzen sind fertig) und erinnern noch einmal – so gebaut, kein Befund.
 
 **Testliste:** PRZ-19.
 
@@ -343,7 +347,7 @@ wie die Ergebnisseite (beim zweiten Mal als CSV).
    *Auswertung anlegen* (Als Kopie von: „Belegung je Kurs“, Name „Belegung Kopie“, Als Variable `neu`), *Menüeintrag
    anlegen* (Bezeichnung `{{@neu.title}}`, Ziel Auswertung `@neu`). Erstellen, freigeben, starten.
 2. Seite neu laden: im Menü der Musikschule unter **Auswertungen** den neuen Eintrag öffnen.
-3. Als **Verwaltung**: **Läufe › Persönlicher Lauf …** (bzw. „Eigener Lauf“), ohne Auswahl, **Zuerst** die Arten
+3. Als **Verwaltung**: **Läufe › Neuer persönlicher Lauf**, ohne Auswahl, **Zuerst** die Arten
    ansehen; *Auswertung anlegen* als Kopie von „Belegung je Kurs“, Name „Abnahme: meine Belegung“. Speichern, starten.
 4. **Auswertungen** als Verwaltung und als Administrator ansehen.
 5. Als **Administrator**: den Lauf `abn_menue` **zurücknehmen**.
@@ -390,6 +394,9 @@ Zusammenfassung und Wirkung folgen jeder Änderung; das JSON entspricht dem Form
 
 ### A4.2 Rücknahme eines Laufs nach Umbenennen und Deaktivieren
 
+Die Räume haben nur ein Feld, das sich frei umbenennen und deaktivieren lässt („Plätze“ braucht das Plugin
+„Musikschule: Planung“). Darum geht das Umbenennen über die Räume und das Deaktivieren über die Ferien.
+
 1. Als **Administrator**: Lauf `abn_raeume`, Name „Abnahme: Räume“, JSON:
 
    ```json
@@ -399,39 +406,43 @@ Zusammenfassung und Wirkung folgen jeder Änderung; das JSON entspricht dem Form
      "effect": [{ "command": "record.search", "table": "musikschule_raeume" },
                 { "command": "record.update", "table": "musikschule_raeume" }],
      "steps": [
-       { "id": "auswahl", "block": "select", "table": "musikschule_raeume", "as": "raeume",
-         "where": "isblank(ausstattung) or ausstattung <> 'Abnahme 0.19'" },
+       { "id": "auswahl", "block": "select", "table": "musikschule_raeume", "as": "raeume" },
        { "id": "je_raum", "block": "foreach", "in": "@raeume", "do": [
          { "id": "aendern", "block": "command", "command": "record.update",
-           "values": { "plaetze": "coalesce(plaetze, 0) + 1", "ausstattung": "'Abnahme 0.19'" } } ] }
+           "values": { "ausstattung": "'Abnahme 0.19'" } } ] }
      ]
    }
    ```
 
-   Erstellen, freigeben, starten, Räume ansehen.
+   Ebenso Lauf `abn_ferien`, Name „Abnahme: Ferien“, mit `musikschule_ferien`, Variable `ferien` und
+   `"values": { "bemerkung": "'Abnahme 0.19'" }`. Beide erstellen, freigeben, starten (Vorschau bestätigen), Räume und
+   Ferien ansehen.
 2. **Table-Designer › Räume**: Reiter **Verwendet in** ansehen. Dann Feld `ausstattung` umbenennen in
-   `ausstattung_abn`; Feld `plaetze` **deaktivieren**. Das JSON von `abn_raeume` ansehen.
-3. Seite des Laufs: **Zurücknehmen**, Nachfrage lesen, bestätigen. Räume ansehen.
-4. Aufräumen: `ausstattung_abn` zurück in `ausstattung`, `plaetze` wieder aktivieren; Werte von „Plätze“ in den Räumen
-   von Hand um 1 verringern.
+   `ausstattung_abn`. **Table-Designer › Ferien**: Feld `bemerkung` **deaktivieren**. Das JSON beider Läufe ansehen.
+3. Seite jedes Laufs: **Zurücknehmen**, Nachfrage lesen, bestätigen. Räume und Ferien ansehen.
+4. Aufräumen: `ausstattung_abn` zurück in `ausstattung`, `bemerkung` der Ferien wieder aktivieren; dort steht noch
+   „Abnahme 0.19“ (von Hand leeren oder so lassen).
 
-**Erwartet:** Schritt 2: „Verwendet in“ nennt den Lauf mit Version und den Feldern; nach dem Umbenennen steht im JSON
-`ausstattung_abn`, ohne neue Version. Durch das Deaktivieren verliert der Lauf seine Freigabe (Mitteilung) – gewollt.
-Schritt 3: Nachfrage und Meldung nennen „Nicht zurückgenommen, weil das Feld inaktiv ist: musikschule_raeume.plaetze“;
-„Ausstattung“ ist wieder wie vorher (leer bzw. alter Wert), der Lauf steht auf **Zurückgenommen**.
+**Erwartet:** Schritt 2: „Verwendet in“ nennt den Lauf mit Version und dem Feld „Ausstattung“; nach dem Umbenennen
+steht im JSON `ausstattung_abn`, ohne neue Version. Durch das Deaktivieren verliert `abn_ferien` seine Freigabe
+(Mitteilung) – gewollt. Schritt 3: `abn_raeume`: „Ausstattung“ ist wieder wie vorher (leer bzw. alter Wert), der Lauf
+steht auf **Zurückgenommen**. `abn_ferien`: Nachfrage und Meldung nennen „Nicht zurückgenommen, weil das Feld inaktiv
+ist: musikschule_ferien.bemerkung“.
 
 **Testliste:** LAU-48.
 
 ### A4.3 Rückgängig einer Sammeländerung nach Umbenennen
 
-1. **Räume**: alle markieren, **Ändern …**: Ausstattung „Abnahme SAE“, Plätze 20. Ausführen.
-2. Table-Designer: `ausstattung` → `ausstattung_abn`, `plaetze` deaktivieren.
-3. **Letzte Sammeländerungen › Rückgängig**, Nachfrage lesen, bestätigen; dann die Rücknahme selbst rückgängig machen.
-4. Aufräumen wie A4.2 Schritt 4 und die Sammeländerung noch einmal zurücknehmen.
+1. **Räume**: alle markieren, **Ändern …**: Ausstattung „Abnahme SAE“. Ausführen. **Ferien**: alle markieren,
+   **Ändern …**: Bemerkung „Abnahme SAE“. Ausführen.
+2. Table-Designer: Räume `ausstattung` → `ausstattung_abn`; Ferien `bemerkung` deaktivieren.
+3. **Letzte Sammeländerungen › Rückgängig** für beide, Nachfrage lesen, bestätigen; dann die Rücknahme der Räume selbst
+   rückgängig machen.
+4. Aufräumen wie A4.2 Schritt 4 und die Sammeländerungen noch einmal zurücknehmen.
 
-**Erwartet:** Das umbenannte Feld hat wieder die alten Werte; Nachfrage und Meldung nennen „Nicht zurückgenommen, weil
-das Feld inaktiv ist: musikschule_raeume.plaetze.“ Die Rücknahme der Rücknahme schreibt „Abnahme SAE“ wieder ins
-umbenannte Feld.
+**Erwartet:** Das umbenannte Feld der Räume hat wieder die alten Werte. Bei den Ferien nennen Nachfrage und Meldung
+„Nicht zurückgenommen, weil das Feld inaktiv ist: musikschule_ferien.bemerkung.“ Die Rücknahme der Rücknahme schreibt
+„Abnahme SAE“ wieder ins umbenannte Feld der Räume.
 
 **Testliste:** SAE-24.
 
@@ -594,7 +605,7 @@ Musikschule; Prüfung ohne Fehler; Probelauf bis zum Wartepunkt; die KI speicher
 
 ### A8.3 Antrag im Gespräch prüfen, Lauf erklären
 
-1. Als **Verwaltung**: **Läufe › Persönlicher Lauf …**, Name „Abnahme: Präsenzen vermerken“, JSON aus
+1. Als **Verwaltung**: **Läufe › Neuer persönlicher Lauf**, Name „Abnahme: Präsenzen vermerken“, JSON aus
    `docs/test/abnahme-0.16/persoenlicher-lauf-praesenzen.json` mit `"key": "abn_praesenzen"`. Speichern, **Für alle
    beantragen** mit Notiz „Bitte für alle“.
 2. Zweiter persönlicher Lauf „Abnahme: aufräumen“:

@@ -1277,7 +1277,8 @@ processi sono predisposti dall’amministrazione (Guida dell’amministratore, c
    preso da una condizione. Se un passaggio non riesce dopo un tempo di attesa, ricevete una notifica nella campanella
    con un link all’istanza. Se avete lasciato la pagina, la campanella segnala, con il nome del processo, che è
    terminato, che non è riuscito o che è sospeso. Finché si trova a un punto di attesa non segnala nulla: non è ancora
-   terminato; un compito per voi si annuncia da sé.
+   terminato; un compito per voi si annuncia da sé. Se alla fine il processo vi invia lui stesso un messaggio (ad
+   esempio «Promemoria: …»), l’avviso «è terminato» non compare.
 
 **«Interrompi»** termina l’istanza; ciò che ha fatto finora rimane. I processi non hanno un’anteprima come le
 elaborazioni. Dopo un tempo di attesa il processo non agisce più a vostro nome, ma con i diritti

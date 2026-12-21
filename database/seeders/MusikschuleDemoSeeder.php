@@ -96,6 +96,9 @@ use RuntimeException;
  *
  * Datensatz der Aufgabe (1.18, B-300, Nr. 110): Beide Aufgaben des „Zahlungsaufschubs“ nennen die Rechnung mit
  * `record: param(rechnung)`; die Seite der Aufgabe verlinkt sie.
+ *
+ * Systemmenü „Auswertungen“ (1.19, Abnahme 0.19): Die Gruppe trägt `system_key: reports`, damit „Menüeintrag anlegen“
+ * ohne Gruppe sie findet; das Aktualisieren trägt die Kennung an der bestehenden Gruppe nach.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

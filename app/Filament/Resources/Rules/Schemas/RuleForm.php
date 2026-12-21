@@ -72,9 +72,10 @@ class RuleForm
                 Toggle::make('is_active')
                     ->label(__('processes.ui.fields.is_active'))
                     ->helperText(static fn (mixed $livewire): string => __(self::personal($livewire) ? 'rules.personal.is_active_help' : 'rules.ui.fields.is_active_help'))
-                    // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
-                    ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
-                    ->default(false),
+                    // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein. Eine persönliche Regel
+                    // gilt, sobald sie gültig gespeichert ist: beim Anlegen eingeschaltet und schaltbar (Abnahme 0.19, B1).
+                    ->disabled(static fn (?ProcessDefinition $record, mixed $livewire): bool => $record?->current_version === null && ! ($record === null && self::personal($livewire)))
+                    ->default(self::personal(...)),
                 Toggle::make('log_verbose')
                     ->label(__('rules.ui.fields.log_verbose'))
                     ->helperText(__('rules.ui.fields.log_verbose_help'))

@@ -1345,7 +1345,8 @@ vous les lancez sous **Automatisation › Processus**. Vous y voyez les processu
    branche prise par une condition. Si une étape échoue après un délai d’attente, vous recevez une notification dans
    la cloche avec un lien vers l’instance. Si vous avez quitté la page, la cloche vous signale, avec le nom du
    processus, qu’il est terminé, qu’il a échoué ou qu’il est suspendu. Tant qu’il se trouve à un point d’attente, elle
-   ne signale rien : il n’est alors pas terminé ; une tâche pour vous s’annonce elle-même.
+   ne signale rien : il n’est alors pas terminé ; une tâche pour vous s’annonce elle-même. Si le processus vous envoie
+   lui-même un message à la fin (par exemple « Rappel : … »), l’avis « est terminé » est omis.
 
 **« Annuler »** met fin à l’instance ; ce qu’elle a fait jusque-là est conservé. Les processus n’ont pas d’aperçu comme
 les traitements. Après un délai d’attente, le processus n’agit plus en votre nom,

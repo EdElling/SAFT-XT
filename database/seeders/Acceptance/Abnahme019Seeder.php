@@ -33,7 +33,7 @@ use Spatie\Permission\PermissionRegistrar;
  *
  *   php artisan db:seed --class='Database\Seeders\Acceptance\Abnahme019Seeder'
  *
- * Bringt zuerst die Musikschule-Demo auf den Stand ihrer Datei (MusikschuleDemoSeeder: Update auf 1.18, Konto der
+ * Bringt zuerst die Musikschule-Demo auf den Stand ihrer Datei (MusikschuleDemoSeeder: Update auf 1.19, Konto der
  * Schulleitung, Freigaben der mitgelieferten Automatisierungen). Danach wiederholbar zurücksetzen und einrichten:
  *
  * - Automatisierungen: Regeln, Läufe und Prozesse mit Schlüssel `abn_…` und Gruppen „Abnahme …“ der Anleitung weg,
@@ -285,19 +285,19 @@ class Abnahme019Seeder extends Seeder
         $names = PermissionScopes::splitSystem($names)[0];
         $missing = Permission::query()->where('guard_name', 'web')->whereIn('name', $names)
             ->whereNotIn('id', $role->permissions()->pluck('permissions.id'))->get();
-        $extra = $role->permissions()->get()->filter(static fn (Permission $p): bool => ! in_array($p->name, $names, true)
-            && (str_starts_with($p->name, ProcessDefinition::RUN_PERMISSION_PREFIX) || str_starts_with($p->name, ProcessGroup::START_PERMISSION_PREFIX)));
+        $extra = $role->permissions()->pluck('name')->map(strval(...))->filter(static fn (string $name): bool => ! in_array($name, $names, true)
+            && (str_starts_with($name, ProcessDefinition::RUN_PERMISSION_PREFIX) || str_starts_with($name, ProcessGroup::START_PERMISSION_PREFIX)))->values()->all();
 
         if ($missing->isNotEmpty()) {
             $role->givePermissionTo($missing);
         }
 
-        if ($extra->isNotEmpty()) {
+        if ($extra !== []) {
             $role->revokePermissionTo($extra);
         }
 
-        if ($missing->isNotEmpty() || $extra->isNotEmpty()) {
-            $this->command?->info("Rolle „{$role->name}“: {$missing->count()} Rechte aus dem Paket ergänzt, {$extra->count()} Startrechte entzogen.");
+        if ($missing->isNotEmpty() || $extra !== []) {
+            $this->command?->info("Rolle „{$role->name}“: {$missing->count()} Rechte aus dem Paket ergänzt, ".count($extra).' Startrechte entzogen.');
         }
     }
 

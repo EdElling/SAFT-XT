@@ -24,7 +24,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.18",
+        "version": "1.19",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.19.0"
@@ -5576,6 +5576,7 @@
             "key": "32f8b04c-071b-499f-b110-0919272f5c84",
             "path": "Musikschule › Auswertungen",
             "parent": "Musikschule",
+            "system_key": "reports",
             "label": {
                 "de": "Auswertungen",
                 "en": "Reports",

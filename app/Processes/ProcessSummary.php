@@ -67,7 +67,7 @@ final class ProcessSummary
             }
         }
 
-        return $lines;
+        return SummaryText::contractLines($lines);
     }
 
     /**
@@ -295,7 +295,7 @@ final class ProcessSummary
         ]);
 
         $fields = array_values(array_filter(array_map(
-            static fn (mixed $field): ?string => is_array($field) && is_string($field['name'] ?? null) ? '„'.SummaryText::text($field['label'] ?? null, $field['name']).'“' : null,
+            static fn (mixed $field): ?string => is_array($field) && is_string($field['name'] ?? null) ? SummaryText::quote(SummaryText::text($field['label'] ?? null, $field['name'])) : null,
             $input ? (array) ($block['fields'] ?? []) : [],
         )));
 
@@ -734,6 +734,6 @@ final class ProcessSummary
         };
         $default = $param['default'] ?? null;
 
-        return '„'.$this->text->paramLabel($name).'“ ('.$kind.(is_scalar($default) ? ', '.__('processes.summary.default', ['default' => $this->text->value((string) $default)]) : '').')';
+        return SummaryText::quote($this->text->paramLabel($name)).' ('.$kind.(is_scalar($default) ? ', '.__('processes.summary.default', ['default' => $this->text->value((string) $default)]) : '').')';
     }
 }

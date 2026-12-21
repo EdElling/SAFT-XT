@@ -377,6 +377,8 @@ search of the menu administration and the global search find system menus even w
 active language. The key cannot be changed; re-running the basic setup (`php artisan db:seed --class=MenuSeeder`)
 resets own labels of system menus. When an app is exported, key and texts travel with it; an older installation shows
 the texts, a current one recognises the group by its key and keeps only labels that differ from the supplied text.
+An **update** also adds the key to a group that is already installed (line “system menu – → Reports”); only then does
+the command *Create menu entry* without a group find the “Reports” submenu.
 
 **Icons:** The button on the right of the **Icon** field opens a dialog with all available icons, sorted by style on
 the tabs **Outline**, **Solid**, **Mini** and **Micro**. The search field filters immediately (e.g. "user"), the

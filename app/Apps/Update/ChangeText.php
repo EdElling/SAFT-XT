@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Update;
 
 use App\Apps\Definition\References;
+use App\Navigation\SystemMenus;
 use Illuminate\Support\Str;
 
 /** Schritte des Änderungsplans in Worten (Vorschau, Protokoll). */
@@ -29,6 +30,8 @@ final class ChangeText
                 $c['attr'] === 'options' && is_array($c['from']) && is_array($c['to']) => self::options($c['from'], $c['to']),
                 // Inhalte ohne sinnvolle Kurzform: nur „geändert“.
                 in_array($c['attr'], ['definition', 'content', 'fields', 'parameters', 'row_access', 'document'], true) => __('apps.update.attr.'.$c['attr']).' '.__('apps.update.text.update'),
+                // Systemmenü mit seinem Namen, nicht mit der Kennung.
+                $c['attr'] === 'system_key' => __('apps.update.attr.system_key').' '.self::value(is_string($c['from']) ? SystemMenus::text($c['from']) : null).' → '.self::value(is_string($c['to']) ? SystemMenus::text($c['to']) : null),
                 $c['attr'] === 'target' => __('apps.update.attr.target').' '.self::target($c['from']).' → '.self::target($c['to']),
                 // Listen von Namen (Rechte, ausgeblendete Menüs): + neu, − entfällt.
                 in_array($c['attr'], ['permissions', 'hidden_menus'], true) => __('apps.update.attr.'.$c['attr']).': '.self::listDiff((array) $c['from'], (array) $c['to']),

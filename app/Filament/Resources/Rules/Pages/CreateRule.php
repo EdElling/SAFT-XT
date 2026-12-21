@@ -94,7 +94,7 @@ class CreateRule extends CreateRecord
 
         if ($this->personal) {
             $document['effect'] = [];
-            $definition = app(PersonalRules::class)->create($user, $appId, Translations::clean($data['name'] ?? null, 120), $document);
+            $definition = app(PersonalRules::class)->create($user, $appId, Translations::clean($data['name'] ?? null, 120), $document, (bool) ($data['is_active'] ?? true));
             $definition->update(['description' => Translations::clean($data['description'] ?? null, 2000) ?: null]);
 
             return $definition;

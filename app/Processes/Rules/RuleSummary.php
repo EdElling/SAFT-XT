@@ -45,7 +45,7 @@ final class RuleSummary
         }
 
         $table->loadMissing('fields');
-        $fields = array_map(fn (mixed $name): string => '„'.$this->label($table, (string) $name).'“', array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string')));
+        $fields = array_map(fn (mixed $name): string => SummaryText::quote($this->label($table, (string) $name)), array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string')));
         $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
         $manual = in_array(RuleFormat::MANUAL, $events, true);
         $line = $manual
@@ -73,7 +73,7 @@ final class RuleSummary
             if (($block['block'] ?? null) === RuleFormat::SET) {
                 foreach ((array) ($block['values'] ?? []) as $name => $value) {
                     $lines[] = ['depth' => 1, 'text' => __('rules.summary.set', [
-                        'field' => '„'.$this->label($table, (string) $name).'“',
+                        'field' => SummaryText::quote($this->label($table, (string) $name)),
                         'value' => $this->text->value(is_scalar($value) ? (string) $value : '', $this->text->field($table->name, (string) $name), $table->name),
                     ])];
                 }
@@ -91,7 +91,7 @@ final class RuleSummary
             }
         }
 
-        return $lines;
+        return SummaryText::contractLines($lines);
     }
 
     /** @param  array<string, mixed>  $block */

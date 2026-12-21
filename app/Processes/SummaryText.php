@@ -57,6 +57,49 @@ final class SummaryText
     }
 
     /** Text oder Text je Sprache. */
+    /**
+     * Zusammengezogene Präpositionen, wo ein Satzbaustein mit Artikel auf eine Präposition trifft (Abnahme 0.19, B7):
+     * französisch „à le“ → „au“, italienisch „a il“ → „al“ usw. Namen in «…» bleiben unberührt.
+     */
+    private const array CONTRACTIONS = [
+        'fr' => ['à le' => 'au', 'à les' => 'aux', 'de le' => 'du', 'de les' => 'des'],
+        'it' => [
+            'a il' => 'al', 'a lo' => 'allo', 'a la' => 'alla', "a l'" => "all'", 'a l’' => 'all’', 'a i' => 'ai', 'a gli' => 'agli', 'a le' => 'alle',
+            'di il' => 'del', 'di lo' => 'dello', 'di la' => 'della', "di l'" => "dell'", 'di l’' => 'dell’', 'di i' => 'dei', 'di gli' => 'degli', 'di le' => 'delle',
+            'da il' => 'dal', 'in il' => 'nel', 'su il' => 'sul',
+        ],
+    ];
+
+    /**
+     * @param  list<array{depth: int, text: string, detail?: string}>  $lines
+     * @return list<array{depth: int, text: string, detail?: string}>
+     */
+    public static function contractLines(array $lines): array
+    {
+        $rules = self::CONTRACTIONS[app()->getLocale()] ?? null;
+
+        if ($rules === null) {
+            return $lines;
+        }
+
+        $pattern = '/(?<![\p{L}\'’])('.implode('|', array_map(static fn (string $from): string => preg_quote($from, '/'), array_keys($rules))).')(?:(?<=[\'’])|(?=\s))/u';
+        $contract = static function (string $text) use ($rules, $pattern): string {
+            // Nur ausserhalb von Namen in «…» ersetzen.
+            $parts = preg_split('/(«[^»]*»)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
+
+            return implode('', array_map(static fn (string $part): string => str_starts_with($part, '«') ? $part
+                : (string) preg_replace_callback($pattern, static fn (array $m): string => $rules[$m[1]], $part), $parts));
+        };
+
+        return array_map(static fn (array $line): array => [...$line, 'text' => $contract($line['text'])], $lines);
+    }
+
+    /** Name in den Anführungszeichen der aktuellen Sprache („…“, “…”, « … », «…»). */
+    public static function quote(string $text): string
+    {
+        return __('processes.summary.quoted', ['text' => $text]);
+    }
+
     public static function text(mixed $value, string $fallback = ''): string
     {
         return Translations::pick(is_array($value) || is_string($value) ? $value : null, $fallback);
@@ -87,7 +130,7 @@ final class SummaryText
         }
 
         if (preg_match("/^'((?:[^']|'')*)'$/s", $formula, $m) === 1) {
-            return '„'.$this->choice(str_replace("''", "'", $m[1]), $field).'“';
+            return self::quote($this->choice(str_replace("''", "'", $m[1]), $field));
         }
 
         if (($param = $this->paramPath($formula)) !== null) {
@@ -115,7 +158,7 @@ final class SummaryText
         $formula = trim($formula);
 
         if (($param = $this->paramPath($formula)) !== null) {
-            return $param[1] === null ? '„'.$param[0].'“' : __('processes.summary.param_field', ['field' => $param[1], 'param' => $param[0]]);
+            return $param[1] === null ? self::quote($param[0]) : __('processes.summary.param_field', ['field' => $param[1], 'param' => $param[0]]);
         }
 
         if (preg_match('/^@([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)$/', $formula, $m) === 1) {
@@ -123,7 +166,7 @@ final class SummaryText
         }
 
         if ($context !== null && preg_match('/^[a-z][a-z0-9_]*$/', $formula) === 1 && ($source = $this->field($context, $formula)) !== null) {
-            return '„'.$source->label.'“';
+            return self::quote((string) $source->label);
         }
 
         return match (strtolower($formula)) {
@@ -188,7 +231,7 @@ final class SummaryText
 
         foreach ($given as $name => $formula) {
             $parts[] = __('processes.summary.value', [
-                'field' => '„'.($labels[(string) $name] ?? (string) $name).'“',
+                'field' => self::quote((string) ($labels[(string) $name] ?? $name)),
                 'value' => $this->value(is_scalar($formula) ? (string) $formula : '', null, $context),
             ]);
         }
@@ -221,7 +264,7 @@ final class SummaryText
 
         $labels = $table === null ? [] : ($this->lookup->byName($table)?->fields->pluck('label', 'name')->all() ?? []);
 
-        return implode(', ', array_map(static fn (string $name): string => '„'.($labels[ltrim($name, '-')] ?? $name).'“', $names));
+        return implode(', ', array_map(static fn (string $name): string => self::quote((string) ($labels[ltrim($name, '-')] ?? $name)), $names));
     }
 
     /**
