@@ -444,7 +444,7 @@ final class AppMover
                 }
             }
 
-            $role->revokePermissionTo($permissions);
+            $role->revokePermissionTo($permissions->all());
         }
     }
 }

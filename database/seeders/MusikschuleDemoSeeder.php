@@ -676,7 +676,7 @@ class MusikschuleDemoSeeder extends Seeder
         $n = 0;
 
         foreach ($courses as $name => $course) {
-            $day = DynamicRecord::forTableName('musikschule_kurse')->newQuery()->findOrFail($course['id'])->wochentag;
+            $day = DynamicRecord::forTableName('musikschule_kurse')->newQuery()->findOrFail($course['id'])->getAttribute('wochentag');
 
             for ($week = 0, $date = '2026-08-17'; $week < 10; $date = date('Y-m-d', strtotime($date.' +7 days'))) {
                 $date = date('Y-m-d', strtotime('+'.$offset[$day].' days', (int) strtotime('monday this week', (int) strtotime($date))));

@@ -374,7 +374,11 @@ final class FormulaAnalyzer
 
         $ordered = [];
         $state = [];
-        $visit = static function (string $name, array $trail) use (&$visit, &$ordered, &$state, $computed): void {
+        /**
+         * @param  list<string>  $trail
+         * @param  array<string, 'busy'|'done'>  $state  Zustand je Feld, von der Rekursion geteilt
+         */
+        $visit = static function (string $name, array $trail, array &$state) use (&$visit, &$ordered, $computed): void {
             if (($state[$name] ?? null) === 'done') {
                 return;
             }
@@ -394,7 +398,7 @@ final class FormulaAnalyzer
 
             foreach (self::fields((array) $computed[$name]->optionsArray()['ast']) as $dependency) {
                 if (isset($computed[$dependency])) {
-                    $visit($dependency, [...$trail, $name]);
+                    $visit($dependency, [...$trail, $name], $state);
                 }
             }
 
@@ -403,7 +407,7 @@ final class FormulaAnalyzer
         };
 
         foreach (array_keys($computed) as $name) {
-            $visit($name, []);
+            $visit($name, [], $state);
         }
 
         return $ordered;

@@ -96,7 +96,7 @@ final class SpreadsheetReader
      */
     public function rows(?string $sheet = null): Generator
     {
-        $reader = $this->open();
+        $reader = $this->open($this->delimiter);
 
         try {
             $selected = $this->sheet($reader, $sheet);
@@ -162,7 +162,7 @@ final class SpreadsheetReader
      */
     private function withReader(callable $callback): mixed
     {
-        $reader = $this->open();
+        $reader = $this->open($this->delimiter);
 
         try {
             return $callback($reader);
@@ -181,7 +181,7 @@ final class SpreadsheetReader
         } else {
             $options = new CsvOptions;
             $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-            $options->FIELD_DELIMITER = $delimiter ?? $this->delimiter ?? ',';
+            $options->FIELD_DELIMITER = $delimiter ?? ',';
             $options->ENCODING = $this->encoding ?? 'UTF-8';
             $reader = new CsvReader($options);
         }

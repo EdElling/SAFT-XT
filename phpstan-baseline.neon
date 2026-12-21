@@ -31,12 +31,6 @@ parameters:
 			path: app/Apps/AppMover.php
 
 		-
-			message: '#^Parameter \#1 \$permission of method Spatie\\Permission\\Models\\Role\:\:revokePermissionTo\(\) expects array\<Spatie\\Permission\\Contracts\\Permission\|string\>\|BackedEnum\|Spatie\\Permission\\Contracts\\Permission\|string, Illuminate\\Database\\Eloquent\\Collection\<int, Spatie\\Permission\\Models\\Permission\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Apps/AppMover.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>sort_order" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -1064,12 +1058,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Models\\DynamicRecord\:\:\$summe\.$#'
-			identifier: property.notFound
-			count: 1
-			path: database/seeders/MusikschuleDemoSeeder.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\DynamicRecord\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\DynamicRecord\>\:\:\$wochentag\.$#'
 			identifier: property.notFound
 			count: 1
 			path: database/seeders/MusikschuleDemoSeeder.php
