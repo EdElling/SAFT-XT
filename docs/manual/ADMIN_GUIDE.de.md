@@ -373,6 +373,10 @@ wird ein Eintrag verschoben, zeigt er automatisch die neue Gruppe. Es gilt:
   aktiven Feldern um (Typ, technischer Name, PK/FK/UK, Bezeichnung, `*` = Pflichtfeld). Der Browser merkt sich
   die Wahl.
 - Angebundene Tabellen aus dem Table-Connector haben einen orangefarbenen Rahmen und nennen ihre Verbindung.
+- **Zoom und Vollbild:** Die Knöpfe rechts über dem Diagramm verkleinern und vergrössern es; ein Klick auf die
+  Prozentangabe stellt 100 % wieder her, „Einpassen“ zeigt das ganze Diagramm. Strg + Mausrad über dem Diagramm
+  zoomt um den Mauszeiger, Ziehen mit der Maus verschiebt es. „Vollbild“ legt Diagramm und Legende über den ganzen
+  Bildschirm (beenden mit dem Kreuz oder Esc). Der Browser merkt sich die Zoomstufe je Ansicht.
 - Wie jeder Eintrag lässt sich auch dieser über ein **Recht** einschränken. Das Diagramm passt sich dem
   Farbschema (hell/dunkel) an; breite Diagramme lassen sich seitlich verschieben.
 

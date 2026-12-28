@@ -18,4 +18,13 @@ return [
         'external' => 'Bordo arancione: tabella collegata (connessione tra parentesi)',
         'fields' => 'PK chiave, FK collegamento, UK univoco, * campo obbligatorio',
     ],
+    'zoom' => [
+        'out' => 'Riduci',
+        'in' => 'Ingrandisci',
+        'reset' => 'Dimensione reale (100 %)',
+        'fit' => 'Adatta alla vista',
+        'fullscreen' => 'Schermo intero',
+        'fullscreen_exit' => 'Esci dallo schermo intero',
+        'hint' => 'Ctrl + rotellina ingrandisce, trascinare con il mouse sposta il diagramma',
+    ],
 ];

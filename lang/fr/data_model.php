@@ -18,4 +18,13 @@ return [
         'external' => 'Cadre orange : table liée (connexion entre parenthèses)',
         'fields' => 'PK clé, FK liaison, UK unique, * champ obligatoire',
     ],
+    'zoom' => [
+        'out' => 'Réduire',
+        'in' => 'Agrandir',
+        'reset' => 'Taille réelle (100 %)',
+        'fit' => 'Ajuster à la vue',
+        'fullscreen' => 'Plein écran',
+        'fullscreen_exit' => 'Quitter le plein écran',
+        'hint' => 'Ctrl + molette zoome, faire glisser avec la souris déplace le diagramme',
+    ],
 ];

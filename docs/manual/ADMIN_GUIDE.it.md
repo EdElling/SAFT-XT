@@ -378,6 +378,10 @@ viene spostata, mostra automaticamente il nuovo gruppo. Vale quanto segue:
 - **«Mostra campi»** passa senza ricaricare tra la panoramica con i nomi delle tabelle e la vista con tutti i campi
   attivi (tipo, nome tecnico, PK/FK/UK, etichetta, `*` = campo obbligatorio). Il browser ricorda la scelta.
 - Le tabelle collegate dal Connettore di tabelle hanno una cornice arancione e indicano la loro connessione.
+- **Zoom e schermo intero:** I pulsanti in alto a destra del diagramma lo riducono e lo ingrandiscono; un clic sulla
+  percentuale ripristina 100 %, «Adatta alla vista» mostra l’intero diagramma. Ctrl + rotellina sopra il diagramma
+  ingrandisce attorno al puntatore, trascinare con il mouse lo sposta. «Schermo intero» mostra diagramma e legenda su
+  tutto lo schermo (uscire con la croce o Esc). Il browser ricorda il livello di zoom di ogni vista.
 - Come ogni voce, anche questa si può limitare con un **diritto**. Il diagramma si adatta allo schema di colori
   (chiaro/scuro); i diagrammi larghi si possono spostare lateralmente.
 

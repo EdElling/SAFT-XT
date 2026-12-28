@@ -74,4 +74,46 @@ class DataModelTest extends DuskTestCase
             $this->assertStringNotContainsString('firma', $this->canvasText($browser));
         });
     }
+
+    /** DMO-09 */
+    public function test_zoom_buttons_wheel_and_fit_change_the_size_and_are_remembered(): void
+    {
+        $this->superAdmin();
+        $this->createOrderData();
+
+        $group = Menu::query()->where('route', DataMenu::ROUTE)->where('route_parameters->table', 'kunden')->value('parent_id');
+        Menu::create(['label' => 'Datenmodell', 'parent_id' => $group, 'route' => DataModelPage::ROUTE, 'icon' => 'heroicon-o-share', 'sort_order' => 999]);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin')->waitForText('Datenmodell', 15);
+            $browser->clickLink('Datenmodell')->waitFor(self::CANVAS.' svg', 30);
+            $browser->script("localStorage.removeItem('saft.data-model.fields.zoom')");
+            $browser->refresh()->waitFor(self::CANVAS.' svg', 30)->assertSeeIn('[data-data-model-zoom-reset]', '100 %');
+            $width = fn (): int => (int) $browser->attribute(self::CANVAS.' svg', 'width');
+            $base = $width();
+
+            $browser->click('button[data-data-model-zoom-in]')->assertSeeIn('[data-data-model-zoom-reset]', '125 %');
+            $this->assertSame((int) round($base * 1.25), $width());
+
+            // Strg + Mausrad über dem Diagramm zoomt das Diagramm, nicht die Seite.
+            $browser->script("document.querySelector('".self::CANVAS."').dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, clientX: 400, clientY: 300, bubbles: true, cancelable: true }))");
+            $browser->assertSeeIn('[data-data-model-zoom-reset]', '114 %');
+
+            $browser->click('[data-data-model-zoom-reset]')->assertSeeIn('[data-data-model-zoom-reset]', '100 %');
+            $this->assertSame($base, $width());
+
+            // Die Zoomstufe gilt je Ansicht und bleibt nach dem Neuladen.
+            $browser->click('button[data-data-model-zoom-out]')->assertSeeIn('[data-data-model-zoom-reset]', '80 %')
+                ->refresh()->waitFor(self::CANVAS.' svg', 30)
+                ->assertSeeIn('[data-data-model-zoom-reset]', '80 %')
+                ->check('[data-data-model-toggle]')
+                ->waitUsing(15, 100, fn (): bool => $browser->attribute(self::CANVAS, 'data-fields') === '1')
+                ->assertSeeIn('[data-data-model-zoom-reset]', '100 %');
+
+            // Einpassen: das ganze Diagramm passt in die Fläche.
+            $browser->click('button[data-data-model-zoom-fit]')->pause(300);
+            $fits = $browser->script("const c = document.querySelector('".self::CANVAS."'); return c.scrollWidth <= c.clientWidth + 1;")[0];
+            $this->assertTrue((bool) $fits);
+        });
+    }
 }

@@ -390,6 +390,10 @@ dans plusieurs groupes, et si une entrée est déplacée, elle montre automatiqu
   tous les champs actifs (type, nom technique, PK/FK/UK, libellé, `*` = champ obligatoire). Le navigateur retient le
   choix.
 - Les tables liées du Connecteur de tables ont un cadre orange et indiquent leur connexion.
+- **Zoom et plein écran :** Les boutons en haut à droite du diagramme le réduisent et l’agrandissent ; un clic sur
+  le pourcentage rétablit 100 %, « Ajuster à la vue » montre le diagramme entier. Ctrl + molette au-dessus du
+  diagramme zoome autour du pointeur, faire glisser avec la souris le déplace. « Plein écran » affiche le diagramme et
+  la légende sur tout l’écran (quitter avec la croix ou Échap). Le navigateur retient le niveau de zoom de chaque vue.
 - Comme toute entrée, celle-ci peut être restreinte par un **droit**. Le diagramme s’adapte au thème de couleurs
   (clair/sombre) ; les diagrammes larges peuvent être déplacés latéralement.
 

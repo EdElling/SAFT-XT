@@ -18,4 +18,13 @@ return [
         'external' => 'Orange border: linked table (connection in brackets)',
         'fields' => 'PK key, FK relation, UK unique, * required field',
     ],
+    'zoom' => [
+        'out' => 'Zoom out',
+        'in' => 'Zoom in',
+        'reset' => 'Actual size (100 %)',
+        'fit' => 'Fit to view',
+        'fullscreen' => 'Full screen',
+        'fullscreen_exit' => 'Exit full screen',
+        'hint' => 'Ctrl + mouse wheel zooms, dragging with the mouse moves the diagram',
+    ],
 ];

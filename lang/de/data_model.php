@@ -18,4 +18,13 @@ return [
         'external' => 'Orangefarbener Rahmen: angebundene Tabelle (Verbindung in Klammern)',
         'fields' => 'PK Schlüssel, FK Verknüpfung, UK eindeutig, * Pflichtfeld',
     ],
+    'zoom' => [
+        'out' => 'Verkleinern',
+        'in' => 'Vergrössern',
+        'reset' => 'Originalgrösse (100 %)',
+        'fit' => 'Einpassen',
+        'fullscreen' => 'Vollbild',
+        'fullscreen_exit' => 'Vollbild beenden',
+        'hint' => 'Strg + Mausrad zoomt, Ziehen mit der Maus verschiebt das Diagramm',
+    ],
 ];

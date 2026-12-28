@@ -358,6 +358,10 @@ group. The following applies:
 - **"Show fields"** switches without reloading between the overview with table names and the view with all active
   fields (type, technical name, PK/FK/UK, label, `*` = required field). The browser remembers the choice.
 - Linked tables from the table connector have an orange frame and name their connection.
+- **Zoom and full screen:** The buttons at the top right of the diagram zoom out and in; a click on the percentage
+  restores 100 %, “Fit to view” shows the whole diagram. Ctrl + mouse wheel over the diagram zooms around the mouse
+  pointer, dragging with the mouse moves it. “Full screen” lays diagram and legend over the whole screen (exit with the
+  cross or Esc). The browser remembers the zoom level for each view.
 - Like every entry, this one can be restricted by a **permission**. The diagram follows the colour scheme
   (light/dark); wide diagrams can be scrolled sideways.
 
