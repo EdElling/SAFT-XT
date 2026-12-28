@@ -46,7 +46,8 @@
         },
         async draw() {
             const dark = document.documentElement.classList.contains('dark')
-            window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default', er: { useMaxWidth: false } })
+            {{-- Eine Farbe für alle Tabellen (Orange bleibt den angebundenen), mehr Abstand, damit kurze Linien sichtbar gestrichelt sind. --}}
+            window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default', themeVariables: { borderColorArray: [] }, er: { useMaxWidth: false, rankSpacing: 140 } })
             try {
                 const { svg } = await window.mermaid.render('saft-data-model-' + (++this.counter), this.fields ? this.expanded : this.compact)
                 this.$refs.canvas.innerHTML = svg

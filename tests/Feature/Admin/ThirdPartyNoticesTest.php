@@ -28,8 +28,8 @@ class ThirdPartyNoticesTest extends TestCase
 
         $this->assertSame([], $missing, 'Neue Pakete: php artisan saft:third-party-notices ausführen und die Datei committen.');
         $this->assertStringContainsString('| mermaid |', $notices);
-        $this->assertStringContainsString('### Eclipse Public License 2.0 – elkjs', $notices);
-        $this->assertStringContainsString('https://github.com/kieler/elkjs', $notices);
+        $this->assertStringContainsString('### Notices of the Mermaid build', $notices);
+        $this->assertStringContainsString('d3-sankey', $notices);
         $this->assertStringContainsString('## License texts', $notices);
     }
 
@@ -74,7 +74,7 @@ class ThirdPartyNoticesTest extends TestCase
             ->assertSee('Komponenten von Drittanbietern')
             ->assertSeeHtml('data-saft-notices')
             ->assertSee('laravel/framework')
-            ->assertSee('Eclipse Public License 2.0')
+            ->assertSee('Notices of the Mermaid build')
             // Der Kopf der LICENSE nennt die Datei: der Name führt zur Liste.
             ->assertSeeHtml('<a href="#third-party-components" data-notices-link>THIRD_PARTY_NOTICES.md</a>')
             ->assertSeeHtml('id="third-party-components"');
