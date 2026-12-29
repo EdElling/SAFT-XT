@@ -76,12 +76,13 @@ class AiLanguageHintTest extends DynamicDataTestCase
     public function test_translation_gets_the_notes_of_the_target_languages(): void
     {
         app()->setLocale('de');
+        config(['locales.available.en.ai_hint' => null]);
         $this->fake->push(static fn (): array => ['translations' => []]);
 
         app(DraftTranslator::class)->translate($this->admin, ['app' => ['name' => ['de' => 'Verkauf']], 'tables' => [], 'menus' => []]);
 
         $request = (string) $this->fake->requests[0]['messages'][0]['content'];
-        $this->assertStringContainsString('Language notes: de: Swiss spelling: ss instead of ß; address the reader formally with "Sie"; fr: address the reader formally with "vous"; it: address the reader formally with "Lei".', $request);
-        $this->assertStringNotContainsString('en: ', $request, 'Englisch ohne Hinweis.');
+        $this->assertStringContainsString('Language notes: de: Swiss spelling: ss instead of ß; address the reader formally with "Sie"; names and quotations in „…“, never «…»; fr: address the reader formally with "vous"; names and quotations in « … »; it: address the reader formally with "Lei"; names and quotations in «…».', $request);
+        $this->assertStringNotContainsString('en: ', $request, 'Eine Sprache ohne Hinweis fehlt.');
     }
 }

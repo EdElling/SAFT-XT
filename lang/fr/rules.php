@@ -156,7 +156,7 @@ return [
         'children' => '« :table » : :count enregistrements enfants, dont :changed modifiés',
         'notified' => 'notifierait :count personne(s) (non envoyé lors d’un essai)',
         'mailed' => 'enverrait :count e-mail(s) (non envoyé lors de l’essai)',
-        'circle' => 'La règle « :rule » a déjà été exécutée pour cet enregistrement et est ignorée',
+        'circle' => 'La modification déclenche à nouveau la règle « :rule » ; elle ne s’exécute qu’une fois par sauvegarde et par enregistrement',
         'process_start' => 'démarrerait le processus « :process » pour cet enregistrement (non démarré lors de l’essai)',
         'process_inactive' => 'ne démarre pas le processus « :process » : il n’est pas actif ou n’est plus rattaché à cette table',
     ],

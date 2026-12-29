@@ -24,7 +24,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.19",
+        "version": "1.20",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.19.0"
@@ -6517,10 +6517,10 @@
                 "it": "Sorvegliare le fatture aperte"
             },
             "description": {
-                "de": "Startet „Zahlung überwachen“ für jede versendete Rechnung mit offenem Betrag, die noch nicht überwacht wird. Er wartet nicht auf die Zahlungen.",
-                "en": "Starts “Watch payment” for every sent invoice with an open amount that is not watched yet. It does not wait for the payments.",
-                "fr": "Démarre « Surveiller le paiement » pour chaque facture envoyée avec un montant ouvert qui n’est pas encore surveillée. Il n’attend pas les paiements.",
-                "it": "Avvia «Sorvegliare il pagamento» per ogni fattura inviata con un importo aperto non ancora sorvegliata. Non attende i pagamenti."
+                "de": "Startet „Zahlung überwachen“ für jede versendete Rechnung mit offenem Betrag, die noch nicht überwacht wird. Er wartet nicht auf die Zahlungen. Ist eine Rechnung schon mehr als zehn Tage überfällig, kommt die Erinnerung sofort, bei jedem Start erneut.",
+                "en": "Starts “Watch payment” for every sent invoice with an open amount that is not watched yet. It does not wait for the payments. If an invoice is already more than ten days overdue, the reminder comes at once, again at every start.",
+                "fr": "Démarre « Surveiller le paiement » pour chaque facture envoyée avec un montant ouvert qui n’est pas encore surveillée. Il n’attend pas les paiements. Si une facture est déjà échue depuis plus de dix jours, le rappel arrive immédiatement, à chaque démarrage.",
+                "it": "Avvia «Sorvegliare il pagamento» per ogni fattura inviata con un importo aperto non ancora sorvegliata. Non attende i pagamenti. Se una fattura è già scaduta da più di dieci giorni, il promemoria arriva subito, a ogni avvio."
             },
             "sort_order": 0,
             "log_verbose": false,

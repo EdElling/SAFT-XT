@@ -85,6 +85,8 @@ return [
         'waiting_until' => 'In attesa fino al :date.',
         'preview_ready' => 'Anteprima pronta: 1 risultato.|Anteprima pronta: :count risultati.',
         'done' => 'Concluso: :processed elaborati, :failed con errori, :skipped deselezionati.',
+        'done_no_hits' => 'Concluso: la selezione non ha dato risultati.',
+        'done_plain' => 'Concluso.',
         'hit_failed' => 'Sospeso dopo un errore: :message',
         'preview_expired' => 'Scaduta: l\'anteprima non è stata confermata entro 1 ora.|Scaduta: l\'anteprima non è stata confermata entro :hours ore.',
         'paused_expired' => 'Scaduta: l\'elaborazione sospesa non è stata ripresa entro 1 ora.|Scaduta: l\'elaborazione sospesa non è stata ripresa entro :hours ore.',

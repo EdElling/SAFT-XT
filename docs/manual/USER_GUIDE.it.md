@@ -947,10 +947,11 @@ Le elaborazioni sono configurate dall’amministrazione (manuale di amministrazi
    saltati. Se l’elaborazione trova record che non potete vedere, ne è indicato solo il numero; vengono elaborati
    anch’essi e non si possono deselezionare.
 3. **Confermare:** **«Conferma ed elabora N»** avvia l’elaborazione in background. Potete lasciare la pagina; la
-   pagina dell’elaborazione mostra l’avanzamento e alla fine il risultato (elaborati, con errore, deselezionati).
-   **«Interrompi»** termina l’elaborazione; i risultati già elaborati restano elaborati. Se avete lasciato la pagina,
-   la campanella segnala, con il nome dell’elaborazione, che attende la conferma dell’anteprima, che è terminata, che
-   non è riuscita o che è sospesa; **«Apri»** porta alla pagina dell’elaborazione.
+   pagina dell’elaborazione mostra l’avanzamento e alla fine il risultato (elaborati, con errore, deselezionati). Se
+   la selezione non trova nulla, vi si legge «Concluso: la selezione non ha dato risultati.» **«Interrompi»** termina
+   l’elaborazione; i risultati già elaborati restano elaborati. Se avete lasciato la pagina, la campanella segnala,
+   con il nome dell’elaborazione, che attende la conferma dell’anteprima, che è terminata, che non è riuscita o che è
+   sospesa; **«Apri»** porta alla pagina dell’elaborazione.
 
 **La pagina dell’elaborazione (istanza):** Ogni avvio è un’**istanza** con uno stato (*In attesa dell’anteprima*,
 *In corso*, *Sospeso*, *Concluso*, *Non riuscito*, *Annullato*), parametri, contatori e un **protocollo** per risultato
@@ -1303,11 +1304,12 @@ personalmente sul record, con **«Avvia workflow»** ([4.23](#423-workflow-su-un
 
 **Processi con sottoprocessi:** un processo può avviare altri processi. Nella scuola di musica **«Offene Rechnungen
 überwachen»** (sorvegliare le fatture aperte) avvia il processo «Zahlung überwachen» per ogni fattura inviata con un
-importo aperto; salta le fatture già sorvegliate. La sua pagina mostra poi **«Per risultato: … elaborati · … con
-errori»** e sotto **«Sottoprocessi»** le istanze avviate; la loro pagina indica sotto **«Chiamato da»** il processo che
-le ha avviate. Se un processo attende un sottoprocesso, mostra **«Attende il sottoprocesso»** con un link **«Apri il
-sottoprocesso»** e prosegue appena questo termina. Se lo interrompete, viene interrotto anche il sottoprocesso che
-attende. L’amministrazione può anche avviare alcuni processi a orari fissi (pianificazione).
+importo aperto; salta le fatture già sorvegliate. Se una fattura è già scaduta da più di dieci giorni, il promemoria
+arriva subito, a ogni avvio. La sua pagina mostra poi **«Per risultato: … elaborati · … con errori»** e sotto
+**«Sottoprocessi»** le istanze avviate; la loro pagina indica sotto **«Chiamato da»** il processo che le ha avviate.
+Se un processo attende un sottoprocesso, mostra **«Attende il sottoprocesso»** con un link **«Apri il sottoprocesso»**
+e prosegue appena questo termina. Se lo interrompete, viene interrotto anche il sottoprocesso che attende.
+L’amministrazione può anche avviare alcuni processi a orari fissi (pianificazione).
 
 **Processi con compiti:** un processo può attendere voi o i vostri colleghi, per esempio un’approvazione. Nella scuola
 di musica **«Zahlungsaufschub»** (dilazione di pagamento) chiede prima a voi il motivo e il numero di giorni e poi

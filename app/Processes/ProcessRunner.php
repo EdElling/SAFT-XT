@@ -208,11 +208,15 @@ final class ProcessRunner
 
         $this->assemble($instance, $steps);
         $counters = $instance->counter();
-        $message = __('processes.messages.done', [
-            'processed' => $counters['processed'] ?? 0,
-            'failed' => $counters['failed'] ?? 0,
-            'skipped' => $counters['skipped'] ?? 0,
-        ]);
+        $message = match ($counters['hits'] ?? null) {
+            null => __('processes.messages.done_plain'),
+            0 => __('processes.messages.done_no_hits'),
+            default => __('processes.messages.done', [
+                'processed' => $counters['processed'] ?? 0,
+                'failed' => $counters['failed'] ?? 0,
+                'skipped' => $counters['skipped'] ?? 0,
+            ]),
+        };
         $instance->update(['status' => ProcessInstance::DONE, 'finished_at' => now(), 'message' => $message]);
 
         return StepOutcome::finished($message, ['processed' => $counters['processed'] ?? 0, 'failed' => $counters['failed'] ?? 0], $done);

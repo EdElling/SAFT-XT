@@ -124,7 +124,7 @@ class ProcessForm
             ]),
             Section::make(__('processes.ui.sections.effect'))->schema([
                 Text::make(__('processes.flow.effect_help'))->color('gray'),
-                View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => ProcessDefinitionForm::effect($get('document'))]),
+                View::make('filament.processes.effect')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => ['entries' => ProcessDefinitionForm::effect($get('document')), 'targets' => ProcessDefinitionForm::effectTargets($get('app_id'), $record)]),
             ]),
         ]);
     }

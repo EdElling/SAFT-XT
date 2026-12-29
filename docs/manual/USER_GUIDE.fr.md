@@ -1002,11 +1002,12 @@ lancer.
    avec les colonnes prévues par le traitement. Décochez les résultats à ne pas traiter – les résultats désélectionnés
    sont ignorés. Si le traitement touche des enregistrements que vous ne pouvez pas voir, seul leur nombre est
    indiqué ; ils sont traités eux aussi et ne peuvent pas être désélectionnés.
-3. **Confirmer :** **« Confirmer et traiter N »** lance le traitement en arrière-plan. Vous pouvez quitter la page ; la
-   page du traitement montre la progression et à la fin le résultat (traités, avec erreur, désélectionnés).
-   **« Annuler »** met fin au traitement ; les résultats déjà traités le restent. Si vous avez quitté la page, la
-   cloche vous signale, avec le nom du traitement, qu’il attend la confirmation de l’aperçu, qu’il est terminé, qu’il
-   a échoué ou qu’il est suspendu ; **« Ouvrir »** mène à la page du traitement.
+3. **Confirmer :** **« Confirmer et traiter N »** lance le traitement en arrière-plan. Vous pouvez quitter la page ;
+   la page du traitement montre la progression et à la fin le résultat (traités, avec erreur, désélectionnés). Si la
+   sélection ne trouve rien, elle indique « Terminé : la sélection n’a donné aucun résultat. » **« Annuler »** met fin
+   au traitement ; les résultats déjà traités le restent. Si vous avez quitté la page, la cloche vous signale, avec le
+   nom du traitement, qu’il attend la confirmation de l’aperçu, qu’il est terminé, qu’il a échoué ou qu’il est
+   suspendu ; **« Ouvrir »** mène à la page du traitement.
 
 **La page du traitement (instance) :** Chaque lancement est une **instance** avec un état (*Attend l’aperçu*,
 *En cours*, *Suspendu*, *Terminé*, *Échoué*, *Annulé*), des paramètres, des compteurs et un **protocole** par résultat
@@ -1370,14 +1371,15 @@ que l’échéance est atteinte, le processus continue de lui-même. Le même pr
 enregistrement ; si l’enregistrement est supprimé, l’instance se termine comme annulée. Certains de ces
 processus se démarrent aussi vous-même sur l’enregistrement, avec **« Démarrer un workflow »** ([4.23](#423-workflows-sur-un-enregistrement)).
 
-**Processus avec sous-processus :** un processus peut lancer d’autres processus. Dans l’école de musique,
-**« Offene Rechnungen überwachen »** (surveiller les factures ouvertes) lance le processus « Zahlung überwachen » pour
-chaque facture envoyée avec un montant ouvert ; il ignore les factures déjà surveillées. Sa page affiche ensuite
-**« Par résultat : … traités · … en erreur »** et, sous **« Sous-processus »**, les instances lancées ; leur page
-indique sous **« Appelé par »** le processus qui les a lancées. Si un processus attend un sous-processus, il affiche
-**« Attend le sous-processus »** avec un lien **« Ouvrir le sous-processus »** et continue dès que celui-ci se termine.
-Si vous l’annulez, le sous-processus qu’il attend est annulé aussi. L’administration peut aussi lancer certains
-processus à heures fixes (planification).
+**Processus avec sous-processus :** un processus peut lancer d’autres processus. Dans l’école de musique, **« Offene
+Rechnungen überwachen »** (surveiller les factures ouvertes) lance le processus « Zahlung überwachen » pour chaque
+facture envoyée avec un montant ouvert ; il ignore les factures déjà surveillées. Si une facture est déjà échue depuis
+plus de dix jours, le rappel arrive immédiatement, à chaque démarrage. Sa page affiche ensuite **« Par résultat : …
+traités · … en erreur »** et, sous **« Sous-processus »**, les instances lancées ; leur page indique sous **« Appelé
+par »** le processus qui les a lancées. Si un processus attend un sous-processus, il affiche **« Attend le
+sous-processus »** avec un lien **« Ouvrir le sous-processus »** et continue dès que celui-ci se termine. Si vous
+l’annulez, le sous-processus qu’il attend est annulé aussi. L’administration peut aussi lancer certains processus à
+heures fixes (planification).
 
 **Processus avec tâches :** un processus peut attendre après vous ou vos collègues, par exemple une approbation. Dans
 l’école de musique, **« Zahlungsaufschub »** (report de paiement) vous demande d’abord le motif et le nombre de jours,

@@ -49,6 +49,29 @@ final class RuleTrialTest extends RuleTestCase
         $this->assertNull($definition->refresh()->current_version, 'nicht freigegeben, nicht gespeichert');
     }
 
+    /** B-305: Die Zeile des Befehls steht vor den Folgeregeln, die er auslöst; die gestoppte Wiederholung liest sich nicht als „übersprungen“. */
+    public function test_trial_lists_the_change_before_the_rules_it_triggers(): void
+    {
+        $anna = $this->writer()->create($this->rulesTable(), ['name' => 'Anna', 'kurs' => $this->course, 'status' => 'neu']);
+        $document = $this->rule('zum_kurs', ['events' => ['updated'], 'fields' => ['bemerkung']], [
+            ['id' => 'kurs', 'block' => 'command', 'command' => 'record.update', 'table' => 'kurse', 'record' => 'kurs', 'values' => ['titel' => 'bemerkung']],
+        ], phase: 'after');
+        $definition = $this->defineRule($document);
+        $this->defineRule($this->rule('zu_den_anmeldungen', ['table' => 'kurse', 'events' => ['updated'], 'fields' => ['titel']], [
+            ['id' => 'kinder', 'block' => 'command', 'command' => 'record.update', 'children' => 'anmeldungen', 'values' => ['bemerkung' => "'Neu'"]],
+        ], phase: 'after'));
+
+        $lines = app(RuleTrial::class)->run($definition, $definition->currentVersion()->document(), $this->admin, 'updated', $anna->id, ['bemerkung' => 'Harfe']);
+
+        $this->assertSame([
+            [0, 'Regel „Regel zum_kurs“: Bedingung erfüllt', 'info'],
+            [1, 'würde den verknüpften Datensatz in „Kurse“ ändern', 'success'],
+            [1, 'Regel „Regel zu_den_anmeldungen“: Bedingung erfüllt', 'info'],
+            [2, '„Anmeldungen“: 1 Kind-Datensätze, davon 1 geändert', 'success'],
+            [2, 'Die Änderung löst Regel „Regel zum_kurs“ erneut aus; sie läuft je Speichern und Datensatz nur einmal', 'info'],
+        ], array_map(static fn (array $line): array => [$line['depth'], $line['text'], $line['tone']], $lines));
+    }
+
     public function test_trial_only_offers_and_accepts_records_the_person_sees(): void
     {
         $document = $this->rule('kurs_voll', ['events' => ['updated']], [['id' => 'nein', 'block' => 'reject', 'message' => 'Nein.']]);

@@ -10,6 +10,7 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Processes\DeclaredEffect;
+use App\Processes\EffectTargets;
 use App\Processes\ProcessApproval;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -82,7 +83,7 @@ final class ApproveVersionAction
             });
     }
 
-    /** @return array{entries: list<array{command: string, table: string|null}>, missing: list<string>} */
+    /** @return array{entries: list<array{command: string, table: string|null}>, targets: EffectTargets, missing: list<string>} */
     private static function details(?ProcessVersion $version, int $appId): array
     {
         $user = auth()->user();
@@ -90,6 +91,7 @@ final class ApproveVersionAction
 
         return [
             'entries' => $effect->toArray(),
+            'targets' => new EffectTargets($appId),
             'missing' => $user instanceof User ? app(ProcessApproval::class)->missingRights($user, $effect, $appId, $version?->document() ?? []) : [],
         ];
     }

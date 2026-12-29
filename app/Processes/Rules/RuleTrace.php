@@ -35,11 +35,20 @@ final class RuleTrace
         return $this->on;
     }
 
-    /** @param  'info'|'success'|'warning'|'danger'  $tone */
-    public function add(int $depth, string $text, string $tone = 'info'): void
+    /** Stelle vor den Zeilen, die ein Befehl gleich auslöst (Folgeregeln), für add(). */
+    public function mark(): int
+    {
+        return count($this->lines);
+    }
+
+    /**
+     * @param  'info'|'success'|'warning'|'danger'  $tone
+     * @param  int|null  $at  Stelle aus mark(): Die Zeile eines Befehls steht vor denen seiner Folgeregeln
+     */
+    public function add(int $depth, string $text, string $tone = 'info', ?int $at = null): void
     {
         if ($this->on) {
-            $this->lines[] = ['depth' => $depth, 'text' => $text, 'tone' => $tone];
+            array_splice($this->lines, $at ?? count($this->lines), 0, [['depth' => $depth, 'text' => $text, 'tone' => $tone]]);
         }
     }
 }

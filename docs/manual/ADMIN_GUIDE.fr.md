@@ -3385,11 +3385,13 @@ redéclencher par d’autres règles ») ; ce n’est pas interdit.
 
 **« Essai »** en haut de l’éditeur exécute la version qui se trouve dans l’éditeur, même si elle n’est pas encore
 approuvée. Vous choisissez l’**événement** et un **enregistrement** que vous pouvez voir : pour « créé », SAFT en crée
-une copie, pour « modifié » vous indiquez le champ et la nouvelle valeur, pour « supprimé » il est supprimé. Toutes les
-règles de la table et de la chaîne s’exécutent aussi. Le résultat indique en mots quelle règle s’est exécutée, si la
-condition était remplie et ce qu’elle a fait ou refusé – sans valeurs d’enregistrements. Ensuite tout est annulé :
-rien ne reste enregistré, aucune notification ne part et `rule_runs` ne reçoit aucune entrée. Peut lancer un essai
-quiconque pourrait approuver la règle.
+une copie, pour « modifié » vous indiquez le champ et la nouvelle valeur, pour « supprimé » il est supprimé. Toutes
+les règles de la table et de la chaîne s’exécutent aussi. Le résultat indique en mots quelle règle s’est exécutée, si
+la condition était remplie et ce qu’elle a fait ou refusé – sans valeurs d’enregistrements ; ce qu’une action
+déclenche figure en retrait en dessous. Si une modification déclenche à nouveau une règle, la trace le dit : elle ne
+s’exécute qu’une fois par sauvegarde et par enregistrement. Ensuite tout est annulé : rien ne reste enregistré, aucune
+notification ne part et `rule_runs` ne reçoit aucune entrée. Peut lancer un essai quiconque pourrait approuver la
+règle.
 
 ### Annulation et historique
 
@@ -4256,7 +4258,8 @@ courante, en lecture seule. Il est visible avec *Processus : gérer*, *Processus
 - **Colonnes :** les rôles de l’application. Une cellule montre si le rôle peut lancer – coche verte : droit par
   définition, symbole de groupe bleu : par le groupe, bouclier gris : par *Processus : gérer* – et s’il est responsable
   d’une tâche du déroulement.
-- **Effet déclaré :** ce que la version approuvée peut faire (p. ex. « Générer un document : Factures »).
+- **Effet déclaré :** ce que la version approuvée peut faire (p. ex. « Générer un document : Factures » ou « Démarrer
+  un processus : Zahlung überwachen (process.start) »).
 
 Les profils et les droits attribués directement ne figurent pas dans la matrice ; ce qu’un rôle peut réellement faire
 se vérifie avec **Vue en tant que rôle**. Dans le paquet d’application, le droit de groupe accompagne les droits des

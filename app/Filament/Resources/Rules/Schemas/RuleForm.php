@@ -116,7 +116,7 @@ class RuleForm
             ]),
             Section::make(__('processes.ui.sections.effect'))->hidden(self::personal(...))->schema([
                 Text::make(__('rules.ui.effect_help'))->color('gray'),
-                View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => ProcessDefinitionForm::effect($get('document'))]),
+                View::make('filament.processes.effect')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => ['entries' => ProcessDefinitionForm::effect($get('document')), 'targets' => ProcessDefinitionForm::effectTargets($get('app_id'), $record)]),
             ]),
         ]);
     }

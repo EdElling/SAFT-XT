@@ -3265,12 +3265,14 @@ regole»); non è vietato.
 
 ### Prova
 
-**«Prova»** in alto nell’editor esegue la versione che si trova nell’editor, anche se non è ancora approvata. Scegliete
-l’**evento** e un **record** che potete vedere: per «creato» SAFT ne crea una copia, per «modificato» indicate campo e
-nuovo valore, per «eliminato» viene eliminato. Tutte le regole della tabella e della catena si eseguono insieme. Il
-risultato indica a parole quale regola si è eseguita, se la condizione era soddisfatta e cosa ha fatto o rifiutato –
-senza valori dei record. Poi tutto viene annullato: nulla resta salvato, nessuna notifica parte e `rule_runs` non
-riceve alcuna voce. Può avviare una prova chi potrebbe approvare la regola.
+**«Prova»** in alto nell’editor esegue la versione che si trova nell’editor, anche se non è ancora approvata.
+Scegliete l’**evento** e un **record** che potete vedere: per «creato» SAFT ne crea una copia, per «modificato»
+indicate campo e nuovo valore, per «eliminato» viene eliminato. Tutte le regole della tabella e della catena si
+eseguono insieme. Il risultato indica a parole quale regola si è eseguita, se la condizione era soddisfatta e cosa ha
+fatto o rifiutato – senza valori dei record; ciò che un’azione attiva è rientrato sotto di essa. Se una modifica
+attiva di nuovo una regola, la traccia lo dice: viene eseguita una sola volta per salvataggio e record. Poi tutto
+viene annullato: nulla resta salvato, nessuna notifica parte e `rule_runs` non riceve alcuna voce. Può avviare una
+prova chi potrebbe approvare la regola.
 
 ### Annullamento e cronologia
 
@@ -4093,7 +4095,8 @@ come con il modulo del ruolo.
 - **Colonne:** i ruoli dell’app. Una cella mostra se il ruolo può avviare – spunta verde: diritto per definizione,
   simbolo di gruppo blu: tramite il gruppo, scudo grigio: tramite *Processi: gestire* – e se è responsabile in un
   compito del flusso.
-- **Effetto dichiarato:** ciò che la versione approvata può fare (ad es. «Generare documento: Fatture»).
+- **Effetto dichiarato:** ciò che la versione approvata può fare (ad es. «Generare documento: Fatture» o «Avvia
+  processo: Zahlung überwachen (process.start)»).
 
 I profili e i diritti assegnati direttamente non compaiono nella matrice; ciò che un ruolo può davvero fare si verifica
 con **Vista come ruolo**. Nel pacchetto dell’app il diritto di gruppo viaggia con i diritti dei ruoli; dalla 1.16 la

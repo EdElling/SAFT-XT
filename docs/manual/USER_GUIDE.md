@@ -897,11 +897,11 @@ you may start.
 2. **Preview:** After the start, SAFT looks for the hits and stops. The run's page shows the **preview** with the
    columns the run provides. Untick hits that should not be processed – deselected hits are skipped. If the run hits
    records you may not see, only their number is shown below; they are processed as well and cannot be deselected.
-3. **Confirm:** **“Confirm and process N”** starts the processing in the background. You may leave the page; the
-   run's page shows the progress and at the end the result (processed, with error, deselected). **“Cancel”** ends the
-   run; hits already processed stay processed. If you have left the page, the bell tells you with the name of the
-   run when it is waiting for the preview to be confirmed, is done, has failed or is paused; **“Open”** leads to the
-   run's page.
+3. **Confirm:** **“Confirm and process N”** starts the processing in the background. You may leave the page; the run's
+   page shows the progress and at the end the result (processed, with error, deselected). If the selection finds
+   nothing, it says “Done: the selection found no records.” **“Cancel”** ends the run; hits already processed stay
+   processed. If you have left the page, the bell tells you with the name of the run when it is waiting for the
+   preview to be confirmed, is done, has failed or is paused; **“Open”** leads to the run's page.
 
 **The run's page (instance):** Every start is an **instance** with a state (*Waiting for the preview*, *Running*,
 *Paused*, *Done*, *Failed*, *Cancelled*), parameters, counters and a **protocol** per hit and step. On an error the
@@ -1220,8 +1220,9 @@ once per record; if the record is deleted, the instance ends as cancelled. Some 
 also start yourself at the record, with **"Start workflow"** ([4.23](#423-workflows-at-the-record)).
 
 **Processes with subprocesses:** a process can start other processes. In the music school **"Offene Rechnungen
-überwachen"** (watch open invoices) starts the process "Zahlung überwachen" for every sent invoice with an open amount;
-it skips invoices that are already watched. Its page then shows **"Per hit: … processed · … with errors"** and under
+überwachen"** (watch open invoices) starts the process "Zahlung überwachen" for every sent invoice with an open
+amount; it skips invoices that are already watched. If an invoice is already more than ten days overdue, the reminder
+comes at once, again at every start. Its page then shows **"Per hit: … processed · … with errors"** and under
 **"Subprocesses"** the started instances; their page names under **"Called by"** the process that started them. If a
 process waits for a subprocess, it shows **"Waiting for subprocess"** with a link **"Open subprocess"** and continues
 as soon as the subprocess ends. If you cancel it, the subprocess it waits for is cancelled too. The administration can

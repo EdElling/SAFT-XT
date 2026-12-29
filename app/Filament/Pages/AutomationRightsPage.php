@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Apps\CurrentApp;
 use App\Models\App;
 use App\Models\User;
+use App\Processes\EffectTargets;
 use App\Processes\Overview\AutomationRights;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -59,7 +60,7 @@ class AutomationRightsPage extends Page
     {
         $app = $this->app();
 
-        return ['matrix' => $app === null ? null : app(AutomationRights::class)->build($app)];
+        return ['matrix' => $app === null ? null : app(AutomationRights::class)->build($app), 'targets' => new EffectTargets($app?->id)];
     }
 
     private function app(): ?App

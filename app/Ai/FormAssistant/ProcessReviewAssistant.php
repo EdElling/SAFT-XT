@@ -14,6 +14,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Models\AssistantSession;
 use App\Models\ProcessDefinition;
 use App\Models\User;
+use App\Processes\EffectTargets;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessRequests;
 use App\Processes\ProcessService;
@@ -113,7 +114,8 @@ final class ProcessReviewAssistant extends LoopFormAssistant
         $errors = count($this->proposal->formCheck($document, $appId, false)->errors);
         $lines = [$errors === 0 ? __($lang.'valid') : trans_choice($lang.'errors', $errors, ['count' => $errors])];
 
-        $effect = array_map(ProcessDefinitionForm::effectLabel(...), (array) ($this->proposal->formDocument($document, $appId, false)['effect'] ?? []));
+        $targets = new EffectTargets($appId);
+        $effect = array_map(static fn (array $entry): string => ProcessDefinitionForm::effectLabel($entry, $targets), (array) ($this->proposal->formDocument($document, $appId, false)['effect'] ?? []));
 
         if ($effect !== []) {
             $lines[] = __($lang.'effect', ['effect' => implode('; ', $effect)]);

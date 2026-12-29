@@ -12,11 +12,14 @@ use App\Filament\Resources\ProcessGroups\Pages\EditProcessGroup;
 use App\Filament\Resources\ProcessGroups\Tables\ProcessGroupsTable;
 use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Models\App;
+use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessGroup;
 use App\Models\ProcessVersion;
+use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
+use App\Processes\EffectTargets;
 use App\Processes\HumanTasks;
 use App\Processes\Overview\AutomationRights;
 use App\Processes\Overview\AutomationTiles;
@@ -199,8 +202,32 @@ final class AutomationStartRightsTest extends ProcessTestCase
             ->assertSee('data-rights-task', false)->assertSee(__('automation.rights.manages'))
             ->assertSee('color: var(--info-600)', false);
         // Befehle ohne eigene Bezeichnung der Wirkung tragen die des Befehlskatalogs.
-        $this->assertSame('Dokument erzeugen (document.generate)', ProcessDefinitionForm::effectLabel(['command' => 'document.generate', 'table' => null]));
+        $this->assertSame('Dokument erzeugen (document.generate)', ProcessDefinitionForm::effectLabel(['command' => 'document.generate', 'table' => null], new EffectTargets($this->saftApp->id)));
         $this->assertSame($process->id, $rows[__('automation.other')]['freigabe']['definition']->id);
+    }
+
+    /** B-305: Die Wirkung nennt Prozess, Auswertung, Menüeintrag, Arbeit und Tabelle beim Namen; Ziele anderer Apps bleiben Schlüssel. */
+    public function test_effect_names_its_targets_within_the_app(): void
+    {
+        ProcessDefinition::query()->create(['app_id' => $this->saftApp->id, 'key' => 'zahlung_ueberwachen', 'kind' => 'process', 'name' => ['de' => 'Zahlung überwachen']]);
+        $report = Report::query()->create(['name' => 'Offene Posten', 'app_id' => $this->saftApp->id, 'owner_id' => $this->admin->id, 'is_shared' => true, 'definition' => ['base' => $this->table()->id]]);
+        $menu = Menu::query()->create(['app_id' => $this->saftApp->id, 'label' => ['de' => 'Berichte']]);
+        $entries = [
+            ['command' => 'process.start', 'table' => 'zahlung_ueberwachen'],
+            ['command' => 'report.run', 'table' => (string) $report->uuid],
+            ['command' => 'menu.update', 'table' => (string) $menu->uuid],
+            ['command' => 'work.start', 'table' => 'unbekannt'],
+            ['command' => 'record.update', 'table' => 'rechnungen'],
+            ['command' => 'notify', 'table' => null],
+        ];
+        $names = static fn (?int $appId): array => array_map((new EffectTargets($appId))->name(...), $entries);
+
+        $this->assertSame(['Zahlung überwachen', 'Offene Posten', 'Berichte', 'unbekannt', $this->table()->label, null], $names($this->saftApp->id));
+        $this->assertSame(['zahlung_ueberwachen', (string) $report->uuid, (string) $menu->uuid], array_slice($names($this->saftApp->id + 1), 0, 3));
+
+        $this->define($this->dunning(['key' => 'starter', 'kind' => 'process', 'params' => [], 'effect' => [['command' => 'process.start', 'process' => 'zahlung_ueberwachen']], 'steps' => []]), approve: false)
+            ->versions()->first()->process_definition->forceFill(['current_version' => 1])->save();
+        $this->actingAs($this->admin)->get(AutomationRightsPage::getUrl())->assertOk()->assertSee('Zahlung überwachen (process.start)');
     }
 
     public function test_matrix_is_open_to_managers_monitors_and_role_readers_only(): void

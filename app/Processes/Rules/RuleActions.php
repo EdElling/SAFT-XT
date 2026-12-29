@@ -87,8 +87,9 @@ final class RuleActions
             $values[$link] = $key;
         }
 
+        $mark = app(RuleTrace::class)->mark();
         $this->executor()->run('record.create', ['table' => $target->name, 'values' => $values], $context);
-        self::trace($depth, __('rules.trace.created', ['table' => $target->label]), 'success');
+        self::trace($depth, __('rules.trace.created', ['table' => $target->label]), 'success', $mark);
     }
 
     /** @param  array<string, mixed>  $block */
@@ -104,8 +105,9 @@ final class RuleActions
         }
 
         $values = $this->values((array) ($block['values'] ?? []), $target, $scope, $moment);
+        $mark = app(RuleTrace::class)->mark();
         $result = $this->executor()->run('record.update', ['table' => $target->name, 'id' => is_int($key) ? $key : (string) $key, 'values' => $values], $context);
-        self::trace($depth, __(($result->output['changed'] ?? false) ? 'rules.trace.updated' : 'rules.trace.unchanged', ['table' => $target->label]), 'success');
+        self::trace($depth, __(($result->output['changed'] ?? false) ? 'rules.trace.updated' : 'rules.trace.unchanged', ['table' => $target->label]), 'success', $mark);
     }
 
     /** @param  array<string, mixed>  $block */
@@ -123,8 +125,9 @@ final class RuleActions
         }
 
         $values = $this->values((array) ($block['values'] ?? []), $children, $scope, $moment);
+        $mark = app(RuleTrace::class)->mark();
         $result = $this->executor()->run('record.update_where', ['table' => $children->name, 'where' => $where, 'values' => $values], $context);
-        self::trace($depth, __('rules.trace.children', ['table' => $children->label, 'count' => (int) ($result->output['count'] ?? 0), 'changed' => (int) ($result->output['changed'] ?? 0)]), 'success');
+        self::trace($depth, __('rules.trace.children', ['table' => $children->label, 'count' => (int) ($result->output['count'] ?? 0), 'changed' => (int) ($result->output['changed'] ?? 0)]), 'success', $mark);
     }
 
     /**
@@ -303,8 +306,8 @@ final class RuleActions
         return $table->loadMissing('fields');
     }
 
-    private static function trace(int $depth, string $text, string $tone = 'info'): void
+    private static function trace(int $depth, string $text, string $tone = 'info', ?int $at = null): void
     {
-        app(RuleTrace::class)->add($depth, $text, $tone);
+        app(RuleTrace::class)->add($depth, $text, $tone, $at);
     }
 }

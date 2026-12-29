@@ -85,6 +85,8 @@ return [
         'waiting_until' => 'Waiting until :date.',
         'preview_ready' => 'Preview ready: 1 hit.|Preview ready: :count hits.',
         'done' => 'Done: :processed processed, :failed with errors, :skipped deselected.',
+        'done_no_hits' => 'Done: the selection found no records.',
+        'done_plain' => 'Done.',
         'hit_failed' => 'Paused after an error: :message',
         'preview_expired' => 'Expired: the preview was not confirmed within 1 hour.|Expired: the preview was not confirmed within :hours hours.',
         'paused_expired' => 'Expired: the paused run was not resumed within 1 hour.|Expired: the paused run was not resumed within :hours hours.',

@@ -950,10 +950,11 @@ Sie die Läufe, die Sie starten dürfen.
    abgewählte Treffer werden übersprungen. Trifft der Lauf Datensätze, die Sie nicht sehen dürfen, steht nur ihre
    Anzahl darunter; sie werden mitverarbeitet und lassen sich nicht abwählen.
 3. **Bestätigen:** **„Bestätigen und N verarbeiten“** startet die Verarbeitung im Hintergrund. Sie dürfen die Seite
-   verlassen; die Seite des Laufs zeigt den Fortschritt und am Ende das Ergebnis (verarbeitet, mit Fehler,
-   abgewählt). **„Abbrechen“** beendet den Lauf; bereits verarbeitete Treffer bleiben verarbeitet. Haben Sie die
-   Seite verlassen, meldet die Glocke mit dem Namen des Laufs, wenn er auf die Bestätigung der Vorschau wartet,
-   fertig, fehlgeschlagen oder angehalten ist; **„Öffnen“** führt auf die Seite des Laufs.
+   verlassen; die Seite des Laufs zeigt den Fortschritt und am Ende das Ergebnis (verarbeitet, mit Fehler, abgewählt).
+   Findet die Auswahl nichts, steht dort „Fertig: Die Auswahl ergab keine Treffer.“ **„Abbrechen“** beendet den Lauf;
+   bereits verarbeitete Treffer bleiben verarbeitet. Haben Sie die Seite verlassen, meldet die Glocke mit dem Namen
+   des Laufs, wenn er auf die Bestätigung der Vorschau wartet, fertig, fehlgeschlagen oder angehalten ist;
+   **„Öffnen“** führt auf die Seite des Laufs.
 
 **Die Seite des Laufs (Instanz):** Jeder Start ist eine **Instanz** mit Zustand (*Wartet auf die Vorschau*, *Läuft*,
 *Angehalten*, *Fertig*, *Fehlgeschlagen*, *Abgebrochen*), Parametern, Zählern und einem **Protokoll** je Treffer und
@@ -1302,11 +1303,12 @@ abgebrochen. Manche dieser Prozesse starten Sie auch selbst am Datensatz, mit **
 
 **Prozesse mit Unterprozessen:** Ein Prozess kann andere Prozesse starten. In der Musikschule startet **„Offene
 Rechnungen überwachen“** für jede versendete Rechnung mit offenem Betrag den Prozess „Zahlung überwachen“; Rechnungen,
-die schon überwacht werden, überspringt er. Seine Seite zeigt danach **„Je Treffer: … verarbeitet · … mit Fehler“**
-und unter **„Unterprozesse“** die gestarteten Instanzen; deren Seite nennt unter **„Aufgerufen von“** den Prozess,
-der sie gestartet hat. Wartet ein Prozess auf einen Unterprozess, steht er auf **„Wartet auf Unterprozess“** mit einem
-Link **„Zum Unterprozess“** und läuft weiter, sobald dieser endet. Brechen Sie ihn ab, wird der Unterprozess, auf den
-er wartet, mit abgebrochen. Manche Prozesse startet die Administration auch zu festen Zeiten (Zeitplan).
+die schon überwacht werden, überspringt er. Ist eine Rechnung schon mehr als zehn Tage überfällig, kommt die
+Erinnerung sofort, bei jedem Start erneut. Seine Seite zeigt danach **„Je Treffer: … verarbeitet · … mit Fehler“** und
+unter **„Unterprozesse“** die gestarteten Instanzen; deren Seite nennt unter **„Aufgerufen von“** den Prozess, der sie
+gestartet hat. Wartet ein Prozess auf einen Unterprozess, steht er auf **„Wartet auf Unterprozess“** mit einem Link
+**„Zum Unterprozess“** und läuft weiter, sobald dieser endet. Brechen Sie ihn ab, wird der Unterprozess, auf den er
+wartet, mit abgebrochen. Manche Prozesse startet die Administration auch zu festen Zeiten (Zeitplan).
 
 **Prozesse mit Aufgaben:** Ein Prozess kann auf Sie oder Ihre Kolleginnen und Kollegen warten, etwa auf eine Freigabe.
 In der Musikschule fragt **„Zahlungsaufschub“** zuerst Sie nach Grund und Anzahl Tagen und legt den Antrag dann der

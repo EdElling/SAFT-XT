@@ -70,6 +70,22 @@ class ProcessRunTest extends ProcessTestCase
         $this->assertSame(['count' => 2, 'hidden' => 0], $output);
     }
 
+    /** B-305: Zählungen nur, wenn es Treffer gab. */
+    public function test_the_final_message_counts_only_when_there_were_hits(): void
+    {
+        $this->assertSame('Fertig: 2 verarbeitet, 0 mit Fehler, 0 abgewählt.', $this->confirm($this->start($this->define($this->dunning())))->message);
+
+        $steps = $this->dunning()['steps'];
+        unset($steps[1]);
+        $none = $this->start($this->define($this->dunning(['key' => 'ohne_vorschau', 'steps' => array_values($steps)])), ['stichtag' => '2000-01-01']);
+        $this->assertSame([ProcessInstance::DONE, 'Fertig: Die Auswahl ergab keine Treffer.'], [$none->status, $none->message]);
+
+        $plain = $this->start($this->define($this->dunning(['key' => 'nur_melden', 'params' => [], 'effect' => [['command' => 'notify']], 'steps' => [
+            ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true], 'title' => 'Hallo'],
+        ]])), []);
+        $this->assertSame([ProcessInstance::DONE, 'Fertig.'], [$plain->status, $plain->message]);
+    }
+
     public function test_deselected_hits_are_skipped(): void
     {
         $instance = $this->confirm($this->start($this->define($this->dunning())), [$this->invoices['R-1']]);

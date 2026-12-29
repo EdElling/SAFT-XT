@@ -3117,9 +3117,10 @@ warns ("This rule can trigger itself again through other rules"); this is not fo
 **"Trial run"** at the top of the editor runs the version currently in the editor, even if it is not approved yet. You
 choose the **event** and a **record** you may see: for "created" SAFT creates a copy of it, for "updated" you enter
 field and new value, for "deleted" it is deleted. All rules of the table and of the chain run along. The result shows
-in words which rule ran, whether the condition was met and what it did or refused – without record values. Afterwards
-everything is rolled back: nothing stays saved, no notification goes out, and `rule_runs` gets no entry. Anyone who
-could approve the rule may start a trial run.
+in words which rule ran, whether the condition was met and what it did or refused – without record values; what an
+action triggers is indented below it. If a change triggers a rule again, the trace says so: it runs only once per save
+and record. Afterwards everything is rolled back: nothing stays saved, no notification goes out, and `rule_runs` gets
+no entry. Anyone who could approve the rule may start a trial run.
 
 ### Undo and history
 
@@ -3895,7 +3896,8 @@ visible with *Processes: manage*, *Processes: monitor* or *Roles: view*.
 - **Columns:** the roles of the app. A cell shows whether the role may start – green check: permission per
   definition, blue group icon: via the group, grey shield: via *Processes: manage* – and whether it is responsible in a
   task of the flow.
-- **Declared effect:** what the approved version may do (e.g. "Generate document: Invoices").
+- **Declared effect:** what the approved version may do (e.g. "Generate document: Invoices" or "Start process: Zahlung
+  überwachen (process.start)").
 
 Profiles and directly granted permissions are not in the matrix; check what a role really may do via **View as
 role**. In the app package the group permission travels in the roles' permissions; from 1.16 the music school demo

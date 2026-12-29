@@ -73,7 +73,7 @@
                                             <span style="color: var(--gray-500);">–</span>
                                         @else
                                             @foreach ($row['effect'] as $entry)
-                                                <div>{{ ProcessDefinitionForm::effectLabel($entry) }}</div>
+                                                <div>{{ ProcessDefinitionForm::effectLabel($entry, $targets) }}</div>
                                             @endforeach
                                         @endif
                                     </td>

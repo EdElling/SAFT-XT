@@ -3234,9 +3234,10 @@ auslösen“); verboten ist das nicht.
 ist. Sie wählen das **Ereignis** und einen **Datensatz**, den Sie sehen dürfen: Bei „angelegt“ legt SAFT eine Kopie
 davon an, bei „geändert“ geben Sie Feld und neuen Wert an, bei „gelöscht“ wird er gelöscht. Alle Regeln der Tabelle
 und der Kette laufen mit. Das Ergebnis zeigt in Worten, welche Regel lief, ob die Bedingung zutraf und was sie tat
-oder ablehnte – ohne Werte aus Datensätzen. Danach wird alles zurückgerollt: Nichts bleibt gespeichert, keine
-Mitteilung geht hinaus, und `rule_runs` bekommt keinen Eintrag. Einen Probelauf darf starten, wer die Regel freigeben
-dürfte.
+oder ablehnte – ohne Werte aus Datensätzen; was eine Aktion auslöst, steht eingerückt darunter. Löst eine Änderung
+eine Regel erneut aus, sagt die Spur das: Sie läuft je Speichern und Datensatz nur einmal. Danach wird alles
+zurückgerollt: Nichts bleibt gespeichert, keine Mitteilung geht hinaus, und `rule_runs` bekommt keinen Eintrag. Einen
+Probelauf darf starten, wer die Regel freigeben dürfte.
 
 ### Rücknahme und Verlauf
 
@@ -4060,7 +4061,8 @@ Sichtbar ist er mit *Prozesse: verwalten*, *Prozesse: überwachen* oder *Rollen:
 - **Spalten:** die Rollen der App. Eine Zelle zeigt, ob die Rolle starten darf – grünes Häkchen: Recht je Definition,
   blaues Gruppensymbol: über die Gruppe, graues Schild: über *Prozesse: verwalten* – und ob sie in einer Aufgabe des
   Ablaufs zuständig ist.
-- **Deklarierte Wirkung:** was die freigegebene Version tun darf (z. B. „Dokument erzeugen: Rechnungen“).
+- **Deklarierte Wirkung:** was die freigegebene Version tun darf (z. B. „Dokument erzeugen: Rechnungen“ oder „Prozess
+  starten: Zahlung überwachen (process.start)“).
 
 Profile und direkt vergebene Rechte stehen nicht in der Matrix; was eine Rolle tatsächlich darf, prüfen Sie über
 **Ansicht als Rolle**. Im App-Paket reist das Gruppenrecht in den Rechten der Rollen mit; die Musikschule-Demo vergibt

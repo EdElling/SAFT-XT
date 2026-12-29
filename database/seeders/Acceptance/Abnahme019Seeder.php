@@ -33,7 +33,7 @@ use Spatie\Permission\PermissionRegistrar;
  *
  *   php artisan db:seed --class='Database\Seeders\Acceptance\Abnahme019Seeder'
  *
- * Bringt zuerst die Musikschule-Demo auf den Stand ihrer Datei (MusikschuleDemoSeeder: Update auf 1.19, Konto der
+ * Bringt zuerst die Musikschule-Demo auf den Stand ihrer Datei (MusikschuleDemoSeeder: Update auf 1.20, Konto der
  * Schulleitung, Freigaben der mitgelieferten Automatisierungen). Danach wiederholbar zurücksetzen und einrichten:
  *
  * - Automatisierungen: Regeln, Läufe und Prozesse mit Schlüssel `abn_…` und Gruppen „Abnahme …“ der Anleitung weg,

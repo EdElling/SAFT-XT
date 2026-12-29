@@ -85,6 +85,8 @@ return [
         'waiting_until' => 'Wartet bis :date.',
         'preview_ready' => 'Vorschau bereit: 1 Treffer.|Vorschau bereit: :count Treffer.',
         'done' => 'Fertig: :processed verarbeitet, :failed mit Fehler, :skipped abgewählt.',
+        'done_no_hits' => 'Fertig: Die Auswahl ergab keine Treffer.',
+        'done_plain' => 'Fertig.',
         'hit_failed' => 'Angehalten nach einem Fehler: :message',
         'preview_expired' => 'Verfallen: Die Vorschau wurde nicht innerhalb einer Stunde bestätigt.|Verfallen: Die Vorschau wurde nicht innerhalb von :hours Stunden bestätigt.',
         'paused_expired' => 'Verfallen: Der angehaltene Lauf wurde nicht innerhalb einer Stunde fortgesetzt.|Verfallen: Der angehaltene Lauf wurde nicht innerhalb von :hours Stunden fortgesetzt.',

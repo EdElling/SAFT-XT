@@ -85,6 +85,8 @@ return [
         'waiting_until' => 'En attente jusqu’au :date.',
         'preview_ready' => 'Aperçu prêt : 1 résultat.|Aperçu prêt : :count résultats.',
         'done' => 'Terminé : :processed traités, :failed en erreur, :skipped désélectionnés.',
+        'done_no_hits' => 'Terminé : la sélection n’a donné aucun résultat.',
+        'done_plain' => 'Terminé.',
         'hit_failed' => 'Suspendu après une erreur : :message',
         'preview_expired' => 'Expiré : l\'aperçu n\'a pas été confirmé dans l\'heure.|Expiré : l\'aperçu n\'a pas été confirmé dans les :hours heures.',
         'paused_expired' => 'Expiré : le traitement suspendu n\'a pas été repris dans l\'heure.|Expiré : le traitement suspendu n\'a pas été repris dans les :hours heures.',

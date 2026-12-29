@@ -1323,18 +1323,19 @@ Dieses Kapitel richtet sich an alle, die SAFT selbst ändern statt ein Plugin zu
 
 **Sprachen.** SAFT soll weitere Sprachen ohne Änderung an Code, Migrationen und Datenstrukturen aufnehmen können
 (Konzept [`I18N.md`](../concept/I18N.md), Etappen E1–E6). Bis das umgesetzt ist, gelten für jede neue Funktion die
-Leitplanken in [Architekturentscheidung Nr. 36](../ARCHITECTURE.de.md#10-entscheidungen) (*Folge*).
-Seit E1 (v0.12.0) ist `App\Support\AppLocale` die einzige Quelle: `available()` (Sprachen aus `config/locales.php`,
-für Werte aus Dateien und von aussen), `active()` und `activeLabels()` (von der Installation eingeschaltete, für
-Umschalter und Formulare), `default()` (Vorgabesprache, in ihr sind Bezeichnungen Pflicht), `chain($locale)`
-(Rückfallkette: Sprache, `fallback` aus der Konfiguration, Vorgabe) und `pick($texts)` (Text nach der Kette, sonst
-irgendeiner – die eine Regel hinter `Translations::pick`, `HasTranslatedAttributes` und `AppLock`), `forUser($user)`
-(gespeicherte Sprache, wenn aktiv, sonst Vorgabe – für Mails, Benachrichtigungen und die Schritte von Arbeiten),
+Leitplanken in [Architekturentscheidung Nr. 36](../ARCHITECTURE.de.md#10-entscheidungen) (*Folge*). Seit E1 (v0.12.0)
+ist `App\Support\AppLocale` die einzige Quelle: `available()` (Sprachen aus `config/locales.php`, für Werte aus
+Dateien und von aussen), `active()` und `activeLabels()` (von der Installation eingeschaltete, für Umschalter und
+Formulare), `default()` (Vorgabesprache, in ihr sind Bezeichnungen Pflicht), `chain($locale)` (Rückfallkette: Sprache,
+`fallback` aus der Konfiguration, Vorgabe) und `pick($texts)` (Text nach der Kette, sonst irgendeiner – die eine Regel
+hinter `Translations::pick`, `HasTranslatedAttributes` und `AppLock`), `forUser($user)` (gespeicherte Sprache, wenn
+aktiv, sonst Vorgabe – für Mails, Benachrichtigungen und die Schritte von Arbeiten),
 `documentRegion()`/`documentNumberLocale()` (Zahlenformat in Dokumenten) sowie `bcp47()`, `english()`, `aiHint()` und
 `importNumberFormat()` statt Abbildungen im Code. Assistenten nennen der KI die Sprache über `aiLanguage($locale)`
-(englischer Name, dahinter `ai_hint` mit Schreibweise und Anrede, z. B. „Sie“, „vous“, „Lei“); eine neue Sprache bringt
-ihre Anrede in `ai_hint` mit, ein neuer Assistent nutzt `aiLanguage()` statt `getLocale()`. Die Einstellungen werden einmal je Request gelesen
-(`LocaleSettings`, scoped); `Translations::clean()` speichert immer `{sprache: text}`, nie einen einfachen Text.
+(englischer Name, dahinter `ai_hint` mit Schreibweise, Anführungszeichen und Anrede, z. B. „Sie“, „vous“, „Lei“); eine
+neue Sprache bringt ihre Anrede in `ai_hint` mit, ein neuer Assistent nutzt `aiLanguage()` statt `getLocale()`. Die
+Einstellungen werden einmal je Request gelesen (`LocaleSettings`, scoped); `Translations::clean()` speichert immer
+`{sprache: text}`, nie einen einfachen Text.
 
 **Systemmenüs (E2).** Menüeinträge, die SAFT mitbringt, tragen eine Kennung in `menus.system_key` und keinen
 gespeicherten Text; die Texte stehen in `lang/<sprache>/menus.php` unter `system` und werden nur über
@@ -2592,7 +2593,11 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Paket:** `AppDefinition` exportiert Gruppenrechte nur für mitgegebene Gruppen; `AppDefinitionValidator::roles()`
   verlangt eine Gruppe des Pakets; `DefinitionAutomations::copyReferences()` zieht `processes.group.<key>` auf die neuen
   Schlüssel und sortiert die Rechte; `AppRemover` löscht die Gruppen der App über das Modell.
-- **Wirkung:** `ProcessDefinitionForm::effectLabel()` fällt auf `CommandRegistry->get(...)->label()` zurück.
+- **Wirkung:** `ProcessDefinitionForm::effectLabel()` fällt auf `CommandRegistry->get(...)->label()` zurück; die Namen
+  der Ziele (Prozess, Auswertung, Menü, Arbeit, Tabelle) liefert `App\Processes\EffectTargets`, je Art mit einer
+  Abfrage für die App.
+- **Spur des Probelaufs:** `RuleTrace::mark()` merkt sich die Stelle vor einer Aktion; ihre Zeile steht damit vor den
+  Zeilen der Regeln, die sie auslöst.
 - **Tests:** `AutomationStartRightsTest` (inkl. Abfragebudget), `AppAutomationsTest`, `DemoSeedersTest` (Musikschule
   1.16), Browser `ProcessFlowsTest` (PRZ-74, PRZ-75, PRZ-78).
 

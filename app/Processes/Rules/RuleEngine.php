@@ -156,7 +156,7 @@ final class RuleEngine
             }
 
             if ($chain->seen((int) $definition->id, $table->name, $key)) {
-                $this->trace(__('rules.trace.circle', ['rule' => $definition->displayName()]), 'warning');
+                $this->trace(__('rules.trace.circle', ['rule' => $definition->displayName()]));
 
                 continue;
             }

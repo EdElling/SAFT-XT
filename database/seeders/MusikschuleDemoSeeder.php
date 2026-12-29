@@ -99,6 +99,9 @@ use RuntimeException;
  *
  * Systemmenü „Auswertungen“ (1.19, Abnahme 0.19): Die Gruppe trägt `system_key: reports`, damit „Menüeintrag anlegen“
  * ohne Gruppe sie findet; das Aktualisieren trägt die Kennung an der bestehenden Gruppe nach.
+ *
+ * Beschreibung (1.20, B-305): „Offene Rechnungen überwachen“ nennt, dass lange überfällige Rechnungen bei jedem Start
+ * sofort eine Erinnerung auslösen; der Ablauf bleibt gleich.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

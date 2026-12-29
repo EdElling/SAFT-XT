@@ -30,7 +30,7 @@ return [
     | Verfügbare Sprachen (Architekturentscheidung Nr. 36). Eine neue Sprache braucht einen Eintrag hier und ihre
     | vollständigen Texte in lang/; welche davon eine Installation anbietet, ist die App-Einstellung locales_active.
     | label: Name in der eigenen Sprache (Umschalter, Reiter). english, ai_hint: Name und Hinweis für die KI
-    | (Schreibweise, Anrede; über AppLocale::aiLanguage in den Anweisungen aller Assistenten).
+    | (Schreibweise, Anrede, Anführungszeichen wie in der Oberfläche; über AppLocale::aiLanguage in den Anweisungen aller Assistenten).
     | fallback: Kette vor der Vorgabesprache (AppLocale::chain). bcp47: DOCX-Sprache (Rechtschreibprüfung).
     | number_format: Schreibweise beim Import (de: 1.234,50; en: 1,234.50).
     | date, datetime und time: PHP-Formate für die Anzeige. xlsx_*: Excel-Formate der Export-Datei.
@@ -40,7 +40,7 @@ return [
         'de' => [
             'label' => 'Deutsch',
             'english' => 'German',
-            'ai_hint' => 'Swiss spelling: ss instead of ß; address the reader formally with "Sie"',
+            'ai_hint' => 'Swiss spelling: ss instead of ß; address the reader formally with "Sie"; names and quotations in „…“, never «…»',
             'fallback' => [],
             'bcp47' => 'de-DE',
             'number_format' => 'de',
@@ -55,7 +55,7 @@ return [
         'en' => [
             'label' => 'English',
             'english' => 'English',
-            'ai_hint' => null,
+            'ai_hint' => 'names and quotations in “…”',
             'fallback' => [],
             'bcp47' => 'en-GB',
             'number_format' => 'en',
@@ -70,7 +70,7 @@ return [
         'fr' => [
             'label' => 'Français',
             'english' => 'French',
-            'ai_hint' => 'address the reader formally with "vous"',
+            'ai_hint' => 'address the reader formally with "vous"; names and quotations in « … »',
             'fallback' => [],
             'bcp47' => 'fr-FR',
             'number_format' => 'de',
@@ -85,7 +85,7 @@ return [
         'it' => [
             'label' => 'Italiano',
             'english' => 'Italian',
-            'ai_hint' => 'address the reader formally with "Lei"',
+            'ai_hint' => 'address the reader formally with "Lei"; names and quotations in «…»',
             'fallback' => [],
             'bcp47' => 'it-IT',
             'number_format' => 'de',

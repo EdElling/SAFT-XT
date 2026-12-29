@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
 use App\Commands\CommandRegistry;
-use App\DynamicData\CustomTableLookup;
 use App\Filament\Resources\ProcessDefinitions\Concerns\SyncsRunDocument;
 use App\Filament\Resources\ProcessDefinitions\Pages\CreateProcessDefinition;
 use App\Filament\Support\AppSelect;
@@ -14,6 +13,7 @@ use App\Filament\Support\StartRolesField;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\DeclaredEffect;
+use App\Processes\EffectTargets;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
@@ -127,7 +127,7 @@ class ProcessDefinitionForm
                 ->hidden(static fn (mixed $livewire, ?ProcessDefinition $record): bool => self::isPersonal($livewire, $record))
                 ->schema([
                     Text::make(__('processes.ui.effect_help'))->color('gray'),
-                    View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => self::effect($get('document'))]),
+                    View::make('filament.processes.effect')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => ['entries' => self::effect($get('document')), 'targets' => self::effectTargets($get('app_id'), $record)]),
                 ]),
         ]);
     }
@@ -249,11 +249,11 @@ class ProcessDefinitionForm
     }
 
     /**
-     * „Datensätze ändern: Rechnungen (record.update)“.
+     * „Datensätze ändern: Rechnungen (record.update)“, „Prozess starten: Zahlung überwachen (process.start)“.
      *
      * @param  array{command: string, table: string|null}  $entry
      */
-    public static function effectLabel(array $entry): string
+    public static function effectLabel(array $entry, EffectTargets $targets): string
     {
         $key = 'processes.ui.commands.'.str_replace('.', '_', $entry['command']);
         $registry = app(CommandRegistry::class);
@@ -263,9 +263,17 @@ class ProcessDefinitionForm
             $registry->has($entry['command']) => $registry->get($entry['command'])->label(),
             default => $entry['command'],
         };
-        $table = $entry['table'] === null ? null : (app(CustomTableLookup::class)->byName($entry['table'])->label ?? $entry['table']);
+        $target = $targets->name($entry);
 
-        return $command.($table === null ? '' : ': '.$table).' ('.$entry['command'].')';
+        return $command.($target === null ? '' : ': '.$target).' ('.$entry['command'].')';
+    }
+
+    /** Namen der Ziele für die App des Datensatzes, beim Anlegen für die gewählte. */
+    public static function effectTargets(mixed $appId, ?ProcessDefinition $record): EffectTargets
+    {
+        $id = $record === null ? $appId : $record->app_id;
+
+        return new EffectTargets(is_numeric($id) ? (int) $id : null);
     }
 
     /** „Freigegeben: Version 2 · Neueste: Version 3 (Entwurf)“. */

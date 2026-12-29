@@ -156,7 +156,7 @@ return [
         'children' => '„:table“: :count Kind-Datensätze, davon :changed geändert',
         'notified' => 'würde :count Person(en) benachrichtigen (im Probelauf nicht versandt)',
         'mailed' => 'würde :count E-Mail(s) versenden (im Probelauf nicht versandt)',
-        'circle' => 'Regel „:rule“ lief für diesen Datensatz schon und wird übersprungen',
+        'circle' => 'Die Änderung löst Regel „:rule“ erneut aus; sie läuft je Speichern und Datensatz nur einmal',
         'process_start' => 'würde den Prozess „:process“ für diesen Datensatz starten (im Probelauf nicht gestartet)',
         'process_inactive' => 'startet den Prozess „:process“ nicht: Er ist nicht aktiv oder hängt nicht mehr an dieser Tabelle',
     ],

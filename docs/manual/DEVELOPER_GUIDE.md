@@ -1299,18 +1299,19 @@ This chapter is for everyone who changes SAFT itself instead of writing a plugin
 
 **Languages.** SAFT is meant to take on further languages without changes to code, migrations and data structures
 (concept [`I18N.md`](../concept/I18N.md), in German, stages E1–E6). Until that is implemented, the guard rails in
-[architecture decision no. 36](../ARCHITECTURE.md#10-decisions) (*consequence*) apply to every new feature.
-Since E1 (v0.12.0) `App\Support\AppLocale` is the single source: `available()` (languages from `config/locales.php`,
-for values from files and from outside), `active()` and `activeLabels()` (switched on by the installation, for the
-switcher and forms), `default()` (default language, labels are mandatory in it), `chain($locale)` (fallback chain:
-language, `fallback` from the configuration, default) and `pick($texts)` (text along the chain, otherwise any one –
-the single rule behind `Translations::pick`, `HasTranslatedAttributes` and `AppLock`), `forUser($user)` (stored
-language if active, otherwise the default – for mails, notifications and the steps of work),
+[architecture decision no. 36](../ARCHITECTURE.md#10-decisions) (*consequence*) apply to every new feature. Since E1
+(v0.12.0) `App\Support\AppLocale` is the single source: `available()` (languages from `config/locales.php`, for values
+from files and from outside), `active()` and `activeLabels()` (switched on by the installation, for the switcher and
+forms), `default()` (default language, labels are mandatory in it), `chain($locale)` (fallback chain: language,
+`fallback` from the configuration, default) and `pick($texts)` (text along the chain, otherwise any one – the single
+rule behind `Translations::pick`, `HasTranslatedAttributes` and `AppLock`), `forUser($user)` (stored language if
+active, otherwise the default – for mails, notifications and the steps of work),
 `documentRegion()`/`documentNumberLocale()` (number format in documents) as well as `bcp47()`, `english()`, `aiHint()`
 and `importNumberFormat()` instead of mappings in code. Assistants name the language to the AI with
-`aiLanguage($locale)` (English name followed by `ai_hint` with spelling and form of address, e.g. "Sie", "vous", "Lei");
-a new language brings its form of address in `ai_hint`, a new assistant uses `aiLanguage()` instead of `getLocale()`. The settings are read once per request (`LocaleSettings`,
-scoped); `Translations::clean()` always stores `{language: text}`, never a plain text.
+`aiLanguage($locale)` (English name followed by `ai_hint` with spelling, quotation marks and form of address, e.g.
+"Sie", "vous", "Lei"); a new language brings its form of address in `ai_hint`, a new assistant uses `aiLanguage()`
+instead of `getLocale()`. The settings are read once per request (`LocaleSettings`, scoped); `Translations::clean()`
+always stores `{language: text}`, never a plain text.
 
 **System menus (E2).** Menu entries supplied by SAFT carry a key in `menus.system_key` and no stored text; the texts
 live in `lang/<language>/menus.php` under `system` and are read only through `App\Navigation\SystemMenus` (`text()`,
@@ -2551,7 +2552,11 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Package:** `AppDefinition` exports group permissions only for included groups; `AppDefinitionValidator::roles()`
   requires a group of the package; `DefinitionAutomations::copyReferences()` moves `processes.group.<key>` to the new
   keys and sorts the permissions; `AppRemover` deletes the app's groups via the model.
-- **Effect:** `ProcessDefinitionForm::effectLabel()` falls back to `CommandRegistry->get(...)->label()`.
+- **Effect:** `ProcessDefinitionForm::effectLabel()` falls back to `CommandRegistry->get(...)->label()`; the names of
+  the targets (process, report, menu, work, table) come from `App\Processes\EffectTargets`, one query per kind for the
+  app.
+- **Trace of the trial run:** `RuleTrace::mark()` remembers the place before an action, so its line comes before the
+  lines of the rules it triggers.
 - **Tests:** `AutomationStartRightsTest` (incl. query budget), `AppAutomationsTest`, `DemoSeedersTest` (music school
   1.16), browser `ProcessFlowsTest` (PRZ-74, PRZ-75, PRZ-78).
 

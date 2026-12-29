@@ -2,7 +2,7 @@
 <div data-process-approve style="font-size: .875rem; display: flex; flex-direction: column; gap: .75rem; text-align: left;">
     <div>
         <p style="font-weight: 600;">{{ __('processes.ui.approve.effect') }}</p>
-        @include('filament.processes.effect', ['entries' => $entries])
+        @include('filament.processes.effect', ['entries' => $entries, 'targets' => $targets])
     </div>
     @if ($missing !== [])
         <div data-approve-missing style="color: var(--danger-600);">
