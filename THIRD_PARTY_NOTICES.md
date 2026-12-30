@@ -57,14 +57,14 @@ its declared license is reproduced below.
 | guzzlehttp/promises | 2.6.2 | MIT | Copyright (c) 2015 Michael Dowling <mtdowling@gmail.com>; Copyright (c) 2015 Graham Campbell <hello@gjcampbell.co.uk>; Copyright (c) 2017 Tobias Schultze <webmaster@tubo-world.de> |
 | guzzlehttp/psr7 | 2.13.8 | MIT | Copyright (c) 2015 Michael Dowling <mtdowling@gmail.com>; Copyright (c) 2015 Márk Sági-Kazár <mark.sagikazar@gmail.com>; Copyright (c) 2015 Graham Campbell <hello@gjcampbell.co.uk> |
 | guzzlehttp/uri-template | 2.0.1 | MIT | Copyright (c) 2014 Michael Dowling <mtdowling@gmail.com>; Copyright (c) 2020 George Mponos <gmponos@gmail.com>; Copyright (c) 2020 Graham Campbell <hello@gjcampbell.co.uk> |
-| kirschbaum-development/eloquent-power-joins | 4.3.6 | MIT | Copyright (c) Luis Dalmolin |
+| kirschbaum-development/eloquent-power-joins | 4.4.1 | MIT | Copyright (c) Luis Dalmolin |
 | kmukku/php-iso11649 | 1.6 | MIT | Copyright (c) Keijo Mukku |
 | laravel/framework | 13.48.0 | MIT | Copyright (c) Taylor Otwell |
 | laravel/prompts | 0.3.29 | MIT | Copyright (c) Taylor Otwell |
 | laravel/serializable-closure | 2.2.0 | MIT | Copyright (c) Taylor Otwell |
 | laravel/socialite | 5.33.0 | MIT | Copyright (c) Taylor Otwell |
 | laravel/tinker | 3.2.0 | MIT | Copyright (c) Taylor Otwell |
-| league/commonmark | 2.10.11 | BSD-3-Clause | Copyright (c) 2014-2022, Colin O'Dell. All rights reserved. Some code based on commonmark.js (copyright 2014-2018, John MacFarlane) and commonmark-java (copyright 2015-2016, Atlassian Pty Ltd) |
+| league/commonmark | 2.12.0 | BSD-3-Clause | Copyright (c) 2014-2022, Colin O'Dell. All rights reserved. Some code based on commonmark.js (copyright 2014-2018, John MacFarlane) and commonmark-java (copyright 2015-2016, Atlassian Pty Ltd) |
 | league/config | 1.2.0 | BSD-3-Clause | Copyright (c) 2022, Colin O'Dell. All rights reserved. |
 | league/csv | 9.31.1 | MIT | Copyright (c) 2013 ignace nyamagana butera |
 | league/flysystem | 3.36.0 | MIT | Copyright (c) 2013-2026 Frank de Jonge |
@@ -79,10 +79,10 @@ its declared license is reproduced below.
 | livewire/livewire | 4.4.14 | MIT | Copyright © Caleb Porzio |
 | monolog/monolog | 3.13.0 | MIT | Copyright (c) 2011-2020 Jordi Boggiano |
 | mustache/mustache | 3.2.0 | MIT | Copyright (c) 2010-2026 Justin Hileman |
-| nesbot/carbon | 3.15.2 | MIT | Copyright (C) Brian Nesbitt |
+| nesbot/carbon | 3.17.0 | MIT | Copyright (C) Brian Nesbitt |
 | nette/php-generator | 4.2.7 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
 | nette/schema | 1.4.0 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
-| nette/utils | 4.1.6 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
+| nette/utils | 4.1.7 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
 | nikic/php-parser | 5.10.0 | BSD-3-Clause | Copyright (c) 2011, Nikita Popov |
 | nunomaduro/termwind | 2.4.1 | MIT | Copyright (c) Nuno Maduro <enunomaduro@gmail.com> |
 | open-telemetry/api | 1.13.0 | Apache-2.0 | Copyright (c) opentelemetry-php contributors |
