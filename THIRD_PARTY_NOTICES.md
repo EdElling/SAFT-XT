@@ -37,7 +37,7 @@ its declared license is reproduced below.
 | doctrine/inflector | 2.1.1 | MIT | Copyright (c) 2006-2015 Doctrine Project |
 | doctrine/lexer | 3.0.3 | MIT | Copyright (c) 2006-2018 Doctrine Project |
 | dragonmantank/cron-expression | 3.6.1 | MIT | Copyright (c) 2011 Michael Dowling <mtdowling@gmail.com>, 2016 Chris Tankersley <chris@ctankersley.com>, and contributors |
-| egulias/email-validator | 4.0.5 | MIT | Copyright (c) 2013-2023 Eduardo Gulias Davis |
+| egulias/email-validator | 4.0.7 | MIT | Copyright (c) 2013-2023 Eduardo Gulias Davis |
 | endroid/qr-code | 6.1.3 | MIT | Copyright 2025 (c) Jeroen van den Enden |
 | filament/actions | 5.12.5 | MIT | Copyright (c) the authors of https://github.com/filamentphp/actions |
 | filament/filament | 5.12.5 | MIT | Copyright (c) the authors of https://github.com/filamentphp/panels |
@@ -76,18 +76,18 @@ its declared license is reproduced below.
 | league/uri-interfaces | 7.10.1 | MIT | Copyright (c) 2015 ignace nyamagana butera |
 | litesaml/lightsaml | 5.1.1 | MIT | Copyright (c) William |
 | litesaml/schemas | 3.1.1 | MIT | Copyright (c) William |
-| livewire/livewire | 4.4.12 | MIT | Copyright © Caleb Porzio |
+| livewire/livewire | 4.4.14 | MIT | Copyright © Caleb Porzio |
 | monolog/monolog | 3.13.0 | MIT | Copyright (c) 2011-2020 Jordi Boggiano |
 | mustache/mustache | 3.2.0 | MIT | Copyright (c) 2010-2026 Justin Hileman |
 | nesbot/carbon | 3.15.2 | MIT | Copyright (C) Brian Nesbitt |
-| nette/php-generator | 4.2.5 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
+| nette/php-generator | 4.2.7 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
 | nette/schema | 1.4.0 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
 | nette/utils | 4.1.6 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only | Copyright (c) 2004, 2014 David Grudl (https://davidgrudl.com) |
 | nikic/php-parser | 5.10.0 | BSD-3-Clause | Copyright (c) 2011, Nikita Popov |
 | nunomaduro/termwind | 2.4.1 | MIT | Copyright (c) Nuno Maduro <enunomaduro@gmail.com> |
 | open-telemetry/api | 1.13.0 | Apache-2.0 | Copyright (c) opentelemetry-php contributors |
 | open-telemetry/context | 1.6.0 | Apache-2.0 | Copyright (c) opentelemetry-php contributors |
-| openspout/openspout | 4.33.0 | MIT AND Apache-2.0 | Copyright (c) 2022 openspout; Copyright (c) Box, Inc. (code up to and descending from commit cc42c1d, from box/spout) |
+| openspout/openspout | 4.33.2 | MIT AND Apache-2.0 | Copyright (c) 2022 openspout; Copyright (c) Box, Inc. (code up to and descending from commit cc42c1d, from box/spout) |
 | paragonie/constant_time_encoding | 3.1.5 | MIT | Copyright (c) 2016 - 2022 Paragon Initiative Enterprises; Copyright (c) 2014 Steve Thomas |
 | php-http/discovery | 1.21.0 | MIT | Copyright (c) 2015-2016 PHP HTTP Team <team@php-http.org> |
 | phpdocumentor/reflection-common | 2.2.1 | MIT | Copyright (c) 2015 phpDocumentor |
