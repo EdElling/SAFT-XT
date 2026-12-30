@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
+use PragmaRX\Google2FAQRCode\Google2FA;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\InteractsWithAdmin;
 use Tests\TestCase;
@@ -58,6 +59,24 @@ class TwoFactorTest extends TestCase
         $user->saveAppAuthenticationSecret($secret);
 
         return $secret;
+    }
+
+    /** Ein Code, der im ganzen Zeitfenster ungültig ist: Ein fester Code wie 000000 kann zufällig gelten (B-271). */
+    private function invalidCode(string $secret): string
+    {
+        $google2fa = app(Google2FA::class);
+        // Etwas breiter als das Fenster der Anmeldung, falls zwischen Wahl und Prüfung ein Zeitschritt wechselt.
+        $window = AppAuthentication::make()->getCodeWindow() + 2;
+
+        foreach (range(0, 999) as $number) {
+            $code = sprintf('%06d', $number);
+
+            if ($google2fa->verifyKey($secret, $code, $window) === false) {
+                return $code;
+            }
+        }
+
+        $this->fail('Kein ungültiger Code gefunden');
     }
 
     public function test_administration_must_set_up_by_default(): void
@@ -103,10 +122,13 @@ class TwoFactorTest extends TestCase
 
         $login = Livewire::test(Login::class)
             ->fillForm(['email' => $user->email, 'password' => 'Geheim-12345'])
-            ->call('authenticate');
+            ->call('authenticate')
+            ->assertHasNoErrors();
+        // Hier steht die Codeabfrage; ohne sie wäre der nächste Aufruf eine neue Anmeldung ohne Fehler (B-271).
+        $this->assertNotNull($login->get('userUndertakingMultiFactorAuthentication'), 'Nach dem Passwort wird der Code verlangt');
         $this->assertGuest();
 
-        $login->set('data.multiFactor.app.code', '000000')->call('authenticate')->assertHasErrors();
+        $login->set('data.multiFactor.app.code', $this->invalidCode($secret))->call('authenticate')->assertHasErrors();
         $this->assertGuest();
 
         $login->set('data.multiFactor.app.code', AppAuthentication::make()->getCurrentCode($user, $secret))->call('authenticate')->assertHasNoErrors();
