@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
 
 /**
  * `automation_take`: das offene Stück geprüft in den Entwurf des Schritts „Automatisierung“ übernehmen (B-051 P6b.3b,
- * #306). Fehler des Prüfers halten an, Hinweise gehen mit; der fachliche Schlüssel entsteht aus dem Namen.
+ * #306). Fehler des Prüfers halten an, Hinweise gehen mit. Der fachliche Schlüssel entsteht aus dem Namen, ausser die
+ * Person nennt einen gültigen und freien (B-304, #308).
  */
 final class AutomationTakeTool extends DesignTool
 {
@@ -37,8 +38,9 @@ final class AutomationTakeTool extends DesignTool
     public function description(): string
     {
         return 'Take the open rule, run or process into the draft when its check has no errors, optionally into a group '
-            .'(name of an existing group or of a group in the draft; not for rules). Closes the piece. Returns the key '
-            .'of the entry and the check of the whole draft.';
+            .'(name of an existing group or of a group in the draft; not for rules). SAFT forms the key from the name; '
+            .'give "key" only when the person named one. Closes the piece. Returns the key of the entry, "key_problem" '
+            .'when the named key could not be used, and the check of the whole draft.';
     }
 
     public function inputSchema(): array
@@ -48,6 +50,7 @@ final class AutomationTakeTool extends DesignTool
             'additionalProperties' => false,
             'properties' => [
                 'group' => ['type' => 'string', 'maxLength' => 120, 'description' => 'Name of a group for a run or process.'],
+                'key' => ['type' => 'string', 'maxLength' => 120, 'description' => 'Business key exactly as the person named it; never your own idea.'],
             ],
         ];
     }
@@ -78,7 +81,9 @@ final class AutomationTakeTool extends DesignTool
 
         $items = AppPartProposal::items($session);
         $entry = is_string($piece['entry'] ?? null) ? $piece['entry'] : null;
-        $key = $entry ?? self::key($definition, $kind, $items);
+        $wanted = trim((string) ($input['key'] ?? ''));
+        $keyProblem = $wanted === '' || $wanted === $entry ? null : self::keyProblem($wanted, $items);
+        $key = $wanted !== '' && $keyProblem === null ? $wanted : ($entry ?? self::key($definition, $kind, $items));
         $group = trim((string) ($input['group'] ?? $piece['group'] ?? ''));
         $item = array_filter(['type' => $kind, 'name' => $key, 'definition' => $definition, 'group' => $group === '' ? null : $group], static fn (mixed $v): bool => $v !== null);
         $index = null;
@@ -97,12 +102,61 @@ final class AutomationTakeTool extends DesignTool
             $items[] = $item;
         } else {
             $items[$index] = $item;
+            $items = $key === $entry ? $items : self::renameReferences($items, (string) $entry, $key);
         }
 
         AutomationStep::openPiece($session, null);
         $session->refresh();
 
-        return new ToolOutcome(['taken' => true, 'key' => $key, 'warnings' => $validation->warnings, ...$this->save($session, $items, $context)]);
+        return new ToolOutcome(['taken' => true, 'key' => $key, ...($keyProblem === null ? [] : ['key_problem' => $keyProblem]), 'warnings' => $validation->warnings, ...$this->save($session, $items, $context)]);
+    }
+
+    /**
+     * Warum ein genannter Schlüssel nicht geht: dieselben Regeln wie im Formular der Definition, dazu der Entwurf.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private static function keyProblem(string $key, array $items): ?string
+    {
+        if (preg_match(ProcessFormat::NAME_PATTERN, $key) !== 1) {
+            return 'The key "'.$key.'" is not valid: lower-case letters, digits and underscores, starting with a letter, at most 64 characters.';
+        }
+
+        return AutomationStep::freeKey($key, self::taken($items)) === $key ? null : 'The key "'.$key.'" is already taken.';
+    }
+
+    /**
+     * Startrechte und Gruppen des Entwurfs zeigen über den Schlüssel auf einen Eintrag und ziehen mit.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private static function renameReferences(array $items, string $from, string $to): array
+    {
+        return array_map(static function (array $item) use ($from, $to): array {
+            if (($item['type'] ?? null) === AutomationStep::START_RIGHT && ($item['automation'] ?? null) === $from) {
+                $item['automation'] = $to;
+            }
+
+            if (($item['type'] ?? null) === AutomationStep::GROUP && is_array($item['automations'] ?? null)) {
+                $item['automations'] = array_map(static fn (mixed $member): mixed => $member === $from ? $to : $member, $item['automations']);
+            }
+
+            return $item;
+        }, $items);
+    }
+
+    /**
+     * Schlüssel der Einträge aus Worten (Gruppen haben Namen, keine Schlüssel).
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return array<string, true>
+     */
+    private static function taken(array $items): array
+    {
+        $words = array_filter($items, static fn (array $item): bool => in_array($item['type'] ?? null, AutomationStep::PIECE_KINDS, true));
+
+        return array_fill_keys(array_map(static fn (array $item): string => (string) ($item['name'] ?? ''), $words), true);
     }
 
     /**
@@ -119,8 +173,6 @@ final class AutomationTakeTool extends DesignTool
             $base = substr($kind.'_'.$base, 0, 60);
         }
 
-        $taken = array_fill_keys(array_map(static fn (array $item): string => (string) ($item['name'] ?? ''), $items), true);
-
-        return AutomationStep::freeKey(rtrim($base, '_'), $taken);
+        return AutomationStep::freeKey(rtrim($base, '_'), self::taken($items));
     }
 }

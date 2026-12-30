@@ -2053,12 +2053,13 @@ Entwurf sichtbar, und ein Hinweis steht über der Vorschau.
   zeigt je Eintrag Art und Name, die Beschreibung und aufklappbar **„Was die Regel / der Lauf / der Prozess tut“**.
   Zuständig ist immer eine Rolle, die startende Person oder ein Personenfeld, nie eine fest gewählte Person; ein
   Zeitplan gehört nicht dazu, er wird nach der Freigabe eingerichtet. Höchstens drei Regeln, Läufe und Prozesse aus
-  Worten je Vorschlag. Haben Sie zusätzlich *Rollen: bearbeiten*, schlägt der Assistent auch **Startrechte je Rolle**
-  vor: für einen Lauf, Prozess oder eine Regel mit Knopf, auch für einen neuen aus demselben Vorschlag, oder für eine
-  ganze Gruppe (wie [„Starten dürfen“](#startrechte-und-wer-darf-was)). Er gibt Rechte nur dazu, nimmt keine weg und
-  legt keine Rolle an; hat die Rolle das Recht schon oder noch keine Mitglieder, steht das als Hinweis in der Zeile.
-  Ein Startrecht gibt nichts frei: Gestartet werden kann erst, wenn Sie die Definition freigegeben und aktiviert
-  haben.
+  Worten je Vorschlag. Den Schlüssel bildet SAFT aus dem Namen; nennen Sie selbst einen, wird er übernommen, wenn er
+  gültig und noch frei ist. Sonst sagt der Assistent, warum nicht und welcher gilt. Haben Sie zusätzlich *Rollen:
+  bearbeiten*, schlägt der Assistent auch **Startrechte je Rolle** vor: für einen Lauf, Prozess oder eine Regel mit
+  Knopf, auch für einen neuen aus demselben Vorschlag, oder für eine ganze Gruppe (wie [„Starten
+  dürfen“](#startrechte-und-wer-darf-was)). Er gibt Rechte nur dazu, nimmt keine weg und legt keine Rolle an; hat die
+  Rolle das Recht schon oder noch keine Mitglieder, steht das als Hinweis in der Zeile. Ein Startrecht gibt nichts
+  frei: Gestartet werden kann erst, wenn Sie die Definition freigegeben und aktiviert haben.
 - **Dokumentvorlagen** (dazu *Dokumente: verwalten* in der App): Der Assistent sammelt die gewünschten Dokumente und
   lässt jede Vorlage vom **Vorlagen-Assistenten** schreiben – aus dem Gespräch und dem Fachkonzept: Empfänger, Text mit
   Platzhaltern, Positionen aus einer Kind-Tabelle, Dateiname und, wenn Sie einen Versand wünschen, die E-Mail (An,

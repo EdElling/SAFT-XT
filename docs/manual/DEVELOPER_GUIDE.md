@@ -2070,7 +2070,8 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   the piece into the subject; `AgentContext::draftKind()` returns `run`, `process` or `rule` for the form assistants
   and the open piece. New tools ask this one place, not `isProcessForm()`/`isFlowForm()`/`isRuleForm()`.
 - **Tools:** `automation_open`, `automation_take` (checks with `RunProposal::formCheck()` or `RuleDraft::formCheck()`,
-  key from the name via `Str::slug` in the person's language and `freeKey()`), `automation_remove`; plus
+  key from the name via `Str::slug` in the person's language and `freeKey()`; optional `key` when the person names one,
+  otherwise `key_problem` with the reason, B-304), `automation_remove`; plus
   `start_right_set`/`start_right_remove`, visible only with `roles.update` in the app.
 - **Formats:** `RuleFormProfile::formatTrigger()`, `formatAfter()`, `formatValues()`, `ProcessFormProfile::format()`,
   `conditions()`, `FlowFormProfile::format()`, `formulas()` – one source for the form assistants and

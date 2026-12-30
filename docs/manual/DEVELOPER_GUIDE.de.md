@@ -2107,7 +2107,8 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
   `process` oder `rule` für die Formular-Assistenten und das offene Stück. Neue Werkzeuge fragen diese eine Stelle,
   nicht `isProcessForm()`/`isFlowForm()`/`isRuleForm()`.
 - **Werkzeuge:** `automation_open`, `automation_take` (prüft mit `RunProposal::formCheck()` bzw.
-  `RuleDraft::formCheck()`, Schlüssel aus dem Namen über `Str::slug` in der Sprache der Person und `freeKey()`),
+  `RuleDraft::formCheck()`, Schlüssel aus dem Namen über `Str::slug` in der Sprache der Person und `freeKey()`;
+  optional `key`, wenn die Person einen nennt, sonst `key_problem` mit dem Grund, B-304),
   `automation_remove`; dazu `start_right_set`/`start_right_remove`, nur mit `roles.update` in der App sichtbar.
 - **Formate:** `RuleFormProfile::formatTrigger()`, `formatAfter()`, `formatValues()`,
   `ProcessFormProfile::format()`, `conditions()`, `FlowFormProfile::format()`, `formulas()` – eine Quelle für die

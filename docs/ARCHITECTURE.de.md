@@ -3969,3 +3969,8 @@ durch Nr. n“ markiert.
      `saft-app/1` unverändert (Regeln, Läufe, Prozesse und Startrechte gab es schon; kein Eintrag in
      `SaftMinimum::SINCE`). Keine Migration, kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable,
      Plugin-API unverändert.
+     *Nachtrag (30.12.2026, B-304, EdElling/SAFT-XT-planung#308):* Zu Punkt 3: Nennt die Person einen Schlüssel,
+     übergibt ihn der Assistent als `key` an `automation_take`. Er gilt, wenn er wie im Formular der Definition gültig
+     und in der Installation und im Entwurf frei ist; sonst bleibt es beim Schlüssel aus dem Namen (bzw. beim
+     bisherigen des Eintrags), und `key_problem` nennt den Grund. Ein Eintrag des Entwurfs lässt sich so auch später
+     umbenennen; Startrechte und Gruppen des Entwurfs ziehen mit. Schlüssel angelegter Definitionen bleiben fest.

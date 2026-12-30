@@ -14,6 +14,7 @@ use App\Ai\FormAssistant\AppPartAssistant;
 use App\Ai\Proposals\AppPartProposal;
 use App\Ai\Proposals\RuleDraft;
 use App\Ai\Proposals\RunProposal;
+use App\Ai\Tools\Design\AutomationTakeTool;
 use App\Ai\Tools\ToolRegistry;
 use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
@@ -203,6 +204,65 @@ class AppAutomationStepTest extends DynamicDataTestCase
 
         $words = array_map(static fn (int $n): array => ['type' => ProcessFormat::RULE, 'name' => 'melden_'.$n, 'definition' => $rule], range(1, AutomationStep::MAX_WORDS + 1));
         $this->assertStringContainsString('Höchstens '.AutomationStep::MAX_WORDS.' Regeln', implode(' ', $this->compile($words)['problems']));
+    }
+
+    /** B-304 (#308): ein genannter Schlüssel gilt, wenn er wie von Hand gültig und frei ist, sonst der aus dem Namen. */
+    public function test_a_named_key_is_taken_when_valid_and_free(): void
+    {
+        ProcessDefinition::query()->create(['app_id' => $this->target->id, 'key' => 'vergeben', 'kind' => ProcessFormat::RULE, 'name' => ['de' => 'Alt'], 'is_active' => false]);
+        $session = $this->designSession();
+        AppPartProposal::store($session, []);
+
+        $this->assertSame(['abn_austritt', null], $this->take($session, 'Austritt', 'abn_austritt'));
+
+        [$key, $problem] = $this->take($session, 'Eintritt', 'Mit Leerzeichen');
+        $this->assertSame('eintritt', $key);
+        $this->assertStringContainsString('not valid', (string) $problem);
+
+        [$key, $problem] = $this->take($session, 'Wechsel', 'vergeben');
+        $this->assertSame('wechsel', $key, 'In der Installation vergeben.');
+        $this->assertStringContainsString('already taken', (string) $problem);
+    }
+
+    public function test_a_draft_entry_gets_a_named_key_later_and_its_references_follow(): void
+    {
+        $session = $this->designSession();
+        AppPartProposal::store($session, []);
+        $this->take($session, 'Austritt');
+        $this->take($session, 'Eintritt');
+        AppPartProposal::store($session->refresh(), [
+            ...AppPartProposal::items($session),
+            ['type' => AutomationStep::GROUP, 'name' => 'G', 'automations' => ['austritt', 'eintritt']],
+            ['type' => AutomationStep::START_RIGHT, 'role' => 'Leitung', 'automation' => 'austritt'],
+        ]);
+
+        [$key, $problem] = $this->take($session, 'Austritt', 'eintritt', 'austritt');
+        $this->assertSame('austritt', $key, 'Im Entwurf vergeben: der Schlüssel bleibt.');
+        $this->assertStringContainsString('already taken', (string) $problem);
+
+        $this->assertSame(['abn_austritt', null], $this->take($session, 'Austritt', 'abn_austritt', 'austritt'));
+        $items = AppPartProposal::items($session->refresh());
+        $this->assertSame(['abn_austritt', 'eintritt', 'G'], array_column($items, 'name'));
+        $this->assertSame(['abn_austritt', 'eintritt'], $items[2]['automations']);
+        $this->assertSame('abn_austritt', $items[3]['automation']);
+    }
+
+    /**
+     * Übernimmt eine gültige Regel über das Werkzeug.
+     *
+     * @return array{0: string, 1: ?string} Schlüssel und Grund, warum der genannte nicht gilt
+     */
+    private function take(AssistantSession $session, string $name, ?string $key = null, ?string $entry = null): array
+    {
+        AutomationStep::openPiece($session->refresh(), ['kind' => ProcessFormat::RULE, 'entry' => $entry, 'definition' => [
+            'name' => ['de' => $name], 'kind' => ProcessFormat::RULE, 'format' => ProcessFormat::FORMAT, 'trigger' => ['on' => 'record', 'table' => 'antraege', 'events' => ['created']], 'phase' => 'after',
+            'steps' => [['id' => 'a', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => 'Leitung'], 'title' => ['de' => 'x']]],
+        ]]);
+        $result = app(AutomationTakeTool::class)->run(array_filter(['key' => $key]), AgentContext::of($session->refresh(), $this->admin))->content;
+        $this->assertIsArray($result);
+        $this->assertTrue($result['taken'], json_encode($result) ?: '');
+
+        return [$result['key'], $result['key_problem'] ?? null];
     }
 
     public function test_the_open_piece_keeps_the_draft_and_the_draft_tools_of_its_kind(): void

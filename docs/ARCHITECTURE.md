@@ -3822,3 +3822,8 @@ no. n".
      `start_right_remove`; `AgentContext::draftKind()`; formats as static methods of the three form profiles.
      `saft-app/1` unchanged (rules, runs, processes and start rights existed; no entry in `SaftMinimum::SINCE`). No
      migration, no new permission, no new read site, no new `.env` variable, plugin API unchanged.
+     *Addendum (30.12.2026, B-304, EdElling/SAFT-XT-planung#308):* On point 3: if the person names a key, the
+     assistant passes it as `key` to `automation_take`. It is used when it is valid as in the form of the definition
+     and free in the installation and in the draft; otherwise the key from the name (or the entry's current one)
+     stays, and `key_problem` gives the reason. An entry of the draft can be renamed later this way; start rights and
+     groups of the draft follow. Keys of created definitions stay fixed.

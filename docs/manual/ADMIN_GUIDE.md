@@ -1976,12 +1976,13 @@ a note appears above the preview.
   selection, parameters, steps). What fails the check does not get into the draft. The preview shows kind and name of
   every entry, its description and, collapsible, **"What the rule / run / process does"**. Responsible is always a role,
   the starting person or a person field, never a fixed person; a schedule is not part of it and is set up after the
-  approval. At most three rules, runs and processes from words per proposal. If you also have *Roles: edit*, the
-  assistant also proposes **start rights per role**: for a run, a process or a rule with a button, also for a new one
-  from the same proposal, or for a whole group (like ["May start"](#start-permissions-and-who-may-do-what)). It only adds
-  rights, takes none away and creates no role; if the role already has the right or has no members yet, the row says
-  so as a note. A start right approves nothing: starting is possible only once you have approved and activated the
-  definition.
+  approval. At most three rules, runs and processes from words per proposal. SAFT forms the key from the name; if you
+  name one yourself, it is used when it is valid and still free. Otherwise the assistant says why not and which one
+  applies. If you also have *Roles: edit*, the assistant also proposes **start rights per role**: for a run, a process
+  or a rule with a button, also for a new one from the same proposal, or for a whole group (like ["May
+  start"](#start-permissions-and-who-may-do-what)). It only adds rights, takes none away and creates no role; if the
+  role already has the right or has no members yet, the row says so as a note. A start right approves nothing:
+  starting is possible only once you have approved and activated the definition.
 - **Document templates** (plus *Documents: manage* in the app): the assistant collects the documents you want and has
   the **template assistant** write each template – from the conversation and the business concept: recipient, text
   with placeholders, positions from a child table, file name and, if you want them sent, the e-mail (to, subject,

@@ -2148,12 +2148,14 @@ métier et le brouillon restent visibles et une remarque figure au-dessus de l�
   pas dans le brouillon. L’aperçu indique pour chaque entrée le type et le nom, la description et, dépliable, **« Ce
   que fait la règle / le traitement / le processus »**. Le responsable est toujours un rôle, la personne qui lance ou
   un champ de personne, jamais une personne fixe ; une planification n’en fait pas partie, elle se règle après
-  l’approbation. Au plus trois règles, traitements et processus décrits par proposition. Si vous avez aussi *Rôles :
-  modifier*, l’assistant propose aussi des **droits de lancement par rôle** : pour un traitement, un processus ou une
-  règle avec bouton, même nouveau dans la même proposition, ou pour tout un groupe (comme [« Peuvent
-  lancer »](#droits-de-lancement-et--qui-peut-quoi-)). Il ne fait qu’ajouter des droits, n’en retire aucun et ne crée
-  pas de rôle ; si le rôle a déjà le droit ou n’a pas encore de membres, la ligne le signale. Un droit de lancement
-  n’approuve rien : le lancement n’est possible qu’une fois la définition approuvée et activée.
+  l’approbation. Au plus trois règles, traitements et processus décrits par proposition. SAFT forme la clé à partir du
+  nom ; si vous en indiquez une vous-même, elle est reprise si elle est valide et encore libre. Sinon, l’assistant dit
+  pourquoi et quelle clé s’applique. Si vous avez aussi *Rôles : modifier*, l’assistant propose aussi des **droits de
+  lancement par rôle** : pour un traitement, un processus ou une règle avec bouton, même nouveau dans la même
+  proposition, ou pour tout un groupe (comme [« Peuvent lancer »](#droits-de-lancement-et--qui-peut-quoi-)). Il ne
+  fait qu’ajouter des droits, n’en retire aucun et ne crée pas de rôle ; si le rôle a déjà le droit ou n’a pas encore
+  de membres, la ligne le signale. Un droit de lancement n’approuve rien : le lancement n’est possible qu’une fois la
+  définition approuvée et activée.
 - **Modèles de documents** (en plus *Documents : gérer* dans l’app) : l’assistant recueille les documents souhaités et
   fait rédiger chaque modèle par l’**assistant de modèles** – à partir de la conversation et du concept métier :
   destinataire, texte avec espaces réservés, positions d’une table enfant, nom de fichier et, si vous souhaitez un envoi,

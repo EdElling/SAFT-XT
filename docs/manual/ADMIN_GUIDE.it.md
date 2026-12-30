@@ -2079,11 +2079,13 @@ bozza restano visibili e sopra l’anteprima compare un avviso.
   L’anteprima indica per ogni voce tipo e nome, la descrizione e, apribile, **«Cosa fa la regola / l’elaborazione /
   il processo»**. Responsabile è sempre un ruolo, la persona che avvia o un campo persona, mai una persona fissa; una
   pianificazione non ne fa parte e si imposta dopo l’approvazione. Al massimo tre regole, elaborazioni e processi
-  descritti per proposta. Se avete anche *Ruoli: modificare*, l’assistente propone anche **diritti di avvio per
-  ruolo**: per un’elaborazione, un processo o una regola con pulsante, anche nuovi della stessa proposta, o per un
-  intero gruppo (come [«Possono avviare»](#diritti-di-avvio-e-chi-può-cosa)). Aggiunge soltanto diritti, non ne toglie
-  e non crea ruoli; se il ruolo ha già il diritto o non ha ancora membri, la riga lo segnala. Un diritto di avvio non
-  approva nulla: l’avvio è possibile solo dopo che avete approvato e attivato la definizione.
+  descritti per proposta. SAFT forma la chiave dal nome; se ne indicate una voi, viene ripresa se è valida e ancora
+  libera. Altrimenti l’assistente dice perché no e quale chiave vale. Se avete anche *Ruoli: modificare*, l’assistente
+  propone anche **diritti di avvio per ruolo**: per un’elaborazione, un processo o una regola con pulsante, anche
+  nuovi della stessa proposta, o per un intero gruppo (come [«Possono avviare»](#diritti-di-avvio-e-chi-può-cosa)).
+  Aggiunge soltanto diritti, non ne toglie e non crea ruoli; se il ruolo ha già il diritto o non ha ancora membri, la
+  riga lo segnala. Un diritto di avvio non approva nulla: l’avvio è possibile solo dopo che avete approvato e attivato
+  la definizione.
 - **Modelli di documento** (in più *Documenti: gestire* nell’app): l’assistente raccoglie i documenti desiderati e fa
   scrivere ogni modello dall’**assistente dei modelli** – dalla conversazione e dal concetto funzionale: destinatario,
   testo con segnaposto, posizioni da una tabella figlia, nome del file e, se desidera un invio, l’e-mail (a, oggetto,
