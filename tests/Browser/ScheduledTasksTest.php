@@ -89,7 +89,7 @@ class ScheduledTasksTest extends DuskTestCase
                 ->select('[id="form.frequency"]', 'weekdays')
                 ->pause(500);
             $this->clickVisibleButton($browser, 'Erstellen')
-                ->waitForText('Läufe', 15);
+                ->waitForText('Geplante Aufgabe bearbeiten', 15);
 
             $task = ScheduledTask::query()->where('type', 'snapshot_refresh')->sole();
             $this->assertSame(['table_id' => $people->id], array_map('intval', $task->parameterValues()));
@@ -123,7 +123,7 @@ class ScheduledTasksTest extends DuskTestCase
                 ->type('[id="form.parameters.days"]', '30')
                 ->pause(300);
             $this->clickVisibleButton($browser, 'Erstellen')
-                ->waitForText('Läufe', 15)
+                ->waitForText('Geplante Aufgabe bearbeiten', 15)
                 ->assertDontSee('muss ausgefüllt werden');
         });
 
