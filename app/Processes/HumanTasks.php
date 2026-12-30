@@ -47,7 +47,7 @@ final class HumanTasks
     /** @var array<int, list<int>> Person => sichtbare offene Aufgaben (je Request) */
     private array $visible = [];
 
-    public function __construct(private readonly RecordChoices $choices) {}
+    public function __construct(private readonly RecordChoices $choices, private readonly RecipientSight $sight) {}
 
     /**
      * Ziel `to` (wie bei `notify`: `starter`, `role`, `user` als schon gerechneter Schlüssel) zu Rolle und Personen
@@ -99,9 +99,14 @@ final class HumanTasks
         $task->users()->sync($userIds);
         $this->forget();
 
-        WriteContext::afterCommit(static function () use ($task, $recipients): void {
-            foreach ($recipients as $user) {
-                self::bell($user, $task, 'new');
+        // Glocke nur für Zugewiesene mit Sicht auf den Datensatz (B-291); sieht ihn niemand, erfährt es die Verwaltung.
+        $seeing = $this->seeing($recipients, $task);
+        $kind = $seeing === [] ? 'unseen' : 'new';
+        $notified = $seeing === [] ? $this->managers($task->app_id) : $seeing;
+
+        WriteContext::afterCommit(static function () use ($task, $notified, $kind): void {
+            foreach ($notified as $user) {
+                self::bell($user, $task, $kind);
             }
         });
 
@@ -178,13 +183,8 @@ final class HumanTasks
         }
 
         $task->update(['reminded_at' => now()]);
-        $recipients = collect($this->recipients($task->role_id, $task->users()->pluck('users.id')->map(static fn (mixed $id): int => (int) $id)->all(), $task->app_id));
-
-        foreach (User::query()->where('is_active', true)->get() as $user) {
-            if (ProcessPermissions::canManage($user, $task->app_id)) {
-                $recipients->push($user);
-            }
-        }
+        $assigned = $this->recipients($task->role_id, $task->users()->pluck('users.id')->map(static fn (mixed $id): int => (int) $id)->all(), $task->app_id);
+        $recipients = collect([...$this->seeing($assigned, $task), ...$this->managers($task->app_id)]);
 
         WriteContext::afterCommit(static function () use ($task, $recipients): void {
             foreach ($recipients->unique('id') as $user) {
@@ -361,7 +361,27 @@ final class HumanTasks
         return $query->get()->filter(fn (User $user): bool => $this->member($user, $appId))->values()->all();
     }
 
-    /** @param  'new'|'reminder'  $kind */
+    /**
+     * Personen, die den Datensatz der Aufgabe sehen (B-291); ohne Datensatz alle.
+     *
+     * @param  list<User>  $users
+     * @return list<User>
+     */
+    private function seeing(array $users, HumanTask $task): array
+    {
+        $table = $task->record_table;
+
+        return $task->record_key === null || $table === null ? $users : $this->sight->keep($users, [['table' => (string) $table->name, 'id' => $task->record_key]]);
+    }
+
+    /** @return list<User> aktive Personen, die die Prozesse der App verwalten */
+    private function managers(?int $appId): array
+    {
+        return User::query()->where('is_active', true)->get()
+            ->filter(static fn (User $user): bool => ProcessPermissions::canManage($user, $appId))->values()->all();
+    }
+
+    /** @param  'new'|'reminder'|'unseen'  $kind */
     private static function bell(User $user, HumanTask $task, string $kind): void
     {
         $previous = App::getLocale();
@@ -376,9 +396,11 @@ final class HumanTasks
 
             if ($task->record_key === null) {
                 $notification->body($task->displayTitle());
+            } elseif ($kind === 'unseen') {
+                $notification->body(__('human_tasks.notifications.unseen_body'));
             }
 
-            Bell::send($user, $kind === 'reminder' ? $notification->warning() : $notification->info());
+            Bell::send($user, $kind !== 'new' ? $notification->warning() : $notification->info());
         } finally {
             App::setLocale($previous);
         }

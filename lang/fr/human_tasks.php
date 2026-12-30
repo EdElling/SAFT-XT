@@ -52,6 +52,8 @@ return [
     'notifications' => [
         'new' => 'Nouvelle tâche',
         'reminder' => 'Échéance atteinte',
+        'unseen' => 'Tâche que personne ne voit',
+        'unseen_body' => 'Aucune des personnes à qui la tâche est attribuée n’a le droit de voir son enregistrement. Donnez-en l’accès au rôle ou effectuez la tâche vous-même.',
         'open' => 'Ouvrir',
         'completed' => 'Tâche effectuée',
     ],

@@ -156,6 +156,7 @@ return [
         'children' => '«:table»: :count record figli, di cui :changed modificati',
         'notified' => 'notificherebbe :count persona/e (non inviato durante una prova)',
         'mailed' => 'invierebbe :count e-mail (non inviate nella prova)',
+        'withheld' => '{1} 1 persona esclusa: non può vedere il record|[2,*] :count persone escluse: non possono vedere il record',
         'circle' => 'La modifica attiva di nuovo la regola «:rule»; viene eseguita una sola volta per salvataggio e record',
         'process_start' => 'avvierebbe il processo «:process» per questo record (non avviato nella prova)',
         'process_inactive' => 'non avvia il processo «:process»: non è attivo o non è più collegato a questa tabella',

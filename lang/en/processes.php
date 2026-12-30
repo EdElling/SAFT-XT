@@ -1377,6 +1377,8 @@ return [
             'empty' => 'No steps yet',
             'empty_hint' => 'A step appears here once it is finished. While the process waits for a task or a point in time, that step is not listed yet.',
             'task_outcome' => ['approved' => 'Approved by :user', 'rejected' => 'Rejected by :user', 'entered' => 'Entered by :user', 'confirmed' => 'Noted by :user'],
+            'withheld' => '{1} 1 person left out: they may not see the record|[2,*] :count people left out: they may not see the record',
+            'withheld_all' => '{1} Not sent, 1 person left out: they may not see the record|[2,*] Not sent, :count people left out: they may not see the record',
             'command' => 'Command',
             'duration' => 'Duration',
             'status' => [

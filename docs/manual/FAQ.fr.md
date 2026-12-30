@@ -791,6 +791,10 @@ cite dans une remarque. Pour une tâche, l’une des personnes choisies l’acco
 personnes ; vous le faites dans le formulaire. Les personnes ne voyagent pas dans le paquet d’app (voir
 [Manuel d’administration, chapitre 18](ADMIN_GUIDE.fr.md#formulaire--si--et--alors-)).
 
+**Quelqu’un ne reçoit pas le message ?** SAFT ne l’envoie qu’aux personnes qui peuvent voir l’enregistrement, selon le
+droit sur la table et les droits sur les lignes ; cela vaut aussi pour les rôles et les champs personne. Le journal d’un
+traitement indique le nombre de personnes écartées ; pour une règle, l’essai le montre.
+
 ### Où se trouve le réglage « Journal détaillé » ?
 
 Sur la page d’une règle, pour toutes les règles en haut de la section **« Règle »**, près de l’interrupteur « Actif ».

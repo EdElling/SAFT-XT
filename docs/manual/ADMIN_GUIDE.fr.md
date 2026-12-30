@@ -3217,13 +3217,29 @@ processus, là aussi dans *Tâche pour des personnes* – choisissez sous **« P
 personnes avec recherche, au plus 20 (dans le JSON `"to": {"users": [IDs]}`). Sont proposés les membres actifs de l’app
 qui voient la table sur laquelle l’action calcule. Le choix se combine avec la personne qui a enregistré, un rôle et une
 personne d’un champ ; chaque personne reçoit le message une fois. Pour une tâche, les personnes forment un groupe comme
-un rôle : l’une d’elles l’accomplit. SAFT ne vérifie pas si une personne peut voir l’enregistrement selon ses droits sur
-les lignes, pas plus que pour un rôle ou un champ personne. Si une personne choisie devient inactive, quitte l’app ou
-perd l’accès à la table, elle ne reçoit plus rien ; la règle reste approuvée et continue. Le **résultat de la
-vérification** cite ces personnes dans une remarque, et le choix les affiche comme « Nom (plus sélectionnable) » jusqu’à
-ce que vous les retiriez. S’il ne reste personne pour un e-mail ou une tâche, l’action échoue comme pour un rôle sans
-membres. Les assistants ne choisissent pas de personnes : ils gardent les personnes choisies ou les retirent ; vous
-choisissez les nouvelles dans le formulaire. Les règles et traitements personnels ne connaissent que « à moi ».
+un rôle : l’une d’elles l’accomplit. SAFT vérifie à l’envoi si elle peut voir l’enregistrement (paragraphe suivant). Si
+une personne choisie devient inactive, quitte l’app ou perd l’accès à la table, elle ne reçoit plus rien ; la règle
+reste approuvée et continue. Le **résultat de la vérification** cite ces personnes dans une remarque, et le choix les
+affiche comme « Nom (plus sélectionnable) » jusqu’à ce que vous les retiriez. S’il ne reste personne pour un e-mail ou
+une tâche, l’action échoue comme pour un rôle sans membres. Les assistants ne choisissent pas de personnes : ils gardent
+les personnes choisies ou les retirent ; vous choisissez les nouvelles dans le formulaire. Les règles et traitements
+personnels ne connaissent que « à moi ».
+
+**Seulement qui peut voir l’enregistrement :** le titre et le texte peuvent contenir des valeurs d’un enregistrement. Un
+message ou un e-mail ne va donc qu’aux personnes qui peuvent le voir, selon le droit sur la table et les droits sur les
+lignes. Cela vaut pour chaque type de destinataire, aussi pour la personne qui a enregistré ou démarré, dans les règles,
+les traitements et les processus. Comptent l’enregistrement concerné (pour chaque résultat, ce résultat) et tout
+enregistrement que le texte cite par `{{param(x).champ}}` ou `{{@nom.champ}}`. Sans enregistrement, le message va à
+toutes les personnes choisies. Qui peut voir l’enregistrement lit aussi dans le texte les valeurs d’enregistrements liés
+et les totaux que vous y placez ; ne citez que ce que tous les destinataires peuvent savoir. SAFT ne peut pas vérifier
+les adresses e-mail libres.
+
+Le journal d’un traitement ou d’un processus indique le nombre de personnes écartées, sans noms (« 2 personnes écartées
+: elles n’ont pas le droit de voir l’enregistrement »). Une règle ne tient pas un tel journal à l’enregistrement ; là,
+c’est l’essai qui le montre. Si personne ne peut voir l’enregistrement, le message ou l’e-mail est abandonné et
+l’enregistrement réussit quand même. Une tâche est toujours créée ; pour elle, seul compte l’enregistrement auquel elle
+est rattachée. La cloche l’annonce aux personnes désignées qui le voient. Si aucune ne le voit, la gestion des processus
+reçoit le message **« Tâche que personne ne voit »**.
 
 ### Conditions et valeurs
 
@@ -3819,7 +3835,7 @@ demande au rôle « Schulleitung » (l’administration demande, la direction d�
   main), donc à aucun. Si le paramètre est vide à l’exécution, la tâche est créée sans lien. Dans le formulaire, le
   champ s’appelle **« Pour quel enregistrement »**.
 - **Qui la voit :** les membres actifs de l’app parmi les destinataires et, si la tâche est liée à un enregistrement,
-  seulement ceux qui peuvent lire cet enregistrement ; les personnes choisies doivent voir sa table. Qui a *Processus: gérer* voit
+  seulement ceux qui peuvent lire cet enregistrement ; les personnes choisies doivent voir sa table. La cloche aussi ne l’annonce qu’à elles. Qui a *Processus: gérer* voit
   et effectue toute tâche ouverte de l’app. La première personne qui effectue la tâche l’effectue pour tous.
 - **`title` et `text` :** par langue avec des espaces réservés (`{{champ}}`, `{{param(x).champ}}`, `{{@nom.champ}}`),
   insérés à la création de la tâche.

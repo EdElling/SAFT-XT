@@ -768,6 +768,16 @@ final class ProcessRunner
             $input['to']['users'] = [...(array) ($input['to']['users'] ?? []), (int) $instance->user_id];
         }
 
+        // Empfänger nur mit Sicht auf den Datensatz (B-291): der Treffer bzw. der Datensatz des Prozesses und jeder, den
+        // Titel oder Text nennt.
+        if (in_array($command, ['notify', ProcessFormat::MAIL], true)) {
+            $context = $context->withAbout([
+                ...($hitTable !== null && $hit !== null ? [['table' => $hitTable->name, 'id' => $hit->getKey()]] : []),
+                ...$this->expressions->recordsIn($block['title'] ?? $block['subject'] ?? null, $scope),
+                ...$this->expressions->recordsIn($block['text'] ?? null, $scope),
+            ]);
+        }
+
         // Sammeldatei (`collect`): das Dokument im Ordner der Instanz ablegen; zusammengefügt wird am Ende.
         if ($command === ProcessFormat::DOCUMENT && isset($block['collect'])) {
             $context = $context->withCollector(function (string $name, string $content) use ($instance, $block, $key): void {

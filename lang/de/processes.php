@@ -1377,6 +1377,8 @@ return [
             'empty' => 'Noch keine Schritte',
             'empty_hint' => 'Ein Schritt erscheint hier, sobald er erledigt ist. Wartet der Prozess auf eine Aufgabe oder einen Zeitpunkt, ist er noch nicht eingetragen.',
             'task_outcome' => ['approved' => 'Freigegeben durch :user', 'rejected' => 'Abgelehnt durch :user', 'entered' => 'Eingegeben durch :user', 'confirmed' => 'Zur Kenntnis genommen durch :user'],
+            'withheld' => '{1} 1 Person ausgelassen: Sie darf den Datensatz nicht sehen|[2,*] :count Personen ausgelassen: Sie dürfen den Datensatz nicht sehen',
+            'withheld_all' => '{1} Nicht versandt, 1 Person ausgelassen: Sie darf den Datensatz nicht sehen|[2,*] Nicht versandt, :count Personen ausgelassen: Sie dürfen den Datensatz nicht sehen',
             'command' => 'Befehl',
             'duration' => 'Dauer',
             'status' => [

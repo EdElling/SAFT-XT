@@ -2952,16 +2952,28 @@ not a rule of this shape. There is no condition of its own per action: all actio
 a different condition needs a second rule. The check rejects a key such as `when` on an action.
 
 **Specific people:** In *Message to …*, *Email to …* and *Task for …* – in rules, runs and processes, there also in
-*Task for people* – choose one or more people with search under **"Specific people"**, at most 20 (in the JSON
-`"to": {"users": [IDs]}`). The choice offers active members of the app who can see the table the action works on. It
-can be combined with the person who saved, a role and a person from a field; each person receives the message once. For
-a task the people form a pool like a role: one of them completes it. SAFT does not check whether a person may see the
-individual record under their row access, just as for a role and a person field. If a chosen person becomes inactive,
-leaves the app or loses sight of the table, they receive nothing more; the rule stays approved and keeps running. The
-**check result** names such people in a note, and the choice shows them as "Name (no longer selectable)" until you
-remove them. If nobody remains for an email or a task, the action fails as for a role without members. The assistants
-do not choose people: they keep chosen people or remove them; you choose new ones in the form. Personal rules and runs
-only know "to me".
+*Task for people* – choose one or more people with search under **"Specific people"**, at most 20 (in the JSON `"to":
+{"users": [IDs]}`). The choice offers active members of the app who can see the table the action works on. It can be
+combined with the person who saved, a role and a person from a field; each person receives the message once. For a task
+the people form a pool like a role: one of them completes it. SAFT checks when sending whether they may see the
+individual record (next paragraph). If a chosen person becomes inactive, leaves the app or loses sight of the table,
+they receive nothing more; the rule stays approved and keeps running. The **check result** names such people in a note,
+and the choice shows them as "Name (no longer selectable)" until you remove them. If nobody remains for an email or a
+task, the action fails as for a role without members. The assistants do not choose people: they keep chosen people or
+remove them; you choose new ones in the form. Personal rules and runs only know "to me".
+
+**Only those who may see the record:** Title and text can contain values of a record. A message or email therefore only
+goes to people who may see it, by table permission and row access. This applies to every kind of recipient, including
+the person who saved or started, in rules, runs and processes. What counts is the record concerned (for "Per hit" the
+hit) and every record the text names via `{{param(x).field}}` or `{{@name.field}}`. Without a record, the message goes
+to everyone chosen. Whoever may see the record also reads values of linked records and totals that you put into the
+text; only name what all recipients may know. SAFT cannot check free email addresses.
+
+The log of a run or process gives the number of people left out, without names ("2 people left out: they may not see the
+record"). A rule keeps no such log when saving; there the trial run shows it. If nobody may see the record, the message
+or email is dropped and saving still succeeds. A task is always created; for a task only the record it is attached to
+counts. The bell reports it to the assigned people who see that record. If none of them does, those who manage processes
+receive the message **"Task nobody can see"**.
 
 ### Conditions and values
 
@@ -3508,7 +3520,7 @@ starting person for reason and days and submits the request to the role "Schulle
   process or the hit; in a process without a record (started by hand) therefore to none. If the parameter is empty
   when the process runs, the task is created without a link. In the form the field is called **“For which record”**.
 - **Who sees it:** active members of the app among the assignees and, if the task is attached to a record, only those
-  who may read that record; selected people must see its table. Whoever has *Processes: manage* sees and completes every open task of
+  who may read that record; selected people must see its table. The bell, too, only reports it to them. Whoever has *Processes: manage* sees and completes every open task of
   the app. Whoever completes first completes for everyone.
 - **`title` and `text`:** per language with placeholders (`{{field}}`, `{{param(x).field}}`, `{{@name.field}}`), filled
   in when the task is created.

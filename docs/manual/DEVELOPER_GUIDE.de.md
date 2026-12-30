@@ -2519,6 +2519,22 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   Installation je Block-`id` wieder ein; `withPeople()` für den Hinweis im Export-Dialog.
 - **Tests:** `FixedRecipientsTest`, `RuleFormAssistantTest`.
 
+**Empfänger nur mit Sicht auf den Datensatz (B-291, Nr. 113).**
+
+- **Eine Stelle:** `App\Processes\RecipientSight::keep($personen, $datensätze)` lässt nur Personen, die alle Datensätze
+  sehen: `DataAccess` und Zeilenrechte, geprüft als sie (`AsPerson`, frisch geladen, ohne simulierte Rollen). Abgefragt
+  wird nur, wenn `RowAccess::restrictingRoles()` nicht leer ist; der Papierkorb zählt mit.
+- **Welche Datensätze:** `CommandContext::$about` (`withAbout()`, Liste von `table`/`id`). `ProcessRunner::command()`
+  setzt den Treffer bzw. den Datensatz des Prozesses und die aus `ProcessExpressions::recordsIn()` (`@name.feld`,
+  `param(x).feld`), `RuleActions` den auslösenden. Aufrufe über `Saft::command()` setzen nichts und bleiben ungeprüft:
+  Ein Plugin prüft selbst.
+- **Befehle:** `notify` und `mail` geben `withheld` aus (fehlt bei 0). `mail` ohne verbliebene Empfänger scheitert
+  nicht, wenn jemand mangels Sicht entfiel. Anzeige: `ProcessStepMessage::withheld()`, im Probelauf einer Regel
+  `rules.trace.withheld`.
+- **Aufgaben:** `HumanTasks::open()` und `remind()` läuten nur bei Zugewiesenen mit Sicht auf den Datensatz der Aufgabe;
+  sonst bekommt die Verwaltung `human_tasks.notifications.unseen`.
+- **Tests:** `RecipientSightTest`.
+
 **Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
 
 - **Muster:** `App\Processes\Patterns\ProcessPattern` (abstrakt: `key()`, `version()`, `assignees()`, `usesDays()`,

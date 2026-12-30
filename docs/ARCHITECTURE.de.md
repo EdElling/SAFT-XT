@@ -3653,7 +3653,7 @@ durch Nr. n“ markiert.
        Stelle. Kein neues Recht.
     3. **Zeilenrechte:** werden für keine Empfängerart geprüft, wie bisher bei Rolle und Personenfeld. Eine Prüfung
        nur für feste Personen wäre uneinheitlich, eine für alle eine Verhaltensänderung bestehender Definitionen; sie
-       ist B-291 (EdElling/SAFT-XT-planung#291).
+       ist B-291 (EdElling/SAFT-XT-planung#291; umgesetzt 30.12.2026, siehe Nr. 113).
     4. **Wegfall ist ein Hinweis, kein Fehler** (Abweichung vom Issue): Fehler mit Code sind nur die Form
        (`processes.users_invalid`, `users_max`, `users_assistant`). Eine inaktive, gelöschte oder ausgetretene Person
        ohne Sicht auf die Tabelle meldet die Prüfung als Warnung `processes.recipient_gone` und entfällt beim Versand
@@ -3974,3 +3974,26 @@ durch Nr. n“ markiert.
      und in der Installation und im Entwurf frei ist; sonst bleibt es beim Schlüssel aus dem Namen (bzw. beim
      bisherigen des Eintrags), und `key_problem` nennt den Grund. Ein Eintrag des Entwurfs lässt sich so auch später
      umbenennen; Startrechte und Gruppen des Entwurfs ziehen mit. Schlüssel angelegter Definitionen bleiben fest.
+113. **Empfänger nur mit Sicht auf den Datensatz, für jede Empfängerart; wer keine hat, entfällt ohne Fehler**
+     (30.12.2026, B-291, EdElling/SAFT-XT-planung#291, RULES.md §6; löst Punkt 3 von Nr. 105 ab, Nachtrag zu Nr. 88 und
+     91). Entschieden (Go 30.12.2026) und umgesetzt:
+     1. **Eine Prüfung für alle:** startende bzw. auslösende Person, Rolle, Person aus Feld und bestimmte Personen, in
+        Regeln, Läufen und Prozessen. Geprüft wird als die Empfängerin: Leserecht auf die Tabelle und Zeilenrechte, mit
+        ihren echten Rollen auch unter „Ansicht als Rolle“.
+     2. **Welche Datensätze:** der Treffer, der Datensatz des Prozesses bzw. der auslösende, dazu jeder, den Titel oder
+        Text über `param(x).feld` oder `@name.feld` nennt. Ohne Datensatz keine Prüfung. Ein Datensatz im Papierkorb
+        zählt mit; einen endgültig gelöschten sieht nur, wer nicht eingeschränkt ist.
+     3. **Niemand übrig ist kein Fehler:** `notify` und `mail` geben `withheld` (Anzahl, ohne Namen) aus. Ein Fehler von
+        `mail` hielte in einer Regel das Speichern auf. Das Protokoll eines Laufs und der Probelauf einer Regel zeigen
+        die Zahl; Regeln führen im Betrieb kein Protokoll je Aktion, das bleibt so.
+     4. **Aufgaben entstehen immer.** Für sie zählt nur ihr eigener Datensatz, weil er schon entscheidet, wer sie sieht
+        (Nr. 88). Glocke und Erinnerung gehen an Zugewiesene mit Sicht; sieht ihn niemand, an die Verwaltung der
+        Prozesse.
+     5. **Nicht geprüft:** freie Adressen, Werte verknüpfter Datensätze und Zusammenfassungen im Text, Anhänge und
+        Aufrufe von Plugins über `Saft::command()`.
+     *Warum:* Titel und Text tragen Werte über Platzhalter; bisher konnten sie Personen erreichen, denen die
+     Zeilenrechte den Datensatz verwehren. Eine Prüfung nur für einzelne Empfängerarten wäre uneinheitlich.
+     *Folge:* Bestehende Definitionen können weniger Personen erreichen. Neue Klasse `App\Processes\RecipientSight`
+     (Lesestelle scope person), `CommandContext::$about`, `ProcessExpressions::recordsIn()`,
+     `ProcessScope::recordBehind()`. Eine Abfrage je Person und Datensatz nur, wenn ihre Rollen die Tabelle
+     einschränken. Keine Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API unverändert.

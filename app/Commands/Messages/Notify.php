@@ -16,6 +16,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Role;
 use App\Models\User;
 use App\Processes\ProcessBudget;
+use App\Processes\RecipientSight;
 use App\Support\AppLocale;
 use App\Support\Bell;
 use Filament\Notifications\Notification;
@@ -26,10 +27,12 @@ use Illuminate\Support\Facades\App;
  * `notify`: Mitteilung in der Glocke (PROCESSES.md §5.2, Familie „Mitteilungen“) an die startende Person, eine Rolle der
  * App und bzw. oder Personen per ID. Wirkung nach aussen: versandt erst nach dem Commit (WriteContext::afterCommit()), im
  * Probelauf gar nicht (`describe`); nicht zurücknehmbar. Titel und Text je Sprache, gewählt nach der Sprache der
- * Empfängerin. Zählt gegen die Grenze „Mitteilungen“ einer Instanz.
+ * Empfängerin. Wer einen Datensatz dahinter nicht sehen darf, bekommt nichts (RecipientSight). Zählt gegen die Grenze „Mitteilungen“ einer Instanz.
  */
 final class Notify implements Command
 {
+    public function __construct(private readonly RecipientSight $sight) {}
+
     public function key(): string
     {
         return 'notify';
@@ -72,6 +75,7 @@ final class Notify implements Command
             'type' => 'object', 'required' => ['recipients', 'sent'], 'additionalProperties' => false,
             'properties' => [
                 'recipients' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl Empfängerinnen'],
+                'withheld' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl Personen ohne Sicht auf den Datensatz, denen nichts zuging; fehlt bei 0'],
                 'sent' => ['type' => 'boolean', 'x-data-level' => 0, 'description' => 'false im Probelauf'],
             ],
         ];
@@ -106,7 +110,9 @@ final class Notify implements Command
 
     public function run(array $input, CommandContext $context): CommandResult
     {
-        $recipients = $this->recipients((array) $input['to'], $context);
+        $found = $this->recipients((array) $input['to'], $context);
+        $recipients = $this->sight->keep($found, $context->about);
+        $withheld = count($found) - count($recipients);
 
         if (! $context->trial) {
             $context->budget?->charge(ProcessBudget::NOTIFICATIONS, count($recipients));
@@ -119,7 +125,7 @@ final class Notify implements Command
             });
         }
 
-        return new CommandResult(['recipients' => count($recipients), 'sent' => ! $context->trial]);
+        return new CommandResult(['recipients' => count($recipients), 'sent' => ! $context->trial, ...($withheld > 0 ? ['withheld' => $withheld] : [])]);
     }
 
     /**

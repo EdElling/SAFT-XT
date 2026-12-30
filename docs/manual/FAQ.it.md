@@ -765,6 +765,10 @@ un’avvertenza. Per un compito, una delle persone scelte lo svolge. L’assiste
 modulo. Le persone non viaggiano nel pacchetto dell’app (vedi [Manuale di amministrazione,
 capitolo 18](ADMIN_GUIDE.it.md#modulo-se--e--allora)).
 
+**Qualcuno non riceve il messaggio?** SAFT lo invia solo alle persone che possono vedere il record, secondo il diritto
+sulla tabella e i diritti sulle righe; vale anche per ruoli e campi persona. Il registro di un’elaborazione indica il
+numero delle persone escluse; per una regola lo mostra la prova.
+
 ### Dov’è l’opzione «Registro dettagliato»?
 
 Sulla pagina di una regola, per tutte in alto nella sezione **«Regola»**, accanto all’interruttore «Attivo». Le regole

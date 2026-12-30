@@ -3067,13 +3067,27 @@ auch bei *Aufgabe für Menschen* – wählen Sie unter **„Bestimmte Personen�
 höchstens 20 (im JSON `"to": {"users": [IDs]}`). Angeboten werden aktive Mitglieder der App, die die Tabelle sehen, über
 der die Aktion rechnet. Die Auswahl lässt sich mit der Person, die gespeichert hat, einer Rolle und einer Person aus
 einem Feld kombinieren; jede Person bekommt die Nachricht einmal. Bei einer Aufgabe bilden die Personen einen Kreis wie
-eine Rolle: Eine von ihnen erledigt. Ob eine Person den einzelnen Datensatz nach ihren Zeilenrechten sehen darf, prüft
-SAFT dabei nicht, so wenig wie bei Rolle und Personenfeld. Wird eine gewählte Person inaktiv, verlässt sie die App oder
-verliert sie die Sicht auf die Tabelle, bekommt sie nichts mehr; die Regel bleibt freigegeben und läuft weiter. Das
-**Prüfergebnis** nennt solche Personen in einem Hinweis, und die Auswahl zeigt sie als „Name (nicht mehr wählbar)“, bis
-Sie sie entfernen. Bleibt bei einer E-Mail oder Aufgabe niemand übrig, scheitert die Aktion wie bei einer Rolle ohne
-Mitglieder. Die Assistenten wählen keine Personen: Sie behalten gewählte Personen oder entfernen sie, neue wählen Sie im
-Formular. Persönliche Regeln und Läufe kennen nur „an mich“.
+eine Rolle: Eine von ihnen erledigt. Ob sie den einzelnen Datensatz sehen darf, prüft SAFT beim Versand (nächster
+Absatz). Wird eine gewählte Person inaktiv, verlässt sie die App oder verliert sie die Sicht auf die Tabelle, bekommt
+sie nichts mehr; die Regel bleibt freigegeben und läuft weiter. Das **Prüfergebnis** nennt solche Personen in einem
+Hinweis, und die Auswahl zeigt sie als „Name (nicht mehr wählbar)“, bis Sie sie entfernen. Bleibt bei einer E-Mail oder
+Aufgabe niemand übrig, scheitert die Aktion wie bei einer Rolle ohne Mitglieder. Die Assistenten wählen keine Personen:
+Sie behalten gewählte Personen oder entfernen sie, neue wählen Sie im Formular. Persönliche Regeln und Läufe kennen nur
+„an mich“.
+
+**Nur wer den Datensatz sehen darf:** Titel und Text können Werte eines Datensatzes enthalten. Eine Nachricht oder
+E-Mail geht darum nur an Personen, die ihn sehen dürfen, nach Tabellenrecht und Zeilenrechten. Das gilt für jede Art von
+Empfänger, auch für die Person, die gespeichert oder gestartet hat, in Regeln, Läufen und Prozessen. Es zählen der
+Datensatz, um den es geht (bei „Je Treffer“ der Treffer), und jeder, den der Text über `{{param(x).feld}}` oder
+`{{@name.feld}}` nennt. Ohne Datensatz geht die Nachricht an alle Gewählten. Wer die Sicht auf den Datensatz hat, sieht
+im Text auch Werte verknüpfter Datensätze und Summen, die Sie dort einsetzen; nennen Sie nur, was alle Empfänger wissen
+dürfen. Freie E-Mail-Adressen kann SAFT nicht prüfen.
+
+Das Protokoll eines Laufs oder Prozesses nennt die Zahl der Ausgelassenen, ohne Namen („2 Personen ausgelassen: Sie
+dürfen den Datensatz nicht sehen“). Eine Regel führt beim Speichern kein solches Protokoll; dort zeigt es der Probelauf.
+Darf niemand den Datensatz sehen, entfällt die Nachricht oder E-Mail, und das Speichern gelingt trotzdem. Eine Aufgabe
+entsteht immer; für sie zählt nur der Datensatz, an dem sie hängt. Die Glocke meldet sie den Zugewiesenen, die ihn
+sehen. Sieht ihn niemand von ihnen, bekommt die Verwaltung der Prozesse die Meldung **„Aufgabe, die niemand sieht“**.
 
 ### Bedingungen und Werte
 
@@ -3647,7 +3661,7 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
   am Datensatz des Prozesses bzw. am Treffer; in einem Prozess ohne Datensatz (Start von Hand) also an keinem. Ist der
   Parameter beim Lauf leer, entsteht die Aufgabe ohne Link. Im Formular heisst das Feld **„Zu welchem Datensatz“**.
 - **Wer sie sieht:** aktive Mitglieder der App unter den Zugewiesenen und, wenn die Aufgabe an einem Datensatz hängt,
-  nur wer diesen Datensatz lesen darf; bestimmte Personen müssen seine Tabelle sehen. Wer *Prozesse: verwalten* hat, sieht und
+  nur wer diesen Datensatz lesen darf; bestimmte Personen müssen seine Tabelle sehen. Auch die Glocke meldet sie nur ihnen. Wer *Prozesse: verwalten* hat, sieht und
   erledigt jede offene Aufgabe der App. Wer zuerst erledigt, erledigt für alle.
 - **`title` und `text`:** je Sprache mit Platzhaltern (`{{feld}}`, `{{param(x).feld}}`, `{{@name.feld}}`), beim
   Anlegen der Aufgabe eingesetzt.

@@ -348,6 +348,31 @@ final class ProcessExpressions
     }
 
     /**
+     * Datensätze, deren Felder ein Text über {{@name.feld}} oder {{param(x).feld}} nennt (B-291), in allen Sprachen.
+     *
+     * @param  mixed  $text  Text oder {Sprache: Text}
+     * @return list<array{table: string, id: int|string}>
+     */
+    public function recordsIn(mixed $text, ProcessScope $scope): array
+    {
+        $records = [];
+
+        foreach (is_array($text) ? $text : [$text] as $one) {
+            preg_match_all('/\{\{\s*(.+?)\s*\}\}/u', is_string($one) ? $one : '', $matches);
+
+            foreach ($matches[1] as $expression) {
+                $record = $scope->recordBehind($this->parser->parse($expression));
+
+                if ($record !== null) {
+                    $records[$record['table'].'#'.$record['id']] = $record;
+                }
+            }
+        }
+
+        return array_values($records);
+    }
+
+    /**
      * Platzhalter {{feld}}, {{@name.feld}}, {{param(x)}} und {{param(x).feld}} in einem Text einsetzen (Mitteilungen).
      *
      * @throws FormulaException

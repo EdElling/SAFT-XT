@@ -65,18 +65,31 @@ final readonly class CommandContext
          * Strukturbefehl anlegt (B-142 P4.4, Nr. 94); sonst null.
          */
         public ?int $approver = null,
+        /**
+         * Datensätze, um die es in einer Mitteilung oder E-Mail geht (B-291, Nr. 113): Empfänger ohne Sicht auf einen davon
+         * entfallen (RecipientSight). Setzen ProcessRunner und RuleActions; sonst leer.
+         *
+         * @var list<array{table: string, id: int|string}>
+         */
+        public array $about = [],
     ) {}
+
+    /** @param  list<array{table: string, id: int|string}>  $about  Datensätze hinter Titel und Text */
+    public function withAbout(array $about): self
+    {
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $this->mailFailed, $this->folder, $this->approver, $about);
+    }
 
     /** Ordner der Instanz für Dateien aus Auswertungen (ProcessRunner). */
     public function withFolder(?string $folder): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $this->mailFailed, $folder, $this->approver);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $this->mailFailed, $folder, $this->approver, $this->about);
     }
 
     /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
     public function withCollector(?Closure $collect): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed, $this->folder, $this->approver);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed, $this->folder, $this->approver, $this->about);
     }
 
     /**
@@ -86,7 +99,7 @@ final readonly class CommandContext
      */
     public function withMailFailure(?Closure $mailFailed): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed, $this->folder, $this->approver);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed, $this->folder, $this->approver, $this->about);
     }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */

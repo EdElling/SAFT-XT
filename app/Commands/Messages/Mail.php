@@ -21,6 +21,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Processes\ProcessBudget;
 use App\Processes\ProcessFiles;
+use App\Processes\RecipientSight;
 use App\Support\AppLocale;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\App;
@@ -48,7 +49,7 @@ final readonly class Mail implements Command
 
     public const string PERMISSION = 'mail.send';
 
-    public function __construct(private LetterheadResolver $letterheads) {}
+    public function __construct(private LetterheadResolver $letterheads, private RecipientSight $sight) {}
 
     public function key(): string
     {
@@ -104,6 +105,7 @@ final readonly class Mail implements Command
             'type' => 'object', 'required' => ['recipients', 'sent'], 'additionalProperties' => false,
             'properties' => [
                 'recipients' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl Adressen'],
+                'withheld' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl Personen ohne Sicht auf den Datensatz, denen nichts zuging; fehlt bei 0'],
                 'sent' => ['type' => 'boolean', 'x-data-level' => 0, 'description' => 'false im Probelauf'],
             ],
         ];
@@ -142,12 +144,15 @@ final readonly class Mail implements Command
 
     public function run(array $input, CommandContext $context): CommandResult
     {
-        $recipients = $this->recipients((array) $input['to'], $context);
+        [$recipients, $withheld] = $this->recipients((array) $input['to'], $context);
+        $left = $withheld > 0 ? ['withheld' => $withheld] : [];
         $replyTo = $this->replyTo($input['reply_to'] ?? null);
         $attachments = self::attachments((array) ($input['attach'] ?? []), $context);
 
-        if ($context->trial) {
-            return new CommandResult(['recipients' => count($recipients), 'sent' => false]);
+        // Niemand mit Sicht auf den Datensatz (B-291): nichts zu versenden, aber kein Fehler – er hielte in einer Regel das
+        // Speichern auf.
+        if ($context->trial || $recipients === []) {
+            return new CommandResult(['recipients' => count($recipients), 'sent' => false, ...$left]);
         }
 
         $context->budget?->charge(ProcessBudget::MAILS, count($recipients));
@@ -171,14 +176,15 @@ final readonly class Mail implements Command
             $failures->report($failed);
         });
 
-        return new CommandResult(['recipients' => count($recipients), 'sent' => true]);
+        return new CommandResult(['recipients' => count($recipients), 'sent' => true, ...$left]);
     }
 
     /**
-     * Adresse => Sprache. Personen nur aktive mit Adresse; Adressen müssen gültig sein, und es braucht mindestens eine.
+     * Adresse => Sprache, dazu die Zahl der Personen ohne Sicht auf den Datensatz (B-291). Personen nur aktive mit
+     * Adresse; Adressen müssen gültig sein, und es braucht mindestens eine, ausser alle entfielen mangels Sicht.
      *
      * @param  array<string, mixed>  $to
-     * @return array<string, string>
+     * @return array{0: array<string, string>, 1: int}
      *
      * @throws BusinessRuleException mit Code commands.unknown_role bzw. commands.mail_no_address
      */
@@ -203,12 +209,13 @@ final readonly class Mail implements Command
             $users[$user->id] = $user;
         }
 
+        $users = array_filter($users, static fn (User $user): bool => $user->is_active && filled($user->email));
+        $seeing = $this->sight->keep($users, $context->about);
+        $withheld = count($users) - count($seeing);
         $found = [];
 
-        foreach ($users as $user) {
-            if ($user->is_active && filled($user->email)) {
-                $found[(string) $user->email] = AppLocale::forUser($user);
-            }
+        foreach ($seeing as $user) {
+            $found[(string) $user->email] = AppLocale::forUser($user);
         }
 
         [$valid, $invalid] = TemplateRenderer::addresses(implode(',', array_map('strval', (array) ($to['addresses'] ?? []))));
@@ -221,7 +228,7 @@ final readonly class Mail implements Command
             $found[$address] ??= AppLocale::default();
         }
 
-        return $found !== [] ? $found : throw new BusinessRuleException(__('commands.errors.mail_no_address'), 'commands.mail_no_address');
+        return $found !== [] || $withheld > 0 ? [$found, $withheld] : throw new BusinessRuleException(__('commands.errors.mail_no_address'), 'commands.mail_no_address');
     }
 
     /**

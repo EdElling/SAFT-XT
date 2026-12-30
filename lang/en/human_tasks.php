@@ -52,6 +52,8 @@ return [
     'notifications' => [
         'new' => 'New task',
         'reminder' => 'Deadline reached',
+        'unseen' => 'Task nobody can see',
+        'unseen_body' => 'Nobody the task is assigned to may see its record. Give the role access to it, or complete the task yourself.',
         'open' => 'Open',
         'completed' => 'Task completed',
     ],

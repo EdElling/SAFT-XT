@@ -166,8 +166,9 @@ final class RuleActions
     private function notify(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
     {
         $input = $this->message($block, $scope, $moment, $context->appId);
-        $result = $this->executor()->run('notify', $input, $context);
+        $result = $this->executor()->run('notify', $input, self::about($scope, $context));
         self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+        self::withheld($depth, $result->output);
     }
 
     /**
@@ -191,8 +192,25 @@ final class RuleActions
             $input['reply_to'] = $replyTo;
         }
 
-        $result = $this->executor()->run(RuleFormat::MAIL, $input, $context);
+        $result = $this->executor()->run(RuleFormat::MAIL, $input, self::about($scope, $context));
         self::trace($depth, __('rules.trace.mailed', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+        self::withheld($depth, $result->output);
+    }
+
+    /** Empfänger nur mit Sicht auf den auslösenden Datensatz (B-291, RecipientSight). */
+    private static function about(RuleScope $scope, CommandContext $context): CommandContext
+    {
+        $key = $scope->record?->getKey();
+
+        return $key === null ? $context : $context->withAbout([['table' => $scope->table->name, 'id' => $key]]);
+    }
+
+    /** @param  array<string, mixed>  $output */
+    private static function withheld(int $depth, array $output): void
+    {
+        if (($count = (int) ($output['withheld'] ?? 0)) > 0) {
+            self::trace($depth, trans_choice('rules.trace.withheld', $count, ['count' => $count]), 'warning');
+        }
     }
 
     /**

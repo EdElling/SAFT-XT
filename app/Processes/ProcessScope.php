@@ -282,6 +282,30 @@ final class ProcessScope
     }
 
     /**
+     * Datensatz hinter einem Platzhalter mit Feld (`@name.feld`, `param(x).feld`), sonst null: Wer ihn nicht sehen darf,
+     * bekommt die Mitteilung nicht (B-291). Bei einem Pfad über Verknüpfungen zählt der erste Datensatz.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array{table: string, id: int|string}|null
+     */
+    public function recordBehind(array $node): ?array
+    {
+        if (isset($node['var'], $node['var_field'])) {
+            $variable = $this->variables[(string) $node['var']] ?? null;
+            $table = $variable !== null && $variable['kind'] === 'record' ? $variable['table']->name : null;
+            $id = $variable['id'] ?? null;
+        } elseif (($node['call'] ?? null) === 'param' && ((array) ($node['param_path'] ?? [])) !== []) {
+            $param = $this->params[self::paramName($node)] ?? null;
+            $table = $param['table'] ?? null;
+            $id = $param['value'] ?? null;
+        } else {
+            return null;
+        }
+
+        return $table === null || (! is_int($id) && ! is_string($id)) || $id === '' ? null : ['table' => $table, 'id' => $id];
+    }
+
+    /**
      * Feste Teile einsetzen: param(name) und @name[.feld] werden zu Zahl, Datum oder Text. Ein Parameter „Datensatz“
      * trägt seine Tabelle als Markierung (RECORD_MARK): `id = param(x)` in einer Auswahl (B-229, Nachtrag zu Nr. 63).
      *

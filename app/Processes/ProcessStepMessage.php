@@ -29,6 +29,18 @@ final class ProcessStepMessage
     }
 
     /**
+     * Mitteilung oder E-Mail, bei der Personen ohne Sicht auf den Datensatz entfielen (B-291): nur die Anzahl.
+     *
+     * @param  array<string, mixed>  $output
+     */
+    public static function withheld(array $output): ?string
+    {
+        $count = (int) ($output['withheld'] ?? 0);
+
+        return $count < 1 ? null : trans_choice(($output['recipients'] ?? 0) > 0 ? 'processes.ui.steps.withheld' : 'processes.ui.steps.withheld_all', $count, ['count' => $count]);
+    }
+
+    /**
      * Zeile eines erledigten Schritts für Menschen (`human`, B-142 P3.3, Nr. 88): wer wie entschieden hat, ohne Werte.
      *
      * @param  array<string, mixed>  $output

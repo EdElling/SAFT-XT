@@ -2478,6 +2478,21 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   installation back per block `id`; `withPeople()` for the note in the export dialog.
 - **Tests:** `FixedRecipientsTest`, `RuleFormAssistantTest`.
 
+**Recipients only with sight of the record (B-291, no. 113).**
+
+- **One place:** `App\Processes\RecipientSight::keep($people, $records)` keeps only people who see all records:
+  `DataAccess` and row access, checked as them (`AsPerson`, freshly loaded, without simulated roles). It only queries
+  when `RowAccess::restrictingRoles()` is not empty; the recycle bin counts.
+- **Which records:** `CommandContext::$about` (`withAbout()`, list of `table`/`id`). `ProcessRunner::command()` sets the
+  hit or the record of the process and those from `ProcessExpressions::recordsIn()` (`@name.field`, `param(x).field`),
+  `RuleActions` the triggering one. Calls via `Saft::command()` set nothing and stay unchecked: a plugin checks itself.
+- **Commands:** `notify` and `mail` return `withheld` (absent for 0). `mail` without remaining recipients does not fail
+  if someone dropped out for lack of sight. Display: `ProcessStepMessage::withheld()`, in the trial run of a rule
+  `rules.trace.withheld`.
+- **Tasks:** `HumanTasks::open()` and `remind()` only ring for assigned people who see the record of the task; otherwise
+  the process managers receive `human_tasks.notifications.unseen`.
+- **Tests:** `RecipientSightTest`.
+
 **Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
 
 - **Patterns:** `App\Processes\Patterns\ProcessPattern` (abstract: `key()`, `version()`, `assignees()`, `usesDays()`,

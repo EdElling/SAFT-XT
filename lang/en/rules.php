@@ -156,6 +156,7 @@ return [
         'children' => '“:table”: :count child records, :changed of them changed',
         'notified' => 'would notify :count person(s) (not sent in a trial run)',
         'mailed' => 'would send :count email(s) (not sent in the trial run)',
+        'withheld' => '{1} 1 person left out: they may not see the record|[2,*] :count people left out: they may not see the record',
         'circle' => 'The change triggers rule “:rule” again; it runs only once per save and record',
         'process_start' => 'would start the process “:process” for this record (not started in the trial run)',
         'process_inactive' => 'does not start the process “:process”: it is not active or no longer attached to this table',

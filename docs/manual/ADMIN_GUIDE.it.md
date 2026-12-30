@@ -3105,13 +3105,27 @@ rifiuta una chiave come `when` su un’azione.
 processi, lì anche in *Compito per persone* – scegliete sotto **«Persone specifiche»** una o più persone con ricerca, al
 massimo 20 (nel JSON `"to": {"users": [IDs]}`). Sono proposti i membri attivi dell’app che vedono la tabella su cui
 l’azione calcola. La scelta si combina con la persona che ha salvato, un ruolo e una persona da un campo; ogni persona
-riceve il messaggio una volta. Per un compito le persone formano un gruppo come un ruolo: una di loro lo svolge. SAFT non
-verifica se una persona può vedere il singolo record secondo i suoi diritti sulle righe, come per un ruolo o un campo
-persona. Se una persona scelta diventa inattiva, lascia l’app o perde la visibilità sulla tabella, non riceve più nulla;
-la regola resta approvata e continua. Il **risultato della verifica** nomina queste persone in un’avvertenza, e la
-scelta le mostra come «Nome (non più selezionabile)» finché non le rimuovete. Se per un’e-mail o un compito non resta
-nessuno, l’azione fallisce come per un ruolo senza membri. Gli assistenti non scelgono persone: mantengono le persone
-scelte o le rimuovono; le nuove le scegliete voi nel modulo. Regole ed elaborazioni personali conoscono solo «a me».
+riceve il messaggio una volta. Per un compito le persone formano un gruppo come un ruolo: una di loro lo svolge.
+All’invio SAFT verifica se può vedere il singolo record (paragrafo seguente). Se una persona scelta diventa inattiva,
+lascia l’app o perde la visibilità sulla tabella, non riceve più nulla; la regola resta approvata e continua. Il
+**risultato della verifica** nomina queste persone in un’avvertenza, e la scelta le mostra come «Nome (non più
+selezionabile)» finché non le rimuovete. Se per un’e-mail o un compito non resta nessuno, l’azione fallisce come per un
+ruolo senza membri. Gli assistenti non scelgono persone: mantengono le persone scelte o le rimuovono; le nuove le
+scegliete voi nel modulo. Regole ed elaborazioni personali conoscono solo «a me».
+
+**Solo chi può vedere il record:** titolo e testo possono contenere valori di un record. Un messaggio o un’e-mail va
+quindi solo alle persone che possono vederlo, secondo il diritto sulla tabella e i diritti sulle righe. Vale per ogni
+tipo di destinatario, anche per la persona che ha salvato o avviato, nelle regole, nelle elaborazioni e nei processi.
+Contano il record in questione (per ogni risultato, quel risultato) e ogni record che il testo cita con
+`{{param(x).campo}}` o `{{@nome.campo}}`. Senza record il messaggio va a tutte le persone scelte. Chi può vedere il
+record legge nel testo anche i valori di record collegati e i totali che vi inserite; citate solo ciò che tutti i
+destinatari possono sapere. SAFT non può verificare gli indirizzi e-mail liberi.
+
+Il registro di un’elaborazione o di un processo indica il numero delle persone escluse, senza nomi («2 persone escluse:
+non possono vedere il record»). Una regola non tiene un tale registro al salvataggio; lì lo mostra la prova. Se nessuno
+può vedere il record, il messaggio o l’e-mail viene omesso e il salvataggio riesce comunque. Un compito nasce sempre;
+per esso conta solo il record a cui è collegato. La campanella lo segnala alle persone incaricate che lo vedono. Se
+nessuna di loro lo vede, chi gestisce i processi riceve il messaggio **«Compito che nessuno vede»**.
 
 ### Condizioni e valori
 
@@ -3680,7 +3694,7 @@ al ruolo «Schulleitung» (l’amministrazione richiede, la direzione decide):
   al record del processo o al risultato; in un processo senza record (avviato a mano) quindi a nessuno. Se il parametro
   è vuoto durante l’esecuzione, il compito nasce senza link. Nel modulo il campo si chiama **«Per quale record»**.
 - **Chi lo vede:** i membri attivi dell’app tra i destinatari e, se il compito è legato a un record, solo chi può
-  leggere quel record; le persone scelte devono vedere la sua tabella. Chi ha *Processi: gestire* vede e svolge ogni compito aperto dell’app. Chi
+  leggere quel record; le persone scelte devono vedere la sua tabella. Anche la campanella lo segnala solo a loro. Chi ha *Processi: gestire* vede e svolge ogni compito aperto dell’app. Chi
   lo svolge per primo lo svolge per tutti.
 - **`title` e `text`:** per lingua con segnaposto (`{{campo}}`, `{{param(x).campo}}`, `{{@nome.campo}}`), inseriti alla
   creazione del compito.

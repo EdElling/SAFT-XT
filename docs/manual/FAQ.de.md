@@ -767,6 +767,10 @@ eine gewählte Person später inaktiv oder verlässt sie die App, bekommt sie ni
 wählt keine Personen; das tun Sie im Formular. Im App-Paket reisen die Personen nicht mit (siehe
 [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#formular-wenn--und--dann)).
 
+**Jemand bekommt die Nachricht nicht?** SAFT schickt sie nur an Personen, die den Datensatz sehen dürfen, nach
+Tabellenrecht und Zeilenrechten; das gilt auch für Rollen und Personenfelder. Das Protokoll eines Laufs nennt die Zahl
+der Ausgelassenen, bei einer Regel zeigt sie der Probelauf.
+
 ### Wo ist der Schalter „Protokoll ausführlich“?
 
 Auf der Seite einer Regel für alle oben im Abschnitt **„Regel“**, beim Schalter „Aktiv“. Persönliche Regeln haben ihn

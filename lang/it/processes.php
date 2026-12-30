@@ -1377,6 +1377,8 @@ return [
             'empty' => 'Ancora nessun passo',
             'empty_hint' => 'Un passo compare qui appena è concluso. Finché il processo attende un compito o una scadenza, non è ancora registrato.',
             'task_outcome' => ['approved' => 'Approvato da :user', 'rejected' => 'Respinto da :user', 'entered' => 'Inserito da :user', 'confirmed' => 'Preso visione da :user'],
+            'withheld' => '{1} 1 persona esclusa: non può vedere il record|[2,*] :count persone escluse: non possono vedere il record',
+            'withheld_all' => '{1} Non inviato, 1 persona esclusa: non può vedere il record|[2,*] Non inviato, :count persone escluse: non possono vedere il record',
             'command' => 'Comando',
             'duration' => 'Durata',
             'status' => [

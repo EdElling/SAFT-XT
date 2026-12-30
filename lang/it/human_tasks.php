@@ -52,6 +52,8 @@ return [
     'notifications' => [
         'new' => 'Nuovo compito',
         'reminder' => 'Scadenza raggiunta',
+        'unseen' => 'Compito che nessuno vede',
+        'unseen_body' => 'Nessuna delle persone a cui il compito è assegnato può vedere il suo record. Dia al ruolo l’accesso al record oppure svolga il compito personalmente.',
         'open' => 'Apri',
         'completed' => 'Compito svolto',
     ],

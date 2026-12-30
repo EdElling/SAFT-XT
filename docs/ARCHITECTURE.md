@@ -3523,6 +3523,7 @@ no. n".
     3. **Row access:** is checked for no kind of recipient, as before for role and person field. A check only for
        fixed people would be inconsistent, one for all a change in behaviour of existing definitions; it is B-291
        (EdElling/SAFT-XT-planung#291).
+       (Implemented 30.12.2026, see no. 113.)
     4. **Dropping out is a note, not an error** (deviation from the issue): errors with a code are only the form
        (`processes.users_invalid`, `users_max`, `users_assistant`). An inactive, deleted or departed person without
        sight of the table is reported by the check as the warning `processes.recipient_gone` and is silently left out
@@ -3827,3 +3828,25 @@ no. n".
      and free in the installation and in the draft; otherwise the key from the name (or the entry's current one)
      stays, and `key_problem` gives the reason. An entry of the draft can be renamed later this way; start rights and
      groups of the draft follow. Keys of created definitions stay fixed.
+113. **Recipients only with sight of the record, for every kind of recipient; whoever has none drops out without an
+     error** (30.12.2026, B-291, EdElling/SAFT-XT-planung#291, RULES.md §6; replaces point 3 of no. 105, addendum to
+     nos. 88 and 91). Decided (go 30.12.2026) and implemented:
+     1. **One check for all:** the starting or triggering person, role, person from a field and specific people, in
+        rules, runs and processes. Checked as the recipient: read permission on the table and row access, with their
+        real roles even under “view as role”.
+     2. **Which records:** the hit, the record of the process or the triggering one, plus every record that title or
+        text names via `param(x).field` or `@name.field`. No check without a record. A record in the recycle bin counts;
+        a permanently deleted one is only seen by those without a restriction.
+     3. **Nobody left is not an error:** `notify` and `mail` return `withheld` (number, no names). An error of `mail`
+        would block saving in a rule. The log of a run and the trial run of a rule show the number; rules keep no log
+        per action in operation, and that stays so.
+     4. **Tasks are always created.** For them only their own record counts, because it already decides who sees them
+        (no. 88). Bell and reminder go to assigned people with sight; if nobody sees it, to the process managers.
+     5. **Not checked:** free addresses, values of linked records and aggregates in the text, attachments, and calls by
+        plugins via `Saft::command()`.
+     *Why:* title and text carry values via placeholders; until now they could reach people to whom row access denies
+     the record. A check for some kinds of recipients only would be inconsistent.
+     *Consequence:* existing definitions may reach fewer people. New class `App\Processes\RecipientSight` (read site
+     with scope person), `CommandContext::$about`, `ProcessExpressions::recordsIn()`, `ProcessScope::recordBehind()`.
+     One query per person and record only when their roles restrict the table. No migration, no new permission, no new
+     `.env` variable, plugin API unchanged.

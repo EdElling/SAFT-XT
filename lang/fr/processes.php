@@ -1377,6 +1377,8 @@ return [
             'empty' => 'Pas encore d’étapes',
             'empty_hint' => 'Une étape apparaît ici dès qu’elle est terminée. Tant que le processus attend une tâche ou une échéance, elle n’est pas encore inscrite.',
             'task_outcome' => ['approved' => 'Approuvé par :user', 'rejected' => 'Refusé par :user', 'entered' => 'Saisi par :user', 'confirmed' => 'Pris connaissance par :user'],
+            'withheld' => '{1} 1 personne écartée : elle n’a pas le droit de voir l’enregistrement|[2,*] :count personnes écartées : elles n’ont pas le droit de voir l’enregistrement',
+            'withheld_all' => '{1} Non envoyé, 1 personne écartée : elle n’a pas le droit de voir l’enregistrement|[2,*] Non envoyé, :count personnes écartées : elles n’ont pas le droit de voir l’enregistrement',
             'command' => 'Commande',
             'duration' => 'Durée',
             'status' => [

@@ -52,6 +52,8 @@ return [
     'notifications' => [
         'new' => 'Neue Aufgabe',
         'reminder' => 'Frist erreicht',
+        'unseen' => 'Aufgabe, die niemand sieht',
+        'unseen_body' => 'Niemand, dem die Aufgabe zugewiesen ist, darf ihren Datensatz sehen. Geben Sie der Rolle Sicht darauf, oder erledigen Sie die Aufgabe selbst.',
         'open' => 'Öffnen',
         'completed' => 'Aufgabe erledigt',
     ],

@@ -740,6 +740,10 @@ app, they receive nothing; the rule keeps running, and the **check result** name
 the chosen people completes it. The assistant does not choose people; you do that in the form. People do not travel in
 the app package (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#when--and--then-form)).
 
+**Someone does not receive the message?** SAFT only sends it to people who may see the record, by table permission and
+row access; this also applies to roles and person fields. The log of a run gives the number of people left out; for a
+rule the trial run shows it.
+
 ### Where is the switch "Detailed log"?
 
 On the page of a rule, for everyone at the top of the section **"Rule"**, next to the switch "Active". Personal rules do
