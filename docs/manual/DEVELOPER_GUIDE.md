@@ -1401,7 +1401,9 @@ without a query (B-198). “View as role and person”: `RoleSimulation::start($
 puts `saft.simulated_user` into the session, `applyRoles($user, $ids, $personId)` and `person()` carry it through the
 request, `work_items.simulated_user_id` (migration 111) through jobs (`WorkService::create()`,
 `WorkRunner::within()`); the key of `RowAccess` has the person as its third part, `user()` is the chosen person under
-the view, otherwise empty. In `saft-app/1` restrictions travel as `roles[].row_access` (`RowFilterKeys::toKeys()`/
+the view, otherwise empty. Every view has an id (`saft.simulation_token`); `stop()` records it in the cache as ended and
+`apply()` discards ended views, because a request still running while the view is ended writes its old session back
+(B-070). In `saft-app/1` restrictions travel as `roles[].row_access` (`RowFilterKeys::toKeys()`/
 `toIds()`, `DefinitionParts::role()`); `app.saft_min` is then `0.12.0`. The validator checks table and field keys
 against the definition, `AppInstaller::rowRestrictions()` translates keys into ids and recompiles the tree against the
 created table (an invalid tree aborts so that no role silently sees everything); a copy (`asCopy()`) remaps the keys

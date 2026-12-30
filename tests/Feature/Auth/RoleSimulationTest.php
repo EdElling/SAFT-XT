@@ -139,6 +139,30 @@ class RoleSimulationTest extends DynamicDataTestCase
         $this->assertNull(session(RoleSimulation::SESSION_KEY));
     }
 
+    /** B-070: Eine Anfrage, die beim Beenden noch lief, schreibt am Ende ihren alten Stand der ganzen Sitzung zurück. */
+    public function test_ended_view_stays_ended_when_a_running_request_writes_the_old_session_back(): void
+    {
+        $this->actingAs($this->admin);
+        $start = fn () => Livewire::test(RoleSimulationPage::class)
+            ->fillForm(['roles' => ['profiles' => [], $this->groupOf($this->sales) => [$this->sales->id]]])
+            ->call('start');
+
+        $start();
+        $this->get('/admin')->assertSee('data-role-simulation-banner', false);
+        $stale = session()->all();
+
+        $this->post(route('role-simulation.stop'))->assertRedirect();
+        session()->put($stale);
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-role-simulation-banner', false);
+        $this->get('/admin/users')->assertOk();
+        $this->assertNull(session(RoleSimulation::SESSION_KEY));
+
+        // Eine neue Ansicht mit derselben Rolle gilt wieder.
+        $start();
+        $this->get('/admin')->assertOk()->assertSee('data-role-simulation-banner', false);
+    }
+
     public function test_only_real_super_admins_can_simulate(): void
     {
         $manager = $this->userWithPermissions(['roles.view', 'roles.update', 'users.view']);

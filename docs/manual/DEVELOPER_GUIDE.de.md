@@ -1426,7 +1426,9 @@ geladenen Einschränkungen, ohne Abfrage (B-198). „Ansicht als Rolle und Perso
 `saft.simulated_user` in die Session, `applyRoles($user, $ids, $personId)` und `person()` tragen sie durch den Request,
 `work_items.simulated_user_id` (Migration 111) durch Arbeiten (`WorkService::create()`, `WorkRunner::within()`); der
 Schlüssel von `RowAccess` hat die Person als dritten Teil, `user()` ist unter der Ansicht die gewählte Person, sonst
-leer. In `saft-app/1` gehen Einschränkungen als `roles[].row_access` mit (`RowFilterKeys::toKeys()`/`toIds()`,
+leer. Jede Ansicht hat eine Kennung (`saft.simulation_token`); `stop()` merkt sie im Cache als beendet vor und `apply()`
+verwirft beendete Ansichten, weil eine beim Beenden noch laufende Anfrage ihren alten Stand der Sitzung zurückschreibt
+(B-070). In `saft-app/1` gehen Einschränkungen als `roles[].row_access` mit (`RowFilterKeys::toKeys()`/`toIds()`,
 `DefinitionParts::role()`); `app.saft_min` steht dann auf `0.12.0`. Der Validator prüft Tabellen- und Feldschlüssel
 gegen die Definition, `AppInstaller::rowRestrictions()` übersetzt Schlüssel in IDs und kompiliert den Baum gegen die
 angelegte Tabelle neu (ein ungültiger Baum bricht ab, damit keine Rolle stillschweigend alles sieht); eine Kopie

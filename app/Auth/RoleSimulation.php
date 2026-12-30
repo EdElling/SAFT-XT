@@ -7,6 +7,8 @@ namespace App\Auth;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * „Ansicht als Rolle“: Ein Super-Admin sieht SAFT mit genau den Rechten einer oder mehrerer Rollen
@@ -19,12 +21,18 @@ use Illuminate\Database\Eloquent\Collection;
  * „Ansicht als Rolle und Person“ (B-020 Z2d, ROW_ACCESS.md §8): Zusätzlich lässt sich eine Person wählen. Sie
  * bestimmt nur `user()` in den Einschränkungen der Zeilenrechte; die Rechte bleiben die der gewählten Rollen. Ohne
  * Person ist `user()` leer (Z2a-g).
+ *
+ * Beenden gilt endgültig (B-070): Eine Anfrage, die beim Beenden noch läuft, schreibt am Ende die ganze Sitzung mit
+ * ihrem alten Stand zurück. Jede Ansicht hat darum eine Kennung; beendete stehen im Cache und werden verworfen.
  */
 final class RoleSimulation
 {
     public const string SESSION_KEY = 'saft.simulated_roles';
 
     public const string SESSION_USER_KEY = 'saft.simulated_user';
+
+    /** Kennung der laufenden Ansicht. */
+    public const string SESSION_TOKEN_KEY = 'saft.simulation_token';
 
     /** @var Collection<int, Role>|null */
     private ?Collection $active = null;
@@ -44,6 +52,7 @@ final class RoleSimulation
         abort_unless($this->canSimulate($user) && $roles->isNotEmpty() && $roles->every(fn (Role $role): bool => $role->name !== User::ROLE_SUPER_ADMIN), 403);
 
         session()->put(self::SESSION_KEY, $roles->map(fn (Role $role): int => (int) $role->getKey())->values()->all());
+        session()->put(self::SESSION_TOKEN_KEY, (string) Str::uuid());
         session()->forget(self::SESSION_USER_KEY);
 
         if ($person !== null) {
@@ -59,6 +68,12 @@ final class RoleSimulation
     {
         $roles = Role::query()->whereKey((array) session()->pull(self::SESSION_KEY, []))->pluck('name');
         $personId = session()->pull(self::SESSION_USER_KEY);
+        $token = session()->pull(self::SESSION_TOKEN_KEY);
+
+        if (is_string($token)) {
+            // So lange, wie eine zurückgeschriebene Sitzung noch leben kann.
+            Cache::put(self::endedKey($token), true, now()->addMinutes((int) config('session.lifetime') + 5));
+        }
 
         if ($roles->isNotEmpty()) {
             $person = $personId === null ? null : User::query()->find((int) $personId);
@@ -84,10 +99,17 @@ final class RoleSimulation
         }
 
         $personId = session(self::SESSION_USER_KEY);
+        $token = session(self::SESSION_TOKEN_KEY);
+        $ended = is_string($token) && Cache::has(self::endedKey($token));
 
-        if (! $this->applyRoles($user, array_map('intval', (array) $ids), $personId === null ? null : (int) $personId)) {
-            session()->forget([self::SESSION_KEY, self::SESSION_USER_KEY]);
+        if ($ended || ! $this->applyRoles($user, array_map('intval', (array) $ids), $personId === null ? null : (int) $personId)) {
+            session()->forget([self::SESSION_KEY, self::SESSION_USER_KEY, self::SESSION_TOKEN_KEY]);
         }
+    }
+
+    private static function endedKey(string $token): string
+    {
+        return 'saft.simulation_ended.'.$token;
     }
 
     /**
