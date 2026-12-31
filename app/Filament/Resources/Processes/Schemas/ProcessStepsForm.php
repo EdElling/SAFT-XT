@@ -57,7 +57,7 @@ final class ProcessStepsForm
                             Callout::make(__('processes.ui.flow_form.part_locked'))->warning()->visible(static fn (Get $get): bool => (bool) $get('trigger_locked')),
                             TriggerFields::make($host)->disabled(static fn (Get $get): bool => (bool) $get('trigger_locked')),
                         ]),
-                        self::part('steps', 'heroicon-o-queue-list', static fn (Get $get): string => trans_choice('processes.ui.run_form.summary.steps', count(array_filter((array) $get('steps'), 'is_array'))), [
+                        self::part('steps', 'heroicon-o-queue-list', static fn (Get $get): string => StepFields::countLabel($get('steps')), [
                             Text::make(__('processes.ui.flow_form.steps_help'))->color('gray'),
                             StepFields::repeater('steps', $host, self::place()),
                         ]),

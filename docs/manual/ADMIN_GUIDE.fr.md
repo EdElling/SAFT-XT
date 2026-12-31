@@ -2843,6 +2843,9 @@ modification dans le formulaire réécrit le JSON, et une modification du JSON r
 toujours le JSON qui est enregistré. Le formulaire et ses cinq parties sont repliés ; à côté de chaque titre figure
 une indication brève (p. ex. « Factures · avec filtre » ou « 2 étapes »), de sorte que la structure du traitement reste
 visible d’un coup d’œil.
+Une étape repliée nomme ce qu’elle contient (« Condition : offen > 0 · Alors : Message au rôle « Comptabilité » », à
+plusieurs « Alors : 3 étapes ») et, pour un message, un e-mail ou une tâche, le destinataire. L’indication compte aussi
+les étapes dans les étapes (« 3 étapes, dont 1 imbriquée »). Cela vaut aussi pour les processus.
 
 - **Paramètres :** nom, type (personne, date, nombre, texte, oui/non, enregistrement), libellé dans le dialogue de démarrage par
   langue, valeur par défaut sous forme de formule et obligatoire ; pour « Enregistrement », la table et les champs

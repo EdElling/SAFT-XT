@@ -2724,6 +2724,9 @@ persönlichen Läufen, Vorschlägen des Assistenten und im Nachfilter einer Ausw
 Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular neu. Gespeichert wird immer das JSON. Das
 Formular und seine fünf Teile sind eingeklappt; neben jedem Titel steht eine Kurzangabe (etwa „Rechnungen · mit
 Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick sichtbar.
+Ein eingeklappter Schritt nennt, was in ihm steckt („Bedingung: offen > 0 · Dann: Nachricht an die Rolle
+„Buchhaltung““, bei mehreren „Dann: 3 Schritte“), und bei Nachricht, E-Mail und Aufgabe den Empfänger. Die Kurzangabe
+zählt Schritte in Schritten mit („3 Schritte, davon 1 verschachtelt“). Das gilt auch für Prozesse.
 
 - **Parameter:** Name, Art (Person, Datum, Zahl, Text, Ja/Nein, Datensatz), Bezeichnung im Startdialog je Sprache,
   Vorgabe als Formel und Pflicht; bei „Datensatz“ stattdessen Tabelle und Anzeigefelder, bei „Person“ keine Vorgabe.

@@ -63,7 +63,7 @@ final class RunStepsForm
                             ParamFields::make($host),
                         ]),
                         // „Zuerst“ (B-142 P4.2, Nr. 92): einmal vor der Auswahl, etwa eine Auswertung für eine E-Mail.
-                        self::part('first', 'heroicon-o-play', static fn (Get $get): string => trans_choice('processes.ui.run_form.summary.steps', count(array_filter((array) $get('first'), 'is_array'))), [
+                        self::part('first', 'heroicon-o-play', static fn (Get $get): string => StepFields::countLabel($get('first')), [
                             Text::make(__('processes.ui.run_form.first_help'))->color('gray'),
                             StepFields::repeater('first', $first, new StepPlace(RunDocumentForm::first()->types(), branch: static fn (): StepPlace => new StepPlace(RunDocumentForm::firstCommands()->types()))),
                         ]),
@@ -75,7 +75,7 @@ final class RunStepsForm
                             : __('processes.ui.run_form.summary.preview_off'), [
                                 PreviewFields::make($host),
                             ])->visible($selected),
-                        self::part('each', 'heroicon-o-arrow-path', static fn (Get $get): string => trans_choice('processes.ui.run_form.summary.steps', count(array_filter((array) $get('steps'), 'is_array'))), [
+                        self::part('each', 'heroicon-o-arrow-path', static fn (Get $get): string => StepFields::countLabel($get('steps')), [
                             StepFields::repeater('steps', $host, new StepPlace(RunDocumentForm::each()->types())),
                             Group::make()->statePath('each')->schema([
                                 Hidden::make('id'),

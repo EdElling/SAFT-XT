@@ -2751,6 +2751,9 @@ Sopra il JSON si trova il modulo **«Svolgimento»**. Compone la stessa elaboraz
 nel modulo riscrive il JSON, e una modifica nel JSON riempie di nuovo il modulo. Viene sempre salvato il JSON. Il
 modulo e le sue cinque parti sono compressi; accanto a ogni titolo c’è un’indicazione breve (ad es. «Fatture · con
 filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibile a colpo d’occhio.
+Un passaggio compresso nomina ciò che contiene («Condizione: offen > 0 · Allora: Messaggio al ruolo «Contabilità»», con
+più passaggi «Allora: 3 passaggi») e, per messaggio, e-mail o compito, il destinatario. L’indicazione conta anche i
+passaggi nei passaggi («3 passaggi, di cui 1 annidato»). Vale anche per i processi.
 
 - **Parametri:** nome, tipo (persona, data, numero, testo, sì/no, record), etichetta nella finestra di avvio per lingua, valore
   predefinito come formula e obbligatorio; per «Record» invece la tabella e i campi visualizzati.

@@ -9,6 +9,7 @@ use App\Filament\Forms\Components\FormulaEditor;
 use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
+use App\Processes\FixedRecipients;
 use App\Processes\Forms\BlockParts;
 use App\Processes\Forms\CallPart;
 use App\Processes\Forms\CreatePart;
@@ -41,6 +42,7 @@ use App\Processes\Forms\UpdatePart;
 use App\Processes\Forms\WaitPart;
 use App\Processes\Forms\WorkStartPart;
 use App\Processes\ProcessFormat;
+use App\Processes\SummaryText;
 use App\Work\WorkRegistry;
 use Closure;
 use Filament\Forms\Components\Hidden;
@@ -184,15 +186,15 @@ final class StepFields
         return static fn (Get $get): bool => in_array($get('type'), $types, true);
     }
 
+    /** Höchstlänge der Angabe hinter der Art eines Schritts; reicht für Titel mit Platzhaltern (B-298/E1). */
+    private const int LABEL_LIMIT = 160;
+
     /**
      * Beschriftung eines Schritts, auch eingeklappt lesbar: die Art und das Wesentliche (Tabelle und Felder, Bedingung,
      * Titel der Nachricht, Betreff der E-Mail, Meldung beim Verhindern). Auch für die Aktionen der Regeln.
      *
      * @param  array<string, mixed>  $state
      */
-    /** Höchstlänge der Angabe hinter der Art eines Schritts; reicht für Titel mit Platzhaltern (B-298/E1). */
-    private const int LABEL_LIMIT = 160;
-
     public static function label(BlockHost $host, array $state): string
     {
         if (! is_string($state['type'] ?? null)) {
@@ -230,7 +232,126 @@ final class StepFields
             default => '',
         };
 
-        return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, self::LABEL_LIMIT));
+        $type = $host->text('types.'.$state['type']);
+
+        // Läufe und Prozesse: Empfänger und verschachtelte Schritte stehen auch eingeklappt da; Regeln haben beides anders.
+        if (! $host instanceof RunHost) {
+            return self::titled($type, $detail);
+        }
+
+        return implode(' · ', [self::titled(self::addressed($type, $state), $detail), ...self::branchLabels($host, $state)]);
+    }
+
+    /** „2 Schritte“ bzw. mit Schritten in Schritten „3 Schritte, davon 1 verschachtelt“ für die Kurzangabe eines Teils. */
+    public static function countLabel(mixed $steps): string
+    {
+        $top = count(self::steps($steps));
+        $all = self::total($steps);
+        $text = trans_choice('processes.ui.run_form.summary.steps', $all);
+
+        return $all === $top ? $text : trans_choice('processes.ui.run_form.summary.steps_nested', $all - $top, ['steps' => $text]);
+    }
+
+    private static function titled(string $type, string $detail): string
+    {
+        return $type.($detail === '' ? '' : ': '.Str::limit($detail, self::LABEL_LIMIT));
+    }
+
+    /**
+     * „Nachricht an die Rolle „Musikschule““ statt „Nachricht an …“; eine Aufgabe für Menschen nennt sie in Klammern. Ohne
+     * Empfänger bleibt die Art, wie sie ist.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function addressed(string $type, array $state): string
+    {
+        if (! in_array($state['type'], [NotifyPart::TYPE, NotifyPart::TASK_TYPE, MailPart::TYPE, HumanPart::TYPE], true)) {
+            return $type;
+        }
+
+        $to = implode(', ', array_filter([
+            ($state['starter'] ?? false) ? (string) __('processes.summary.to.starter') : null,
+            filled($state['role'] ?? null) ? (string) __('processes.summary.to.role', ['role' => $state['role']]) : null,
+            filled($state['user'] ?? null) ? (string) __('processes.summary.to.user', ['user' => $state['user']]) : null,
+            implode(', ', FixedRecipients::names(array_map(intval(...), array_filter((array) ($state['users'] ?? []), is_numeric(...))))),
+            $state['type'] === MailPart::TYPE && filled($state['address'] ?? null) ? (string) __('processes.summary.to.address', ['address' => $state['address']]) : null,
+        ], 'filled'));
+
+        if ($to === '') {
+            return $type;
+        }
+
+        $text = str_contains($type, '…') ? str_replace('…', $to, $type) : $type.' ('.$to.')';
+
+        return SummaryText::contractLines([['depth' => 0, 'text' => $text]])[0]['text'];
+    }
+
+    /**
+     * Was in einem Schritt steckt: „Dann: Nachricht an die Rolle „Musikschule““, bei mehreren „Dann: 3 Schritte“.
+     *
+     * @param  array<string, mixed>  $state
+     * @return list<string>
+     */
+    private static function branchLabels(BlockHost $host, array $state): array
+    {
+        $labels = [];
+
+        foreach (self::branches($state) as $branch => $title) {
+            $steps = self::steps($state[$branch] ?? null);
+
+            if ($steps === []) {
+                continue;
+            }
+
+            $only = self::total($steps) === 1 ? reset($steps) : null;
+            $text = $only === null
+                ? trans_choice('processes.ui.run_form.summary.steps', self::total($steps))
+                : self::addressed($host->text('types.'.$only['type']), $only);
+            $labels[] = $title === null ? $text : $host->text($title).': '.$text;
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Zweige, die das Formular zur Art zeigt, mit dem Schlüssel ihrer Bezeichnung; Reste einer früheren Art zählen nicht.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, string|null>
+     */
+    private static function branches(array $state): array
+    {
+        $timeout = filled($state['timeout_mode'] ?? null) ? ['on_timeout' => 'on_timeout'] : [];
+
+        return match ($state['type'] ?? null) {
+            IfPart::TYPE => ['then' => 'then', 'else' => 'else_short'],
+            WaitPart::TYPE => ($state['mode'] ?? null) === WaitPart::WHEN ? $timeout : [],
+            HumanPart::TYPE => $timeout,
+            RepeatPart::TYPE => ['steps' => null, 'on_max' => 'on_max'],
+            ForeachPart::TYPE => ['steps' => null],
+            default => [],
+        };
+    }
+
+    /** @return array<array-key, array<string, mixed>> Schritte mit gewählter Art; ein eben hinzugefügter zählt noch nicht */
+    private static function steps(mixed $steps): array
+    {
+        return array_filter(is_array($steps) ? $steps : [], static fn (mixed $step): bool => is_array($step) && is_string($step['type'] ?? null) && $step['type'] !== '');
+    }
+
+    private static function total(mixed $steps): int
+    {
+        $total = 0;
+
+        foreach (self::steps($steps) as $step) {
+            $total++;
+
+            foreach (array_keys(self::branches($step)) as $branch) {
+                $total += self::total($step[$branch] ?? null);
+            }
+        }
+
+        return $total;
     }
 
     /** Text der aktuellen Sprache, sonst der erste. */

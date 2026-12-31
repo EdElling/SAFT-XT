@@ -2628,6 +2628,9 @@ Above the JSON there is the **"Steps"** form. It puts the same run together from
 form rewrites the JSON, and a change in the JSON refills the form. What is saved is always the JSON. The form and its
 five parts are collapsed; next to each title there is a short note (such as "Invoices · with filter" or "2 steps"), so
 the structure of the run stays visible at a glance.
+A collapsed step names what is inside it (“Condition: offen > 0 · Then: Message to the role “Accounting””, with several
+“Then: 3 steps”), and for a message, email or task its recipient. The short note also counts steps inside steps
+(“3 steps, 1 of them nested”). This applies to processes too.
 
 - **Parameters:** name, type (person, date, number, text, yes/no, record), label in the start dialog per language, default as
   a formula and required; for "Record" the table and display fields instead.

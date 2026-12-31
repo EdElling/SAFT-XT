@@ -8,6 +8,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Processes\Pages\CreateProcess;
 use App\Filament\Resources\Processes\Pages\EditProcess;
 use App\Filament\Resources\Processes\Schemas\ProcessBlockHost;
+use App\Filament\Support\ProcessBlocks\StepFields;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
 use App\Processes\Forms\RawPart;
@@ -156,6 +157,31 @@ final class ProcessStepsFormTest extends ProcessTestCase
         $before = $this->jsonDocument($page);
         $page->call('processFormChanged');
         $this->assertEquals($before['steps'], $this->jsonDocument($page)['steps']);
+    }
+
+    /** Eingeklappt nennt ein Schritt, was in ihm steckt, und eine Nachricht ihren Empfänger. */
+    public function test_collapsed_steps_name_their_content_and_recipients(): void
+    {
+        $definition = $this->process([
+            ['id' => 'warten', 'block' => 'wait', 'for' => ['days' => 3]],
+            ['id' => 'offen', 'block' => 'if', 'condition' => 'mahnstufe > 0', 'then' => [
+                ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => 'Buchhaltung'], 'title' => ['de' => 'Noch offen']],
+            ], 'else' => [
+                ['id' => 'setzen', 'block' => 'command', 'command' => 'record.update', 'values' => ['mahnstufe' => '1']],
+                ['id' => 'schluss', 'block' => 'end'],
+            ]],
+        ]);
+
+        Livewire::test(EditProcess::class, ['record' => $definition->uuid])
+            ->assertSee('5 Schritte, davon 3 verschachtelt')
+            ->assertSee('Bedingung: mahnstufe > 0 · Dann: Nachricht an die Rolle „Buchhaltung“ · Sonst: 2 Schritte')
+            ->assertSee('Nachricht an die Rolle „Buchhaltung“: Noch offen');
+
+        // Reste einer früheren Art zählen nicht; ohne Empfänger bleibt die Art stehen.
+        $this->assertSame('1 Schritt', StepFields::countLabel([['type' => 'end', 'then' => [['type' => 'end']]], ['type' => null]]));
+        $this->assertSame('Nachricht an …: Hallo', StepFields::label(new ProcessBlockHost, ['type' => 'notify', 'title' => ['de' => 'Hallo']]));
+        app()->setLocale('fr');
+        $this->assertStringStartsWith('Message au rôle « Buchhaltung »', StepFields::label(new ProcessBlockHost, ['type' => 'notify', 'role' => 'Buchhaltung', 'title' => []]));
     }
 
     public function test_the_host_maps_a_field_of_the_form_to_the_place_of_its_block_in_the_document(): void
