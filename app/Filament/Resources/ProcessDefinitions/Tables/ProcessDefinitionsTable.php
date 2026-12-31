@@ -39,7 +39,7 @@ class ProcessDefinitionsTable
                     ->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName())
                     ->description(static fn (ProcessDefinition $record): string => $record->isPersonal()
-                        ? __('processes.ui.personal.badge', ['user' => $record->owner->name ?? '–']).($record->hasOpenRequest() ? ' · '.__('processes.ui.request.open_badge') : '')
+                        ? __('processes.ui.personal.badge', ['user' => $record->ownerName()]).($record->hasOpenRequest() ? ' · '.__('processes.ui.request.open_badge') : '')
                         : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),

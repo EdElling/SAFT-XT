@@ -48,7 +48,7 @@
                 <div class="saft-automation-list">
                     <div>
                         <x-filament::link :href="$this->definitionUrl($definition)">{{ $definition->displayName() }}</x-filament::link>
-                        <span class="saft-automation-tile-meta">· {{ $definition->owner?->name ?? '–' }} · {{ $this->dateTime($definition->requested_at) }}</span>
+                        <span class="saft-automation-tile-meta">· {{ $definition->ownerName() }} · {{ $this->dateTime($definition->requested_at) }}</span>
                     </div>
                 </div>
             @empty

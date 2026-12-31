@@ -121,7 +121,7 @@ return [
     'results' => [
         'process_start' => '“:name” started.',
         'process_inactive' => '“:name” is switched off.',
-        'process_owner_inactive' => 'The account of the person who owns the run “:name” is deactivated.',
+        'process_owner_inactive' => 'The account of the person who owns the run “:name” is deactivated or deleted.',
         'process_owner_right' => ':user no longer has the right “own automations” for the run “:name”.',
         'process_open' => '“:name” is still open (:open).',
         'process_record_param' => '“:name” skipped: the parameter “:param” is a record and can only be chosen in the start dialog.',

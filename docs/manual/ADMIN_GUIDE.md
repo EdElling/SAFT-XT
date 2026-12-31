@@ -79,11 +79,18 @@ permissions. Here, too, lists and tables are only as wide as their columns (see 
   | Undo | "Active" switch | "Restore" | not possible |
   | Name in the activity log | yes | yes, marked as deleted | no, only the user number |
   | New SSO sign-in | refused | refused ("Your account has been removed") | may create a **new** account |
+  | Personal rules and runs | paused | paused; they apply again after "Restore" | deleted as well |
 
   "Inactive" is meant for temporary blocks. A deleted account deliberately stays blocked: otherwise a person who still
   exists at the identity provider would get a new account right away at the next sign-in through auto-provisioning.
   **Delete permanently** (row action for deleted accounts, also as bulk action) is meant for data-protection
   deletions – or when a person should deliberately get a new account via SSO.
+
+  If the person has personal [rules](#personal-rules) or [runs](#17-runs-automation), the dialogs for deleting,
+  restoring and deleting permanently state how many, but no names or contents. An instance that is currently running
+  pauses while the account is inactive or deleted; afterwards the person resumes it themselves, unless it has expired.
+  When an account is deleted permanently, SAFT cancels open instances and deletes the schedules too; open requests
+  “for everyone” lapse. Copies for everyone that came from a request remain, as does the log of the instances.
 
 Protection rules: nobody can delete or deactivate themselves. Super-admin accounts can only be edited by super
 admins, and other users are not even offered the `super-admin` role. The role selection only offers roles you may assign
@@ -1388,7 +1395,7 @@ foreign key). For large connected tables the source field should have an index i
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
 | Back up app | app (empty: all active apps); include files (default on); always keep at least (default 7); keep backups (days, default 30) | backs up the data of each app separately to `storage/backups/apps` ([backups per app](#15-apps-business-applications)); during the backup the app is read-only; if it is locked or an import or another writing job is running there, it is skipped and backed up at the next run; by default one task for all apps, daily 02:50, which can be changed and deleted |
-| Start process | Run (the app's runs for everyone; personal runs are scheduled by their owner on the run itself) | starts the run with the defaults of its parameters, a run for everyone without a person, with its approval; skipped if the run is switched off, an instance is already open or, for a personal run, the owner's account is deactivated or the owner lacks the permission; belongs to the run's app ([chapter 17](#17-runs-automation)) |
+| Start process | Run (the app's runs for everyone; personal runs are scheduled by their owner on the run itself) | starts the run with the defaults of its parameters, a run for everyone without a person, with its approval; skipped if the run is switched off, an instance is already open or, for a personal run, the owner's account is deactivated or deleted or the owner lacks the permission; belongs to the run's app ([chapter 17](#17-runs-automation)) |
 | Clean up files (system) | – | deletes orphaned files from file fields: uploads from cancelled forms, files of records that no longer exist and files without entry – each only after 24 hours; the run only names missing files; default daily 03:00 |
 | Reset app data (system) | apps (the installed demo apps, with the name of their app); back up first (default on) | deletes the **data** of the chosen apps and reloads the delivered state – tables, menus, reports and permissions stay; attached files of the demo tables are deleted (backed up first). For public demos; delivered switched off and only effective if the server allows it with `DEMO_RESET=true` (otherwise "skipped"); default daily 04:00 |
 
@@ -2866,8 +2873,9 @@ If the run has a preview, `schedule.preview` in the JSON decides:
 - **`skip`:** the run runs through without confirmation; the protocol notes “Preview skipped”.
 
 A start is skipped (with a reason in the task's run log) if the run is switched off, an instance is already open or,
-for a personal run, the owner's account is deactivated or the owner lacks *Processes: own automations*. Switching off pauses
-the schedule, deleting the run deletes its tasks. The scheduler or web cron drives the work of a scheduled run at its
+for a personal run, the owner's account is deactivated or deleted or the owner lacks *Processes: own automations*. For
+the same reasons a personal instance that is already running pauses; the owner resumes it once the reason is gone.
+Switching off pauses the schedule, deleting the run deletes its tasks. The scheduler or web cron drives the work of a scheduled run at its
 next call.
 
 ## 18. Rules (automation)
@@ -3241,8 +3249,9 @@ list of rules, with the app permission *Processes: own automations* and the perm
   (also through import, runs and rules), not their own. If many records apply at once, 5 individual messages arrive and
   then a summary message with a link to the table. The message links to the record. A personal rule changes nothing and
   never prevents saving.
-- **Paused:** Without the permission, without access to the table or with a deactivated account the rule is paused; the
-  list names the reason. If the account is deleted, SAFT deletes its personal rules.
+- **Paused:** Without the permission, without access to the table or with a deactivated or deleted account the rule is
+  paused; the list names the reason. If the account is restored, the rule applies again. Only when the account is
+  deleted permanently does SAFT delete its personal rules.
 - **List:** The owner sees their personal rules, the app's administration sees all of them with the badge "personal"
   and the filter **"Personal rules"**. The administration can view and switch off other people's personal rules (the
   owner is informed); only the owner can change them. Personal rules are not exported with the app.

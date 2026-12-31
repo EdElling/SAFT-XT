@@ -121,7 +121,7 @@ return [
     'results' => [
         'process_start' => '«:name» avviato.',
         'process_inactive' => '«:name» è disattivato.',
-        'process_owner_inactive' => 'L’account della persona a cui appartiene l’elaborazione «:name» è disattivato.',
+        'process_owner_inactive' => 'L’account della persona a cui appartiene l’elaborazione «:name» è disattivato o eliminato.',
         'process_owner_right' => ':user non ha più il diritto «automazioni personali» per l’elaborazione «:name».',
         'process_open' => '«:name» è ancora aperto (:open).',
         'process_record_param' => '«:name» saltato: il parametro «:param» è un record e si può scegliere solo nella finestra di avvio.',

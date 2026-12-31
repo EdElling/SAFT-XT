@@ -131,7 +131,7 @@ return [
         'shared' => 'Solo regole per tutti',
         'show' => 'Visualizza',
         'dormant' => [
-            'inactive' => 'sospesa: account inattivo',
+            'inactive' => 'sospesa: account inattivo o eliminato',
             'right' => 'sospesa: manca il diritto «Automazioni proprie»',
             'table' => 'sospesa: tabella non più visibile',
         ],

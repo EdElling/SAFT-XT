@@ -48,6 +48,7 @@ use Tests\DuskTestCase;
  * P5.2 (Nr. 98): Reiter „Verwendet in“ nennt die Regel, Umbenennen eines Felds schreibt sie um, Freigabe bleibt.
  * B-262 (Nr. 105): „Nachricht an …“ an bestimmte Personen; eine ausgetretene Person ist ein Hinweis und bekommt nichts.
  * B-292 (Nr. 114): Reiter „Verwendet in“ am Benutzer, Hinweise beim Deaktivieren, Löschen und Entfernen aus einer Rolle.
+ * B-308 (Nr. 116): Persönliche Regel beim Löschen, Wiederherstellen und endgültigen Löschen des Kontos.
  */
 class RulesTest extends DuskTestCase
 {
@@ -771,6 +772,52 @@ class RulesTest extends DuskTestCase
         $this->assertContains(__('rules.personal.deactivated', ['name' => 'Grosse Spesen']), $this->titles($owner));
         app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 800], WriteOptions::ui());
         $this->assertNotContains('Spese Flug', $this->titles($owner), 'Abgeschaltet meldet sie nichts.');
+    }
+
+    /** REG-32: Die persönliche Regel ruht im Papierkorb, gilt nach dem Wiederherstellen und geht mit dem endgültigen Löschen (B-308, Nr. 116). */
+    public function test_a_personal_rule_rests_in_the_trash_and_goes_with_permanent_deletion(): void
+    {
+        $owner = $this->owner();
+        app(PersonalRules::class)->create($owner, (int) $this->table()->app_id, ['de' => 'Grosse Spesen'], [
+            'format' => 'saft-process/1', 'kind' => 'rule',
+            'trigger' => ['on' => 'record', 'table' => 'spesen', 'events' => ['created'], 'when' => 'betrag > 500'],
+            'phase' => 'after', 'effect' => [],
+            'steps' => [['id' => 'mich', 'block' => 'command', 'command' => 'notify', 'to' => ['owner' => true], 'title' => ['de' => 'Spese {{zweck}}']]],
+        ]);
+        $trashed = static fn (string $view): string => '/admin/users?'.http_build_query(['filters' => ['trashed' => ['value' => $view]]]);
+
+        $this->browse(function (Browser $browser) use ($owner, $trashed): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/users')->waitForText(self::OWNER, 15);
+            $this->rowAction($browser, self::OWNER, 'Löschen')->waitForText('Persönliche Automatisierungen', 15)
+                ->assertSee('Persönlich angelegt: 1 Regel. Alles davon ruht')
+                ->assertDontSee('Grosse Spesen')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText(self::OWNER, 15);
+            $this->assertSoftDeleted($owner);
+
+            $browser->visit('/admin/rules')->waitForText('Grosse Spesen', 15)
+                ->assertSee('Persönlich · Eva Eigen (gelöscht)')
+                ->assertSee('ruht: Konto inaktiv oder gelöscht');
+            app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 800], WriteOptions::ui());
+            $this->assertSame([], $this->titles($owner), 'Im Papierkorb meldet sie nichts.');
+
+            $browser->visit($trashed('0'))->waitForText(self::OWNER, 15);
+            $this->rowAction($browser, self::OWNER, 'Wiederherstellen')->waitForText('Alles davon gilt danach wieder', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('wiederhergestellt', 15);
+            // Eine neue Anfrage: Die Regeln samt Eigentümerin sind je Anfrage geladen (scoped).
+            app()->forgetScopedInstances();
+            app(RecordWriter::class)->create($this->table(), ['zweck' => 'Hotel', 'betrag' => 900], WriteOptions::ui());
+            $this->assertSame(['Spese Hotel'], $this->titles($owner));
+
+            $owner->fresh()->delete();
+            $browser->visit($trashed('0'))->waitForText(self::OWNER, 15);
+            $this->rowAction($browser, self::OWNER, 'Endgültig löschen')->waitForText('Alles davon wird mitgelöscht', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText(self::OWNER, 15);
+            $browser->visit('/admin/rules')->waitFor('.fi-page', 15)->assertDontSee('Grosse Spesen');
+        });
+
+        $this->assertNull(User::withTrashed()->find($owner->id));
+        $this->assertSame(0, ProcessDefinition::query()->rules()->count());
     }
 
     /** REG-21 */

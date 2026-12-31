@@ -38,7 +38,8 @@ class ProcessDefinitionInfolist
                 TextEntry::make('description')->label(__('processes.ui.fields.description'))
                     ->state(static fn (ProcessDefinition $record): ?string => $record->getTranslation('description', app()->getLocale()) ?: null)
                     ->placeholder('–')->columnSpanFull(),
-                TextEntry::make('owner.name')->label(__('processes.ui.fields.owner'))
+                TextEntry::make('owner')->label(__('processes.ui.fields.owner'))
+                    ->state(static fn (ProcessDefinition $record): string => $record->ownerName())
                     ->visible(static fn (ProcessDefinition $record): bool => $record->isPersonal()),
                 IconEntry::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
                 TextEntry::make('current_version')->label(__('processes.ui.fields.approved_version'))->placeholder('–'),

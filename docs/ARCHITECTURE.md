@@ -2282,7 +2282,7 @@ no. n".
        write of its own). No trial run, no demo data, no `withoutRules()`.
     6. **Resting and deleting:** Without the permission, without view on the table or with an inactive account the rule
        rests; the list names the reason. When the account is deleted, SAFT deletes its personal rules (otherwise
-       `owner_id` would be null and the rule one for everyone).
+       `owner_id` would be null and the rule one for everyone). *Replaced by no. 116:* only on permanent deletion.
     7. **Interface:** "Automation › Rules" is also visible with *Own automations*; the owner sees her personal rules,
        the management all of its apps with badge and filter and may view and switch off others' rules, only the owner
        changes them. The button is called **"Personal rule …"**, the action **"Message to me"** with the hint that own
@@ -3898,3 +3898,27 @@ no. n".
      *Consequence:* `CommandContext::direct()`, `ProcessStepMessage::noRecipient()`,
      `ProcessNotices::withoutRecipient()`, `HumanTasks::open(assigneeRequired:)`. No migration, no new permission, no new
      `.env` variable, plugin API unchanged. A permanent list “recipient missing” stays B-306 (#310).
+116. **Personal rules and runs follow the account: in the trash they rest, only permanent deletion removes them**
+     (31.12.2026, B-308, EdElling/SAFT-XT-planung#312, RULES.md §4.1, PROCESSES.md §5.4 and §8.5; WORKFLOWS.md §9
+     guardrail 7, CONFIG_PERSPECTIVE.md §8 guardrail 7; replaces no. 82 item 6, addendum to no. 51). Decided (go
+     31.12.2026) and implemented:
+     1. **Trash and inactive are the same:** personal rules and runs rest, schedules are skipped with a reason. After
+        restoring everything applies again without anybody switching anything on.
+     2. **Permanent deletion** removes rules and runs with their versions and schedule, cancels open instances and lets
+        open requests “for everyone” lapse, in one transaction with the account. Instances, their steps and the activity
+        log remain, as do copies for everyone that came from a request.
+     3. **A running personal instance stops** (`paused`) if its owner is inactive or deleted or has lost *Own
+        automations*; this is checked before every piece. Only the owner can resume it, until it expires. After waiting
+        for a work the instance acts as its owner again.
+     4. **Notes before deleting, restoring and deleting permanently**, single and bulk, state only the number, never names
+        or contents. Nothing is blocked. Where the owner is shown, they appear as “Name (deleted)” while in the trash.
+     5. **Orphans from earlier versions** are deleted by migration 172. Criterion: no owner, and the valid version was
+        never approved; for definitions for everyone only the approval sets the valid version, so they are never affected.
+        If somebody has saved a newer version since, it stays as an inactive draft.
+     *Why:* deleting an account can be undone, losing its rules could not. Runs behaved differently from rules and stayed
+     behind without an owner after permanent deletion, as if they were for everyone. Without a person no row access
+     applies; a personal run must therefore never keep working without its owner.
+     *Consequence:* new classes `PersonalAutomations` and `PersonalAutomationHint`, `ProcessDefinition::ownerName()`,
+     `ProcessService::abandon()`, migration 172 (not reversible). No new permission, no new `.env` variable, plugin API
+     unchanged. Follow-up issues: unshared reports on permanent deletion (B-309, #313), other works that keep running
+     without a person (B-310, #314).

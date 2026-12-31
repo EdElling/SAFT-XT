@@ -1120,6 +1120,10 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
   aperçu, il attend votre confirmation lorsqu’il démarre selon le planning, et vous recevez un message avec un lien ;
   si son JSON indique `"schedule": { "preview": "skip" }`, il s’exécute sans confirmation. Si votre compte est
   désactivé ou s’il vous manque le droit, il ne démarre pas.
+- **Suspendu :** Si votre compte est désactivé ou supprimé ou si vous perdez le droit pendant que le traitement
+  travaille, il s’arrête et indique le motif. Dès que votre compte est de nouveau actif et que vous avez le droit,
+  reprenez-le sur sa page avec **« Reprendre »**, sauf s’il a expiré. Vos traitements et règles personnels sont conservés
+  tant que votre compte peut être restauré.
 - **Copier :** **« Copier »** crée une copie inactive comme votre traitement personnel, sans planning ni instances.
 - **Désactiver :** Qui gère les traitements de l’app peut **interrompre** et **désactiver** votre traitement, mais pas
   le modifier ni le lancer ; vous recevez alors un message avec le nom de la personne. Un traitement désactivé ne

@@ -208,6 +208,18 @@ class ProcessDefinition extends BaseProcessDefinition
         return $this->belongsTo(User::class, 'owner_id');
     }
 
+    /** Name der Eigentümerin für die Anzeige, auch wenn ihr Konto im Papierkorb liegt („Name (gelöscht)“, Nr. 116). */
+    public function ownerName(): string
+    {
+        if ($this->owner_id === null || $this->owner !== null) {
+            return $this->owner->name ?? '–';
+        }
+
+        $name = User::onlyTrashed()->whereKey($this->owner_id)->value('name');
+
+        return $name === null ? '–' : (string) __('activity.deleted_user', ['name' => $name]);
+    }
+
     /**
      * Lauf des Assistenten, aus dem dieser persönliche Lauf gespeichert wurde (B-051 P6a.1b).
      *

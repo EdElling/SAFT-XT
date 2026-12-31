@@ -131,7 +131,7 @@ return [
         'shared' => 'Rules for everyone only',
         'show' => 'View',
         'dormant' => [
-            'inactive' => 'dormant: account inactive',
+            'inactive' => 'dormant: account inactive or deleted',
             'right' => 'dormant: right “Own automations” missing',
             'table' => 'dormant: table no longer visible',
         ],

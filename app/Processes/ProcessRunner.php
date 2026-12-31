@@ -97,6 +97,12 @@ final class ProcessRunner
             return $held;
         }
 
+        // Persönlicher Lauf (Nr. 116): Ohne aktive Eigentümerin mit ihrem Recht liefe das Stück ohne Person und damit ohne
+        // Zeilenrechte. Er hält an; die Eigentümerin setzt ihn fort, solange er nicht verfallen ist.
+        if (($problem = PersonalAutomations::problem($instance)) !== null) {
+            return $this->stop($instance, ProcessInstance::PAUSED, (string) __('processes.messages.'.$problem));
+        }
+
         $document = $instance->document();
         // Ein Prozess (B-142 P3.1, Nr. 86) rechnet je Stück mit dem heutigen Datum: Er kann Wochen gewartet haben. Ein
         // Lauf rechnet durchgehend mit seinem Start.

@@ -874,9 +874,12 @@ final class ProcessService
             return $throw ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
-        // Eine flüchtige Instanz handelt nach jedem Wartepunkt als ihre Person (B-051 P6a.2a, Frage 34), gleich wer weckt.
+        // Eine flüchtige Instanz handelt nach jedem Wartepunkt als ihre Person (B-051 P6a.2a, Frage 34), gleich wer weckt;
+        // ein persönlicher Lauf nach dem Warten auf eine Arbeit als seine Eigentümerin (Nr. 51, 116).
         if ($instance->isAdHoc()) {
             $user = $instance->user;
+        } elseif ($instance->isPersonal()) {
+            $user = $instance->process_definition?->owner;
         }
 
         // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, statt auf den nächsten Treiber zu warten.
@@ -1035,6 +1038,14 @@ final class ProcessService
         $definition->update(['is_active' => false]);
         app(ProcessSchedule::class)->pause($definition);
         ProcessNotices::interventionToOwner($definition, $user, 'deactivated');
+    }
+
+    /** Offene Instanz abbrechen, weil das Konto ihrer Eigentümerin endgültig gelöscht wird (PersonalAutomations). */
+    public function abandon(ProcessInstance $instance, string $message): void
+    {
+        if ($instance->isOpen()) {
+            $this->stop($instance, $message);
+        }
     }
 
     /**

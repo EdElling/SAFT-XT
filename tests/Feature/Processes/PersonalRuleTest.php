@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Processes\ProcessValidator;
 use App\Processes\Rules\PersonalRuleNotifier;
 use App\Processes\Rules\PersonalRules;
+use App\Processes\Rules\RuleRegistry;
 use Illuminate\Notifications\DatabaseNotification;
 use Livewire\Livewire;
 use Tests\Support\CoversReadSite;
@@ -165,7 +166,18 @@ final class PersonalRuleTest extends RuleTestCase
         $this->enrol('Anna');
         $this->assertSame([], $this->titles());
 
-        $this->owner->delete();
+        $this->role->givePermissionTo('processes.own');
+        $this->owner->fresh()->delete();
+        $this->assertSame(PersonalRules::INACTIVE, PersonalRules::dormant($rule->fresh()));
+        $this->enrol('Berta');
+        $this->assertSame([], $this->titles(), 'Im Papierkorb ruht sie (B-308).');
+
+        User::withTrashed()->findOrFail($this->owner->id)->restore();
+        app(RuleRegistry::class)->flush();
+        $this->enrol('Carla');
+        $this->assertSame(['Bestätigt: Carla'], $this->titles());
+
+        User::query()->findOrFail($this->owner->id)->forceDelete();
         $this->assertNull(ProcessDefinition::query()->find($rule->id));
     }
 

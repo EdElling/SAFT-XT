@@ -39,7 +39,7 @@ class RulesTable
                     ->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName())
                     ->description(static fn (ProcessDefinition $record): string => $record->isPersonal()
-                        ? __('processes.ui.personal.badge', ['user' => $record->owner->name ?? '–']).(($reason = PersonalRules::dormant($record)) === null ? '' : ' · '.__('rules.personal.dormant.'.$reason))
+                        ? __('processes.ui.personal.badge', ['user' => $record->ownerName()]).(($reason = PersonalRules::dormant($record)) === null ? '' : ' · '.__('rules.personal.dormant.'.$reason))
                         : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),

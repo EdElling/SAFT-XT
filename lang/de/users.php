@@ -33,6 +33,17 @@ return [
         'soft' => 'Das Konto wird in den Papierkorb verschoben. Die Person kann sich nicht mehr anmelden, auch nicht per Single Sign-On, und erhält dabei auch kein neues Konto. Das Konto lässt sich wiederherstellen; sein Name bleibt im Änderungsprotokoll sichtbar.',
         'force' => 'Das Konto wird unwiderruflich entfernt, ebenso seine SSO-Verknüpfungen. Meldet sich die Person später per Single Sign-On an, kann ein neues Konto entstehen (Auto-Provisionierung oder E-Mail-Verknüpfung). Im Änderungsprotokoll erscheint statt des Namens nur noch die Benutzer-Nummer.',
     ],
+    // Persönliche Regeln und Läufe beim Löschen und Wiederherstellen (B-308)
+    'personal' => [
+        'heading' => 'Persönliche Automatisierungen',
+        'rules' => '{1} 1 Regel|[2,*] :count Regeln',
+        'runs' => '{1} 1 Lauf|[2,*] :count Läufe',
+        'trashing' => 'Persönlich angelegt: :list. Alles davon ruht, bis das Konto wiederhergestellt wird. Offene Instanzen halten an und verfallen nach ihrer Wartezeit.',
+        'restoring' => 'Persönlich angelegt: :list. Alles davon gilt danach wieder, sofern das Konto aktiv ist. Angehaltene Instanzen setzt die Person selbst fort.',
+        'erasing' => 'Persönlich angelegt: :list. Alles davon wird mitgelöscht, auch die Zeitpläne. Kopien für alle bleiben.',
+        'open' => '{1} 1 offene Instanz wird abgebrochen.|[2,*] :count offene Instanzen werden abgebrochen.',
+        'requests' => '{1} 1 offener Antrag „für alle“ entfällt.|[2,*] :count offene Anträge „für alle“ entfallen.',
+    ],
     'usages' => [
         'title' => 'Verwendet in',
         'help' => 'Regeln, Läufe und Prozesse, die diese Person unter „Bestimmte Personen“ als Empfänger nennen.',

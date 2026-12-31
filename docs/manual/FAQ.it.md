@@ -583,11 +583,20 @@ record restano. Vedi [manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaboraz
 
 - È **disattivata** (avete ricevuto un messaggio con chi l’ha fatto): reimpostate «Attiva» in «Modifica» e riattivate la
   pianificazione nella finestra **«Pianificazione»**.
-- Vi manca il diritto **«Processi: automazioni personali»** o il vostro account è disattivato: l’attività viene saltata
-  con questo motivo.
+- Vi manca il diritto **«Processi: automazioni personali»** o il vostro account era disattivato o eliminato:
+  l’attività viene saltata con questo motivo. Quando il vostro account è di nuovo attivo, l’elaborazione si avvia alla
+  prossima data prevista.
 - Un’istanza è ancora **aperta**, ad es. attende la vostra conferma dell’anteprima: confermatela o interrompetela.
 
 Vedere [manuale d’uso 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
+
+### Il mio account era eliminato ed è stato ripristinato. Le mie regole ed elaborazioni personali ci sono ancora?
+
+Sì. Finché il vostro account era eliminato o disattivato erano in pausa; ora valgono di nuovo, comprese le
+pianificazioni. Un’elaborazione che avrebbe lavorato in quel periodo è «Sospeso»: apritela e scegliete **«Riprendi»**.
+Se nel frattempo è scaduta, avviatela di nuovo. Le regole e le elaborazioni personali vanno perse solo quando
+l’amministrazione elimina un account **definitivamente**; anche allora le copie per tutti restano. Vedere
+[manuale d’uso 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
 
 ### Perché un’elaborazione avviata secondo la pianificazione attende invece di proseguire?
 

@@ -37,7 +37,7 @@ final class AutomationText
         $parts = [];
 
         if ($definition?->isPersonal()) {
-            $parts[] = __('tables.usages.automation_personal', ['owner' => (string) $definition->owner?->name]);
+            $parts[] = __('tables.usages.automation_personal', ['owner' => $definition->ownerName()]);
         } elseif ($definition !== null && ! $definition->is_active) {
             $parts[] = __('tables.usages.automation_inactive');
         }

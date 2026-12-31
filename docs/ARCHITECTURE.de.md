@@ -2368,7 +2368,7 @@ durch Nr. n“ markiert.
        kein `withoutRules()`.
     6. **Ruhen und Löschen:** Ohne Recht, ohne Sicht auf die Tabelle oder mit inaktivem Konto ruht die Regel; die Liste
        nennt den Grund. Wird das Konto gelöscht, löscht SAFT seine persönlichen Regeln (sonst wäre `owner_id` null und
-       die Regel eine für alle).
+       die Regel eine für alle). *Abgelöst durch Nr. 116:* erst beim endgültigen Löschen.
     7. **Oberfläche:** „Automatisierung › Regeln“ ist auch mit *Eigene Automatisierungen* sichtbar; die Eigentümerin
        sieht ihre persönlichen Regeln, die Verwaltung alle ihrer Apps mit Abzeichen und Filter und darf fremde ansehen
        und abschalten, ändern darf nur die Eigentümerin. Der Knopf heisst **„Persönliche Regel …“**, die Aktion
@@ -4047,3 +4047,28 @@ durch Nr. n“ markiert.
      *Folge:* `CommandContext::direct()`, `ProcessStepMessage::noRecipient()`, `ProcessNotices::withoutRecipient()`,
      `HumanTasks::open(assigneeRequired:)`. Keine Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API
      unverändert. Eine dauerhafte Liste „Empfänger fehlt“ bleibt B-306 (#310).
+116. **Persönliche Regeln und Läufe folgen dem Konto: im Papierkorb ruhen sie, erst das endgültige Löschen entfernt sie**
+     (31.12.2026, B-308, EdElling/SAFT-XT-planung#312, RULES.md §4.1, PROCESSES.md §5.4 und §8.5; WORKFLOWS.md §9
+     Leitplanke 7, CONFIG_PERSPECTIVE.md §8 Leitplanke 7; löst Nr. 82 Punkt 6 ab, Nachtrag zu Nr. 51). Entschieden (Go
+     31.12.2026) und umgesetzt:
+     1. **Papierkorb und inaktiv sind dasselbe:** Persönliche Regeln und Läufe ruhen, Zeitpläne werden mit Begründung
+        übersprungen. Nach dem Wiederherstellen gilt alles wieder, ohne dass jemand etwas einschaltet.
+     2. **Endgültig löschen** entfernt Regeln und Läufe samt Versionen und Zeitplan, bricht offene Instanzen ab und lässt
+        offene Anträge „für alle“ entfallen, in einer Transaktion mit dem Konto. Instanzen, ihre Schritte und das
+        Änderungsprotokoll bleiben, ebenso Kopien für alle aus einem Antrag.
+     3. **Eine laufende persönliche Instanz hält an** (`paused`), wenn ihre Eigentümerin inaktiv oder gelöscht ist oder
+        *Eigene Automatisierungen* verloren hat; geprüft wird vor jedem Stück. Fortsetzen kann nur sie, bis zum Verfall.
+        Nach dem Warten auf eine Arbeit handelt die Instanz wieder als ihre Eigentümerin.
+     4. **Hinweise vor dem Löschen, Wiederherstellen und endgültigen Löschen**, einzeln und mehrfach, nennen nur die
+        Anzahl, nie Namen oder Inhalte. Gesperrt wird nichts. Wo die Eigentümerin steht, heisst sie im Papierkorb „Name
+        (gelöscht)“.
+     5. **Verwaiste aus früheren Fassungen** löscht Migration 172. Merkmal: keine Eigentümerin, und die geltende Version
+        wurde nie freigegeben; bei Definitionen für alle setzt nur die Freigabe die geltende Version, sie sind nie
+        betroffen. Hat jemand inzwischen eine neuere Version gespeichert, bleibt sie als inaktiver Entwurf.
+     *Warum:* Das Löschen eines Kontos lässt sich rückgängig machen, der Verlust seiner Regeln liess es nicht. Läufe
+     verhielten sich anders als Regeln und blieben nach dem endgültigen Löschen ohne Eigentümerin stehen, als wären sie
+     für alle. Ohne Person gelten keine Zeilenrechte; ein persönlicher Lauf durfte darum nie ohne sie weiterarbeiten.
+     *Folge:* Neue Klassen `PersonalAutomations` und `PersonalAutomationHint`, `ProcessDefinition::ownerName()`,
+     `ProcessService::abandon()`, Migration 172 (nicht umkehrbar). Kein neues Recht, keine neue `.env`-Variable,
+     Plugin-API unverändert. Folge-Issues: nicht geteilte Auswertungen beim endgültigen Löschen (B-309, #313), andere
+     Arbeiten, die ohne Person weiterlaufen (B-310, #314).

@@ -153,7 +153,7 @@ final readonly class ProcessStartTask implements TaskType
     private static function definitionLabel(ProcessDefinition $definition): string
     {
         return $definition->isPersonal()
-            ? __('tasks.describe_type.process_personal', ['name' => $definition->displayName(), 'user' => $definition->owner->name ?? '–'])
+            ? __('tasks.describe_type.process_personal', ['name' => $definition->displayName(), 'user' => $definition->ownerName()])
             : $definition->displayName();
     }
 }

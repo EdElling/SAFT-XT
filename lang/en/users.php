@@ -33,6 +33,17 @@ return [
         'soft' => 'The account is moved to the trash. The person can no longer sign in, not even with single sign-on, and will not get a new account that way. The account can be restored; its name stays visible in the activity log.',
         'force' => 'The account is removed for good, together with its SSO links. If the person later signs in with single sign-on, a new account may be created (auto-provisioning or linking by email). The activity log then shows only the user number instead of the name.',
     ],
+    // Persönliche Regeln und Läufe beim Löschen und Wiederherstellen (B-308)
+    'personal' => [
+        'heading' => 'Personal automations',
+        'rules' => '{1} 1 rule|[2,*] :count rules',
+        'runs' => '{1} 1 run|[2,*] :count runs',
+        'trashing' => 'Created for personal use: :list. All of it is dormant until the account is restored. Open instances pause and expire after their waiting time.',
+        'restoring' => 'Created for personal use: :list. All of it applies again afterwards, provided the account is active. The person resumes paused instances themselves.',
+        'erasing' => 'Created for personal use: :list. All of it is deleted as well, including the schedules. Copies for everyone remain.',
+        'open' => '{1} 1 open instance is cancelled.|[2,*] :count open instances are cancelled.',
+        'requests' => '{1} 1 open request “for everyone” lapses.|[2,*] :count open requests “for everyone” lapse.',
+    ],
     'usages' => [
         'title' => 'Used in',
         'help' => 'Rules, runs and processes that name this person as a recipient under “Specific people”.',

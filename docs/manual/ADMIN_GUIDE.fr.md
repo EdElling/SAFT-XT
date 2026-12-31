@@ -83,12 +83,20 @@ correspondants. Ici aussi, les listes et les tableaux ne sont aussi larges que l
   | Annuler | interrupteur « Actif » | « Restaurer » | impossible |
   | Nom dans le journal | oui | oui, marqué « supprimé » | non, seulement le numéro d’utilisateur |
   | Nouvelle connexion SSO | refusée | refusée (« Votre compte utilisateur a été supprimé ») | peut créer un **nouveau** compte |
+  | Règles et traitements personnels | en pause | en pause ; ils s’appliquent de nouveau après « Restaurer » | supprimés avec le compte |
 
   « Inactif » convient aux blocages temporaires. Un compte supprimé reste volontairement bloqué : sinon, une
   personne qui existe toujours chez le fournisseur d’identité obtiendrait immédiatement un nouveau compte à la
   prochaine connexion grâce au provisionnement automatique. **Supprimer définitivement** (action de ligne pour les
   comptes supprimés, aussi en action groupée) est prévu pour les suppressions exigées par la protection des données –
   ou lorsqu’une personne doit volontairement recevoir un nouveau compte via SSO.
+
+  Si la personne a des [règles](#règles-personnelles) ou des [traitements](#17-traitements-automatisation) personnels,
+  les boîtes de dialogue de suppression, de restauration et de suppression définitive en indiquent le nombre, mais ni les
+  noms ni le contenu. Une instance en cours s’arrête tant que le compte est inactif ou supprimé ; ensuite, la personne
+  la reprend elle-même, sauf si elle a expiré. Lors de la suppression définitive, SAFT annule les instances ouvertes et
+  supprime aussi les plannings ; les demandes ouvertes « pour tous » deviennent caduques. Les copies pour tous issues
+  d’une demande restent, tout comme le protocole des instances.
 
 Règles de protection : personne ne peut se supprimer ni se désactiver soi-même. Les comptes super-admin ne peuvent
 être modifiés que par des super-admins, et le rôle `super-admin` n’est même pas proposé aux autres utilisateurs. La
@@ -1505,7 +1513,7 @@ devant le libellé.
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
 | Sauvegarder l’app | app (vide : toutes les apps actives) ; sauvegarder aussi les fichiers (activé par défaut) ; conserver au moins (7 par défaut) ; conserver les sauvegardes (jours, 30 par défaut) | sauvegarde les données de chaque app séparément vers `storage/backups/apps` ([sauvegardes par app](#15-apps-applications-métier)) ; pendant la sauvegarde, l’app est en lecture seule ; si elle est verrouillée ou si un import ou un autre travail d’écriture y est en cours, elle est ignorée et sauvegardée à la prochaine échéance ; par défaut une tâche pour toutes les apps, tous les jours à 02:50, modifiable et supprimable |
-| Lancer un processus | Traitement (les traitements pour tous de l’app ; les traitements personnels sont planifiés par leur propriétaire sur le traitement lui-même) | lance le traitement avec les valeurs par défaut de ses paramètres, un traitement pour tous sans personne, avec son approbation ; ignoré si le traitement est désactivé, si une instance est déjà ouverte ou, pour un traitement personnel, si le compte de la propriétaire est désactivé ou s’il lui manque le droit ; appartient à l’app du traitement ([chapitre 17](#17-traitements-automatisation)) |
+| Lancer un processus | Traitement (les traitements pour tous de l’app ; les traitements personnels sont planifiés par leur propriétaire sur le traitement lui-même) | lance le traitement avec les valeurs par défaut de ses paramètres, un traitement pour tous sans personne, avec son approbation ; ignoré si le traitement est désactivé, si une instance est déjà ouverte ou, pour un traitement personnel, si le compte de la propriétaire est désactivé ou supprimé ou s’il lui manque le droit ; appartient à l’app du traitement ([chapitre 17](#17-traitements-automatisation)) |
 | Nettoyer les fichiers (système) | – | supprime les fichiers orphelins des champs de fichiers : téléversements de formulaires interrompus, fichiers d’enregistrements qui n’existent plus et fichiers sans entrée – chaque fois seulement après 24 heures ; l’exécution ne fait que signaler les fichiers manquants ; par défaut tous les jours à 03:00 |
 | Réinitialiser les données d’app (système) | apps (les apps de démo installées, avec le nom de leur app) ; sauvegarder auparavant (activé par défaut) | supprime les **données** des apps choisies et recharge l’état livré – tables, menus, analyses et droits restent ; les fichiers joints des tables de démo sont supprimés (sauvegardés auparavant). Pour les démos publiques ; livrée désactivée et effective seulement si le serveur l’autorise avec `DEMO_RESET=true` (sinon « ignorée ») ; par défaut tous les jours à 04:00 |
 
@@ -3114,8 +3122,9 @@ Si le traitement a un aperçu, `schedule.preview` dans le JSON décide :
 - **`skip` :** le traitement s’exécute sans confirmation ; le protocole note « Aperçu ignoré ».
 
 Un lancement est ignoré (avec un motif dans le journal d’exécution de la tâche) si le traitement est désactivé, si une
-instance est déjà ouverte ou, pour un traitement personnel, si le compte de la propriétaire est désactivé ou s’il lui
-manque *Processus: automatisations personnelles*. La désactivation suspend le planning, la suppression du traitement
+instance est déjà ouverte ou, pour un traitement personnel, si le compte de la propriétaire est désactivé ou
+supprimé ou s’il lui manque *Processus: automatisations personnelles*. Pour les mêmes raisons, une instance personnelle
+déjà en cours s’arrête ; la propriétaire la reprend dès que le motif a disparu. La désactivation suspend le planning, la suppression du traitement
 supprime ses tâches. Le planificateur ou le web-cron fait avancer le travail d’un traitement planifié à son prochain
 appel.
 
@@ -3532,8 +3541,9 @@ personnelles* et le droit de voir la table.
   nombreux enregistrements s’appliquent en même temps, 5 messages individuels arrivent, puis un message récapitulatif
   avec un lien vers la table. Le message renvoie à l’enregistrement. Une règle personnelle ne modifie rien et
   n’empêche jamais l’enregistrement.
-- **En pause :** Sans le droit, sans accès à la table ou avec un compte inactif, la règle est en pause ; la liste en
-  indique la raison. Si le compte est supprimé, SAFT supprime ses règles personnelles.
+- **En pause :** Sans le droit, sans accès à la table ou avec un compte inactif ou supprimé, la règle est en pause ; la
+  liste en indique la raison. Si le compte est restauré, elle s’applique de nouveau. SAFT ne supprime les règles
+  personnelles d’un compte que lorsque celui-ci est supprimé définitivement.
 - **Liste :** La propriétaire voit ses règles personnelles, l’administration de l’app les voit toutes avec le badge
   « personnelle » et le filtre **« Règles personnelles »**. L’administration peut consulter et désactiver les règles
   personnelles d’autrui (la propriétaire en est informée) ; seule la propriétaire peut les modifier. Les règles

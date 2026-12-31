@@ -563,11 +563,18 @@ downloads it – or the file has already been cleaned up (after 30 days); the do
 
 - It is **switched off** (you got a notification saying who did it): set “Active” again under “Edit” and activate the
   schedule again in the **“Schedule”** dialog.
-- You lack the permission **“Processes: own automations”** or your account is deactivated: the task is skipped with
-  this reason.
+- You lack the permission **“Processes: own automations”** or your account was deactivated or deleted: the task is
+  skipped with this reason. Once your account is active again, the run starts at the next scheduled time.
 - An instance is still **open**, e.g. it is waiting for you to confirm the preview: confirm or cancel it.
 
 See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
+
+### My account was deleted and has been restored. Are my personal rules and runs still there?
+
+Yes. While your account was deleted or deactivated they were paused; now they apply again, including the schedules. A
+run that would have been working during that time is “Paused”: open it and choose **“Resume”**. If it has expired in the
+meantime, start it again. Personal rules and runs are only lost when the administration deletes an account
+**permanently**; copies for everyone remain even then. See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
 
 ### Why does a run started by schedule wait instead of running through?
 

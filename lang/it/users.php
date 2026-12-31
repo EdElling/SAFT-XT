@@ -33,6 +33,17 @@ return [
         'soft' => 'L’account viene spostato nel cestino. La persona non può più accedere, nemmeno con il single sign-on, e in questo modo non ottiene un nuovo account. L’account può essere ripristinato; il suo nome resta visibile nel registro delle modifiche.',
         'force' => 'L’account viene rimosso definitivamente, insieme ai suoi collegamenti SSO. Se in seguito la persona accede con il single sign-on, può essere creato un nuovo account (provisioning automatico o collegamento tramite e-mail). Il registro delle modifiche mostra quindi solo il numero dell’utente invece del nome.',
     ],
+    // Persönliche Regeln und Läufe beim Löschen und Wiederherstellen (B-308)
+    'personal' => [
+        'heading' => 'Automazioni personali',
+        'rules' => '{1} 1 regola|[2,*] :count regole',
+        'runs' => '{1} 1 elaborazione|[2,*] :count elaborazioni',
+        'trashing' => 'Creato a titolo personale: :list. Tutto resta sospeso fino al ripristino dell’account. Le istanze aperte si sospendono e scadono dopo il loro tempo di attesa.',
+        'restoring' => 'Creato a titolo personale: :list. Tutto vale di nuovo in seguito, purché l’account sia attivo. La persona riprende da sé le istanze sospese.',
+        'erasing' => 'Creato a titolo personale: :list. Viene eliminato anche tutto questo, comprese le pianificazioni. Le copie per tutti restano.',
+        'open' => '{1} 1 istanza aperta viene annullata.|[2,*] :count istanze aperte vengono annullate.',
+        'requests' => '{1} 1 richiesta aperta «per tutti» decade.|[2,*] :count richieste aperte «per tutti» decadono.',
+    ],
     'usages' => [
         'title' => 'Utilizzato in',
         'help' => 'Regole, elaborazioni e processi che indicano questa persona come destinatario in «Persone specifiche».',

@@ -67,6 +67,9 @@ return [
         ],
     ],
     'messages' => [
+        'owner_inactive' => 'Paused: the account of the person who owns the run is deactivated or deleted.',
+        'owner_right' => 'Paused: the person who owns the run lacks the right “Own automations”.',
+        'owner_deleted' => 'Cancelled: the account of the person who owned the run was permanently deleted.',
         'adhoc_step' => 'Step “:step”.',
         'cancelled' => 'Cancelled.',
         'process_done' => 'Process finished.',

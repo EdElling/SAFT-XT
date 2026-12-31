@@ -998,6 +998,10 @@ approval.
   it. If the run has a preview, it waits for your confirmation when started by schedule, and you get a notification
   with a link; if its JSON says `"schedule": { "preview": "skip" }`, it runs through without confirmation. If your
   account is deactivated or you lack the permission, it does not start.
+- **Paused:** If your account is deactivated or deleted or you lose the permission while the run is working, it pauses
+  and names the reason. Once your account is active again and you have the permission, continue it on its page with
+  **“Resume”**, unless it has expired. Your personal runs and rules are kept for as long as your account can be
+  restored.
 - **Copy:** **“Copy”** creates an inactive copy as your personal run, without schedule and instances.
 - **Switch off:** Whoever manages the app's runs can **cancel** and **switch off** your run, but not change or start
   it; you then get a notification with the person's name. A run that is switched off does not start by schedule

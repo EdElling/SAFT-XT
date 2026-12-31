@@ -2521,6 +2521,20 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   in 24 hours per definition and block (`Cache::add`). A new block with recipients calls it.
 - **Tests:** `NoRecipientTest`, `HumanBlockTest`.
 
+**Personal definitions and the account (B-308, no. 116).**
+
+- **Deleting:** `User::booted()` calls `PersonalAutomations::remove()` on `forceDeleting`; `User::forceDelete()` runs in
+  a transaction. An ordinary `delete()` (trash) leaves the definitions alone. Deleting permanently through the query
+  builder bypasses this and would leave definitions without `owner_id` that look like definitions for everyone.
+- **Runtime:** `ProcessRunner::advance()` checks `PersonalAutomations::problem()` before every piece and stops with
+  `paused`; `ProcessService::reopen()` makes the owner the acting person after waiting for a work. Without a person no
+  row access applies, so a new way of continuing needs the same check.
+- **Display:** `ProcessDefinition::ownerName()` instead of `owner?->name`: in the trash the relation returns null.
+  `PersonalAutomationHint` (`trashing()`, `restoring()`, `erasing()`) only shows counts.
+- **Migration 172** cleans up orphans: no `owner_id`, valid version without `approved_at`. Setting `current_version` of a
+  definition for everyone without approval breaks this distinction.
+- **Tests:** `PersonalAutomationsOfAccountTest`, `PersonalRuleTest`, browser `RulesTest` (REG-32).
+
 **Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
 
 - **Patterns:** `App\Processes\Patterns\ProcessPattern` (abstract: `key()`, `version()`, `assignees()`, `usesDays()`,

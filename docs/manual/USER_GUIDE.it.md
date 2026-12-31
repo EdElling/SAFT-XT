@@ -1060,6 +1060,10 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
   pianificazione attende la vostra conferma, e ricevete un messaggio con un link; se il suo JSON indica
   `"schedule": { "preview": "skip" }`, prosegue senza conferma. Se il vostro account è disattivato o vi manca il
   diritto, non si avvia.
+- **Sospesa:** Se il vostro account viene disattivato o eliminato o perdete il diritto mentre l’elaborazione lavora,
+  questa si ferma e ne indica il motivo. Quando il vostro account è di nuovo attivo e avete il diritto, riprendetela
+  sulla sua pagina con **«Riprendi»**, se non è scaduta. Le vostre elaborazioni e regole personali sono conservate finché
+  il vostro account può essere ripristinato.
 - **Copiare:** **«Copia»** crea una copia inattiva come vostra elaborazione personale, senza pianificazione né istanze.
 - **Disattivare:** Chi gestisce le elaborazioni dell’app può **interrompere** e **disattivare** la vostra elaborazione,
   ma non modificarla né avviarla; ricevete allora un messaggio con il nome della persona. Un’elaborazione disattivata

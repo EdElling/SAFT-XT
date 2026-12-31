@@ -10,6 +10,7 @@ use App\Filament\Concerns\AuditsRelationChanges;
 use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\PersonalAutomationHint;
 use App\Filament\Support\PersonUsageHint;
 use App\Models\User;
 use App\Processes\ApprovalWatch;
@@ -93,10 +94,11 @@ class EditUser extends EditRecord
                     Notification::make()->success()->title(__('users.two_factor.reset_done'))->send();
                 }),
             DeleteAction::make()->modalDescription(fn (): string => __('users.delete.soft'))
-                ->schema(static fn (User $record): array => PersonUsageHint::leaving([$record])),
+                ->schema(static fn (User $record): array => [...PersonalAutomationHint::trashing([$record]), ...PersonUsageHint::leaving([$record])]),
             ForceDeleteAction::make()->modalDescription(fn (): string => __('users.delete.force'))
-                ->schema(static fn (User $record): array => PersonUsageHint::erasing([$record])),
-            RestoreAction::make(),
+                ->schema(static fn (User $record): array => [...PersonalAutomationHint::erasing([$record]), ...PersonUsageHint::erasing([$record])]),
+            RestoreAction::make()
+                ->schema(static fn (User $record): array => PersonalAutomationHint::restoring([$record])),
         ];
     }
 }

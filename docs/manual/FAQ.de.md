@@ -585,12 +585,20 @@ der Link, sehen Sie nicht alle Treffer des Laufs oder haben ihn nicht gestartet 
 
 - Er ist **abgeschaltet** (Sie haben eine Mitteilung bekommen, wer es war): unter „Bearbeiten“ wieder „Aktiv“ setzen
   und im Dialog **„Zeitplan“** den Zeitplan wieder aktivieren.
-- Ihnen fehlt das Recht **„Prozesse: eigene Automatisierungen“** oder Ihr Konto ist deaktiviert: Die Aufgabe wird mit
-  dieser Begründung übersprungen.
+- Ihnen fehlt das Recht **„Prozesse: eigene Automatisierungen“** oder Ihr Konto war deaktiviert oder gelöscht: Die
+  Aufgabe wird mit dieser Begründung übersprungen. Ist Ihr Konto wieder aktiv, startet der Lauf zum nächsten Termin.
 - Eine Instanz ist noch **offen**, z. B. wartet sie auf Ihre Bestätigung der Vorschau: Bestätigen oder abbrechen Sie
   sie.
 
 Siehe [Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
+
+### Mein Konto war gelöscht und ist wiederhergestellt. Sind meine persönlichen Regeln und Läufe noch da?
+
+Ja. Solange Ihr Konto gelöscht oder deaktiviert war, haben sie geruht; jetzt gelten sie wieder, auch die Zeitpläne. Ein
+Lauf, der in dieser Zeit gearbeitet hätte, steht auf „Angehalten“: Öffnen Sie ihn und wählen Sie **„Fortsetzen“**.
+Ist er inzwischen verfallen, starten Sie ihn neu. Verloren sind persönliche Regeln und Läufe erst, wenn die Verwaltung
+ein Konto **endgültig** löscht; Kopien für alle bleiben auch dann. Siehe
+[Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
 
 ### Warum wartet ein Lauf nach Zeitplan, statt durchzulaufen?
 

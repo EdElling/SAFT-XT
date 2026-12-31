@@ -80,11 +80,19 @@ Rechten sichtbar. Auch hier sind Listen und Tabellen nur so breit wie ihre Spalt
   | Rückgängig | Schalter „Aktiv“ | „Wiederherstellen“ | nicht möglich |
   | Name im Änderungsprotokoll | ja | ja, als „gelöscht“ gekennzeichnet | nein, nur die Benutzer-Nummer |
   | Erneute SSO-Anmeldung | abgewiesen | abgewiesen („Ihr Benutzerkonto wurde entfernt“) | kann ein **neues** Konto anlegen |
+  | Persönliche Regeln und Läufe | ruhen | ruhen; nach „Wiederherstellen“ gelten sie wieder | werden mitgelöscht |
 
   „Inaktiv“ eignet sich für vorübergehende Sperren. Ein gelöschtes Konto bleibt bewusst gesperrt: Sonst bekäme eine
   Person, die beim Identity Provider weiter existiert, mit der Auto-Provisionierung bei der nächsten Anmeldung sofort
   ein neues Konto. **Endgültig löschen** (Zeilenaktion bei gelöschten Konten, auch als Mehrfachaktion) ist für
   Datenschutz-Löschungen gedacht – oder wenn eine Person per SSO bewusst ein neues Konto erhalten soll.
+
+  Hat die Person persönliche [Regeln](#persönliche-regeln) oder [Läufe](#17-läufe-automatisierung), nennen die Dialoge
+  zum Löschen, Wiederherstellen und endgültigen Löschen deren Anzahl, nicht aber Namen oder Inhalte. Eine Instanz, die
+  gerade läuft, hält an, solange das Konto inaktiv oder gelöscht ist; danach setzt die Person sie selbst fort, sofern
+  sie nicht verfallen ist. Beim endgültigen Löschen bricht SAFT offene Instanzen ab und löscht auch die Zeitpläne;
+  offene Anträge „für alle“ entfallen. Kopien für alle, die aus einem Antrag entstanden sind, bleiben, ebenso das
+  Protokoll der Instanzen.
 
 Schutzregeln: Niemand kann sich selbst löschen oder deaktivieren. Super-Admin-Konten können nur von
 Super-Admins bearbeitet werden, und anderen Benutzern wird die Rolle `super-admin` gar nicht erst angeboten. Die Rollenauswahl bietet nur Rollen an, die Sie zuweisen
@@ -1441,7 +1449,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
 | App sichern | App (leer: alle aktiven Apps); Dateien mitsichern (Vorgabe an); mindestens behalten (Vorgabe 7); Sicherungen aufbewahren (Tage, Vorgabe 30) | sichert die Daten jeder App einzeln nach `storage/backups/apps` ([Sicherungen je App](#15-apps-fachanwendungen)); während der Sicherung ist die App nur lesbar; ist sie gesperrt oder läuft dort ein Import oder eine andere schreibende Arbeit, wird sie übersprungen und beim nächsten Termin gesichert; ab Werk eine Aufgabe für alle Apps, täglich 02:50, die sich ändern und löschen lässt |
-| Prozess starten | Lauf (Läufe für alle der App; persönliche Läufe plant ihre Eigentümerin am Lauf selbst) | startet den Lauf mit den Vorgaben seiner Parameter, ein Lauf für alle ohne Person mit seiner Freigabe; übersprungen, wenn der Lauf abgeschaltet ist, schon eine Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin deaktiviert ist oder ihr das Recht fehlt; gehört zur App des Laufs ([Kapitel 17](#17-läufe-automatisierung)) |
+| Prozess starten | Lauf (Läufe für alle der App; persönliche Läufe plant ihre Eigentümerin am Lauf selbst) | startet den Lauf mit den Vorgaben seiner Parameter, ein Lauf für alle ohne Person mit seiner Freigabe; übersprungen, wenn der Lauf abgeschaltet ist, schon eine Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin deaktiviert oder gelöscht ist oder ihr das Recht fehlt; gehört zur App des Laufs ([Kapitel 17](#17-läufe-automatisierung)) |
 | Dateien aufräumen (System) | – | löscht verwaiste Dateien aus Dateifeldern: Uploads aus abgebrochenen Formularen, Dateien von Datensätzen, die es nicht mehr gibt, und Dateien ohne Eintrag – jeweils erst nach 24 Stunden; fehlende Dateien nennt der Lauf nur; Vorgabe täglich 03:00 |
 | App-Daten zurücksetzen (System) | Apps (die installierten Demo-Apps, mit dem Namen ihrer App); vorher sichern (Vorgabe an) | löscht die **Daten** der gewählten Apps und lädt den Auslieferungsstand neu – Tabellen, Menüs, Auswertungen und Rechte bleiben; angehängte Dateien der Demo-Tabellen werden gelöscht (vorher mitgesichert). Für öffentliche Demos; ausgeliefert ausgeschaltet und nur wirksam, wenn der Server es mit `DEMO_RESET=true` erlaubt (sonst „übersprungen“); Vorgabe täglich 04:00 |
 
@@ -2973,8 +2981,9 @@ Hat der Lauf eine Vorschau, entscheidet `schedule.preview` im JSON:
 - **`skip`:** Der Lauf läuft ohne Bestätigung durch; das Protokoll vermerkt „Vorschau übersprungen“.
 
 Übersprungen (mit Begründung im Laufprotokoll der Aufgabe) wird ein Start, wenn der Lauf abgeschaltet ist, schon eine
-Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin deaktiviert ist oder ihr *Prozesse: eigene
-Automatisierungen* fehlt. Abschalten lässt den Zeitplan ruhen, Löschen des Laufs löscht seine Aufgaben. Die Arbeit
+Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin deaktiviert oder gelöscht ist oder ihr
+*Prozesse: eigene Automatisierungen* fehlt. Aus denselben Gründen hält eine persönliche Instanz an, die schon läuft;
+die Eigentümerin setzt sie fort, wenn der Grund entfallen ist. Abschalten lässt den Zeitplan ruhen, Löschen des Laufs löscht seine Aufgaben. Die Arbeit
 eines Laufs nach Zeitplan treibt der Scheduler bzw. Web-Cron beim nächsten Aufruf.
 
 ## 18. Regeln (Automatisierung)
@@ -3365,8 +3374,9 @@ Recht, die Tabelle zu sehen.
   anderer Personen (auch durch Import, Läufe und Regeln), nicht die eigenen. Treffen viele Datensätze auf einmal zu,
   kommen 5 einzelne Nachrichten und dann eine Sammelnachricht mit Link auf die Tabelle. Die Nachricht verlinkt auf den
   Datensatz. Eine persönliche Regel ändert nichts und verhindert das Speichern nie.
-- **Ruht:** Ohne das Recht, ohne Sicht auf die Tabelle oder bei inaktivem Konto ruht die Regel; die Liste nennt den
-  Grund. Wird das Konto gelöscht, löscht SAFT seine persönlichen Regeln.
+- **Ruht:** Ohne das Recht, ohne Sicht auf die Tabelle oder bei inaktivem oder gelöschtem Konto ruht die Regel; die
+  Liste nennt den Grund. Wird das Konto wiederhergestellt, gilt sie wieder. Erst wenn das Konto endgültig gelöscht wird,
+  löscht SAFT seine persönlichen Regeln.
 - **Liste:** Die Eigentümerin sieht ihre persönlichen Regeln, die Verwaltung der App alle mit dem Abzeichen
   „persönlich“ und dem Filter **„Persönliche Regeln“**. Fremde persönliche Regeln kann die Verwaltung ansehen und
   abschalten (die Eigentümerin erfährt es), ändern kann sie nur ihre Eigentümerin. Persönliche Regeln werden mit der App

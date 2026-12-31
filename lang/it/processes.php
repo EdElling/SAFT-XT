@@ -67,6 +67,9 @@ return [
         ],
     ],
     'messages' => [
+        'owner_inactive' => 'Sospeso: l’account della persona a cui appartiene l’elaborazione è disattivato o eliminato.',
+        'owner_right' => 'Sospeso: alla persona a cui appartiene l’elaborazione manca il diritto «Automazioni proprie».',
+        'owner_deleted' => 'Annullato: l’account della persona a cui apparteneva l’elaborazione è stato eliminato definitivamente.',
         'adhoc_step' => 'Passo «:step».',
         'cancelled' => 'Annullato.',
         'process_done' => 'Processo terminato.',

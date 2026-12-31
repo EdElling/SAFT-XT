@@ -121,7 +121,7 @@ return [
     'results' => [
         'process_start' => '« :name » lancé.',
         'process_inactive' => '« :name » est désactivé.',
-        'process_owner_inactive' => 'Le compte de la personne à qui appartient le traitement « :name » est désactivé.',
+        'process_owner_inactive' => 'Le compte de la personne à qui appartient le traitement « :name » est désactivé ou supprimé.',
         'process_owner_right' => ':user n’a plus le droit « automatisations personnelles » pour le traitement « :name ».',
         'process_open' => '« :name » est encore ouvert (:open).',
         'process_record_param' => '« :name » ignoré : le paramètre « :param » est un enregistrement et ne se choisit que dans la boîte de dialogue de démarrage.',

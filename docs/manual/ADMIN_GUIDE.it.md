@@ -81,12 +81,19 @@ Anche qui elenchi e tabelle sono larghi solo quanto le loro colonne (vedere [Gui
   | Annullare | interruttore «Attivo» | «Ripristina» | impossibile |
   | Nome nel registro modifiche | sì | sì, contrassegnato come «eliminato» | no, solo il numero utente |
   | Nuovo accesso SSO | respinto | respinto («Il vostro account utente è stato rimosso») | può creare un **nuovo** account |
+  | Regole ed elaborazioni personali | in pausa | in pausa; dopo «Ripristina» valgono di nuovo | eliminate insieme all’account |
 
   «Inattivo» è adatto ai blocchi temporanei. Un account eliminato resta volutamente bloccato: altrimenti una persona
   che esiste ancora presso il provider di identità riceverebbe subito un nuovo account al successivo accesso grazie
   al provisioning automatico. **Elimina definitivamente** (azione di riga per gli account eliminati, anche come azione
   multipla) è pensato per le cancellazioni richieste dalla protezione dei dati – oppure quando una persona deve
   ricevere volutamente un nuovo account tramite SSO.
+
+  Se la persona ha [regole](#regole-personali) o [elaborazioni](#17-elaborazioni-automazione) personali, le finestre per
+  eliminare, ripristinare ed eliminare definitivamente ne indicano il numero, ma né i nomi né il contenuto. Un’istanza in
+  corso si ferma finché l’account è inattivo o eliminato; in seguito la persona la riprende da sé, se non è scaduta.
+  Con l’eliminazione definitiva SAFT annulla le istanze aperte ed elimina anche le pianificazioni; le richieste aperte
+  «per tutti» decadono. Le copie per tutti nate da una richiesta restano, così come il protocollo delle istanze.
 
 Regole di protezione: nessuno può eliminare o disattivare sé stesso. Gli account super-admin possono essere modificati
 solo da super-admin, e agli altri utenti il ruolo `super-admin` non viene nemmeno proposto. La
@@ -1460,7 +1467,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
 | Backup dell’app | app (vuoto: tutte le app attive); salvare anche i file (predefinito attivo); conservare almeno (predefinito 7); conservare i backup (giorni, predefinito 30) | esegue il backup dei dati di ogni app separatamente in `storage/backups/apps` ([backup per app](#15-app-applicazioni-specialistiche)); durante il backup l’app è solo in lettura; se è bloccata o vi è in corso un’importazione o un altro lavoro di scrittura, viene saltata e salvata alla prossima scadenza; di fabbrica un’attività per tutte le app, ogni giorno alle 02:50, modificabile ed eliminabile |
-| Avvia processo | Elaborazione (le elaborazioni per tutti dell’app; le elaborazioni personali le pianifica la proprietaria sull’elaborazione stessa) | avvia l’elaborazione con i valori predefiniti dei suoi parametri, un’elaborazione per tutti senza persona, con la sua approvazione; saltata se l’elaborazione è disattivata, se un’istanza è già aperta o, per un’elaborazione personale, se l’account della proprietaria è disattivato o le manca il diritto; appartiene all’app dell’elaborazione ([capitolo 17](#17-elaborazioni-automazione)) |
+| Avvia processo | Elaborazione (le elaborazioni per tutti dell’app; le elaborazioni personali le pianifica la proprietaria sull’elaborazione stessa) | avvia l’elaborazione con i valori predefiniti dei suoi parametri, un’elaborazione per tutti senza persona, con la sua approvazione; saltata se l’elaborazione è disattivata, se un’istanza è già aperta o, per un’elaborazione personale, se l’account della proprietaria è disattivato o eliminato o le manca il diritto; appartiene all’app dell’elaborazione ([capitolo 17](#17-elaborazioni-automazione)) |
 | Ripulire i file (sistema) | – | elimina i file orfani dei campi file: caricamenti da moduli interrotti, file di record che non esistono più e file senza voce – ogni volta solo dopo 24 ore; l’esecuzione segnala soltanto i file mancanti; predefinito ogni giorno alle 03:00 |
 | Reimpostare i dati dell’app (sistema) | app (le app demo installate, con il nome della loro app); eseguire prima il backup (predefinito attivo) | elimina i **dati** delle app scelte e ricarica lo stato di consegna – tabelle, menu, analisi e diritti restano; i file allegati delle tabelle demo vengono eliminati (salvati prima). Per demo pubbliche; consegnata disattivata ed efficace solo se il server lo consente con `DEMO_RESET=true` (altrimenti «saltata»); predefinito ogni giorno alle 04:00 |
 
@@ -3011,8 +3018,9 @@ Se l’elaborazione ha un’anteprima, decide `schedule.preview` nel JSON:
 - **`skip`:** l’elaborazione prosegue senza conferma; il protocollo annota «Anteprima saltata».
 
 Un avvio viene saltato (con un motivo nel registro delle esecuzioni dell’attività) se l’elaborazione è disattivata, se
-un’istanza è già aperta o, per un’elaborazione personale, se l’account della proprietaria è disattivato o le manca
-*Processi: automazioni personali*. La disattivazione sospende la pianificazione, l’eliminazione dell’elaborazione ne
+un’istanza è già aperta o, per un’elaborazione personale, se l’account della proprietaria è disattivato o eliminato
+o le manca *Processi: automazioni personali*. Per gli stessi motivi un’istanza personale già in corso si ferma; la
+proprietaria la riprende quando il motivo è venuto meno. La disattivazione sospende la pianificazione, l’eliminazione dell’elaborazione ne
 elimina le attività. Lo scheduler o il web-cron fa avanzare il lavoro di un’elaborazione pianificata alla chiamata
 successiva.
 
@@ -3403,8 +3411,9 @@ diritto di vedere la tabella.
   modifiche di altre persone (anche tramite importazione, elaborazioni e regole), non le proprie. Se molti record sono
   interessati in una volta, arrivano 5 messaggi singoli e poi un messaggio riassuntivo con un link alla tabella. Il
   messaggio rimanda al record. Una regola personale non modifica nulla e non impedisce mai il salvataggio.
-- **In pausa:** Senza il diritto, senza accesso alla tabella o con un account inattivo la regola è in pausa; l’elenco
-  ne indica il motivo. Se l’account viene eliminato, SAFT elimina le sue regole personali.
+- **In pausa:** Senza il diritto, senza accesso alla tabella o con un account inattivo o eliminato la regola è in pausa;
+  l’elenco ne indica il motivo. Se l’account viene ripristinato, vale di nuovo. Solo quando l’account viene eliminato
+  definitivamente, SAFT elimina le sue regole personali.
 - **Elenco:** La proprietaria vede le sue regole personali, l’amministrazione dell’app le vede tutte con il distintivo
   «personale» e il filtro **«Regole personali»**. L’amministrazione può consultare e disattivare le regole personali
   altrui (la proprietaria ne viene informata); modificarle può solo la proprietaria. Le regole personali non vengono

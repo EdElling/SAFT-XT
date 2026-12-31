@@ -2562,6 +2562,21 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   je Definition und Baustein einmal in 24 Stunden (`Cache::add`). Ein neuer Baustein mit Empfängern ruft sie auf.
 - **Tests:** `NoRecipientTest`, `HumanBlockTest`.
 
+**Persönliche Definitionen und das Konto (B-308, Nr. 116).**
+
+- **Löschen:** `User::booted()` ruft bei `forceDeleting` `PersonalAutomations::remove()`; `User::forceDelete()` läuft in
+  einer Transaktion. Ein gewöhnliches `delete()` (Papierkorb) lässt die Definitionen stehen. Ein endgültiges Löschen
+  über den Query Builder umgeht das und hinterliesse Definitionen ohne `owner_id`, die wie Definitionen für alle
+  aussehen.
+- **Laufzeit:** `ProcessRunner::advance()` prüft vor jedem Stück `PersonalAutomations::problem()` und hält mit `paused`
+  an; `ProcessService::reopen()` setzt nach dem Warten auf eine Arbeit die Eigentümerin als Handelnde. Ohne Person
+  gelten keine Zeilenrechte, ein neuer Weg zum Fortsetzen braucht deshalb dieselbe Prüfung.
+- **Anzeige:** `ProcessDefinition::ownerName()` statt `owner?->name`: Im Papierkorb liefert die Beziehung null.
+  `PersonalAutomationHint` (`trashing()`, `restoring()`, `erasing()`) zeigt nur Anzahlen.
+- **Migration 172** räumt Verwaiste auf: ohne `owner_id`, geltende Version ohne `approved_at`. Wer `current_version`
+  einer Definition für alle ohne Freigabe setzt, bricht diese Unterscheidung.
+- **Tests:** `PersonalAutomationsOfAccountTest`, `PersonalRuleTest`, Browser `RulesTest` (REG-32).
+
 **Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
 
 - **Muster:** `App\Processes\Patterns\ProcessPattern` (abstrakt: `key()`, `version()`, `assignees()`, `usesDays()`,

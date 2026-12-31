@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Base\User as BaseUser;
 use App\Models\Concerns\HasAuditLog;
+use App\Processes\PersonalAutomations;
 use App\Support\AppLocale;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -39,14 +41,20 @@ class User extends BaseUser implements FilamentUser, HasAppAuthentication, HasAp
     public const string ROLE_DEFAULT = 'benutzer';
 
     /**
-     * Persönliche Regeln gehen mit dem Konto (B-142 P2.4, Nr. 82): `owner_id` würde sonst leer, und die
-     * Regel sähe aus wie eine Regel für alle.
+     * Persönliche Regeln und Läufe gehen erst mit dem endgültigen Löschen (B-308, Nr. 116): `owner_id` würde sonst
+     * leer, und sie sähen aus wie Definitionen für alle. Im Papierkorb ruhen sie.
      */
     protected static function booted(): void
     {
-        static::deleting(static function (self $user): void {
-            ProcessDefinition::query()->rules()->where('owner_id', $user->id)->get()->each->delete();
+        static::forceDeleting(static function (self $user): void {
+            app(PersonalAutomations::class)->remove($user);
         });
+    }
+
+    /** In einer Transaktion: Scheitert das Löschen des Kontos, bleiben seine persönlichen Regeln und Läufe. */
+    public function forceDelete(): ?bool
+    {
+        return DB::transaction(fn (): ?bool => parent::forceDelete());
     }
 
     /** Spiegelt die DB-Defaults, damit das Audit-Log keine Phantom-Änderungen erzeugt. */

@@ -602,12 +602,21 @@ déjà été nettoyé (après 30 jours) ; les documents dans l’enregistrement 
 
 - Il est **désactivé** (vous avez reçu un message indiquant qui l’a fait) : remettez « Actif » sous « Modifier » et
   réactivez le planning dans la boîte de dialogue **« Planning »**.
-- Il vous manque le droit **« Processus: automatisations personnelles »** ou votre compte est désactivé : la tâche est
-  ignorée avec ce motif.
+- Il vous manque le droit **« Processus: automatisations personnelles »** ou votre compte était désactivé ou supprimé :
+  la tâche est ignorée avec ce motif. Dès que votre compte est de nouveau actif, le traitement démarre à la prochaine
+  échéance.
 - Une instance est encore **ouverte**, p. ex. elle attend votre confirmation de l’aperçu : confirmez-la ou
   interrompez-la.
 
 Voir [manuel d’utilisation 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
+
+### Mon compte était supprimé et a été restauré. Mes règles et traitements personnels sont-ils encore là ?
+
+Oui. Tant que votre compte était supprimé ou désactivé, ils étaient en pause ; ils s’appliquent maintenant de nouveau,
+plannings compris. Un traitement qui aurait travaillé pendant ce temps est « Suspendu » : ouvrez-le et choisissez
+**« Reprendre »**. S’il a expiré entre-temps, relancez-le. Les règles et traitements personnels ne sont perdus que
+lorsque l’administration supprime un compte **définitivement** ; même alors, les copies pour tous restent. Voir
+[manuel d’utilisation 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
 
 ### Pourquoi un traitement lancé selon le planning attend-il au lieu de s’exécuter ?
 

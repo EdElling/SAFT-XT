@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * Entwurf. Anlegen braucht *Eigene Automatisierungen* der App, höchstens `commands.personal_rules_max` je Person und App.
  *
  * Sie ruht (dormant()), wenn das Konto inaktiv ist, das Recht fehlt oder die Eigentümerin die Tabelle nicht mehr sehen
- * darf; gelöscht wird sie mit dem Konto (User::booted()).
+ * darf; gelöscht wird sie erst mit dem endgültigen Löschen des Kontos (Nr. 116).
  */
 final readonly class PersonalRules
 {

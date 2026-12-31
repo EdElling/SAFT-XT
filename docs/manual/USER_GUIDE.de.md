@@ -1061,6 +1061,10 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
   entfernen“** im selben Dialog beendet ihn. Hat der Lauf eine Vorschau, wartet er nach Zeitplan auf Ihre Bestätigung,
   und Sie bekommen eine Mitteilung mit Link; steht im JSON `"schedule": { "preview": "skip" }`, läuft er ohne
   Bestätigung durch. Ist Ihr Konto deaktiviert oder fehlt Ihnen das Recht, startet er nicht.
+- **Angehalten:** Wird Ihr Konto deaktiviert oder gelöscht oder entfällt Ihr Recht, während der Lauf arbeitet, hält er an
+  und nennt den Grund. Ist Ihr Konto wieder aktiv und das Recht da, setzen Sie ihn auf seiner Seite mit
+  **„Fortsetzen“** fort, sofern er nicht verfallen ist. Ihre persönlichen Läufe und Regeln bleiben erhalten, solange
+  Ihr Konto wiederhergestellt werden kann.
 - **Kopieren:** **„Kopieren“** legt eine inaktive Kopie als Ihren persönlichen Lauf an, ohne Zeitplan und Instanzen.
 - **Abschalten:** Wer die Läufe der App verwaltet, kann Ihren Lauf **abbrechen** und **abschalten**, aber nicht ändern
   oder starten; Sie bekommen dann eine Mitteilung mit dem Namen der Person. Ein abgeschalteter Lauf startet auch nach

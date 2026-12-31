@@ -67,6 +67,9 @@ return [
         ],
     ],
     'messages' => [
+        'owner_inactive' => 'Angehalten: Das Konto der Person, der der Lauf gehört, ist deaktiviert oder gelöscht.',
+        'owner_right' => 'Angehalten: Der Person, der der Lauf gehört, fehlt das Recht „Eigene Automatisierungen“.',
+        'owner_deleted' => 'Abgebrochen: Das Konto der Person, der der Lauf gehörte, wurde endgültig gelöscht.',
         'adhoc_step' => 'Schritt „:step“.',
         'cancelled' => 'Abgebrochen.',
         'process_done' => 'Prozess beendet.',

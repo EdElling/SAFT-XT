@@ -67,6 +67,9 @@ return [
         ],
     ],
     'messages' => [
+        'owner_inactive' => 'Suspendu : le compte de la personne à qui appartient le traitement est désactivé ou supprimé.',
+        'owner_right' => 'Suspendu : la personne à qui appartient le traitement n’a pas le droit « Automatisations personnelles ».',
+        'owner_deleted' => 'Annulé : le compte de la personne à qui appartenait le traitement a été supprimé définitivement.',
         'adhoc_step' => 'Étape « :step ».',
         'cancelled' => 'Annulé.',
         'process_done' => 'Processus terminé.',

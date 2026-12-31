@@ -131,7 +131,7 @@ return [
         'shared' => 'Nur Regeln für alle',
         'show' => 'Ansehen',
         'dormant' => [
-            'inactive' => 'ruht: Konto inaktiv',
+            'inactive' => 'ruht: Konto inaktiv oder gelöscht',
             'right' => 'ruht: Recht „Eigene Automatisierungen“ fehlt',
             'table' => 'ruht: Tabelle nicht mehr sichtbar',
         ],

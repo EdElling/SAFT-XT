@@ -33,6 +33,17 @@ return [
         'soft' => 'Le compte est placé dans la corbeille. La personne ne peut plus se connecter, pas même par authentification unique, et n’obtient pas de nouveau compte de cette manière. Le compte peut être restauré ; son nom reste visible dans le journal des modifications.',
         'force' => 'Le compte est supprimé définitivement, ainsi que ses liaisons SSO. Si la personne se connecte plus tard par authentification unique, un nouveau compte peut être créé (provisionnement automatique ou liaison par e-mail). Le journal des modifications n’affiche alors plus que le numéro de l’utilisateur au lieu du nom.',
     ],
+    // Persönliche Regeln und Läufe beim Löschen und Wiederherstellen (B-308)
+    'personal' => [
+        'heading' => 'Automatisations personnelles',
+        'rules' => '{1} 1 règle|[2,*] :count règles',
+        'runs' => '{1} 1 traitement|[2,*] :count traitements',
+        'trashing' => 'Créé à titre personnel : :list. Tout reste en veille jusqu’à la restauration du compte. Les instances ouvertes sont suspendues et expirent après leur délai d’attente.',
+        'restoring' => 'Créé à titre personnel : :list. Tout s’applique de nouveau ensuite, à condition que le compte soit actif. La personne reprend elle-même les instances suspendues.',
+        'erasing' => 'Créé à titre personnel : :list. Tout est également supprimé, y compris les plannings. Les copies pour tous restent.',
+        'open' => '{1} 1 instance ouverte est annulée.|[2,*] :count instances ouvertes sont annulées.',
+        'requests' => '{1} 1 demande ouverte « pour tous » devient caduque.|[2,*] :count demandes ouvertes « pour tous » deviennent caduques.',
+    ],
     'usages' => [
         'title' => 'Utilisé dans',
         'help' => 'Règles, traitements et processus qui désignent cette personne comme destinataire sous « Personnes désignées ».',

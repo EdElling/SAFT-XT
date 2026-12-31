@@ -131,7 +131,7 @@ return [
         'shared' => 'Règles pour tous seulement',
         'show' => 'Afficher',
         'dormant' => [
-            'inactive' => 'en veille : compte inactif',
+            'inactive' => 'en veille : compte inactif ou supprimé',
             'right' => 'en veille : droit « Automatisations personnelles » manquant',
             'table' => 'en veille : table plus visible',
         ],
