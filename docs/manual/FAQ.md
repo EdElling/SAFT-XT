@@ -749,7 +749,8 @@ rule the trial run shows it.
 Open the person under *Users* and there the tab **"Used in"**. It lists the rules, runs and processes that name them
 under "Specific people" and says whether they are the only recipient there. Enter someone else there first and approve
 the new version. SAFT also points this out when you deactivate, delete or remove the person from a role, but blocks
-nothing. If only a number is shown instead of a name, ask those who manage the processes of that app (see
+nothing. If nobody is left, records can still be saved: messages and emails are dropped, tasks are completed by those who
+manage the processes, and the bell tells them. If only a number is shown instead of a name, ask those who manage the processes of that app (see
 [Administrator guide, chapter 1](ADMIN_GUIDE.md#1-users)).
 
 ### Where is the switch "Detailed log"?

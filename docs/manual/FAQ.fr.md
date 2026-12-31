@@ -800,7 +800,8 @@ traitement indique le nombre de personnes écartées ; pour une règle, l’essa
 Ouvrez la personne sous *Utilisateurs*, puis l’onglet **« Utilisé dans »**. Il cite les règles, traitements et processus
 qui la nomment sous « Personnes désignées » et indique si elle y est le seul destinataire. Indiquez-y d’abord quelqu’un
 d’autre et approuvez la nouvelle version. SAFT le signale aussi quand vous désactivez, supprimez ou retirez la personne
-d’un rôle, mais ne bloque rien. Si un nombre figure à la place d’un nom, adressez-vous à la gestion des processus de
+d’un rôle, mais ne bloque rien. S’il ne reste personne, les enregistrements peuvent toujours être sauvegardés : les
+messages et e-mails ne sont pas envoyés, la gestion des processus effectue les tâches et la cloche l’en avertit. Si un nombre figure à la place d’un nom, adressez-vous à la gestion des processus de
 cette app (voir [Manuel d’administration, chapitre 1](ADMIN_GUIDE.fr.md#1-utilisateurs)).
 
 ### Où se trouve le réglage « Journal détaillé » ?

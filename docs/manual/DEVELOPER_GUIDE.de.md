@@ -643,7 +643,8 @@ darf, bekommt dieselbe Antwort wie bei einer unbekannten (`commands.unknown_inst
 E-Mails (seit API 1.20): `mail` schickt eine E-Mail an Personen und Adressen; die angemeldete Person braucht das
 App-Recht *E-Mails: versenden* (`mail.send`). `document.generate` mit `send: true` schickt das Dokument an die Adresse
 der Vorlage (Recht *Dokumente: versenden*). Versandt wird nach dem Commit, im Probelauf nicht; die Ausgabe nennt nur
-die Zahl der Empfänger (`recipients`, `sent`), nie Adressen. Keine gültige Adresse: `commands.mail_no_address`.
+die Zahl der Empfänger (`recipients`, `sent`), nie Adressen. Keine gültige Adresse: `commands.mail_no_address`;
+in Regeln, Läufen und Prozessen entfällt eine E-Mail ohne Empfänger stattdessen (Nr. 115).
 
 ```php
 Saft::command('mail', ['to' => ['role' => 'Buchhaltung', 'addresses' => ['revision@example.ch']],
@@ -2226,7 +2227,8 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   Die Instanz wartet mit `position = {"wait": "task", "task": <id>}`; `ProcessInstance::waitsForTask()`, Anzeige
   `WAITING_TASK`. Endet eine Instanz, schliesst ein `updated`-Hook ihre offenen Aufgaben (`HumanTasks::closeFor()`).
 - **Dienst `App\Processes\HumanTasks`** (scoped singleton): `resolve()` (Rolle bleibt Rolle, `starter`/`user` werden zu
-  Personen), `open()` (wirft `tasks.no_assignee`, Glocke über `Bell` nach dem Commit), `complete()` (Sperre der Zeile,
+  Personen), `open()` (ohne Zugewiesene Glocke `unassigned` an die Verwaltung; `tasks.no_assignee` nur mit
+  `assigneeRequired`, Nr. 115; Glocke über `Bell` nach dem Commit), `complete()` (Sperre der Zeile,
   App-Sperre, Ergebnis über `ProcessService::params()`, dann `ProcessService::continueAfterTask()`), `remind()`,
   `remindDue()` (To-dos mit erreichter Frist, aus `ProcessResumeTask`), `visibleQuery()`/`canSee()`/`canComplete()`
   (Mitglied der App, Rolle, Person oder *Prozesse: verwalten*, Leserecht auf den Datensatz über
@@ -2539,8 +2541,7 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 
 - **Erhebung:** `ProcessUsages::ofPeople($ids, $appIds)` liefert je Person `PersonUsage` (Definition, Versionen) mit
   `PersonPlace` je Baustein: `command`, `table`, `live` (aktuelle, aktive Version oder offene Instanz), `receives`,
-  `sole` (ohne alle übergebenen Personen bleibt niemand), `blocksSaving` (Regel mit `mail` oder `task.create` ohne
-  Empfänger). Nur Definitionen für alle; geprüft werden nur Dokumente, die eine der IDs enthalten.
+  `sole` (ohne alle übergebenen Personen bleibt niemand). Nur Definitionen für alle; geprüft werden nur Dokumente, die eine der IDs enthalten.
 - **Meldung:** Die Prüfer melden Bausteine mit `to.users` an `ProcessReferences::people($pfad, $block, $tabelle)`. Ein
   neuer Block oder Befehl mit Empfängern meldet dort, sonst fehlt die Tabelle für `receives` und `sole`.
 - **Anzeige:** `PersonUsagesRelationManager` (Reiter) und `PersonUsageHint` (`whenDeactivating()`, `leaving()`,
@@ -2549,6 +2550,17 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Stolperstein:** Filament speichert Relationen (Rollen) direkt nach `beforeSave()` und vor `handleRecordUpdate()`. Wer
   den Stand vorher braucht, liest ihn in `beforeSave()`.
 - **Tests:** `PersonUsagesTest`, Browser `RulesTest` (REG-27, REG-28).
+
+**Kein Empfänger mehr (B-307, Nr. 115).**
+
+- **Regel:** In Regeln, Läufen und Prozessen ist ein fehlender Empfänger kein Fehler; `CommandContext::direct()` (Aufruf
+  über `Saft::command()` oder aus SAFT selbst) behält `commands.mail_no_address` und `tasks.no_assignee`. In Läufen und
+  Prozessen bleibt der Fehler auch, wenn `mail` nur eine leere Adresse nennt.
+- **Ausgabe:** `recipients: 0` ohne `withheld`; `ProcessStepMessage::noRecipient()` erkennt es für das Protokoll
+  (`processes.ui.steps.no_recipient`) und den Probelauf (`rules.trace.mailed_nobody`, `notified_nobody`).
+- **Meldung:** `ProcessNotices::withoutRecipient()` nach dem Commit an die Verwaltung, nur bei `role` oder `to.users`,
+  je Definition und Baustein einmal in 24 Stunden (`Cache::add`). Ein neuer Baustein mit Empfängern ruft sie auf.
+- **Tests:** `NoRecipientTest`, `HumanBlockTest`.
 
 **Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
 

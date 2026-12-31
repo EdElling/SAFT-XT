@@ -26,11 +26,6 @@ final readonly class PersonUsage
         return array_any($this->places, static fn (PersonPlace $place): bool => $place->sole);
     }
 
-    public function blocksSaving(): bool
-    {
-        return array_any($this->places, static fn (PersonPlace $place): bool => $place->blocksSaving);
-    }
-
     /** @return list<string> Befehle ohne Doppelte */
     public function commands(): array
     {

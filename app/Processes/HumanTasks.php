@@ -33,7 +33,8 @@ use Illuminate\Support\Facades\DB;
  * zu erledigen und zu schliessen.
  *
  * - **Zuweisung:** an eine Rolle der App (gilt für alle, die sie haben, auch für spätere) und bzw. oder an Personen
- *   (beim Anlegen aufgelöst). Findet sich niemand, scheitert das Anlegen mit `tasks.no_assignee`.
+ *   (beim Anlegen aufgelöst). Findet sich niemand, entsteht sie trotzdem, und die Verwaltung der Prozesse erfährt es
+ *   (B-307, Nr. 115); nur ein direkter Aufruf des Befehls scheitert mit `tasks.no_assignee`.
  * - **Sichtbar und erledigbar** für aktive Mitglieder der App, denen sie zugewiesen ist, und für die Verwaltung der
  *   Prozesse der App; hängt sie an einem Datensatz, nur mit Leserecht darauf (Tabelle und Zeilenrecht). Wer zuerst
  *   erledigt, erledigt für alle.
@@ -85,13 +86,13 @@ final class HumanTasks
      * @param  array<string, mixed>  $attributes  Spalten von human_tasks ohne Zustand
      * @param  list<int>  $userIds
      *
-     * @throws BusinessRuleException mit Code tasks.no_assignee, wenn niemand sie erledigen könnte
+     * @throws BusinessRuleException mit Code tasks.no_assignee, wenn $assigneeRequired und niemand sie erledigen könnte
      */
-    public function open(array $attributes, ?int $roleId, array $userIds): HumanTask
+    public function open(array $attributes, ?int $roleId, array $userIds, bool $assigneeRequired = false): HumanTask
     {
         $recipients = $this->recipients($roleId, $userIds, isset($attributes['app_id']) ? (int) $attributes['app_id'] : null);
 
-        if ($recipients === []) {
+        if ($recipients === [] && $assigneeRequired) {
             throw new BusinessRuleException(__('human_tasks.errors.no_assignee', ['title' => Translations::pick(is_array($attributes['title'] ?? null) ? $attributes['title'] : null, '–')]), 'tasks.no_assignee');
         }
 
@@ -99,9 +100,14 @@ final class HumanTasks
         $task->users()->sync($userIds);
         $this->forget();
 
-        // Glocke nur für Zugewiesene mit Sicht auf den Datensatz (B-291); sieht ihn niemand, erfährt es die Verwaltung.
+        // Glocke nur für Zugewiesene mit Sicht auf den Datensatz (B-291); sieht ihn niemand oder ist niemand da (B-307),
+        // erfährt es die Verwaltung.
         $seeing = $this->seeing($recipients, $task);
-        $kind = $seeing === [] ? 'unseen' : 'new';
+        $kind = match (true) {
+            $recipients === [] => 'unassigned',
+            $seeing === [] => 'unseen',
+            default => 'new',
+        };
         $notified = $seeing === [] ? $this->managers($task->app_id) : $seeing;
 
         WriteContext::afterCommit(static function () use ($task, $notified, $kind): void {
@@ -381,7 +387,7 @@ final class HumanTasks
             ->filter(static fn (User $user): bool => ProcessPermissions::canManage($user, $appId))->values()->all();
     }
 
-    /** @param  'new'|'reminder'|'unseen'  $kind */
+    /** @param  'new'|'reminder'|'unseen'|'unassigned'  $kind */
     private static function bell(User $user, HumanTask $task, string $kind): void
     {
         $previous = App::getLocale();
@@ -394,10 +400,13 @@ final class HumanTasks
                 ->title(__('human_tasks.notifications.'.$kind))
                 ->actions([Action::make('open')->label(__('human_tasks.notifications.open'))->url(MyTaskResource::getUrl('view', ['record' => $task], panel: 'admin'))]);
 
-            if ($task->record_key === null) {
-                $notification->body($task->displayTitle());
-            } elseif ($kind === 'unseen') {
-                $notification->body(__('human_tasks.notifications.unseen_body'));
+            $body = array_filter([
+                $task->record_key === null ? $task->displayTitle() : null,
+                in_array($kind, ['unseen', 'unassigned'], true) ? __('human_tasks.notifications.'.$kind.'_body') : null,
+            ]);
+
+            if ($body !== []) {
+                $notification->body(implode(' – ', $body));
             }
 
             Bell::send($user, $kind !== 'new' ? $notification->warning() : $notification->info());

@@ -134,6 +134,8 @@ return [
         'mails_failed_body' => 'Il server di posta ha rifiutato l’invio o non era raggiungibile. I record sono salvati; i passi interessati sono segnalati nel protocollo. Nulla viene reinviato automaticamente.',
         'mails_failed_person' => '{1} 1 e-mail non inviata|[2,*] :count e-mail non inviate',
         'mails_failed_person_body' => 'Il server di posta ha rifiutato l’invio o non era raggiungibile. Tutto è comunque salvato; nulla viene reinviato automaticamente.',
+        'no_recipient' => '«:name» non ha più destinatari',
+        'no_recipient_body' => 'Una notifica o un’e-mail non è stata inviata: le persone scelte non sono più disponibili oppure il ruolo non ha membri. Indichi qualcun altro. Questo avviso compare al massimo una volta al giorno.',
         'adhoc' => 'Esecuzione',
     ],
     'approval' => [
@@ -1379,6 +1381,7 @@ return [
             'task_outcome' => ['approved' => 'Approvato da :user', 'rejected' => 'Respinto da :user', 'entered' => 'Inserito da :user', 'confirmed' => 'Preso visione da :user'],
             'withheld' => '{1} 1 persona esclusa: non può vedere il record|[2,*] :count persone escluse: non possono vedere il record',
             'withheld_all' => '{1} Non inviato, 1 persona esclusa: non può vedere il record|[2,*] Non inviato, :count persone escluse: non possono vedere il record',
+            'no_recipient' => 'Non inviato: non c’è alcun destinatario',
             'command' => 'Comando',
             'duration' => 'Durata',
             'status' => [

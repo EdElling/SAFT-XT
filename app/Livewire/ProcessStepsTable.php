@@ -108,7 +108,8 @@ class ProcessStepsTable extends Component implements HasActions, HasSchemas, Has
                     ->label(__('processes.ui.fields.message'))
                     ->state(static fn (ProcessStep $record): ?string => ProcessStepMessage::for($record->error_code, $record->error_field, $hitTable)
                         ?? ProcessStepMessage::taskOutcome((array) ($record->output ?? []))
-                        ?? ProcessStepMessage::withheld((array) ($record->output ?? [])))
+                        ?? ProcessStepMessage::withheld((array) ($record->output ?? []))
+                        ?? (ProcessStepMessage::noRecipient((array) ($record->output ?? [])) ? __('processes.ui.steps.no_recipient') : null))
                     ->tooltip(static fn (ProcessStep $record): ?string => $record->error_code)
                     ->placeholder('–')
                     ->wrap(),

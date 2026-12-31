@@ -41,6 +41,16 @@ final class ProcessStepMessage
     }
 
     /**
+     * Mitteilung oder E-Mail ganz ohne Empfänger (B-307, Nr. 115): weggefallene Personen, leere Rolle oder leeres Feld.
+     *
+     * @param  array<string, mixed>  $output
+     */
+    public static function noRecipient(array $output): bool
+    {
+        return array_key_exists('recipients', $output) && (int) $output['recipients'] === 0 && (int) ($output['withheld'] ?? 0) === 0;
+    }
+
+    /**
      * Zeile eines erledigten Schritts für Menschen (`human`, B-142 P3.3, Nr. 88): wer wie entschieden hat, ohne Werte.
      *
      * @param  array<string, mixed>  $output

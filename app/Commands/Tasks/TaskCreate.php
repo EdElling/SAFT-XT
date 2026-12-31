@@ -135,7 +135,7 @@ final class TaskCreate implements Command
             'record_key' => $table === null ? null : (string) $record['id'],
             'due_at' => isset($input['due']) && is_string($input['due']) ? CarbonImmutable::parse($input['due']) : null,
             'created_by' => $context->user?->id,
-        ], $roleId, $users);
+        ], $roleId, $users, assigneeRequired: $context->direct());
 
         return new CommandResult(['created' => true, 'task' => $task->uuid]);
     }

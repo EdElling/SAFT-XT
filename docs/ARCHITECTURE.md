@@ -2604,7 +2604,7 @@ no. n".
        read access to it (table and row access through `RecordChoices::labelOf()`); a task that is not visible
        answers with 404. The app's management (*Processes: manage*) sees and completes every open task. Whoever
        completes first completes for everyone (row lock). If nobody is found, the piece fails (`tasks.no_assignee`)
-       with a notice per no. 86 item 6. A task carries a record only in a process for a record (no. 87); a “record”
+       with a notice per no. 86 item 6 (replaced by no. 115: the task is created anyway). A task carries a record only in a process for a record (no. 87); a “record”
        parameter only appears in the text.
     4. **Deadline:** stored as `wake_at` of the instance and `due_at` of the task. With `on_timeout` the task becomes
        “expired”, the branch runs, then execution continues after the block. Without `on_timeout` the instance does
@@ -2781,7 +2781,8 @@ no. n".
        and text as one text or per language; people get their language, addresses the default language of the
        installation (`AppLocale::pick()`). Plain text (`App\Mail\ProcessMail`), sender from the settings, name from
        the letterhead of the app, optional reply-to address. Sent after the commit (`WriteContext::afterCommit()`),
-       not in a trial. No valid address is an error of the hit (`commands.mail_no_address`). Output `recipients`
+       not in a trial. No valid address is an error of the hit (`commands.mail_no_address`; without a recipient
+       see no. 115). Output `recipients`
        (level 1) and `sent` (level 0), no addresses.
     2. **`document.generate` with `send: true`:** the document as an attachment to the address of the template, with
        subject and text of the template, via `DocumentMailer` (no second sending path; with a declared effect without
@@ -3528,7 +3529,8 @@ no. n".
        (`processes.users_invalid`, `users_max`, `users_assistant`). An inactive, deleted or departed person without
        sight of the table is reported by the check as the warning `processes.recipient_gone` and is silently left out
        when sending. An error would invalidate the approval via `ProcessApproval::problem()` and stop every rule naming
-       the person. If nobody remains for `mail` or `task.create`, the command fails as for an empty role.
+       the person. If nobody remains for `mail` or `task.create`, the command fails as for an empty role (replaced by
+       no. 115).
     5. **Interface:** "Specific people" as a searchable multiple choice next to "Role" and "Person from field" in
        `NotifyFields` (thus in rule, run, block editor and `human`) and `MailFields`, built by
        `ParamInputs::peopleSelect()` like the parameter type "person"; people who dropped out stay visible as "Name (no
@@ -3842,6 +3844,7 @@ no. n".
         per action in operation, and that stays so.
      4. **Tasks are always created.** For them only their own record counts, because it already decides who sees them
         (no. 88). Bell and reminder go to assigned people with sight; if nobody sees it, to the process managers.
+        If nobody is assigned at all, no. 115 applies.
      5. **Not checked:** free addresses, values of linked records and aggregates in the text, attachments, and calls by
         plugins via `Saft::command()`.
      *Why:* title and text carry values via placeholders; until now they could reach people to whom row access denies
@@ -3870,5 +3873,28 @@ no. n".
      `PersonUsagesRelationManager`; `ProcessUsages::ofPeople()`, `ProcessReferences::people()`,
      `ProcessPermissions::seesPersonUsage()`. Names of accounts in the recycle bin stay readable in note and choice. No
      migration, no new permission, no new `.env` variable, plugin API unchanged. Follow-up issues: replace a person
-     (B-306, #310), a rule without a recipient stops saving (B-307, #311), personal rules and runs on deletion (B-308,
+     (B-306, #310), a rule without a recipient stops saving (B-307, #311; implemented, see no. 115), personal rules and runs on deletion (B-308,
      #312).
+115. **No recipient left stops nothing: messages and emails are dropped, tasks are created anyway, the managers are told**
+     (31.12.2026, B-307, EdElling/SAFT-XT-planung#311, RULES.md §6; WORKFLOWS.md §9 guardrails 7 and 12,
+     CONFIG_PERSPECTIVE.md §8 guardrails 1 and 7; replaces no. 88 item 3 and no. 105 item 4 for the case “nobody left”,
+     addendum to no. 91, 113 and 114). Decided (go 31.12.2026) and implemented:
+     1. **For every kind of recipient**, in rules, runs and processes: fixed people who dropped out, an empty role, an
+        empty person field.
+     2. **`notify` and `mail` are dropped without an error**, with `recipients: 0`. Not as `withheld`: that means “may not
+        see the record” and would be wrong here. Log and trial run say “there is no recipient”.
+     3. **Tasks (`human`, `task.create`) are always created**, without assignees with the bell “Task without a recipient”
+        to the process managers, who can complete them. An instance keeps its version; a person who dropped out could not
+        be replaced there, so an error would be final. With a role, whoever gets it later sees the task.
+     4. **Who is told:** for `notify` and `mail` the bell rings for the managers if the definition names a role or fixed
+        people, after the commit and at most once in 24 hours per block. An empty field (person, address) is a matter of
+        the data and reports nothing. One-off instances of the assistant have no definition; there the log shows it.
+     5. **Errors that stay:** an invalid address; in runs and processes an email naming only an empty address (so the hit
+        stays visible in the log), in rules it is dropped; direct calls via `Saft::command()`.
+     6. **Notes on the user (no. 114):** the sentence that records can no longer be saved and `PersonPlace::$blocksSaving`
+        are gone; the note “No recipient will be left” says what happens.
+     *Why:* a person leaving must stop neither the saving of a table nor running processes. A silent drop would go
+     unnoticed; hence the notice to those who can change the automation.
+     *Consequence:* `CommandContext::direct()`, `ProcessStepMessage::noRecipient()`,
+     `ProcessNotices::withoutRecipient()`, `HumanTasks::open(assigneeRequired:)`. No migration, no new permission, no new
+     `.env` variable, plugin API unchanged. A permanent list “recipient missing” stays B-306 (#310).

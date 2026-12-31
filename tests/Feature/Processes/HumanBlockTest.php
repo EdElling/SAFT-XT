@@ -218,17 +218,19 @@ class HumanBlockTest extends ProcessTestCase
         }
     }
 
-    public function test_the_management_completes_any_task_and_a_task_without_anyone_fails_the_instance(): void
+    public function test_the_management_completes_any_task_and_a_task_without_anyone_waits_for_them(): void
     {
         $definition = $this->process($this->approval());
         $manager = $this->person([self::manage(), ...self::dataRights('view')], 'Verwaltung');
 
-        // Niemand hat die Rolle „Leitung“: die Instanz scheitert gleich beim Anlegen der Aufgabe.
+        // Niemand hat die Rolle „Leitung“ (B-307): Die Aufgabe entsteht, die Verwaltung erfährt es; wer die Rolle später
+        // bekommt, sieht sie auch.
         $orphan = $this->start($definition, ['rechnung' => $this->invoices['R-1']]);
-        $this->assertSame(ProcessInstance::FAILED, $orphan->status);
-        $this->assertSame(0, HumanTask::query()->count());
+        $this->assertSame(ProcessInstance::WAITING, $orphan->status);
+        $this->assertContains(__('human_tasks.notifications.unassigned'), $this->titles($manager));
 
-        $this->leader();
+        $leader = $this->leader();
+        $this->assertTrue(app(HumanTasks::class)->canComplete($leader, $orphan->waitingTask()));
         $instance = $this->start($definition, ['rechnung' => $this->invoices['R-1']]);
         $task = $instance->waitingTask();
 

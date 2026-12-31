@@ -54,6 +54,8 @@ return [
         'reminder' => 'Scadenza raggiunta',
         'unseen' => 'Compito che nessuno vede',
         'unseen_body' => 'Nessuna delle persone a cui il compito è assegnato può vedere il suo record. Dia al ruolo l’accesso al record oppure svolga il compito personalmente.',
+        'unassigned' => 'Compito senza destinatario',
+        'unassigned_body' => 'Nessuna delle persone a cui il compito è assegnato può svolgerlo: le persone non sono più disponibili, il ruolo è vuoto oppure il campo non indica nessuno. Svolga il compito personalmente oppure indichi qualcun altro nell’automazione.',
         'open' => 'Apri',
         'completed' => 'Compito svolto',
     ],

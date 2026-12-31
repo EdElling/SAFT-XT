@@ -54,6 +54,8 @@ return [
         'reminder' => 'Échéance atteinte',
         'unseen' => 'Tâche que personne ne voit',
         'unseen_body' => 'Aucune des personnes à qui la tâche est attribuée n’a le droit de voir son enregistrement. Donnez-en l’accès au rôle ou effectuez la tâche vous-même.',
+        'unassigned' => 'Tâche sans destinataire',
+        'unassigned_body' => 'Aucune des personnes à qui la tâche est attribuée ne peut l’effectuer : elles ne sont plus disponibles, le rôle est vide ou le champ ne désigne personne. Effectuez la tâche vous-même ou indiquez quelqu’un d’autre dans l’automatisation.',
         'open' => 'Ouvrir',
         'completed' => 'Tâche effectuée',
     ],

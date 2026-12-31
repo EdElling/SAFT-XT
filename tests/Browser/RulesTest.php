@@ -652,7 +652,8 @@ class RulesTest extends DuskTestCase
             $browser->script("document.getElementById('form.is_active').click()");
             $browser->waitForText('Fest gewählter Empfänger', 15)
                 ->assertSee('Anna Muster: bekommt danach nichts mehr aus „Spesen mailen“')
-                ->assertSee('Datensätze lassen sich danach nicht mehr speichern');
+                ->assertSee('Aufgaben gehen an die Verwaltung der Prozesse')
+                ->assertDontSee('nicht mehr speichern');
             $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
         });
 

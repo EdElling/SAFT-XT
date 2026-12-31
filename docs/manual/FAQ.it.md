@@ -774,7 +774,8 @@ numero delle persone escluse; per una regola lo mostra la prova.
 Aprite la persona in *Utenti* e lì la scheda **«Utilizzato in»**. Elenca le regole, le elaborazioni e i processi che la
 indicano sotto «Persone specifiche» e dice se lì è l’unico destinatario. Indicate prima qualcun altro e approvate la
 nuova versione. SAFT lo segnala anche quando disattivate, eliminate o rimuovete la persona da un ruolo, ma non blocca
-nulla. Se al posto di un nome compare solo un numero, rivolgetevi a chi gestisce i processi di quell’app (vedi
+nulla. Se non resta nessuno, i record si possono ancora salvare: i messaggi e le e-mail non vengono inviati, i compiti li
+svolge chi gestisce i processi, che riceve un avviso nella campanella. Se al posto di un nome compare solo un numero, rivolgetevi a chi gestisce i processi di quell’app (vedi
 [Manuale di amministrazione, capitolo 1](ADMIN_GUIDE.it.md#1-utenti)).
 
 ### Dov’è l’opzione «Registro dettagliato»?

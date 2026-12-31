@@ -156,6 +156,8 @@ return [
         'children' => '« :table » : :count enregistrements enfants, dont :changed modifiés',
         'notified' => 'notifierait :count personne(s) (non envoyé lors d’un essai)',
         'mailed' => 'enverrait :count e-mail(s) (non envoyé lors de l’essai)',
+        'notified_nobody' => 'ne notifie personne : il n’y a aucun destinataire',
+        'mailed_nobody' => 'n’envoie aucun e-mail : il n’y a aucun destinataire',
         'withheld' => '{1} 1 personne écartée : elle n’a pas le droit de voir l’enregistrement|[2,*] :count personnes écartées : elles n’ont pas le droit de voir l’enregistrement',
         'circle' => 'La modification déclenche à nouveau la règle « :rule » ; elle ne s’exécute qu’une fois par sauvegarde et par enregistrement',
         'process_start' => 'démarrerait le processus « :process » pour cet enregistrement (non démarré lors de l’essai)',

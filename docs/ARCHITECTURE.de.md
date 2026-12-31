@@ -2698,7 +2698,8 @@ durch Nr. n“ markiert.
        hängt, nur mit Leserecht darauf (Tabelle und Zeilenrecht über `RecordChoices::labelOf()`); eine nicht
        sichtbare Aufgabe antwortet mit 404. Die Verwaltung der App (*Prozesse: verwalten*) sieht und erledigt jede
        offene Aufgabe. Wer zuerst erledigt, erledigt für alle (Sperre der Zeile). Findet sich niemand, schlägt das
-       Stück fehl (`tasks.no_assignee`) mit Mitteilung nach Nr. 86 Punkt 6. Den Datensatz trägt eine Aufgabe nur in
+       Stück fehl (`tasks.no_assignee`) mit Mitteilung nach Nr. 86 Punkt 6 (abgelöst durch Nr. 115: Die Aufgabe entsteht
+       trotzdem). Den Datensatz trägt eine Aufgabe nur in
        einem Prozess für einen Datensatz (Nr. 87); ein Parameter „Datensatz“ steht nur im Text.
     4. **Frist:** Gespeichert als `wake_at` der Instanz und `due_at` der Aufgabe. Mit `on_timeout` wird die Aufgabe
        „abgelaufen“, der Zweig läuft, danach geht es hinter dem Block weiter. Ohne `on_timeout` schlägt die Instanz
@@ -2886,7 +2887,7 @@ durch Nr. n“ markiert.
        Installation (`AppLocale::pick()`). Reiner Text (`App\Mail\ProcessMail`), Absender aus den Einstellungen, Name
        aus dem Briefpapier der App, optional Antwortadresse. Versandt wird nach dem Commit
        (`WriteContext::afterCommit()`), im Probelauf nicht. Keine gültige Adresse ist ein Fehler des Treffers
-       (`commands.mail_no_address`). Ausgabe `recipients` (Stufe 1) und `sent` (Stufe 0), keine Adressen.
+       (`commands.mail_no_address`; ohne Empfänger siehe Nr. 115). Ausgabe `recipients` (Stufe 1) und `sent` (Stufe 0), keine Adressen.
     2. **`document.generate` mit `send: true`:** das Dokument als Anhang an die Adresse der Vorlage, mit Betreff und
        Text der Vorlage, über `DocumentMailer` (kein zweiter Versandweg; mit deklarierter Wirkung ohne die Prüfung der
        Person). Fehlt der Vorlage die Adresse, lehnt der Prüfer ab (`document_no_mail`). Ausgabe `sent`.
@@ -3659,7 +3660,7 @@ durch Nr. n“ markiert.
        ohne Sicht auf die Tabelle meldet die Prüfung als Warnung `processes.recipient_gone` und entfällt beim Versand
        still. Ein Fehler machte über `ProcessApproval::problem()` die Freigabe ungültig und hielte jede Regel an, in
        der die Person steht. Bleibt bei `mail` oder `task.create` niemand, scheitert der Befehl wie bei einer leeren
-       Rolle.
+       Rolle (abgelöst durch Nr. 115).
     5. **Oberfläche:** „Bestimmte Personen“ als Mehrfachauswahl mit Suche neben „Rolle“ und „Person aus Feld“ in
        `NotifyFields` (damit in Regel, Lauf, Blockeditor und `human`) und `MailFields`, gebaut von
        `ParamInputs::peopleSelect()` wie die Parameterart „Person“; Weggefallene bleiben als „Name (nicht mehr
@@ -3988,7 +3989,7 @@ durch Nr. n“ markiert.
         die Zahl; Regeln führen im Betrieb kein Protokoll je Aktion, das bleibt so.
      4. **Aufgaben entstehen immer.** Für sie zählt nur ihr eigener Datensatz, weil er schon entscheidet, wer sie sieht
         (Nr. 88). Glocke und Erinnerung gehen an Zugewiesene mit Sicht; sieht ihn niemand, an die Verwaltung der
-        Prozesse.
+        Prozesse. Ist gar niemand zugewiesen, gilt Nr. 115.
      5. **Nicht geprüft:** freie Adressen, Werte verknüpfter Datensätze und Zusammenfassungen im Text, Anhänge und
         Aufrufe von Plugins über `Saft::command()`.
      *Warum:* Titel und Text tragen Werte über Platzhalter; bisher konnten sie Personen erreichen, denen die
@@ -4005,8 +4006,8 @@ durch Nr. n“ markiert.
         nichts“. Persönliche Definitionen nennen niemanden fest und zählen nicht.
      2. **Hinweis vor dem Wegfall:** beim Ausschalten von „Aktiv“, beim Löschen (einzeln und mehrfach), beim
         endgültigen Löschen und beim Entfernen aus einer Rolle, dort nur, wenn die Person danach wirklich wegfällt.
-        Geänderte Rollen im Benutzerformular meldet SAFT nach dem Speichern. Er sagt auch, wenn eine Regel danach das
-        Speichern aufhält.
+        Geänderte Rollen im Benutzerformular meldet SAFT nach dem Speichern. Er sagte auch, wenn eine Regel danach das
+        Speichern aufhält; das entfällt mit Nr. 115.
      3. **Keine Sperre:** Ein Austritt darf nicht an einem Ablauf scheitern, den die Benutzerverwaltung nicht ändern
         darf.
      4. **Name und Link nur mit Recht:** *Prozesse: verwalten* der App, bei Läufen und Prozessen auch *überwachen*.
@@ -4019,5 +4020,30 @@ durch Nr. n“ markiert.
      `PersonUsagesRelationManager`; `ProcessUsages::ofPeople()`, `ProcessReferences::people()`,
      `ProcessPermissions::seesPersonUsage()`. Namen von Konten im Papierkorb bleiben in Hinweis und Auswahl lesbar. Keine
      Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API unverändert. Folge-Issues: Person ersetzen
-     (B-306, #310), Regel ohne Empfänger hält das Speichern auf (B-307, #311), persönliche Regeln und Läufe beim Löschen
+     (B-306, #310), Regel ohne Empfänger hält das Speichern auf (B-307, #311; umgesetzt, siehe Nr. 115), persönliche Regeln und Läufe beim Löschen
      (B-308, #312).
+115. **Kein Empfänger mehr hält nichts auf: Nachrichten und E-Mails entfallen, Aufgaben entstehen trotzdem, die Verwaltung
+     erfährt es** (31.12.2026, B-307, EdElling/SAFT-XT-planung#311, RULES.md §6; WORKFLOWS.md §9 Leitplanken 7 und 12,
+     CONFIG_PERSPECTIVE.md §8 Leitplanken 1 und 7; löst Nr. 88 Punkt 3 und Nr. 105 Punkt 4 im Fall „niemand übrig“ ab,
+     Nachtrag zu Nr. 91, 113 und 114). Entschieden (Go 31.12.2026) und umgesetzt:
+     1. **Für alle Empfängerarten**, in Regeln, Läufen und Prozessen: weggefallene feste Personen, eine leere Rolle, ein
+        leeres Personenfeld.
+     2. **`notify` und `mail` entfallen ohne Fehler** mit `recipients: 0`. Nicht als `withheld`: Das heisst „darf den
+        Datensatz nicht sehen“ und wäre hier falsch. Protokoll und Probelauf sagen „Es gibt keinen Empfänger“.
+     3. **Aufgaben (`human`, `task.create`) entstehen immer**, ohne Zugewiesene mit der Glocke „Aufgabe ohne Empfänger“ an
+        die Verwaltung der Prozesse, die sie erledigen kann. Eine Instanz behält ihre Version; eine weggefallene Person
+        liesse sich dort nicht ersetzen, ein Fehler wäre endgültig. Bei einer Rolle sieht sie, wer die Rolle später
+        bekommt.
+     4. **Wer es erfährt:** Bei `notify` und `mail` läutet es bei der Verwaltung, wenn die Definition eine Rolle oder feste
+        Personen nennt, nach dem Commit und je Baustein höchstens einmal in 24 Stunden. Ein leeres Feld (Person, Adresse)
+        ist ein Fall der Daten und meldet nichts. Einmalige Instanzen des Assistenten haben keine Definition; dort zeigt
+        es das Protokoll.
+     5. **Fehler bleiben:** eine ungültige Adresse; in Läufen und Prozessen eine E-Mail, die nur eine leere Adresse nennt
+        (der Treffer bleibt so im Protokoll sichtbar), in Regeln entfällt sie; direkte Aufrufe über `Saft::command()`.
+     6. **Hinweise am Benutzer (Nr. 114):** Der Satz, dass Datensätze sich nicht mehr speichern lassen, und
+        `PersonPlace::$blocksSaving` entfallen; der Hinweis „Danach bleibt kein Empfänger“ sagt, was geschieht.
+     *Warum:* Der Austritt einer Person darf weder das Speichern einer Tabelle noch laufende Prozesse anhalten. Ein stiller
+     Wegfall bliebe unbemerkt; darum die Meldung an die, die den Ablauf ändern können.
+     *Folge:* `CommandContext::direct()`, `ProcessStepMessage::noRecipient()`, `ProcessNotices::withoutRecipient()`,
+     `HumanTasks::open(assigneeRequired:)`. Keine Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API
+     unverändert. Eine dauerhafte Liste „Empfänger fehlt“ bleibt B-306 (#310).

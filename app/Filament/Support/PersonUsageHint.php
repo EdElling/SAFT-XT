@@ -199,12 +199,10 @@ final class PersonUsageHint
         }
 
         $sole = self::filter($usages, static fn (PersonPlace $place): bool => $place->sole);
-        $blocks = self::filter($usages, static fn (PersonPlace $place): bool => $place->blocksSaving);
 
         return array_values(array_filter([
             __('users.usages.hint.leaving', ['people' => self::people($people, $usages), 'list' => self::list($usages)]),
             $sole === [] ? null : __('users.usages.hint.sole', ['list' => self::list($sole)]),
-            $blocks === [] ? null : __('users.usages.hint.blocks', ['list' => self::list($blocks)]),
         ]));
     }
 

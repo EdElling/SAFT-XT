@@ -66,8 +66,9 @@ correspondants. Ici aussi, les listes et les tableaux ne sont aussi larges que l
   **« Destinataire fixe »** quand vous désactivez « Actif », supprimez le compte ou retirez la personne d’un rôle de
   l’app. Si vous lui retirez des rôles dans le formulaire de l’utilisateur, elle apparaît comme message après
   l’enregistrement. Elle cite les automatisations concernées et indique s’il ne reste aucun destinataire. Elle ne bloque
-  rien. Soyez attentif à la phrase **« les enregistrements ne pourront plus être sauvegardés »** : une règle avec e-mail
-  ou tâche échoue sans destinataire et empêche ainsi l’enregistrement. Indiquez-y d’abord quelqu’un d’autre.
+  rien, et les enregistrements peuvent toujours être sauvegardés : sans destinataire, les messages et e-mails ne sont
+  pas envoyés et les tâches vont aux personnes qui gèrent les processus (voir
+  [chapitre 18](#formulaire--si--et--alors-)). Indiquez-y d’abord quelqu’un d’autre.
 - **Historique des modifications :** chaque modification de l’utilisateur est traçable en bas de la page.
 - **Langue :** chaque utilisateur choisit lui-même sa langue via l’icône de langue ; elle est enregistrée dans son
   compte et vaut aussi pour les e-mails qui lui sont adressés, p. ex. pour réinitialiser le mot de passe.
@@ -3231,8 +3232,8 @@ personne d’un champ ; chaque personne reçoit le message une fois. Pour une t�
 un rôle : l’une d’elles l’accomplit. SAFT vérifie à l’envoi si elle peut voir l’enregistrement (paragraphe suivant). Si
 une personne choisie devient inactive, quitte l’app ou perd l’accès à la table, elle ne reçoit plus rien ; la règle
 reste approuvée et continue. Le **résultat de la vérification** cite ces personnes dans une remarque, et le choix les
-affiche comme « Nom (plus sélectionnable) » jusqu’à ce que vous les retiriez. S’il ne reste personne pour un e-mail ou
-une tâche, l’action échoue comme pour un rôle sans membres. L’onglet **« Utilisé dans »** d’une personne montre où elle
+affiche comme « Nom (plus sélectionnable) » jusqu’à ce que vous les retiriez. S’il ne reste personne, le
+paragraphe « S’il n’y a aucun destinataire » ci-dessous s’applique. L’onglet **« Utilisé dans »** d’une personne montre où elle
 est désignée (voir [chapitre 1](#1-utilisateurs)). Les assistants ne choisissent pas de personnes : ils gardent
 les personnes choisies ou les retirent ; vous choisissez les nouvelles dans le formulaire. Les règles et traitements
 personnels ne connaissent que « à moi ».
@@ -3252,6 +3253,18 @@ c’est l’essai qui le montre. Si personne ne peut voir l’enregistrement, le
 l’enregistrement réussit quand même. Une tâche est toujours créée ; pour elle, seul compte l’enregistrement auquel elle
 est rattachée. La cloche l’annonce aux personnes désignées qui le voient. Si aucune ne le voit, la gestion des processus
 reçoit le message **« Tâche que personne ne voit »**.
+
+**S’il n’y a aucun destinataire :** si toutes les personnes choisies ont disparu, si le rôle n’a aucun membre ou si le
+champ est vide, l’enregistrement réussit quand même, et les traitements et processus continuent :
+
+- **Le message ou l’e-mail n’est pas envoyé.** Le journal d’un traitement ou d’un processus affiche « Non envoyé : il
+  n’y a aucun destinataire » ; pour une règle, c’est l’essai qui le montre. Si la cause est la disparition des personnes
+  ou un rôle vide, la gestion des processus reçoit le message **« … n’a plus de destinataire »**, au plus une fois en 24
+  heures par action. SAFT ne signale pas un champ vide.
+- **Une tâche est toujours créée.** La gestion des processus reçoit le message **« Tâche sans destinataire »** et peut
+  effectuer la tâche elle-même. Qui reçoit plus tard un rôle vide voit aussi la tâche.
+- **Une adresse non valide reste une erreur**, de même que, dans les traitements et processus, un e-mail destiné
+  uniquement à une adresse vide.
 
 ### Conditions et valeurs
 
@@ -3840,7 +3853,8 @@ demande au rôle « Schulleitung » (l’administration demande, la direction d�
   (une formule qui donne une personne, par exemple un champ de type « Utilisateur » de l’enregistrement du processus, ou
   `param(x)` avec un paramètre « Personne ») ;
   plusieurs indications s’additionnent. Un rôle s’applique en continu : qui le reçoit plus tard voit aussi la tâche.
-  Si personne ne peut effectuer la tâche, l’instance échoue.
+  Si personne ne peut effectuer la tâche, elle est créée quand même, et la gestion des processus reçoit le message
+  « Tâche sans destinataire ».
 - **`record` :** l’enregistrement dont il s’agit dans la tâche, p. ex. `"record": "param(rechnung)"` ou `@nom` d’une
   étape précédente. « Mes tâches » l’affiche comme lien, pour que personne ne doive le chercher. Sans indication, la
   tâche est liée à l’enregistrement du processus ou au résultat ; dans un processus sans enregistrement (lancé à la

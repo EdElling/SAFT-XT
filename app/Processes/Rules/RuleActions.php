@@ -19,6 +19,8 @@ use App\Models\ProcessVersion;
 use App\Processes\DeclaredEffect;
 use App\Processes\FixedRecipients;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessNotices;
+use App\Processes\ProcessStepMessage;
 use App\Processes\ProcessTriggers;
 use Carbon\CarbonImmutable;
 
@@ -58,8 +60,8 @@ final class RuleActions
         match ((string) ($block['command'] ?? '')) {
             RuleFormat::CREATE => $this->create($block, $scope, $context, $moment, $depth),
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $scope, $context, $moment, $depth) : $this->master($block, $scope, $context, $moment, $depth),
-            RuleFormat::NOTIFY => $this->notify($block, $scope, $context, $moment, $depth),
-            RuleFormat::MAIL => $this->mail($block, $scope, $context, $moment, $depth),
+            RuleFormat::NOTIFY => $this->notify($block, $scope, $definition, $context, $moment, $depth),
+            RuleFormat::MAIL => $this->mail($block, $scope, $definition, $context, $moment, $depth),
             RuleFormat::START => $this->start($block, $scope, $definition, $effect, $moment, $depth),
             RuleFormat::TASK => $this->task($block, $scope, $context, $moment, $depth),
             default => throw new BusinessRuleException(__('rules.validation.command', ['command' => (string) ($block['command'] ?? '?'), 'commands' => implode(', ', RuleFormat::COMMANDS)]), 'rules.command'),
@@ -163,21 +165,22 @@ final class RuleActions
     }
 
     /** @param  array<string, mixed>  $block */
-    private function notify(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    private function notify(array $block, RuleScope $scope, ProcessDefinition $definition, CommandContext $context, CarbonImmutable $moment, int $depth): void
     {
         $input = $this->message($block, $scope, $moment, $context->appId);
         $result = $this->executor()->run('notify', $input, self::about($scope, $context));
-        self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
-        self::withheld($depth, $result->output);
+        self::sent($depth, 'notified', $result->output);
+        ProcessNotices::withoutRecipient($definition, $block, $result->output);
     }
 
     /**
      * `mail` (B-142 P4.1, Nr. 91): Empfänger wie `notify` und die Adresse aus Platzhaltern; versandt nach dem Commit des
-     * Speicherns. Eine leere Adresse fällt weg; bleibt niemand, scheitert der Befehl (und mit ihm das Speichern).
+     * Speicherns. Eine leere Adresse fällt weg; bleibt niemand, entfällt die E-Mail, und das Speichern gelingt (B-307,
+     * Nr. 115).
      *
      * @param  array<string, mixed>  $block
      */
-    private function mail(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    private function mail(array $block, RuleScope $scope, ProcessDefinition $definition, CommandContext $context, CarbonImmutable $moment, int $depth): void
     {
         $input = $this->message([...$block, 'title' => $block['subject'] ?? ''], $scope, $moment, $context->appId);
         $input['subject'] = $input['title'];
@@ -193,8 +196,8 @@ final class RuleActions
         }
 
         $result = $this->executor()->run(RuleFormat::MAIL, $input, self::about($scope, $context));
-        self::trace($depth, __('rules.trace.mailed', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
-        self::withheld($depth, $result->output);
+        self::sent($depth, 'mailed', $result->output);
+        ProcessNotices::withoutRecipient($definition, $block, $result->output);
     }
 
     /** Empfänger nur mit Sicht auf den auslösenden Datensatz (B-291, RecipientSight). */
@@ -205,9 +208,22 @@ final class RuleActions
         return $key === null ? $context : $context->withAbout([['table' => $scope->table->name, 'id' => $key]]);
     }
 
-    /** @param  array<string, mixed>  $output */
-    private static function withheld(int $depth, array $output): void
+    /**
+     * Zeile von `notify` und `mail` im Probelauf: Zahl der Empfänger und der Ausgelassenen, oder dass es keinen gibt.
+     *
+     * @param  'notified'|'mailed'  $kind
+     * @param  array<string, mixed>  $output
+     */
+    private static function sent(int $depth, string $kind, array $output): void
     {
+        if (ProcessStepMessage::noRecipient($output)) {
+            self::trace($depth, __('rules.trace.'.$kind.'_nobody'), 'warning');
+
+            return;
+        }
+
+        self::trace($depth, __('rules.trace.'.$kind, ['count' => (int) ($output['recipients'] ?? 0)]), 'success');
+
         if (($count = (int) ($output['withheld'] ?? 0)) > 0) {
             self::trace($depth, trans_choice('rules.trace.withheld', $count, ['count' => $count]), 'warning');
         }

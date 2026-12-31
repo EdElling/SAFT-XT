@@ -54,6 +54,8 @@ return [
         'reminder' => 'Frist erreicht',
         'unseen' => 'Aufgabe, die niemand sieht',
         'unseen_body' => 'Niemand, dem die Aufgabe zugewiesen ist, darf ihren Datensatz sehen. Geben Sie der Rolle Sicht darauf, oder erledigen Sie die Aufgabe selbst.',
+        'unassigned' => 'Aufgabe ohne Empfänger',
+        'unassigned_body' => 'Niemand, dem die Aufgabe zugewiesen ist, kann sie erledigen: Die Personen sind weggefallen, die Rolle ist leer, oder das Feld nennt niemanden. Erledigen Sie die Aufgabe selbst, oder tragen Sie im Ablauf jemand anderen ein.',
         'open' => 'Öffnen',
         'completed' => 'Aufgabe erledigt',
     ],

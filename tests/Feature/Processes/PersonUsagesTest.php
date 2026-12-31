@@ -90,15 +90,13 @@ final class PersonUsagesTest extends RuleTestCase
 
         $this->assertSame(['beide', 'mit_rolle', 'nur_anna', 'mit_adresse', 'entwurf'], $usages->keys()->all());
         $this->assertSame(['nur_anna'], $usages->filter->sole()->keys()->all());
-        $this->assertTrue($usages['nur_anna']->blocksSaving());
         $this->assertSame([ProcessUsages::DRAFT => [2]], $usages['entwurf']->usage->roles);
         $this->assertSame([ProcessUsages::CURRENT => [1]], $usages['beide']->usage->roles);
 
-        // Fallen beide zusammen weg, bleibt auch dort niemand; eine Nachricht hält aber kein Speichern auf.
+        // Fallen beide zusammen weg, bleibt auch dort niemand.
         $together = collect(app(ProcessUsages::class)->ofPeople([$this->anna->id, $this->ben->id])[$this->anna->id])
             ->first(static fn (PersonUsage $u): bool => $u->usage->definition?->is($both) ?? false);
         $this->assertTrue($together->sole());
-        $this->assertFalse($together->blocksSaving());
 
         $this->anna->update(['is_active' => false]);
         $gone = collect($this->usages($this->anna))->first(static fn (PersonUsage $u): bool => $u->usage->definition?->is($mail) ?? false);
@@ -117,7 +115,6 @@ final class PersonUsagesTest extends RuleTestCase
         $this->assertCount(1, $usages);
         $this->assertSame('rechnungen', $usages[0]->places[0]->table?->name);
         $this->assertTrue($usages[0]->sole());
-        $this->assertFalse($usages[0]->blocksSaving());
     }
 
     public function test_the_tab_names_definitions_only_for_those_who_manage_the_processes(): void
@@ -143,7 +140,7 @@ final class PersonUsagesTest extends RuleTestCase
             ->assertDontSee(__('users.usages.hint.heading'))
             ->fillForm(['is_active' => false])
             ->assertSee(__('users.usages.hint.heading'))
-            ->assertSee('Datensätze lassen sich danach nicht mehr speichern')
+            ->assertSee('Aufgaben gehen an die Verwaltung der Prozesse')
             ->call('save')->assertHasNoFormErrors();
 
         $this->assertFalse($this->anna->refresh()->is_active);

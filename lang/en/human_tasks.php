@@ -54,6 +54,8 @@ return [
         'reminder' => 'Deadline reached',
         'unseen' => 'Task nobody can see',
         'unseen_body' => 'Nobody the task is assigned to may see its record. Give the role access to it, or complete the task yourself.',
+        'unassigned' => 'Task without a recipient',
+        'unassigned_body' => 'Nobody the task is assigned to can complete it: the people have dropped out, the role is empty, or the field names nobody. Complete the task yourself, or enter someone else in the automation.',
         'open' => 'Open',
         'completed' => 'Task completed',
     ],

@@ -134,6 +134,8 @@ return [
         'mails_failed_body' => 'Der Mailserver hat den Versand abgelehnt oder war nicht erreichbar. Die Datensätze sind gespeichert, die betroffenen Schritte stehen mit Hinweis im Protokoll. Von selbst wird nichts noch einmal versandt.',
         'mails_failed_person' => '{1} 1 E-Mail nicht versandt|[2,*] :count E-Mails nicht versandt',
         'mails_failed_person_body' => 'Der Mailserver hat den Versand abgelehnt oder war nicht erreichbar. Gespeichert ist trotzdem alles; von selbst wird nichts noch einmal versandt.',
+        'no_recipient' => '„:name“ hat keinen Empfänger mehr',
+        'no_recipient_body' => 'Eine Nachricht oder E-Mail ist entfallen: Die fest gewählten Personen sind weggefallen, oder die Rolle hat keine Mitglieder. Tragen Sie dort jemand anderen ein. Dieser Hinweis kommt höchstens einmal am Tag.',
         'adhoc' => 'Lauf',
     ],
     'approval' => [
@@ -1379,6 +1381,7 @@ return [
             'task_outcome' => ['approved' => 'Freigegeben durch :user', 'rejected' => 'Abgelehnt durch :user', 'entered' => 'Eingegeben durch :user', 'confirmed' => 'Zur Kenntnis genommen durch :user'],
             'withheld' => '{1} 1 Person ausgelassen: Sie darf den Datensatz nicht sehen|[2,*] :count Personen ausgelassen: Sie dürfen den Datensatz nicht sehen',
             'withheld_all' => '{1} Nicht versandt, 1 Person ausgelassen: Sie darf den Datensatz nicht sehen|[2,*] Nicht versandt, :count Personen ausgelassen: Sie dürfen den Datensatz nicht sehen',
+            'no_recipient' => 'Nicht versandt: Es gibt keinen Empfänger',
             'command' => 'Befehl',
             'duration' => 'Dauer',
             'status' => [

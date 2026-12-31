@@ -149,8 +149,8 @@ final readonly class Mail implements Command
         $replyTo = $this->replyTo($input['reply_to'] ?? null);
         $attachments = self::attachments((array) ($input['attach'] ?? []), $context);
 
-        // Niemand mit Sicht auf den Datensatz (B-291): nichts zu versenden, aber kein Fehler – er hielte in einer Regel das
-        // Speichern auf.
+        // Niemand mit Sicht auf den Datensatz (B-291) oder kein Empfänger mehr (B-307): nichts zu versenden, aber kein Fehler –
+        // er hielte in einer Regel das Speichern auf.
         if ($context->trial || $recipients === []) {
             return new CommandResult(['recipients' => count($recipients), 'sent' => false, ...$left]);
         }
@@ -181,7 +181,8 @@ final readonly class Mail implements Command
 
     /**
      * Adresse => Sprache, dazu die Zahl der Personen ohne Sicht auf den Datensatz (B-291). Personen nur aktive mit
-     * Adresse; Adressen müssen gültig sein, und es braucht mindestens eine, ausser alle entfielen mangels Sicht.
+     * Adresse; Adressen müssen gültig sein. Bleibt niemand, ist das ein Fehler nur bei direkten Aufrufen und bei einem Lauf
+     * oder Prozess, der allein eine (leere) Adresse nennt (B-307, Nr. 115).
      *
      * @param  array<string, mixed>  $to
      * @return array{0: array<string, string>, 1: int}
@@ -228,7 +229,23 @@ final readonly class Mail implements Command
             $found[$address] ??= AppLocale::default();
         }
 
-        return $found !== [] || $withheld > 0 ? [$found, $withheld] : throw new BusinessRuleException(__('commands.errors.mail_no_address'), 'commands.mail_no_address');
+        if ($found === [] && $withheld === 0 && ! self::mayBeEmpty($to, $context)) {
+            throw new BusinessRuleException(__('commands.errors.mail_no_address'), 'commands.mail_no_address');
+        }
+
+        return [$found, $withheld];
+    }
+
+    /**
+     * Darf die E-Mail ohne Empfänger entfallen (B-307, Nr. 115)? In Regeln immer, in Läufen und Prozessen, wenn sie an
+     * Personen geht.
+     *
+     * @param  array<string, mixed>  $to
+     */
+    private static function mayBeEmpty(array $to, CommandContext $context): bool
+    {
+        return $context->origin === CommandContext::ORIGIN_RULE
+            || (! $context->direct() && array_intersect_key($to, ['starter' => true, 'role' => true, 'users' => true]) !== []);
     }
 
     /**

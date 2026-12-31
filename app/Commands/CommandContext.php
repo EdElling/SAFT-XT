@@ -161,6 +161,15 @@ final readonly class CommandContext
         return $this->effect === null && in_array($this->origin, [self::ORIGIN_PROCESS, self::ORIGIN_ASSISTANT], true);
     }
 
+    /**
+     * Aufruf aus einem Plugin oder aus SAFT selbst statt aus einer Regel, einem Lauf oder einem Prozess? Dort bleibt ein
+     * Befehl ohne Empfänger ein Fehler; in Abläufen hielte er das Speichern oder die Instanz auf (B-307, Nr. 115).
+     */
+    public function direct(): bool
+    {
+        return in_array($this->origin, [self::ORIGIN_PLUGIN, self::ORIGIN_PERSON], true);
+    }
+
     /** Handelt die deklarierte Wirkung statt der Person? */
     public function declared(): bool
     {

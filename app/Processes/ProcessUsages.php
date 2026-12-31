@@ -133,12 +133,10 @@ final readonly class ProcessUsages
                 $live,
                 $this->recipients->keep([$id], $appId, $table) !== [],
                 $sole,
-                // Ohne Empfänger scheitern E-Mail und Aufgabe, eine Regel hält damit das Speichern auf (B-307).
-                $sole && $definition->isRule() && in_array($command, [ProcessFormat::MAIL, ProcessFormat::TASK], true),
             );
         }
 
-        return $places === [] ? [new PersonPlace('', null, $live, $this->recipients->keep([$id], $appId, null) !== [], false, false)] : $places;
+        return $places === [] ? [new PersonPlace('', null, $live, $this->recipients->keep([$id], $appId, null) !== [], false)] : $places;
     }
 
     /** Meldung, wenn eine Definition das (deaktivierte) Feld so nutzt, dass es nicht gelöscht werden darf; sonst null. */

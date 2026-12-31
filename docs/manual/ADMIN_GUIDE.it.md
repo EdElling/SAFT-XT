@@ -64,9 +64,9 @@ Anche qui elenchi e tabelle sono larghi solo quanto le loro colonne (vedere [Gui
 - **Avviso prima che una persona venga meno:** se qualcuno è destinatario fisso, SAFT mostra l’avviso **«Destinatario
   fisso»** quando disattivate «Attivo», eliminate l’account o rimuovete la persona da un ruolo dell’app. Se le togliete
   ruoli nel modulo dell’utente, compare come messaggio dopo il salvataggio. Nomina le automazioni interessate e dice se
-  non resterà alcun destinatario. Non blocca nulla. Fate attenzione alla frase **«i record non potranno più essere
-  salvati»**: una regola con e-mail o attività fallisce senza destinatario e impedisce così il salvataggio. Indicate
-  prima qualcun altro.
+  non resterà alcun destinatario. Non blocca nulla e i record si possono ancora salvare: senza destinatario i
+  messaggi e le e-mail non vengono inviati e i compiti vanno a chi gestisce i processi (vedere
+  [capitolo 18](#modulo-se--e--allora)). Indicate prima qualcun altro.
 - **Cronologia delle modifiche:** ogni modifica all’utente è ricostruibile in fondo alla pagina.
 - **Lingua:** ogni utente sceglie da sé la propria lingua con l’icona della lingua; viene salvata nel suo account e
   vale anche per le e-mail a lui inviate, ad esempio per reimpostare la password.
@@ -3120,8 +3120,8 @@ riceve il messaggio una volta. Per un compito le persone formano un gruppo come 
 All’invio SAFT verifica se può vedere il singolo record (paragrafo seguente). Se una persona scelta diventa inattiva,
 lascia l’app o perde la visibilità sulla tabella, non riceve più nulla; la regola resta approvata e continua. Il
 **risultato della verifica** nomina queste persone in un’avvertenza, e la scelta le mostra come «Nome (non più
-selezionabile)» finché non le rimuovete. Se per un’e-mail o un compito non resta nessuno, l’azione fallisce come per un
-ruolo senza membri. La scheda **«Utilizzato in»** di una persona mostra dove è indicata (vedere
+selezionabile)» finché non le rimuovete. Se non resta nessuno, vale il paragrafo «Se non c’è alcun destinatario»
+più sotto. La scheda **«Utilizzato in»** di una persona mostra dove è indicata (vedere
 [capitolo 1](#1-utenti)). Gli assistenti non scelgono persone: mantengono le persone scelte o le rimuovono; le nuove le
 scegliete voi nel modulo. Regole ed elaborazioni personali conoscono solo «a me».
 
@@ -3138,6 +3138,18 @@ non possono vedere il record»). Una regola non tiene un tale registro al salvat
 può vedere il record, il messaggio o l’e-mail viene omesso e il salvataggio riesce comunque. Un compito nasce sempre;
 per esso conta solo il record a cui è collegato. La campanella lo segnala alle persone incaricate che lo vedono. Se
 nessuna di loro lo vede, chi gestisce i processi riceve il messaggio **«Compito che nessuno vede»**.
+
+**Se non c’è alcun destinatario:** se tutte le persone scelte sono venute meno, il ruolo non ha membri o il campo è
+vuoto, il salvataggio riesce comunque, e le elaborazioni e i processi proseguono:
+
+- **Il messaggio o l’e-mail non viene inviato.** Il registro di un’elaborazione o di un processo mostra «Non inviato: non
+  c’è alcun destinatario»; per una regola lo mostra la prova. Se la causa sono persone venute meno o un ruolo vuoto, chi
+  gestisce i processi riceve il messaggio **«… non ha più destinatari»**, al massimo una volta in 24 ore per azione. SAFT
+  non segnala un campo vuoto.
+- **Un compito nasce sempre.** Chi gestisce i processi riceve il messaggio **«Compito senza destinatario»** e può
+  svolgere il compito personalmente. Chi riceve più tardi un ruolo vuoto vede anche il compito.
+- **Un indirizzo non valido resta un errore**, così come, nelle elaborazioni e nei processi, un’e-mail destinata solo a
+  un indirizzo vuoto.
 
 ### Condizioni e valori
 
@@ -3700,7 +3712,7 @@ al ruolo «Schulleitung» (l’amministrazione richiede, la direzione decide):
   dà una persona, per esempio un campo di tipo «Utente» del record del processo o
   `param(x)` con un parametro «Persona»); più indicazioni si sommano. Un ruolo
   vale in modo continuo: chi lo riceve più tardi vede anche il compito. Se non si trova nessuno che possa svolgere il
-  compito, l’istanza non riesce.
+  compito, il compito nasce comunque, e chi gestisce i processi riceve il messaggio «Compito senza destinatario».
 - **`record`:** il record di cui si tratta nel compito, ad es. `"record": "param(rechnung)"` o `@nome` da un passo
   precedente. «I miei compiti» lo mostra come link, così nessuno deve cercarlo. Senza indicazione il compito è legato
   al record del processo o al risultato; in un processo senza record (avviato a mano) quindi a nessuno. Se il parametro

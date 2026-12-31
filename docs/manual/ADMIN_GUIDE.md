@@ -62,8 +62,9 @@ permissions. Here, too, lists and tables are only as wide as their columns (see 
 - **Note before a person drops out:** if someone is a fixed recipient, SAFT shows the note **"Fixed recipient"** when
   you switch off "Active", delete the account or remove the person from a role of the app. If you take roles away in the
   user form, it appears as a message after saving. It names the automations concerned and says whether no recipient will
-  be left. It blocks nothing. Watch for the sentence **"records can no longer be saved"**: a rule with an email or a task
-  fails without a recipient and so stops saving. Enter someone else there first.
+  be left. It blocks nothing, and records can still be saved: without a recipient, messages and emails are dropped
+  and tasks go to those who manage the processes (see [chapter 18](#when--and--then-form)). Enter someone else there
+  first.
 - **Change history:** every change to the user can be traced at the bottom of the page.
 - **Language:** every user chooses their language with the language icon; it is stored with their account and also
   applies to emails sent to them, e.g. for resetting the password.
@@ -2968,8 +2969,8 @@ combined with the person who saved, a role and a person from a field; each perso
 the people form a pool like a role: one of them completes it. SAFT checks when sending whether they may see the
 individual record (next paragraph). If a chosen person becomes inactive, leaves the app or loses sight of the table,
 they receive nothing more; the rule stays approved and keeps running. The **check result** names such people in a note,
-and the choice shows them as "Name (no longer selectable)" until you remove them. If nobody remains for an email or a
-task, the action fails as for a role without members. The tab **"Used in"** of a person shows where they are named (see
+and the choice shows them as "Name (no longer selectable)" until you remove them. If nobody remains, the
+paragraph "If there is no recipient" below applies. The tab **"Used in"** of a person shows where they are named (see
 [chapter 1](#1-users)). The assistants do not choose people: they keep chosen people or
 remove them; you choose new ones in the form. Personal rules and runs only know "to me".
 
@@ -2985,6 +2986,17 @@ record"). A rule keeps no such log when saving; there the trial run shows it. If
 or email is dropped and saving still succeeds. A task is always created; for a task only the record it is attached to
 counts. The bell reports it to the assigned people who see that record. If none of them does, those who manage processes
 receive the message **"Task nobody can see"**.
+
+**If there is no recipient:** if all chosen people have dropped out, the role has no members or the field is empty,
+saving still succeeds, and runs and processes go on:
+
+- **Messages and emails are dropped.** The log of a run or process shows "Not sent: there is no recipient"; for a rule
+  the trial run shows it. If the cause is people who dropped out or an empty role, those who manage processes receive the
+  message **"… has no recipient left"**, at most once in 24 hours per action. SAFT does not report an empty field.
+- **A task is always created.** Those who manage processes receive the message **"Task without a recipient"** and can
+  complete the task themselves. Whoever gets an empty role later sees the task too.
+- **An invalid address stays an error**, and so does, in runs and processes, an email that only goes to an empty
+  address.
 
 ### Conditions and values
 
@@ -3524,8 +3536,8 @@ starting person for reason and days and submits the request to the role "Schulle
 - **`to`:** as for `notify`: `"starter": true` (whoever started), `role` (a role of the app) and `user` (a formula that
   yields a person, for instance a field of type "user" on the process's record or `param(x)` with a "Person"
   parameter); several entries add up. A role
-  applies continuously: whoever gets it later sees the task too. If nobody is found who can complete the task, the
-  instance fails.
+  applies continuously: whoever gets it later sees the task too. If nobody is found who can complete the task, it
+  is created anyway, and those who manage processes receive the message "Task without a recipient".
 - **`record`:** the record the task is about, e.g. `"record": "param(rechnung)"` or `@name` from an earlier step.
   “My tasks” shows it as a link, so nobody has to look for it. Without it the task is attached to the record of the
   process or the hit; in a process without a record (started by hand) therefore to none. If the parameter is empty

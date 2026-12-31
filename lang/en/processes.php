@@ -134,6 +134,8 @@ return [
         'mails_failed_body' => 'The mail server refused the emails or could not be reached. The records are saved; the affected steps are marked in the log. Nothing is sent again automatically.',
         'mails_failed_person' => '{1} 1 email not sent|[2,*] :count emails not sent',
         'mails_failed_person_body' => 'The mail server refused the emails or could not be reached. Everything is saved anyway; nothing is sent again automatically.',
+        'no_recipient' => '“:name” has no recipient left',
+        'no_recipient_body' => 'A message or email was dropped: the people chosen by name have dropped out, or the role has no members. Enter someone else there. This notice appears at most once a day.',
         'adhoc' => 'Run',
     ],
     'approval' => [
@@ -1379,6 +1381,7 @@ return [
             'task_outcome' => ['approved' => 'Approved by :user', 'rejected' => 'Rejected by :user', 'entered' => 'Entered by :user', 'confirmed' => 'Noted by :user'],
             'withheld' => '{1} 1 person left out: they may not see the record|[2,*] :count people left out: they may not see the record',
             'withheld_all' => '{1} Not sent, 1 person left out: they may not see the record|[2,*] Not sent, :count people left out: they may not see the record',
+            'no_recipient' => 'Not sent: there is no recipient',
             'command' => 'Command',
             'duration' => 'Duration',
             'status' => [

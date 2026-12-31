@@ -794,6 +794,10 @@ final class ProcessRunner
 
         $result = $this->executor->run($command, $input, $context);
 
+        if (in_array($command, ['notify', ProcessFormat::MAIL], true) && ! $context->trial && $instance->process_definition !== null) {
+            ProcessNotices::withoutRecipient($instance->process_definition, $block, $result->output);
+        }
+
         if ($command === ProcessFormat::REPORT_RUN) {
             return $this->reportDone($block, $instance, $scope, $key, $result->output, $reportPath, $started);
         }
@@ -1267,7 +1271,8 @@ final class ProcessRunner
 
     /**
      * Eingabe von `mail` (B-142 P4.1, Nr. 91): Empfänger wie `notify`, Adressen, Betreff, Text und Antwortadresse mit
-     * eingesetzten Platzhaltern. Eine leere Adresse (z. B. Feld ohne Wert) fällt weg; bleibt niemand, scheitert der Befehl.
+     * eingesetzten Platzhaltern. Eine leere Adresse (z. B. Feld ohne Wert) fällt weg; bleibt niemand, scheitert der
+     * Befehl, ausser die E-Mail geht auch an Personen (B-307).
      *
      * @param  array<string, mixed>  $block
      * @return array<string, mixed>

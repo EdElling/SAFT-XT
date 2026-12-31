@@ -134,6 +134,8 @@ return [
         'mails_failed_body' => 'Le serveur de messagerie a refusé l’envoi ou n’était pas joignable. Les enregistrements sont sauvegardés ; les étapes concernées sont signalées dans le journal. Rien n’est renvoyé automatiquement.',
         'mails_failed_person' => '{1} 1 e-mail non envoyé|[2,*] :count e-mails non envoyés',
         'mails_failed_person_body' => 'Le serveur de messagerie a refusé l’envoi ou n’était pas joignable. Tout est quand même enregistré ; rien n’est renvoyé automatiquement.',
+        'no_recipient' => '« :name » n’a plus de destinataire',
+        'no_recipient_body' => 'Une notification ou un e-mail n’a pas été envoyé : les personnes choisies ne sont plus disponibles ou le rôle n’a aucun membre. Indiquez-y quelqu’un d’autre. Cet avis apparaît au plus une fois par jour.',
         'adhoc' => 'Exécution',
     ],
     'approval' => [
@@ -1379,6 +1381,7 @@ return [
             'task_outcome' => ['approved' => 'Approuvé par :user', 'rejected' => 'Refusé par :user', 'entered' => 'Saisi par :user', 'confirmed' => 'Pris connaissance par :user'],
             'withheld' => '{1} 1 personne écartée : elle n’a pas le droit de voir l’enregistrement|[2,*] :count personnes écartées : elles n’ont pas le droit de voir l’enregistrement',
             'withheld_all' => '{1} Non envoyé, 1 personne écartée : elle n’a pas le droit de voir l’enregistrement|[2,*] Non envoyé, :count personnes écartées : elles n’ont pas le droit de voir l’enregistrement',
+            'no_recipient' => 'Non envoyé : il n’y a aucun destinataire',
             'command' => 'Commande',
             'duration' => 'Durée',
             'status' => [

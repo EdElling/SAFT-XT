@@ -63,9 +63,9 @@ Rechten sichtbar. Auch hier sind Listen und Tabellen nur so breit wie ihre Spalt
 - **Hinweis, bevor eine Person wegfällt:** Ist jemand fest gewählter Empfänger, zeigt SAFT den Hinweis **„Fest gewählter
   Empfänger“**, wenn Sie „Aktiv“ ausschalten, das Konto löschen oder die Person aus einer Rolle der App entfernen.
   Nehmen Sie ihr Rollen im Benutzerformular weg, erscheint er als Meldung nach dem Speichern. Er nennt die betroffenen
-  Abläufe und ob danach kein Empfänger bleibt. Er sperrt nichts. Achten Sie auf den Satz **„Datensätze lassen sich
-  danach nicht mehr speichern“**: Eine Regel mit E-Mail oder Aufgabe scheitert ohne Empfänger und hält damit das
-  Speichern auf. Tragen Sie dort zuerst jemand anderen ein.
+  Abläufe und ob danach kein Empfänger bleibt. Er sperrt nichts, und Datensätze lassen sich weiter
+  speichern: Ohne Empfänger entfallen Nachrichten und E-Mails, Aufgaben gehen an die Verwaltung der Prozesse (siehe
+  [Kapitel 18](#formular-wenn--und--dann)). Tragen Sie dort zuerst jemand anderen ein.
 - **Änderungshistorie:** Jede Änderung am Benutzer ist unten auf der Seite nachvollziehbar.
 - **Sprache:** Jeder Benutzer wählt seine Sprache selbst über das Sprach-Symbol; sie wird an seinem Konto
   gespeichert und gilt auch für E-Mails an ihn, etwa zum Zurücksetzen des Passworts.
@@ -3081,8 +3081,8 @@ einem Feld kombinieren; jede Person bekommt die Nachricht einmal. Bei einer Aufg
 eine Rolle: Eine von ihnen erledigt. Ob sie den einzelnen Datensatz sehen darf, prüft SAFT beim Versand (nächster
 Absatz). Wird eine gewählte Person inaktiv, verlässt sie die App oder verliert sie die Sicht auf die Tabelle, bekommt
 sie nichts mehr; die Regel bleibt freigegeben und läuft weiter. Das **Prüfergebnis** nennt solche Personen in einem
-Hinweis, und die Auswahl zeigt sie als „Name (nicht mehr wählbar)“, bis Sie sie entfernen. Bleibt bei einer E-Mail oder
-Aufgabe niemand übrig, scheitert die Aktion wie bei einer Rolle ohne Mitglieder. Wo eine Person eingetragen ist, zeigt
+Hinweis, und die Auswahl zeigt sie als „Name (nicht mehr wählbar)“, bis Sie sie entfernen. Bleibt niemand übrig,
+gilt der Absatz „Wenn es keinen Empfänger gibt“ weiter unten. Wo eine Person eingetragen ist, zeigt
 ihr Reiter **„Verwendet in“** (siehe [Kapitel 1](#1-benutzer)). Die Assistenten wählen keine Personen:
 Sie behalten gewählte Personen oder entfernen sie, neue wählen Sie im Formular. Persönliche Regeln und Läufe kennen nur
 „an mich“.
@@ -3100,6 +3100,18 @@ dürfen den Datensatz nicht sehen“). Eine Regel führt beim Speichern kein sol
 Darf niemand den Datensatz sehen, entfällt die Nachricht oder E-Mail, und das Speichern gelingt trotzdem. Eine Aufgabe
 entsteht immer; für sie zählt nur der Datensatz, an dem sie hängt. Die Glocke meldet sie den Zugewiesenen, die ihn
 sehen. Sieht ihn niemand von ihnen, bekommt die Verwaltung der Prozesse die Meldung **„Aufgabe, die niemand sieht“**.
+
+**Wenn es keinen Empfänger gibt:** Sind alle gewählten Personen weggefallen, hat die Rolle keine Mitglieder oder ist das
+Feld leer, gelingt das Speichern trotzdem, und Läufe und Prozesse laufen weiter:
+
+- **Nachricht und E-Mail entfallen.** Das Protokoll eines Laufs oder Prozesses zeigt „Nicht versandt: Es gibt keinen
+  Empfänger“, bei einer Regel zeigt es der Probelauf. Liegt es an weggefallenen Personen oder einer leeren Rolle, bekommt
+  die Verwaltung der Prozesse die Meldung **„… hat keinen Empfänger mehr“**, je Aktion höchstens einmal in 24 Stunden.
+  Ein leeres Feld meldet SAFT nicht.
+- **Eine Aufgabe entsteht immer.** Die Verwaltung der Prozesse bekommt die Meldung **„Aufgabe ohne Empfänger“** und kann
+  die Aufgabe selbst erledigen. Wer eine leere Rolle später bekommt, sieht die Aufgabe auch.
+- **Ein Fehler bleibt** eine ungültige Adresse, ebenso in Läufen und Prozessen eine E-Mail, die nur an eine leere
+  Adresse geht.
 
 ### Bedingungen und Werte
 
@@ -3667,7 +3679,8 @@ gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sof
   Formel, die eine Person ergibt, etwa ein Feld vom Typ „Benutzer“ am Datensatz des Prozesses oder `param(x)` mit
   einem Parameter „Person“); mehrere Angaben
   ergänzen sich. Eine Rolle gilt laufend: Wer sie später bekommt, sieht die Aufgabe auch. Findet sich niemand, der
-  die Aufgabe erledigen kann, schlägt die Instanz fehl.
+  die Aufgabe erledigen kann, entsteht sie trotzdem, und die Verwaltung der Prozesse bekommt die Meldung „Aufgabe ohne
+  Empfänger“.
 - **`record`:** der Datensatz, um den es in der Aufgabe geht, etwa `"record": "param(rechnung)"` oder `@name` aus einem
   früheren Schritt. „Meine Aufgaben“ zeigt ihn als Link, damit niemand ihn suchen muss. Ohne Angabe hängt die Aufgabe
   am Datensatz des Prozesses bzw. am Treffer; in einem Prozess ohne Datensatz (Start von Hand) also an keinem. Ist der

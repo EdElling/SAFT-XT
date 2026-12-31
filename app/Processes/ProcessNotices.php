@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\DynamicData\Write\WriteContext;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
@@ -17,6 +18,7 @@ use App\Support\Bell;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Mitteilungen rund um persönliche Läufe und Läufe nach Zeitplan (B-142 P1b.1, Nr. 51): Greift jemand anders ein
@@ -364,6 +366,44 @@ final class ProcessNotices
             ->title(trans_choice('processes.notifications.mails_failed_person', $count, ['count' => $count]))
             ->body(__('processes.notifications.mails_failed_person_body'))
             ->danger());
+    }
+
+    /**
+     * „Nachricht an …“ oder „E-Mail an …“ hat niemanden erreicht, weil alle fest gewählten Personen weggefallen sind oder
+     * die Rolle leer ist (B-307, Nr. 115): nach dem Commit an die Verwaltung der Prozesse, je Baustein höchstens einmal in
+     * 24 Stunden – sonst läutete es bei jedem Speichern. Ein leeres Feld (Person, Adresse) ist ein Fall der Daten und
+     * meldet nichts.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $output  Ausgabe von `notify` bzw. `mail`
+     */
+    public static function withoutRecipient(ProcessDefinition $definition, array $block, array $output): void
+    {
+        $to = (array) ($block['to'] ?? []);
+
+        if (! ProcessStepMessage::noRecipient($output) || (! isset($to['role']) && FixedRecipients::ids($to) === [])) {
+            return;
+        }
+
+        WriteContext::afterCommit(static function () use ($definition, $block): void {
+            if (! Cache::add('process-no-recipient:'.$definition->id.':'.($block['id'] ?? ''), true, now()->addDay())) {
+                return;
+            }
+
+            $url = $definition->isRule()
+                ? RuleResource::getUrl('edit', ['record' => $definition], panel: 'admin')
+                : ProcessDefinitionResource::getUrl('view', ['record' => $definition], panel: 'admin');
+
+            foreach (self::managers($definition) as $user) {
+                self::send($user, static fn (): Notification => Notification::make()
+                    ->title(__('processes.notifications.no_recipient', ['name' => $definition->displayName()]))
+                    ->body(__('processes.notifications.no_recipient_body'))
+                    ->warning()
+                    ->actions([
+                        Action::make('open')->label(__('processes.notifications.open'))->url($url),
+                    ]));
+            }
+        });
     }
 
     /** @return list<User> aktive Personen, die die Läufe der App verwalten */

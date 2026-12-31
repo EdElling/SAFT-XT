@@ -630,7 +630,8 @@ gets the same answer as for an unknown one (`commands.unknown_instance`):
 Emails (since API 1.20): `mail` sends an email to people and addresses; the signed-in person needs the app permission
 *Emails: send* (`mail.send`). `document.generate` with `send: true` sends the document to the address of the template
 (permission *Documents: send*). Sending happens after the commit, not in a trial; the output only names the number of
-recipients (`recipients`, `sent`), never addresses. No valid address: `commands.mail_no_address`.
+recipients (`recipients`, `sent`), never addresses. No valid address: `commands.mail_no_address`; in
+rules, runs and processes an email without a recipient is dropped instead (no. 115).
 
 ```php
 Saft::command('mail', ['to' => ['role' => 'Buchhaltung', 'addresses' => ['revision@example.ch']],
@@ -2189,7 +2190,8 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   instance waits with `position = {"wait": "task", "task": <id>}`; `ProcessInstance::waitsForTask()`, display
   `WAITING_TASK`. When an instance ends, an `updated` hook closes its open tasks (`HumanTasks::closeFor()`).
 - **Service `App\Processes\HumanTasks`** (scoped singleton): `resolve()` (a role stays a role, `starter`/`user` become
-  people), `open()` (throws `tasks.no_assignee`, bell through `Bell` after the commit), `complete()` (row lock, app
+  people), `open()` (without assignees the bell `unassigned` goes to the managers; `tasks.no_assignee` only with
+  `assigneeRequired`, no. 115; bell through `Bell` after the commit), `complete()` (row lock, app
   lock, result through `ProcessService::params()`, then `ProcessService::continueAfterTask()`), `remind()`,
   `remindDue()` (to-dos whose deadline is reached, from `ProcessResumeTask`), `visibleQuery()`/`canSee()`/
   `canComplete()` (member of the app, role, person or *Processes: manage*, read access to the record through
@@ -2497,7 +2499,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 
 - **Collecting:** `ProcessUsages::ofPeople($ids, $appIds)` returns per person `PersonUsage` (definition, versions) with a
   `PersonPlace` per block: `command`, `table`, `live` (current, active version or open instance), `receives`, `sole`
-  (without all given people nobody remains), `blocksSaving` (rule with `mail` or `task.create` without a recipient).
+  (without all given people nobody remains).
   Only definitions for everyone; only documents containing one of the IDs are checked.
 - **Reporting:** the validators report blocks with `to.users` to `ProcessReferences::people($path, $block, $table)`. A
   new block or command with recipients reports there, otherwise the table for `receives` and `sole` is missing.
@@ -2507,6 +2509,17 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Pitfall:** Filament saves relations (roles) right after `beforeSave()` and before `handleRecordUpdate()`. Read the
   previous state in `beforeSave()` if you need it.
 - **Tests:** `PersonUsagesTest`, browser `RulesTest` (REG-27, REG-28).
+
+**No recipient left (B-307, no. 115).**
+
+- **Rule:** in rules, runs and processes a missing recipient is no error; `CommandContext::direct()` (call via
+  `Saft::command()` or from SAFT itself) keeps `commands.mail_no_address` and `tasks.no_assignee`. In runs and processes
+  the error also stays when `mail` names only an empty address.
+- **Output:** `recipients: 0` without `withheld`; `ProcessStepMessage::noRecipient()` recognises it for the log
+  (`processes.ui.steps.no_recipient`) and the trial run (`rules.trace.mailed_nobody`, `notified_nobody`).
+- **Notice:** `ProcessNotices::withoutRecipient()` after the commit to the managers, only for `role` or `to.users`, once
+  in 24 hours per definition and block (`Cache::add`). A new block with recipients calls it.
+- **Tests:** `NoRecipientTest`, `HumanBlockTest`.
 
 **Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
 

@@ -776,7 +776,8 @@ der Ausgelassenen, bei einer Regel zeigt sie der Probelauf.
 Öffnen Sie die Person unter *Benutzer* und dort den Reiter **„Verwendet in“**. Er nennt die Regeln, Läufe und Prozesse,
 die sie unter „Bestimmte Personen“ nennen, und ob sie dort der einzige Empfänger ist. Tragen Sie dort zuerst jemand
 anderen ein und geben Sie die neue Version frei. Auch beim Deaktivieren, beim Löschen und beim Entfernen aus einer Rolle
-weist SAFT darauf hin, sperrt aber nichts. Steht statt eines Namens nur eine Anzahl, fragen Sie die Verwaltung der
+weist SAFT darauf hin, sperrt aber nichts. Bleibt niemand übrig, lassen sich Datensätze weiter speichern: Nachrichten und
+E-Mails entfallen, Aufgaben erledigt die Verwaltung der Prozesse, und sie bekommt eine Meldung in der Glocke. Steht statt eines Namens nur eine Anzahl, fragen Sie die Verwaltung der
 Prozesse jener App (siehe [Administratorhandbuch, Kapitel 1](ADMIN_GUIDE.de.md#1-benutzer)).
 
 ### Wo ist der Schalter „Protokoll ausführlich“?
