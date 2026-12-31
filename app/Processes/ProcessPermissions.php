@@ -248,6 +248,15 @@ final class ProcessPermissions
     }
 
     /**
+     * Name und Link einer Definition in den Nutzungen einer Person (B-292, Nr. 114): wer die Prozesse der App verwaltet,
+     * bei Läufen und Prozessen auch, wer sie überwacht. Alle anderen erfahren nur App und Anzahl.
+     */
+    public static function seesPersonUsage(User $user, ProcessDefinition $definition): bool
+    {
+        return self::canManage($user, $definition->app_id) || (! $definition->isRule() && self::canMonitor($user, $definition->app_id));
+    }
+
+    /**
      * Aktive Definitionen für alle, die die Person über das Recht je Definition starten darf (Liste „Läufe“ für Personen
      * ohne *verwalten*).
      *

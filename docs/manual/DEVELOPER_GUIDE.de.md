@@ -2535,6 +2535,21 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   sonst bekommt die Verwaltung `human_tasks.notifications.unseen`.
 - **Tests:** `RecipientSightTest`.
 
+**Nutzungen einer Person (B-292, Nr. 114).**
+
+- **Erhebung:** `ProcessUsages::ofPeople($ids, $appIds)` liefert je Person `PersonUsage` (Definition, Versionen) mit
+  `PersonPlace` je Baustein: `command`, `table`, `live` (aktuelle, aktive Version oder offene Instanz), `receives`,
+  `sole` (ohne alle übergebenen Personen bleibt niemand), `blocksSaving` (Regel mit `mail` oder `task.create` ohne
+  Empfänger). Nur Definitionen für alle; geprüft werden nur Dokumente, die eine der IDs enthalten.
+- **Meldung:** Die Prüfer melden Bausteine mit `to.users` an `ProcessReferences::people($pfad, $block, $tabelle)`. Ein
+  neuer Block oder Befehl mit Empfängern meldet dort, sonst fehlt die Tabelle für `receives` und `sole`.
+- **Anzeige:** `PersonUsagesRelationManager` (Reiter) und `PersonUsageHint` (`whenDeactivating()`, `leaving()`,
+  `erasing()`, `withoutRole()`, `notifyLost()`). Name und Link nur mit `ProcessPermissions::seesPersonUsage()`.
+  `AutomationText` formuliert Art, Versionen und Link, gemeinsam mit `TableUsages`.
+- **Stolperstein:** Filament speichert Relationen (Rollen) direkt nach `beforeSave()` und vor `handleRecordUpdate()`. Wer
+  den Stand vorher braucht, liest ihn in `beforeSave()`.
+- **Tests:** `PersonUsagesTest`, Browser `RulesTest` (REG-27, REG-28).
+
 **Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
 
 - **Muster:** `App\Processes\Patterns\ProcessPattern` (abstrakt: `key()`, `version()`, `assignees()`, `usesDays()`,

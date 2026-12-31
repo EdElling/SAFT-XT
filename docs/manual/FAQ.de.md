@@ -771,6 +771,14 @@ wählt keine Personen; das tun Sie im Formular. Im App-Paket reisen die Personen
 Tabellenrecht und Zeilenrechten; das gilt auch für Rollen und Personenfelder. Das Protokoll eines Laufs nennt die Zahl
 der Ausgelassenen, bei einer Regel zeigt sie der Probelauf.
 
+### Jemand geht. Wo ist diese Person als Empfänger eingetragen?
+
+Öffnen Sie die Person unter *Benutzer* und dort den Reiter **„Verwendet in“**. Er nennt die Regeln, Läufe und Prozesse,
+die sie unter „Bestimmte Personen“ nennen, und ob sie dort der einzige Empfänger ist. Tragen Sie dort zuerst jemand
+anderen ein und geben Sie die neue Version frei. Auch beim Deaktivieren, beim Löschen und beim Entfernen aus einer Rolle
+weist SAFT darauf hin, sperrt aber nichts. Steht statt eines Namens nur eine Anzahl, fragen Sie die Verwaltung der
+Prozesse jener App (siehe [Administratorhandbuch, Kapitel 1](ADMIN_GUIDE.de.md#1-benutzer)).
+
 ### Wo ist der Schalter „Protokoll ausführlich“?
 
 Auf der Seite einer Regel für alle oben im Abschnitt **„Regel“**, beim Schalter „Aktiv“. Persönliche Regeln haben ihn

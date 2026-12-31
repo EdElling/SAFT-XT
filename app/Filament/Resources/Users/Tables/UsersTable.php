@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Support\PersonUsageHint;
 use App\Filament\Support\RowIcons;
+use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -21,6 +23,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class UsersTable
 {
@@ -77,18 +80,22 @@ class UsersTable
             ])
             ->recordActions(RowIcons::of([
                 EditAction::make(),
-                DeleteAction::make()->modalDescription(fn (): string => __('users.delete.soft')),
+                DeleteAction::make()->modalDescription(fn (): string => __('users.delete.soft'))
+                    ->schema(static fn (User $record): array => PersonUsageHint::leaving([$record])),
                 RestoreAction::make(),
                 // Nur bei gelöschten Konten sichtbar (Filament), neben „Wiederherstellen“.
-                ForceDeleteAction::make()->modalDescription(fn (): string => __('users.delete.force')),
+                ForceDeleteAction::make()->modalDescription(fn (): string => __('users.delete.force'))
+                    ->schema(static fn (User $record): array => PersonUsageHint::erasing([$record])),
             ]))
             ->toolbarActions([
                 BulkActionGroup::make([
                     // Pro Datensatz autorisieren: verhindert z. B. Selbst-Löschung per Bulk.
                     DeleteBulkAction::make()->authorizeIndividualRecords('delete')
-                        ->modalDescription(fn (): string => __('users.delete.soft')),
+                        ->modalDescription(fn (): string => __('users.delete.soft'))
+                        ->schema(static fn (Collection $records): array => PersonUsageHint::leaving($records)),
                     ForceDeleteBulkAction::make()->authorizeIndividualRecords('forceDelete')
-                        ->modalDescription(fn (): string => __('users.delete.force')),
+                        ->modalDescription(fn (): string => __('users.delete.force'))
+                        ->schema(static fn (Collection $records): array => PersonUsageHint::erasing($records)),
                     RestoreBulkAction::make()->authorizeIndividualRecords('restore'),
                 ]),
             ]);

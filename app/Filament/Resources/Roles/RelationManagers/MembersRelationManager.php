@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Roles\RelationManagers;
 
 use App\Apps\AppPermissions;
 use App\Apps\AssignableRoles;
+use App\Filament\Support\PersonUsageHint;
 use App\Filament\Support\RowIcons;
 use App\Models\IdentityProvider;
 use App\Models\Role;
@@ -119,6 +120,7 @@ class MembersRelationManager extends RelationManager
                     ->modalDescription(fn (User $record): string => $record->is(auth()->user())
                         ? __('roles.members.remove_self')
                         : __('roles.members.remove_confirm', ['name' => $record->name, 'role' => $this->role()->name]))
+                    ->schema(fn (User $record): array => PersonUsageHint::withoutRole($record, $this->role()))
                     ->visible(fn (User $record): bool => $this->canAssign() && $this->mayChange($record))
                     ->authorize(fn (User $record): bool => $this->canAssign() && $this->mayChange($record))
                     ->action(function (User $record): void {

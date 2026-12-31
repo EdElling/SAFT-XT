@@ -8,6 +8,7 @@ use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
 use App\DynamicData\Formula\Printer;
 use App\Models\CustomTable;
+use App\Processes\FixedRecipients;
 use App\Processes\ProcessScope;
 use Closure;
 
@@ -128,6 +129,18 @@ final class ProcessReferences
     {
         if ($this->active()) {
             $this->set()->add($table);
+        }
+    }
+
+    /**
+     * Ein Baustein, der Personen fest als Empfänger nennt (`to.users`, B-292, ARCHITECTURE Nr. 114).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    public function people(string $path, array $block, ?CustomTable $table): void
+    {
+        if ($this->active() && FixedRecipients::ids((array) ($block['to'] ?? [])) !== []) {
+            $this->set()->people($path, $block, $table);
         }
     }
 

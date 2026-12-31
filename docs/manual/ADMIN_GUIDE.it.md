@@ -56,6 +56,17 @@ Anche qui elenchi e tabelle sono larghi solo quanto le loro colonne (vedere [Gui
 - **Gli utenti inattivi** non possono accedere – né con password né con SSO.
 - **Collegamenti SSO:** nell’utente vedete a quali account single sign-on è collegato e potete rimuovere un
   collegamento.
+- **Utilizzato in:** la scheda in fondo alla pagina elenca le regole, le elaborazioni e i processi che indicano la
+  persona come destinatario sotto [«Persone specifiche»](#modulo-se--e--allora): app, versione, che cosa riceve
+  (notifica, e-mail, attività) e se è l’unico destinatario o non riceve più nulla. Le bozze contano, le regole e le
+  elaborazioni personali no. Vedete nomi e link solo per le app di cui gestite i processi (elaborazioni e processi anche
+  se li monitorate); altrimenti sono indicati l’app e il numero.
+- **Avviso prima che una persona venga meno:** se qualcuno è destinatario fisso, SAFT mostra l’avviso **«Destinatario
+  fisso»** quando disattivate «Attivo», eliminate l’account o rimuovete la persona da un ruolo dell’app. Se le togliete
+  ruoli nel modulo dell’utente, compare come messaggio dopo il salvataggio. Nomina le automazioni interessate e dice se
+  non resterà alcun destinatario. Non blocca nulla. Fate attenzione alla frase **«i record non potranno più essere
+  salvati»**: una regola con e-mail o attività fallisce senza destinatario e impedisce così il salvataggio. Indicate
+  prima qualcun altro.
 - **Cronologia delle modifiche:** ogni modifica all’utente è ricostruibile in fondo alla pagina.
 - **Lingua:** ogni utente sceglie da sé la propria lingua con l’icona della lingua; viene salvata nel suo account e
   vale anche per le e-mail a lui inviate, ad esempio per reimpostare la password.
@@ -3110,7 +3121,8 @@ All’invio SAFT verifica se può vedere il singolo record (paragrafo seguente).
 lascia l’app o perde la visibilità sulla tabella, non riceve più nulla; la regola resta approvata e continua. Il
 **risultato della verifica** nomina queste persone in un’avvertenza, e la scelta le mostra come «Nome (non più
 selezionabile)» finché non le rimuovete. Se per un’e-mail o un compito non resta nessuno, l’azione fallisce come per un
-ruolo senza membri. Gli assistenti non scelgono persone: mantengono le persone scelte o le rimuovono; le nuove le
+ruolo senza membri. La scheda **«Utilizzato in»** di una persona mostra dove è indicata (vedere
+[capitolo 1](#1-utenti)). Gli assistenti non scelgono persone: mantengono le persone scelte o le rimuovono; le nuove le
 scegliete voi nel modulo. Regole ed elaborazioni personali conoscono solo «a me».
 
 **Solo chi può vedere il record:** titolo e testo possono contenere valori di un record. Un messaggio o un’e-mail va

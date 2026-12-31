@@ -54,6 +54,16 @@ permissions. Here, too, lists and tables are only as wide as their columns (see 
   factor again. Setting up, switching off and resetting appear in the activity log.
 - **Inactive users** cannot sign in, neither with a password nor with SSO.
 - **SSO links:** in the user you see which single sign-on accounts they are linked to, and you can remove a link.
+- **Used in:** the tab at the bottom of the page lists the rules, runs and processes that name the person as a recipient
+  under ["Specific people"](#when--and--then-form): app, version, what they receive (notification, email, task) and
+  whether they are the only recipient or no longer receive anything. Drafts count, personal rules and runs do not. You
+  only see names and links for apps whose processes you manage (runs and processes also if you monitor them); otherwise
+  the app and the number are shown.
+- **Note before a person drops out:** if someone is a fixed recipient, SAFT shows the note **"Fixed recipient"** when
+  you switch off "Active", delete the account or remove the person from a role of the app. If you take roles away in the
+  user form, it appears as a message after saving. It names the automations concerned and says whether no recipient will
+  be left. It blocks nothing. Watch for the sentence **"records can no longer be saved"**: a rule with an email or a task
+  fails without a recipient and so stops saving. Enter someone else there first.
 - **Change history:** every change to the user can be traced at the bottom of the page.
 - **Language:** every user chooses their language with the language icon; it is stored with their account and also
   applies to emails sent to them, e.g. for resetting the password.
@@ -2959,7 +2969,8 @@ the people form a pool like a role: one of them completes it. SAFT checks when s
 individual record (next paragraph). If a chosen person becomes inactive, leaves the app or loses sight of the table,
 they receive nothing more; the rule stays approved and keeps running. The **check result** names such people in a note,
 and the choice shows them as "Name (no longer selectable)" until you remove them. If nobody remains for an email or a
-task, the action fails as for a role without members. The assistants do not choose people: they keep chosen people or
+task, the action fails as for a role without members. The tab **"Used in"** of a person shows where they are named (see
+[chapter 1](#1-users)). The assistants do not choose people: they keep chosen people or
 remove them; you choose new ones in the form. Personal rules and runs only know "to me".
 
 **Only those who may see the record:** Title and text can contain values of a record. A message or email therefore only

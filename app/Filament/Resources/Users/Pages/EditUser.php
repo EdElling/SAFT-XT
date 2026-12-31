@@ -10,8 +10,10 @@ use App\Filament\Concerns\AuditsRelationChanges;
 use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\PersonUsageHint;
 use App\Models\User;
 use App\Processes\ApprovalWatch;
+use App\Processes\PersonUsage;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -22,11 +24,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class EditUser extends EditRecord
 {
-    use AuditsRelationChanges;
+    use AuditsRelationChanges {
+        beforeSave as private captureAuditedRelations;
+    }
     use DetectsConcurrentEdits;
     use LimitsFormWidth;
 
     protected static string $resource = UserResource::class;
+
+    /** @var list<PersonUsage> Nutzungen als fester Empfänger vor dem Speichern (B-292) */
+    private array $receivedBefore = [];
+
+    /** Filament speichert die Rollen gleich nach diesem Hook: Nur hier gilt noch der Stand vor dem Speichern (B-292). */
+    protected function beforeSave(): void
+    {
+        $this->captureAuditedRelations();
+        $this->receivedBefore = ($record = $this->getRecord()) instanceof User ? PersonUsageHint::received($record) : [];
+    }
 
     protected function auditedRelations(): array
     {
@@ -56,6 +70,11 @@ class EditUser extends EditRecord
     {
         if (($record = $this->getRecord()) instanceof User) {
             app(ApprovalWatch::class)->user($record);
+
+            // Rollen entzogen: Beim Deaktivieren stand der Hinweis schon vor dem Speichern im Formular.
+            if ($record->is_active) {
+                PersonUsageHint::notifyLost($record, $this->receivedBefore);
+            }
         }
     }
 
@@ -73,8 +92,10 @@ class EditUser extends EditRecord
                     app(TwoFactor::class)->reset($record, ($user = auth()->user()) instanceof User ? $user : null);
                     Notification::make()->success()->title(__('users.two_factor.reset_done'))->send();
                 }),
-            DeleteAction::make()->modalDescription(fn (): string => __('users.delete.soft')),
-            ForceDeleteAction::make()->modalDescription(fn (): string => __('users.delete.force')),
+            DeleteAction::make()->modalDescription(fn (): string => __('users.delete.soft'))
+                ->schema(static fn (User $record): array => PersonUsageHint::leaving([$record])),
+            ForceDeleteAction::make()->modalDescription(fn (): string => __('users.delete.force'))
+                ->schema(static fn (User $record): array => PersonUsageHint::erasing([$record])),
             RestoreAction::make(),
         ];
     }

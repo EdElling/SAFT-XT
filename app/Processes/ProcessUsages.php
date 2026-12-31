@@ -12,6 +12,7 @@ use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Processes\References\ProcessReferences;
 use App\Processes\References\ReferenceSet;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Nutzungen von Feldern und Tabellen durch Regeln, Läufe und Prozesse (B-142 P5.2, ARCHITECTURE Nr. 98, PROCESSES.md
@@ -26,6 +27,7 @@ use App\Processes\References\ReferenceSet;
  * - blockingField()/blockingTable(): Löschen gesperrt durch die aktuelle Version einer Definition für alle, die aktiv ist
  *   oder nur durch SAFT inaktiv wurde (Nr. 83), durch Versionen mit offenen Instanzen und durch flüchtige Instanzen;
  *   Entwürfe, bewusst deaktivierte und persönliche Definitionen warnen nur (warningsForField())
+ * - ofPeople(): wo Personen fest als Empfänger genannt sind (`to.users`, B-292, Nr. 114)
  * - renamePlan()/applyRename(): Umbenennen eines Felds führt die Dokumente in place nach (keine neue Version, die
  *   Freigabe bleibt, weil die Wirkung gleich bleibt); ein danach ungültiges Dokument bleibt unverändert (Nr. 83 greift)
  */
@@ -39,7 +41,7 @@ final readonly class ProcessUsages
 
     public const string ADHOC = 'adhoc';
 
-    public function __construct(private CustomTableLookup $lookup, private ProcessValidator $validator) {}
+    public function __construct(private CustomTableLookup $lookup, private ProcessValidator $validator, private FixedRecipients $recipients) {}
 
     /** @return list<ProcessUsage> Nutzungen der Tabelle oder ihrer Felder, je Definition bzw. Instanz eine */
     public function of(CustomTable $table): array
@@ -59,6 +61,84 @@ final readonly class ProcessUsages
         }
 
         return array_values($usages);
+    }
+
+    /**
+     * Definitionen, die Personen fest als Empfänger nennen (`to.users`, B-292). Nur Definitionen für alle: Persönliche und
+     * Vorschläge des Assistenten dürfen niemanden fest nennen. Geprüft werden nur Dokumente, die eine der IDs enthalten.
+     *
+     * „Einziger Empfänger“ gilt für die Personen zusammen: Fallen alle gewählten weg, bleibt in dem Baustein niemand.
+     *
+     * @param  list<int>  $ids
+     * @param  list<int>|null  $appIds  null: alle Apps
+     * @return array<int, list<PersonUsage>> Person => Nutzungen
+     */
+    public function ofPeople(array $ids, ?array $appIds = null): array
+    {
+        $usages = array_fill_keys($ids, []);
+        $apps = ProcessDefinition::query()->whereNull('owner_id')
+            ->when($appIds !== null, static fn (Builder $query): Builder => $query->whereIn('app_id', $appIds))
+            ->distinct()->orderBy('app_id')->pluck('app_id')->filter()->map(static fn (mixed $id): int => (int) $id)->all();
+
+        foreach ($apps as $appId) {
+            foreach ($this->subjects($appId) as $subject) {
+                $definition = $subject['definition'];
+                $named = $definition === null || $definition->isPersonal() ? [] : array_intersect($ids, FixedRecipients::all($subject['document']));
+
+                if ($definition === null || $named === []) {
+                    continue;
+                }
+
+                [, $set] = app(ProcessReferences::class)->collect(fn (): ProcessValidation => $this->validate($subject));
+
+                foreach ($named as $id) {
+                    $places = $this->places($id, $ids, $appId, $subject, $set);
+                    $usage = $usages[$id][$definition->id] ?? new PersonUsage(new ProcessUsage($definition, null));
+                    $usages[$id][$definition->id] = $usage->with($subject['role'], $subject['version'], $subject['open'], $places);
+                }
+            }
+        }
+
+        return array_map(array_values(...), $usages);
+    }
+
+    /**
+     * Bausteine eines Dokuments, die die Person nennen. Erreicht der Prüfer den Baustein nicht (ungültiger Entwurf), bleibt
+     * eine Stelle ohne Angaben: Genannt ist die Person trotzdem.
+     *
+     * @param  list<int>  $leaving
+     * @param  array<string, mixed>  $subject
+     * @return list<PersonPlace>
+     */
+    private function places(int $id, array $leaving, int $appId, array $subject, ReferenceSet $set): array
+    {
+        $places = [];
+        $definition = $subject['definition'];
+        $live = $subject['role'] === self::OPEN || ($subject['role'] === self::CURRENT && $definition->is_active);
+
+        foreach ($set->peopleBlocks() as ['block' => $block, 'table' => $table]) {
+            $to = (array) $block['to'];
+            $fixed = FixedRecipients::ids($to);
+
+            if (! in_array($id, $fixed, true)) {
+                continue;
+            }
+
+            $command = (string) ($block['command'] ?? $block['block'] ?? '');
+            $sole = $live && array_diff(array_keys($to), [FixedRecipients::KEY]) === []
+                && $this->recipients->keep(array_values(array_diff($fixed, $leaving)), $appId, $table) === [];
+            $places[] = new PersonPlace(
+                $command,
+                $table,
+                $live,
+                $this->recipients->keep([$id], $appId, $table) !== [],
+                $sole,
+                // Ohne Empfänger scheitern E-Mail und Aufgabe, eine Regel hält damit das Speichern auf (B-307).
+                $sole && $definition->isRule() && in_array($command, [ProcessFormat::MAIL, ProcessFormat::TASK], true),
+            );
+        }
+
+        return $places === [] ? [new PersonPlace('', null, $live, $this->recipients->keep([$id], $appId, null) !== [], false, false)] : $places;
     }
 
     /** Meldung, wenn eine Definition das (deaktivierte) Feld so nutzt, dass es nicht gelöscht werden darf; sonst null. */

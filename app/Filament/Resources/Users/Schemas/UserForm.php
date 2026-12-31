@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Users\Schemas;
 use App\Ai\AiConfig;
 use App\Apps\AssignableRoles;
 use App\Auth\AuthConfiguration;
+use App\Filament\Support\PersonUsageHint;
 use App\Models\Role;
 use App\Models\User;
 use Filament\Forms\Components\Select;
@@ -69,7 +70,10 @@ class UserForm
                             ->default(true)
                             ->helperText(__('users.form.inactive_help'))
                             // Selbst-Aussperren verhindern.
-                            ->disabled(fn (?User $record): bool => $record !== null && $record->is(auth()->user())),
+                            ->disabled(fn (?User $record): bool => $record !== null && $record->is(auth()->user()))
+                            ->live(),
+                        // Vor dem Speichern: wo die Person fest als Empfänger genannt ist (B-292).
+                        ...PersonUsageHint::whenDeactivating(),
                     ]),
                 Section::make(__('common.permissions'))
                     ->schema([

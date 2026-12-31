@@ -769,6 +769,14 @@ capitolo 18](ADMIN_GUIDE.it.md#modulo-se--e--allora)).
 sulla tabella e i diritti sulle righe; vale anche per ruoli e campi persona. Il registro di un’elaborazione indica il
 numero delle persone escluse; per una regola lo mostra la prova.
 
+### Qualcuno se ne va. Dove è indicata questa persona come destinatario?
+
+Aprite la persona in *Utenti* e lì la scheda **«Utilizzato in»**. Elenca le regole, le elaborazioni e i processi che la
+indicano sotto «Persone specifiche» e dice se lì è l’unico destinatario. Indicate prima qualcun altro e approvate la
+nuova versione. SAFT lo segnala anche quando disattivate, eliminate o rimuovete la persona da un ruolo, ma non blocca
+nulla. Se al posto di un nome compare solo un numero, rivolgetevi a chi gestisce i processi di quell’app (vedi
+[Manuale di amministrazione, capitolo 1](ADMIN_GUIDE.it.md#1-utenti)).
+
 ### Dov’è l’opzione «Registro dettagliato»?
 
 Sulla pagina di una regola, per tutte in alto nella sezione **«Regola»**, accanto all’interruttore «Attivo». Le regole

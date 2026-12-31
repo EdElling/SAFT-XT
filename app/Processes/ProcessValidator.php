@@ -2187,6 +2187,7 @@ final class ProcessValidator
             $this->error($at.'.to', 'personal_mail', []);
         } else {
             $this->fixedRecipients($to, $at, $hit);
+            $this->references()->people($at, $block, $hit);
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
             }
@@ -2558,6 +2559,7 @@ final class ProcessValidator
             $this->error($at.'.to', $this->proposal ? 'proposal_to' : $personalCode, []);
         } else {
             $this->fixedRecipients($to, $at, $taskTable ?? $hit);
+            $this->references()->people($at, $block, $taskTable ?? $hit);
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
             }

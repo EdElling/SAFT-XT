@@ -3548,7 +3548,7 @@ no. n".
     `RuleFormat::NOTIFY_TO`; `PartValues::users()`/`userIds()`; `NotifyFields::peopleSelect()`,
     `ParamInputs::peopleSelect()`, `ProcessSummary::people()`, `DefinitionAutomations::withPeople()`. No migration, no
     new permission, no new read site, no new `.env` variable, plugin API unchanged. Follow-up issues B-291 (row access
-    for all recipients) and B-292 (usages of a person, EdElling/SAFT-XT-planung#292).
+    for all recipients) and B-292 (usages of a person, EdElling/SAFT-XT-planung#292; implemented, see no. 114).
 106. **Supplied patterns: templates in code, one copy per table as an ordinary process, task kind `confirm`**
     (16.12.2026, B-272/W2, EdElling/SAFT-XT-planung#293, WORKFLOWS.md §3.2 item 4 and §3.6; WORKFLOWS.md §9
     guardrails 3, 5, 7, 8, 9 and 12, CONFIG_PERSPECTIVE.md §8 guardrails 3, 4 and 7, MASKS.md §11 guardrails 6 and 7;
@@ -3850,3 +3850,25 @@ no. n".
      with scope person), `CommandContext::$about`, `ProcessExpressions::recordsIn()`, `ProcessScope::recordBehind()`.
      One query per person and record only when their roles restrict the table. No migration, no new permission, no new
      `.env` variable, plugin API unchanged.
+114. **Usages of a person as a fixed recipient: show and point out, block nothing** (31.12.2026, B-292,
+     EdElling/SAFT-XT-planung#292, RULES.md §6; CONFIG_PERSPECTIVE.md §8 guardrails 3 and 7, WORKFLOWS.md §9
+     guardrail 7; addendum to nos. 98 and 105). Decided (go 30.12.2026) and implemented:
+     1. **Tab "Used in" on the user:** rules, runs and processes for everyone that name the person via `to.users`, also
+        drafts and versions with open instances; with command, "only recipient" and "receives nothing". Personal
+        definitions name nobody and do not count.
+     2. **Note before dropping out:** when switching off "Active", deleting (single and bulk), deleting permanently and
+        removing from a role, there only if the person really drops out. SAFT reports changed roles in the user form
+        after saving. It also says when a rule will stop saving afterwards.
+     3. **No block:** a departure must not fail because of a flow that user administration may not change.
+     4. **Name and link only with permission:** *Processes: manage* of the app, for runs and processes also *monitor*.
+        Otherwise app and number. The tab "Members" of a role only names flows of its own app.
+     5. **Collected on demand** from the documents, like no. 98, no second index: the validators report blocks with
+        `to.users`; only documents containing one of the people are read.
+     *Why:* since no. 105 dropping out is a note in the check result of the definition; whoever edits the account did not
+     see it.
+     *Consequence:* New classes `PersonUsage`, `PersonPlace`, `PersonUsageHint`, `AutomationText`,
+     `PersonUsagesRelationManager`; `ProcessUsages::ofPeople()`, `ProcessReferences::people()`,
+     `ProcessPermissions::seesPersonUsage()`. Names of accounts in the recycle bin stay readable in note and choice. No
+     migration, no new permission, no new `.env` variable, plugin API unchanged. Follow-up issues: replace a person
+     (B-306, #310), a rule without a recipient stops saving (B-307, #311), personal rules and runs on deletion (B-308,
+     #312).

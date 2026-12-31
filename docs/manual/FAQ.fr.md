@@ -795,6 +795,14 @@ personnes ; vous le faites dans le formulaire. Les personnes ne voyagent pas dan
 droit sur la table et les droits sur les lignes ; cela vaut aussi pour les rôles et les champs personne. Le journal d’un
 traitement indique le nombre de personnes écartées ; pour une règle, l’essai le montre.
 
+### Quelqu’un s’en va. Où cette personne est-elle désignée comme destinataire ?
+
+Ouvrez la personne sous *Utilisateurs*, puis l’onglet **« Utilisé dans »**. Il cite les règles, traitements et processus
+qui la nomment sous « Personnes désignées » et indique si elle y est le seul destinataire. Indiquez-y d’abord quelqu’un
+d’autre et approuvez la nouvelle version. SAFT le signale aussi quand vous désactivez, supprimez ou retirez la personne
+d’un rôle, mais ne bloque rien. Si un nombre figure à la place d’un nom, adressez-vous à la gestion des processus de
+cette app (voir [Manuel d’administration, chapitre 1](ADMIN_GUIDE.fr.md#1-utilisateurs)).
+
 ### Où se trouve le réglage « Journal détaillé » ?
 
 Sur la page d’une règle, pour toutes les règles en haut de la section **« Règle »**, près de l’interrupteur « Actif ».

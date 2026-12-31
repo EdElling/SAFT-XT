@@ -3679,7 +3679,7 @@ durch Nr. n“ markiert.
     `RuleFormat::NOTIFY_TO`; `PartValues::users()`/`userIds()`; `NotifyFields::peopleSelect()`,
     `ParamInputs::peopleSelect()`, `ProcessSummary::people()`, `DefinitionAutomations::withPeople()`. Keine Migration,
     kein neues Recht, keine neue Lesestelle, keine neue `.env`-Variable, Plugin-API unverändert. Folge-Issues B-291
-    (Zeilenrechte aller Empfänger) und B-292 (Nutzungen einer Person, EdElling/SAFT-XT-planung#292).
+    (Zeilenrechte aller Empfänger) und B-292 (Nutzungen einer Person, EdElling/SAFT-XT-planung#292; umgesetzt, siehe Nr. 114).
 106. **Mitgelieferte Muster: Vorlagen im Code, Kopie je Tabelle als gewöhnlicher Prozess, Aufgabenart `confirm`**
     (16.12.2026, B-272/W2, EdElling/SAFT-XT-planung#293, WORKFLOWS.md §3.2 Punkt 4 und §3.6; WORKFLOWS.md §9
     Leitplanken 3, 5, 7, 8, 9 und 12, CONFIG_PERSPECTIVE.md §8 Leitplanken 3, 4 und 7, MASKS.md §11 Leitplanken 6 und 7;
@@ -3997,3 +3997,27 @@ durch Nr. n“ markiert.
      (Lesestelle scope person), `CommandContext::$about`, `ProcessExpressions::recordsIn()`,
      `ProcessScope::recordBehind()`. Eine Abfrage je Person und Datensatz nur, wenn ihre Rollen die Tabelle
      einschränken. Keine Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API unverändert.
+114. **Nutzungen einer Person als fest gewählter Empfänger: zeigen und hinweisen, nichts sperren** (31.12.2026, B-292,
+     EdElling/SAFT-XT-planung#292, RULES.md §6; CONFIG_PERSPECTIVE.md §8 Leitplanken 3 und 7, WORKFLOWS.md §9
+     Leitplanke 7; Nachtrag zu Nr. 98 und 105). Entschieden (Go 30.12.2026) und umgesetzt:
+     1. **Reiter „Verwendet in“ am Benutzer:** Regeln, Läufe und Prozesse für alle, die die Person über `to.users`
+        nennen, auch Entwürfe und Versionen mit offenen Instanzen; mit Befehl, „einziger Empfänger“ und „bekommt
+        nichts“. Persönliche Definitionen nennen niemanden fest und zählen nicht.
+     2. **Hinweis vor dem Wegfall:** beim Ausschalten von „Aktiv“, beim Löschen (einzeln und mehrfach), beim
+        endgültigen Löschen und beim Entfernen aus einer Rolle, dort nur, wenn die Person danach wirklich wegfällt.
+        Geänderte Rollen im Benutzerformular meldet SAFT nach dem Speichern. Er sagt auch, wenn eine Regel danach das
+        Speichern aufhält.
+     3. **Keine Sperre:** Ein Austritt darf nicht an einem Ablauf scheitern, den die Benutzerverwaltung nicht ändern
+        darf.
+     4. **Name und Link nur mit Recht:** *Prozesse: verwalten* der App, bei Läufen und Prozessen auch *überwachen*.
+        Sonst App und Anzahl. Der Reiter „Mitglieder“ einer Rolle nennt nur Abläufe der eigenen App.
+     5. **Erhebung bei Bedarf** aus den Dokumenten, wie Nr. 98, kein zweites Verzeichnis: Die Prüfer melden Bausteine mit
+        `to.users`; gelesen werden nur Dokumente, die eine der Personen enthalten.
+     *Warum:* Der Wegfall ist seit Nr. 105 ein Hinweis im Prüfergebnis der Definition; wer das Konto bearbeitet, sah ihn
+     nicht.
+     *Folge:* Neue Klassen `PersonUsage`, `PersonPlace`, `PersonUsageHint`, `AutomationText`,
+     `PersonUsagesRelationManager`; `ProcessUsages::ofPeople()`, `ProcessReferences::people()`,
+     `ProcessPermissions::seesPersonUsage()`. Namen von Konten im Papierkorb bleiben in Hinweis und Auswahl lesbar. Keine
+     Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API unverändert. Folge-Issues: Person ersetzen
+     (B-306, #310), Regel ohne Empfänger hält das Speichern auf (B-307, #311), persönliche Regeln und Läufe beim Löschen
+     (B-308, #312).

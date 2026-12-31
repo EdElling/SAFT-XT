@@ -88,14 +88,14 @@ final readonly class FixedRecipients
     }
 
     /**
-     * Namen zu IDs in einer Abfrage (Zusammenfassung, Auswahl). Unbekannte fehlen.
+     * Namen zu IDs in einer Abfrage (Zusammenfassung, Auswahl), auch von Konten im Papierkorb. Unbekannte fehlen.
      *
      * @param  list<int>  $ids
      * @return array<int, string>
      */
     public static function names(array $ids): array
     {
-        return $ids === [] ? [] : User::query()->whereIn('id', $ids)->pluck('name', 'id')->mapWithKeys(static fn (mixed $name, mixed $id): array => [(int) $id => (string) $name])->all();
+        return $ids === [] ? [] : User::query()->withTrashed()->whereIn('id', $ids)->pluck('name', 'id')->mapWithKeys(static fn (mixed $name, mixed $id): array => [(int) $id => (string) $name])->all();
     }
 
     /**
@@ -117,7 +117,7 @@ final readonly class FixedRecipients
      * @param  array<string, mixed>  $document
      * @return list<int>
      */
-    private static function all(array $document): array
+    public static function all(array $document): array
     {
         $ids = [];
         $walk = static function (array $value) use (&$walk, &$ids): void {

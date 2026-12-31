@@ -2493,6 +2493,21 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   the process managers receive `human_tasks.notifications.unseen`.
 - **Tests:** `RecipientSightTest`.
 
+**Usages of a person (B-292, no. 114).**
+
+- **Collecting:** `ProcessUsages::ofPeople($ids, $appIds)` returns per person `PersonUsage` (definition, versions) with a
+  `PersonPlace` per block: `command`, `table`, `live` (current, active version or open instance), `receives`, `sole`
+  (without all given people nobody remains), `blocksSaving` (rule with `mail` or `task.create` without a recipient).
+  Only definitions for everyone; only documents containing one of the IDs are checked.
+- **Reporting:** the validators report blocks with `to.users` to `ProcessReferences::people($path, $block, $table)`. A
+  new block or command with recipients reports there, otherwise the table for `receives` and `sole` is missing.
+- **Display:** `PersonUsagesRelationManager` (tab) and `PersonUsageHint` (`whenDeactivating()`, `leaving()`,
+  `erasing()`, `withoutRole()`, `notifyLost()`). Name and link only with `ProcessPermissions::seesPersonUsage()`.
+  `AutomationText` words kind, versions and link, shared with `TableUsages`.
+- **Pitfall:** Filament saves relations (roles) right after `beforeSave()` and before `handleRecordUpdate()`. Read the
+  previous state in `beforeSave()` if you need it.
+- **Tests:** `PersonUsagesTest`, browser `RulesTest` (REG-27, REG-28).
+
 **Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
 
 - **Patterns:** `App\Processes\Patterns\ProcessPattern` (abstract: `key()`, `version()`, `assignees()`, `usesDays()`,

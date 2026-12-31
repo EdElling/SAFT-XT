@@ -55,6 +55,17 @@ Rechten sichtbar. Auch hier sind Listen und Tabellen nur so breit wie ihre Spalt
 - **Inaktive Benutzer** können sich nicht anmelden – weder per Passwort noch per SSO.
 - **SSO-Verknüpfungen:** Im Benutzer sehen Sie, mit welchen Single-Sign-On-Konten er verbunden ist, und können
   eine Verknüpfung trennen.
+- **Verwendet in:** Der Reiter unten auf der Seite nennt die Regeln, Läufe und Prozesse, die die Person unter
+  [„Bestimmte Personen“](#formular-wenn--und--dann) als Empfänger nennen: App, Version, was sie bekommt (Nachricht,
+  E-Mail, Aufgabe) und ob sie der einzige Empfänger ist oder nichts mehr bekommt. Entwürfe zählen mit, persönliche
+  Regeln und Läufe nicht. Namen und Links sehen Sie nur für Apps, deren Prozesse Sie verwalten (Läufe und Prozesse auch,
+  wenn Sie sie überwachen); sonst stehen dort die App und die Anzahl.
+- **Hinweis, bevor eine Person wegfällt:** Ist jemand fest gewählter Empfänger, zeigt SAFT den Hinweis **„Fest gewählter
+  Empfänger“**, wenn Sie „Aktiv“ ausschalten, das Konto löschen oder die Person aus einer Rolle der App entfernen.
+  Nehmen Sie ihr Rollen im Benutzerformular weg, erscheint er als Meldung nach dem Speichern. Er nennt die betroffenen
+  Abläufe und ob danach kein Empfänger bleibt. Er sperrt nichts. Achten Sie auf den Satz **„Datensätze lassen sich
+  danach nicht mehr speichern“**: Eine Regel mit E-Mail oder Aufgabe scheitert ohne Empfänger und hält damit das
+  Speichern auf. Tragen Sie dort zuerst jemand anderen ein.
 - **Änderungshistorie:** Jede Änderung am Benutzer ist unten auf der Seite nachvollziehbar.
 - **Sprache:** Jeder Benutzer wählt seine Sprache selbst über das Sprach-Symbol; sie wird an seinem Konto
   gespeichert und gilt auch für E-Mails an ihn, etwa zum Zurücksetzen des Passworts.
@@ -3071,7 +3082,8 @@ eine Rolle: Eine von ihnen erledigt. Ob sie den einzelnen Datensatz sehen darf, 
 Absatz). Wird eine gewählte Person inaktiv, verlässt sie die App oder verliert sie die Sicht auf die Tabelle, bekommt
 sie nichts mehr; die Regel bleibt freigegeben und läuft weiter. Das **Prüfergebnis** nennt solche Personen in einem
 Hinweis, und die Auswahl zeigt sie als „Name (nicht mehr wählbar)“, bis Sie sie entfernen. Bleibt bei einer E-Mail oder
-Aufgabe niemand übrig, scheitert die Aktion wie bei einer Rolle ohne Mitglieder. Die Assistenten wählen keine Personen:
+Aufgabe niemand übrig, scheitert die Aktion wie bei einer Rolle ohne Mitglieder. Wo eine Person eingetragen ist, zeigt
+ihr Reiter **„Verwendet in“** (siehe [Kapitel 1](#1-benutzer)). Die Assistenten wählen keine Personen:
 Sie behalten gewählte Personen oder entfernen sie, neue wählen Sie im Formular. Persönliche Regeln und Läufe kennen nur
 „an mich“.
 

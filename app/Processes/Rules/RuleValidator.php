@@ -608,6 +608,11 @@ final class RuleValidator
         } else {
             $this->fixedRecipients($to, $at, $base, $appId);
 
+            // `mail` meldet selbst: Hier fehlt die Adresse, die neben den Personen stehen kann.
+            if ($command !== RuleFormat::MAIL) {
+                self::references()->people($at, $block, $base);
+            }
+
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(static fn ($q) => $q->where('app_id', $appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => is_scalar($to['role']) ? (string) $to['role'] : '?'], 'processes');
             }
@@ -673,6 +678,10 @@ final class RuleValidator
         if (! is_array($to) || $to === [] || array_diff(array_keys($to), ProcessFormat::MAIL_TO) !== []) {
             $this->error($at.'.to', 'mail_to', [], 'processes');
         } else {
+            if (! $this->personal) {
+                self::references()->people($at, $block, $base);
+            }
+
             // Empfänger und Texte wie `notify`; nur eine Adresse ist kein Fehler (`starter` steht dann nur für die Prüfung).
             $this->notify([...$block, 'to' => array_diff_key($to, ['address' => true]) ?: ['starter' => true]], $at, $base, $scope, $moment, $appId, RuleFormat::MAIL, 'subject');
 

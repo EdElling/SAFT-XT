@@ -744,6 +744,14 @@ the app package (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#when--and-
 row access; this also applies to roles and person fields. The log of a run gives the number of people left out; for a
 rule the trial run shows it.
 
+### Someone is leaving. Where is this person named as a recipient?
+
+Open the person under *Users* and there the tab **"Used in"**. It lists the rules, runs and processes that name them
+under "Specific people" and says whether they are the only recipient there. Enter someone else there first and approve
+the new version. SAFT also points this out when you deactivate, delete or remove the person from a role, but blocks
+nothing. If only a number is shown instead of a name, ask those who manage the processes of that app (see
+[Administrator guide, chapter 1](ADMIN_GUIDE.md#1-users)).
+
 ### Where is the switch "Detailed log"?
 
 On the page of a rule, for everyone at the top of the section **"Rule"**, next to the switch "Active". Personal rules do

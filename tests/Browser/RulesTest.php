@@ -47,6 +47,7 @@ use Tests\DuskTestCase;
  * P4.1 (Nr. 91): Aktion „E-Mail an …“ mit Adresse aus Feld; „Wenn … und … dann“ in eingeklappten Teilen.
  * P5.2 (Nr. 98): Reiter „Verwendet in“ nennt die Regel, Umbenennen eines Felds schreibt sie um, Freigabe bleibt.
  * B-262 (Nr. 105): „Nachricht an …“ an bestimmte Personen; eine ausgetretene Person ist ein Hinweis und bekommt nichts.
+ * B-292 (Nr. 114): Reiter „Verwendet in“ am Benutzer, Hinweise beim Deaktivieren, Löschen und Entfernen aus einer Rolle.
  */
 class RulesTest extends DuskTestCase
 {
@@ -621,6 +622,73 @@ class RulesTest extends DuskTestCase
 
         $this->assertSame(['Neue Spese Flug'], $anna->notifications()->get()->map(static fn ($n): string => (string) ($n->data['title'] ?? ''))->all());
         $this->assertSame(0, $ben->notifications()->count());
+    }
+
+    /** Rolle mit Leserecht auf Spesen und einem Mitglied. */
+    private function memberOf(string $role, string $name, string $email): User
+    {
+        $created = Role::query()->create(['name' => $role, 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $created->givePermissionTo(DataPermissions::name('spesen', 'view'));
+
+        return User::factory()->create(['name' => $name, 'email' => $email])->assignRole($created);
+    }
+
+    /** REG-27: Reiter „Verwendet in“ am Benutzer und Hinweis, sobald „Aktiv“ ausgeschaltet ist (B-292, Nr. 114). */
+    public function test_a_person_shows_where_they_are_a_recipient_and_deactivating_warns(): void
+    {
+        $anna = $this->memberOf('Buchhaltung', 'Anna Muster', 'anna@example.com');
+        $this->rule('spesen_mail', 'Spesen mailen', 'betrag > 500', [
+            ['id' => 'info', 'block' => 'command', 'command' => 'mail', 'to' => ['users' => [$anna->id]], 'subject' => ['de' => 'Neue Spese {{zweck}}'], 'text' => ['de' => 'Bitte prüfen.']],
+        ], [['command' => 'mail']], phase: 'after', events: ['created']);
+
+        $this->browse(function (Browser $browser) use ($anna): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/users/{$anna->id}/edit")->waitFor('[id="form.is_active"]', 15)
+                ->assertDontSee('Fest gewählter Empfänger');
+            $browser->clickAtXPath("//*[@role='tab'][contains(., 'Verwendet in')]")
+                ->waitForText('Spesen mailen', 15)
+                ->assertSee('einziger Empfänger')
+                ->assertSee('E-Mail');
+
+            $browser->script("document.getElementById('form.is_active').click()");
+            $browser->waitForText('Fest gewählter Empfänger', 15)
+                ->assertSee('Anna Muster: bekommt danach nichts mehr aus „Spesen mailen“')
+                ->assertSee('Datensätze lassen sich danach nicht mehr speichern');
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $this->assertFalse($anna->fresh()->is_active);
+    }
+
+    /** REG-28: Hinweis im Dialog beim Entfernen aus der Rolle und beim Löschen, ohne Sperre (B-292, Nr. 114). */
+    public function test_removing_from_the_role_and_deleting_name_the_rules_of_a_recipient(): void
+    {
+        $anna = $this->memberOf('Buchhaltung', 'Anna Muster', 'anna@example.com');
+        $ben = $this->memberOf('Einkauf', 'Ben Beispiel', 'ben@example.com');
+        $this->rule('spesen_info', 'Spesen melden', 'betrag > 500', [
+            ['id' => 'info', 'block' => 'command', 'command' => 'notify', 'to' => ['users' => [$anna->id, $ben->id]], 'title' => ['de' => 'Neue Spese {{zweck}}']],
+        ], [['command' => 'notify']], phase: 'after', events: ['created']);
+        $role = Role::findByName('Buchhaltung', 'web');
+
+        $this->browse(function (Browser $browser) use ($anna, $role): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$role->id}/edit")->waitForText('Mitglieder', 15)
+                ->script('window.scrollTo(0, document.body.scrollHeight);');
+            // Der Reiter lädt erst, wenn er sichtbar wird.
+            $browser->waitForText('anna@example.com', 15);
+            $this->rowAction($browser, 'Anna Muster', 'Entfernen')->waitForText('verliert die Rolle', 15)
+                ->assertSee('Anna Muster: bekommt danach nichts mehr aus „Spesen melden“')
+                ->assertDontSee('Danach bleibt kein Empfänger');
+            $browser->clickAtXPath("//*[contains(@class, 'fi-modal-window')]//button[normalize-space(.)='Entfernen']")
+                ->waitUsing(15, 100, static fn (): bool => ! $anna->fresh()->hasRole($role));
+
+            $browser->visit('/admin/users')->waitForText('ben@example.com', 15);
+            $this->rowAction($browser, 'ben@example.com', 'Löschen')->waitForText('in den Papierkorb verschoben', 15)
+                ->assertSee('Ben Beispiel: bekommt danach nichts mehr aus „Spesen melden“')
+                ->assertSee('Danach bleibt kein Empfänger in „Spesen melden“')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText('ben@example.com', 15);
+        });
+
+        $this->assertSoftDeleted($ben);
     }
 
     /** REG-19: Lief der Knopf für keinen Datensatz, nennt die Meldung den Grund aus der Beschreibung der Regel. */

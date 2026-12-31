@@ -57,6 +57,17 @@ correspondants. Ici aussi, les listes et les tableaux ne sont aussi larges que l
 - **Les utilisateurs inactifs** ne peuvent pas se connecter – ni par mot de passe ni par SSO.
 - **Liaisons SSO :** dans la fiche de l’utilisateur, vous voyez à quels comptes d’authentification unique il est lié
   et pouvez supprimer une liaison.
+- **Utilisé dans :** l’onglet en bas de la page cite les règles, traitements et processus qui désignent la personne comme
+  destinataire sous [« Personnes désignées »](#formulaire--si--et--alors-) : app, version, ce qu’elle reçoit
+  (notification, e-mail, tâche) et si elle est le seul destinataire ou ne reçoit plus rien. Les brouillons comptent, les
+  règles et traitements personnels non. Vous ne voyez les noms et les liens que pour les apps dont vous gérez les
+  processus (traitements et processus aussi si vous les surveillez) ; sinon, l’app et le nombre sont indiqués.
+- **Remarque avant qu’une personne ne disparaisse :** si quelqu’un est destinataire fixe, SAFT affiche la remarque
+  **« Destinataire fixe »** quand vous désactivez « Actif », supprimez le compte ou retirez la personne d’un rôle de
+  l’app. Si vous lui retirez des rôles dans le formulaire de l’utilisateur, elle apparaît comme message après
+  l’enregistrement. Elle cite les automatisations concernées et indique s’il ne reste aucun destinataire. Elle ne bloque
+  rien. Soyez attentif à la phrase **« les enregistrements ne pourront plus être sauvegardés »** : une règle avec e-mail
+  ou tâche échoue sans destinataire et empêche ainsi l’enregistrement. Indiquez-y d’abord quelqu’un d’autre.
 - **Historique des modifications :** chaque modification de l’utilisateur est traçable en bas de la page.
 - **Langue :** chaque utilisateur choisit lui-même sa langue via l’icône de langue ; elle est enregistrée dans son
   compte et vaut aussi pour les e-mails qui lui sont adressés, p. ex. pour réinitialiser le mot de passe.
@@ -3221,7 +3232,8 @@ un rôle : l’une d’elles l’accomplit. SAFT vérifie à l’envoi si elle p
 une personne choisie devient inactive, quitte l’app ou perd l’accès à la table, elle ne reçoit plus rien ; la règle
 reste approuvée et continue. Le **résultat de la vérification** cite ces personnes dans une remarque, et le choix les
 affiche comme « Nom (plus sélectionnable) » jusqu’à ce que vous les retiriez. S’il ne reste personne pour un e-mail ou
-une tâche, l’action échoue comme pour un rôle sans membres. Les assistants ne choisissent pas de personnes : ils gardent
+une tâche, l’action échoue comme pour un rôle sans membres. L’onglet **« Utilisé dans »** d’une personne montre où elle
+est désignée (voir [chapitre 1](#1-utilisateurs)). Les assistants ne choisissent pas de personnes : ils gardent
 les personnes choisies ou les retirent ; vous choisissez les nouvelles dans le formulaire. Les règles et traitements
 personnels ne connaissent que « à moi ».
 

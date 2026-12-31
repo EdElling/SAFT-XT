@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Processes\References;
 
+use App\Models\CustomTable;
+
 /**
  * Was der Prüfer an Verweisen einer Definition gemeldet hat (ProcessReferences) und, beim Umbenennen eines Felds, die
  * Änderungen am Dokument (B-142 P5.2, ARCHITECTURE Nr. 98):
@@ -26,6 +28,25 @@ final class ReferenceSet
 
     /** @var list<array{path: string, from: string, to: string, key: bool}> */
     private array $names = [];
+
+    /** @var list<array{path: string, block: array<string, mixed>, table: ?CustomTable}> */
+    private array $people = [];
+
+    /**
+     * Ein Baustein mit fest gewählten Personen (`to.users`, B-292) und die Tabelle, gegen die sie geprüft werden.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    public function people(string $path, array $block, ?CustomTable $table): void
+    {
+        $this->people[] = ['path' => $path, 'block' => $block, 'table' => $table];
+    }
+
+    /** @return list<array{path: string, block: array<string, mixed>, table: ?CustomTable}> */
+    public function peopleBlocks(): array
+    {
+        return $this->people;
+    }
 
     public function add(string $table, ?string $field = null): void
     {
