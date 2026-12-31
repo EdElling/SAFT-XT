@@ -1049,8 +1049,8 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
   come vostro report proprio, non condiviso, per esempio ogni mese «Le mie fatture {{param(mese)}}». **«Modificare
   un report»** e **«Eliminare un report»** toccano solo i vostri report propri e non condivisi. La condivisione e le
   voci di menu esistono solo nelle elaborazioni per tutti.
-- **Elenco:** Le vostre elaborazioni portano «Personale · <vostro nome>»; il filtro «Elaborazioni personali» mostra solo
-  queste o solo le elaborazioni per tutti. Gli altri non vedono le vostre elaborazioni, tranne chi gestisce le
+- **Elenco:** Le vostre elaborazioni portano «Personale · <vostro nome>» nella colonna **«Ambito»**; il filtro «Ambito»
+  mostra solo queste o solo le elaborazioni per tutti. Gli altri non vedono le vostre elaborazioni, tranne chi gestisce le
   elaborazioni dell’app (per l’assistenza e per fermarle).
 - **Avviare, anteprima, revocare** come in 4.12. Solo voi avviate, modificate, confermate e revocate la vostra
   elaborazione.
@@ -1082,7 +1082,11 @@ unica (pianificazione, anteprima, limiti) e chiede i parametri.
 - **Se così non è possibile,** il pulsante manca. La finestra evidenzia allora la riga interessata e indica sotto il motivo
   e il rimedio, ad es. quando un messaggio va a un ruolo: qui messaggi e compiti vanno solo a voi.
 - **Ritrovarla:** nella scheda **«Esecuzione unica»**. Lì potete anche in seguito **«Salva per me»** un’elaborazione
-  ([4.15](#415-salvare-elaborazioni-e-richiederle-per-tutti)).
+  ([4.15](#415-salvare-elaborazioni-e-richiederle-per-tutti)). Il campo di ricerca cerca nel nome, nella persona e nel
+  messaggio.
+- **Conservazione:** SAFT elimina le elaborazioni e i processi unici un anno dopo la loro fine, quelli mai approvati dopo 30
+  giorni (valori predefiniti dell’amministrazione). I vostri dati restano modificati; l’esecuzione allora non si può più
+  revocare. Salvate per voi ciò che vi serve più a lungo.
 
 ### 4.14 Elaborazioni dell’assistente
 

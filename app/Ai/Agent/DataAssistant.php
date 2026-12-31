@@ -273,6 +273,9 @@ final class DataAssistant
             'url' => $url,
             'status' => $status,
             'statusColor' => $status === null ? null : ProcessDefinitionsTable::color($status),
+            // Einmalige Ausführungen räumt SAFT nach ihrer Frist auf (B-275/E2).
+            'gone' => $url === null && $model?->kind === CardKind::Instance
+                && ! ProcessInstance::query()->where('uuid', (string) ($model->reference['instance'] ?? ''))->exists(),
             'linkLabel' => match (true) {
                 $status === ProcessInstance::PROPOSED => __('assistant_chat.cards.review'),
                 $model?->kind === CardKind::Instance => __($instance?->isProcess() ? 'assistant_chat.cards.open_process' : 'assistant_chat.cards.open_run'),

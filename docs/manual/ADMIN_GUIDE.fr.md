@@ -1505,6 +1505,7 @@ devant le libellé.
 | Nettoyer le journal des exécutions (système) | conserver les exécutions (jours, 90 par défaut) | supprime les entrées plus anciennes du journal des exécutions ; par défaut tous les jours à 03:30 |
 | Réduire le journal des règles (système) | conserver le journal des règles (jours, 30 par défaut) | supprime les entrées plus anciennes des « Dernières exécutions » des règles ; par défaut tous les jours à 03:35 |
 | Raccourcir le journal des modifications (système) | conserver le journal des modifications (jours, 365 par défaut) ; conserver les connexions (jours, 90 par défaut) | supprime définitivement les entrées plus anciennes du journal des modifications (chapitre 8) ; désactivée à la livraison, le tableau de bord signale les entrées plus anciennes ; par défaut tous les jours à 03:45 |
+| Nettoyer les exécutions uniques (système) | Conserver les exécutions effectuées (jours, 365 par défaut) ; Conserver celles jamais approuvées (jours, 30 par défaut) | supprime les traitements et processus uniques après leur fin, avec leur journal et leurs fichiers ([chapitre 17](#traitements-de-lassistant), « Conservation ») ; par défaut tous les jours à 03:55 |
 | Nettoyer les travaux (système) | conserver les travaux (jours, 30 par défaut) | supprime les fichiers de résultat des [travaux](#travaux) après 24 heures et les travaux terminés après le nombre de jours réglé ; par défaut toutes les heures à la minute 20 |
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
 | Annuler les traitements expirés (système) | – | annule les instances de [traitements](#17-traitements-automatisation) qui attendent la confirmation de leur aperçu, ou sont suspendues, depuis plus longtemps que leur délai d’attente ; ligne de protocole « Traitement expiré », notification à la personne qui a lancé le traitement. Le résultat nomme les traitements annulés avec la personne et l’heure de lancement. Sans cron, le prochain lancement du traitement ou l’ouverture de l’instance l’annule ; par défaut toutes les heures à la minute 10 |
@@ -2988,7 +2989,7 @@ personne, n’a besoin ni d’approbation ni d’effet déclaré, mais travaille
 les lignes de cette personne, même selon le planning. Le vérificateur exige une limite `limits.max_records` et des
 messages seulement à la personne qui l’a lancé.
 
-Qui a **Processus: gérer** voit les traitements personnels de l’app (liste avec « Personnel · nom », JSON, instances et
+Qui a **Processus: gérer** voit les traitements personnels de l’app (colonne et filtre « Portée » avec « Personnel · nom », JSON, instances et
 protocole), peut les **interrompre** et les **désactiver** – la propriétaire reçoit alors un message – et les
 **copier** : comme brouillon pour tous (SAFT déduit l’effet des étapes, il requiert l’approbation) ou comme son propre traitement personnel. Seule
 la propriétaire peut modifier, lancer, confirmer et révoquer. Une copie est inactive, sans planning ni instances ; le
@@ -3026,10 +3027,19 @@ définition, et elle figure sous **Automatisation › Traitements** dans l’ong
 - **États et expiration :** sans approbation, une proposition expire après 24 heures, indépendamment du délai
   d’attente de l’app et sans message (code `processes.proposal_expired`). *Rejeté* signifie que la personne l’a rejetée,
   *Remplacé* que l’assistant en a présenté une nouvelle dans la même conversation. Aucune des deux n’a eu d’effet ; les
-  deux restent pour mémoire.
-- **Suites :** une étape suivante après un traitement terminé de la même conversation écrit sous l’identifiant du
-  premier traitement et ne peut être approuvée qu’une fois la précédente terminée. Seule la suite entière est révoquée,
-  sur le premier traitement.
+  deux restent pour mémoire jusqu’à leur nettoyage (voir « Conservation »).
+- **Suites :** si plusieurs traitements de la même conversation s’enchaînent, ils forment une **suite**. Une étape
+  suivante après un traitement terminé écrit sous l’identifiant du premier traitement et ne peut être approuvée qu’une
+  fois la précédente terminée. Seule la suite entière est révoquée, sur le premier traitement ; les suivants y renvoient.
+- **Conservation :** les traitements et processus uniques, de l’assistant comme de l’éditeur, sont supprimés après leur fin
+  par la tâche système *Nettoyer les exécutions uniques* ([chapitre 12](#12-tâches-planifiées)) : ceux qui ont été
+  exécutés après 365 jours, ceux qui n’ont jamais été approuvés (rejetés, remplacés, expirés) après 30 jours ; les deux
+  délais sont réglables. Après une révocation, le délai court dès celle-ci. Une suite ne part qu’en entier : la fin du
+  dernier traitement compte, et dès que l’un d’eux a été approuvé, le délai le plus long s’applique. Ce qui est en cours, en
+  attente, suspendu ou attend encore l’approbation est conservé. Le journal, les tâches et les fichiers de l’instance
+  disparaissent avec elle, et elle ne peut plus être révoquée. Restent les données modifiées, le journal des modifications,
+  les tâches à faire créées, les sous-processus démarrés et un traitement personnel enregistré à partir d’elle. SAFT ne
+  nettoie pas les instances des traitements et processus enregistrés.
 - **Gestion :** qui a **Processus: gérer** voit les traitements de l’assistant de l’app, les met en pause et les
   interrompt (la personne reçoit alors un message). Seule la personne peut approuver, rejeter, reprendre et révoquer.
 - **Mettre en pause** existe pour tout traitement en cours, aussi avec définition : il s’arrête avant le résultat
@@ -3556,8 +3566,8 @@ personnelles* et le droit de voir la table.
 - **En pause :** Sans le droit, sans accès à la table ou avec un compte inactif ou supprimé, la règle est en pause ; la
   liste en indique la raison. Si le compte est restauré, elle s’applique de nouveau. SAFT ne supprime les règles
   personnelles d’un compte que lorsque celui-ci est supprimé définitivement.
-- **Liste :** La propriétaire voit ses règles personnelles, l’administration de l’app les voit toutes avec le badge
-  « personnelle » et le filtre **« Règles personnelles »**. L’administration peut consulter et désactiver les règles
+- **Liste :** La propriétaire voit ses règles personnelles, l’administration de l’app les voit toutes, avec
+  « Personnel · nom » dans la colonne **« Portée »** et le filtre du même nom. L’administration peut consulter et désactiver les règles
   personnelles d’autrui (la propriétaire en est informée) ; seule la propriétaire peut les modifier. Les règles
   personnelles ne sont pas exportées avec l’app.
 - **Rappel selon une date :** Une règle n’agit qu’à l’enregistrement. Pour « signaler une semaine avant la date
@@ -4030,7 +4040,12 @@ droits peut approuver.
 - **Automatisation › Surveillance :** les instances des apps dans lesquelles vous gérez ou surveillez, pour les
   traitements, les processus et les traitements de l’assistant. Le filtre « État » montre par défaut ce qui est
   ouvert ou échoué ; les autres filtres sont « Type », « Origine » (manuellement, planification, à l’enregistrement,
-  depuis une règle, comme sous-processus, assistant) et « Personne ». Un clic ouvre l’instance.
+  depuis une règle, comme sous-processus, assistant), **« Portée »** et « Personne ». Le champ de recherche
+  porte sur le nom, la personne et le message. Un clic ouvre l’instance.
+- **Portée :** colonne dans les listes et indication sur chaque page d’instance, indépendante de l’origine : *Unique*
+  (porte elle-même sa définition), *Personnel · nom* ou *Pour tous*. *Définition supprimée* signifie que le traitement ou le
+  processus de l’instance n’existe plus ; elle s’appelle alors « Exécution d’une définition supprimée ». Comme elle ne dépend
+  plus d’aucune définition, vous ne la trouvez qu’ici : filtre « Portée » sur *Définition supprimée*, filtre « État » vidé.
 - **Qui a seulement enregistré ne pilote pas :** Si un processus démarre à l’enregistrement, depuis une règle ou
   comme sous-processus, la personne déclenchante voit l’instance, mais seules la gestion et la surveillance peuvent
   la suspendre et l’annuler.

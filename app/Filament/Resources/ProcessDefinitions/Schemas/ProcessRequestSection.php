@@ -20,7 +20,7 @@ final class ProcessRequestSection
     public static function make(): Section
     {
         return Section::make(__('processes.ui.request.section'))->columns(2)
-            ->visible(static fn (?ProcessDefinition $record): bool => $record !== null && ($record->source_instance_id !== null || $record->request_status !== null))
+            ->visible(static fn (?ProcessDefinition $record): bool => $record !== null && ($record->source_instance_id !== null || $record->request_status !== null || $record->savedFromGoneInstanceAt() !== null))
             ->schema([
                 TextEntry::make('source_instance')->label(__('processes.ui.save.source'))->columnSpanFull()
                     ->visible(static fn (?ProcessDefinition $record): bool => $record !== null && $record->source_instance_id !== null)
@@ -30,6 +30,9 @@ final class ProcessRequestSection
                     ]))
                     ->url(static fn (ProcessDefinition $record): ?string => $record->sourceInstance !== null && (auth()->user()?->can('view', $record->sourceInstance) ?? false)
                         ? ProcessInstanceResource::getUrl('view', ['record' => $record->sourceInstance]) : null),
+                TextEntry::make('source_gone')->label(__('processes.ui.save.source'))->columnSpanFull()
+                    ->visible(static fn (?ProcessDefinition $record): bool => $record?->savedFromGoneInstanceAt() !== null)
+                    ->state(static fn (ProcessDefinition $record): string => __('processes.ui.save.source_gone', ['date' => AppLocale::dateTime($record->savedFromGoneInstanceAt()) ?? '–'])),
                 TextEntry::make('request_status')->label(__('processes.ui.request.status'))
                     ->visible(static fn (?ProcessDefinition $record): bool => $record !== null && $record->request_status !== null)
                     ->badge()

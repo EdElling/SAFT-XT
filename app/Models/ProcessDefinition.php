@@ -18,6 +18,7 @@ use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleRegistry;
 use App\Processes\StartableDefinitions;
 use App\Processes\TableDefinitions;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -218,6 +219,19 @@ class ProcessDefinition extends BaseProcessDefinition
         $name = User::onlyTrashed()->whereKey($this->owner_id)->value('name');
 
         return $name === null ? '–' : (string) __('activity.deleted_user', ['name' => $name]);
+    }
+
+    /**
+     * Wann dieser persönliche Lauf aus einer einmaligen Ausführung gespeichert wurde, wenn es sie nicht mehr gibt
+     * (B-275/E2): aus dem Änderungsprotokoll, solange der Eintrag besteht.
+     */
+    public function savedFromGoneInstanceAt(): ?CarbonInterface
+    {
+        if ($this->source_instance_id !== null || ! $this->isPersonal()) {
+            return null;
+        }
+
+        return once(fn (): ?CarbonInterface => Activity::query()->whereMorphedTo('subject', $this)->where('event', 'saved_from')->oldest('id')->first()?->created_at);
     }
 
     /**

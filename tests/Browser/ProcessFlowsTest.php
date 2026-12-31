@@ -203,8 +203,9 @@ class ProcessFlowsTest extends DuskTestCase
                 ->waitFor('[data-process-wait-record]', 20)
                 ->assertSeeIn('[data-process-status]', 'Wartet auf Datensatz')
                 ->assertSeeIn('[data-process-wait-record]', 'Wartet auf Rechnungen: R-1, längstens bis')
-                ->assertSee('Gestartet durch')
-                ->assertSee('das Speichern des Datensatzes')
+                ->assertSee('Herkunft')
+                ->assertSee('Beim Speichern')
+                ->assertSee('Für alle')
                 ->assertPresent('[data-process-wake]');
 
             // Die Rechnung wird bezahlt: Das Speichern weckt die Instanz sofort.
@@ -314,7 +315,7 @@ class ProcessFlowsTest extends DuskTestCase
             $this->expandSection($browser, 'data-flow-form-section')
                 ->waitForTextIn('[data-flow-form-part="steps"]', '1 Schritt', 15);
             $this->expandSection($browser, 'data-flow-form-part="steps"')
-                ->waitForTextIn('[data-flow-form-part="steps"]', 'Aufgabe für Menschen: Freigeben oder ablehnen: '.$title, 15);
+                ->waitForTextIn('[data-flow-form-part="steps"]', 'Aufgabe für Menschen (die startende Person): Freigeben oder ablehnen: '.$title, 15);
             $browser->clickAtXPath("//*[@data-flow-form-part='steps']//*[contains(@class, 'fi-fo-repeater-item-header')][contains(., 'Aufgabe für Menschen')]")
                 ->waitForText('Zu welchem Datensatz', 15);
             // Native Auswahl im offenen Eintrag; sein Schlüssel ist unbekannt.

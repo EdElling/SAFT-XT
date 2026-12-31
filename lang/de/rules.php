@@ -126,9 +126,6 @@ return [
         'max' => 'Sie haben in dieser App schon :max persönliche Regeln.',
         'create' => 'Persönliche Regel …',
         'title' => 'Persönliche Regel anlegen',
-        'filter' => 'Persönliche Regeln',
-        'only' => 'Nur persönliche',
-        'shared' => 'Nur Regeln für alle',
         'show' => 'Ansehen',
         'dormant' => [
             'inactive' => 'ruht: Konto inaktiv oder gelöscht',

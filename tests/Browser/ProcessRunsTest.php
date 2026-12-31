@@ -1398,6 +1398,41 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertSame(1, $definition->versions()->count());
     }
 
+    /** LAU-51: Die Überwachung nennt die Geltung, filtert danach und sucht nach dem Namen (B-275/E2, Nr. 118). */
+    public function test_the_monitoring_shows_the_scope_and_searches_by_name(): void
+    {
+        $owner = $this->owner();
+        $once = $this->instanceOf($owner, ['definition' => ['format' => 'saft-process/1', 'type' => 'run', 'name' => ['de' => 'Einzelner Versand'], 'steps' => []]]);
+        $personal = $this->instanceOf($owner, ['process_definition_id' => $this->personal($owner)->id]);
+        $this->instanceOf($owner, []);
+
+        $this->browse(function (Browser $browser) use ($once, $personal): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-instances')
+                ->waitForText('Einzelner Versand', 15)
+                ->assertSeeIn('.fi-ta-table', 'Einmalig')
+                ->assertSeeIn('.fi-ta-table', 'Persönlich · Eva Eigen')
+                ->assertSeeIn('.fi-ta-table', 'Gelöschter Ablauf')
+                ->assertSeeIn('.fi-ta-table', 'Definition gelöscht')
+                ->type('.fi-ta-search-field input', 'versand')
+                ->waitUntilMissingText('Gelöschter Ablauf', 15)
+                ->assertSeeIn('.fi-ta-table', 'Einzelner Versand')
+                ->visit('/admin/process-instances/'.$once->uuid)
+                ->waitForText('Geltung', 15)
+                ->assertSee('Einmalig')
+                ->visit('/admin/process-instances/'.$personal->uuid)
+                ->waitForText('Geltung', 15)
+                ->assertSee('Persönlich · Eva Eigen')
+                ->assertSee('Von Hand');
+        });
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function instanceOf(User $user, array $attributes): ProcessInstance
+    {
+        return ProcessInstance::query()->create(['app_id' => $this->table()->app_id, 'user_id' => $user->id, 'origin' => ProcessInstance::MANUAL,
+            'status' => ProcessInstance::FAILED, 'started_at' => now(), 'finished_at' => now(), ...$attributes]);
+    }
+
     /** LAU-50: Geht es einmalig nicht, steht der Grund unter der betroffenen Zeile, ohne Knopf zum Starten (B-275, Nr. 117). */
     public function test_the_dialog_marks_the_step_that_prevents_running_once(): void
     {
@@ -1478,7 +1513,7 @@ class ProcessRunsTest extends DuskTestCase
                 ->assertInputValue('input[id="'.$prefix.'address"]', '{{kontakt.email}}')
                 ->type('input[id="'.$prefix.'subject.de"]', 'Mahnung {{nummer}}')
                 ->keys('input[id="'.$prefix.'subject.de"]', '{tab}')->pause(1200)
-                ->waitForTextIn('[data-run-form-part="each"]', 'E-Mail an …: Mahnung {{nummer}}', 15);
+                ->waitForTextIn('[data-run-form-part="each"]', 'E-Mail an die Adresse {{kontakt.email}}: Mahnung {{nummer}}', 15);
             $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
         });
 

@@ -8,6 +8,7 @@ use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Support\AppFilter;
+use App\Filament\Support\ValidityColumn;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
@@ -80,8 +81,9 @@ class ListProcessInstances extends ListRecords
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with(['user', 'app', 'recordTable']))
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with(['user', 'app', 'recordTable', 'process_definition.owner']))
             ->defaultSort('id', 'desc')
+            ->searchPlaceholder(__('processes.monitoring.search'))
             ->recordUrl(static fn (ProcessInstance $record): string => ProcessInstanceResource::getUrl('view', ['record' => $record]))
             ->emptyStateHeading(__('processes.monitoring.empty'))
             ->columns([
@@ -93,10 +95,12 @@ class ListProcessInstances extends ListRecords
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),
                 TextColumn::make('name')->label(__('processes.ui.fields.name'))
-                    ->state(static fn (ProcessInstance $record): string => $record->displayName()),
+                    ->state(static fn (ProcessInstance $record): string => $record->displayName())
+                    ->searchable(query: static fn (Builder $query, string $search): Builder => ProcessInstance::whereNameContains($query, $search)),
                 TextColumn::make('kind')->label(__('processes.monitoring.kind'))
                     ->state(static fn (ProcessInstance $record): ?string => ($kind = self::kindOf($record)) === null ? null : __('processes.monitoring.kinds.'.$kind))
                     ->placeholder('–'),
+                ValidityColumn::make(),
                 TextColumn::make('record_key')->label(__('processes.flow.record'))
                     ->state(static fn (ProcessInstance $record): ?string => ProcessInstanceResource::recordLabel($record))
                     ->placeholder('–')
@@ -104,10 +108,10 @@ class ListProcessInstances extends ListRecords
                 TextColumn::make('origin')->label(__('processes.monitoring.origin'))
                     ->formatStateUsing(static fn (string $state): string => __('processes.monitoring.origins.'.$state))
                     ->toggleable(),
-                TextColumn::make('user.name')->label(__('processes.ui.fields.person'))->placeholder('–'),
+                TextColumn::make('user.name')->label(__('processes.ui.fields.person'))->searchable()->placeholder('–'),
                 AppFilter::column(),
                 TextColumn::make('finished_at')->label(__('processes.ui.fields.finished'))->dateTime('d.m.Y H:i:s')->placeholder('–')->toggleable(),
-                TextColumn::make('message')->label(__('processes.ui.fields.message'))->wrap()->placeholder('–'),
+                TextColumn::make('message')->label(__('processes.ui.fields.message'))->searchable()->wrap()->placeholder('–'),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -129,6 +133,7 @@ class ListProcessInstances extends ListRecords
                             ->whereHas('process_definition', static fn (Builder $definition): Builder => $definition->where('kind', $kind))
                             ->orWhere('definition->kind', $kind));
                     }),
+                ValidityColumn::instances(),
                 // Lauf oder Prozess (B-273 W3): Ziel des Links „Instanzen“ einer Kachel auf der Seite „Automatisierung“.
                 SelectFilter::make('process_definition_id')
                     ->label(__('automation.monitor.definition'))

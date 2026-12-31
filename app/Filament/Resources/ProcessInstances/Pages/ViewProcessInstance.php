@@ -18,6 +18,7 @@ use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Processes\ParamOptions;
 use App\Processes\ProcessFormat;
+use App\Processes\Validity;
 use App\Support\AppLocale;
 use App\Support\Translations;
 use Filament\Actions\Action;
@@ -26,6 +27,7 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 /** Eine Instanz: Zustand, Fortschritt und Vorschau (ProcessInstanceMonitor), Protokoll, Angaben. */
 class ViewProcessInstance extends ViewRecord
@@ -108,15 +110,22 @@ class ViewProcessInstance extends ViewRecord
                 Livewire::make(ProcessStepsTable::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-steps-'.$record->id),
             ]),
             Section::make(__('processes.ui.sections.details'))->columns(2)->collapsible()->schema([
+                // Geltung und Herkunft getrennt (B-275, WORKFLOWS.md §9 Leitplanke 10).
+                TextEntry::make('validity')->label(__('processes.validity.label'))->badge()
+                    ->state(fn (ProcessInstance $record): string => Validity::text($record))
+                    ->color(fn (ProcessInstance $record): string => Validity::color($record)),
+                TextEntry::make('origin')->label(__('processes.ui.fields.origin'))
+                    ->state(fn (ProcessInstance $record): string => Str::ucfirst((string) __(match (true) {
+                        $record->isAdHoc() && ! $record->fromAssistant() => 'processes.ui.origin_once',
+                        $record->fromAssistant() && $record->parent_id !== null => 'processes.ui.origin_assistant_follow',
+                        default => 'processes.monitoring.origins.'.$record->origin,
+                    }))),
                 TextEntry::make('user.name')->label(__('processes.ui.fields.user'))
                     ->placeholder(static fn (ProcessInstance $record): string => $record->scheduled() ? __('processes.ui.by_schedule') : '–'),
-                // Prozess für einen Datensatz (B-142 P3.2, Nr. 87): der Datensatz und wodurch er startete.
+                // Prozess für einen Datensatz (B-142 P3.2, Nr. 87): der Datensatz.
                 TextEntry::make('record_key')->label(__('processes.flow.record'))
                     ->visible(fn (ProcessInstance $record): bool => $record->record_key !== null)
                     ->state(fn (ProcessInstance $record): ?string => ProcessInstanceResource::recordLabel($record)),
-                TextEntry::make('trigger')->label(__('processes.flow.started_by'))
-                    ->visible(fn (ProcessInstance $record): bool => $record->triggered())
-                    ->state(fn (ProcessInstance $record): string => __('processes.flow.started_by_'.$record->origin)),
                 // Unterprozess (B-142 P3.4a): wer ihn aufgerufen hat, und welche diese Instanz aufgerufen hat.
                 TextEntry::make('caller')->label(__('processes.flow.called_by'))
                     ->visible(fn (ProcessInstance $record): bool => $record->caller !== null)
@@ -129,13 +138,6 @@ class ViewProcessInstance extends ViewRecord
                     ->listWithLineBreaks(),
                 TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–')
                     ->visible(fn (ProcessInstance $record): bool => ! $record->isAdHoc()),
-                TextEntry::make('origin')->label(__('processes.ui.fields.origin'))
-                    ->visible(fn (ProcessInstance $record): bool => $record->isAdHoc())
-                    ->state(fn (ProcessInstance $record): string => __(match (true) {
-                        ! $record->fromAssistant() => 'processes.ui.origin_once',
-                        $record->parent_id === null => 'processes.ui.origin_assistant',
-                        default => 'processes.ui.origin_assistant_follow',
-                    })),
                 TextEntry::make('approved_at')->label(__('processes.ui.fields.approved'))
                     ->visible(fn (ProcessInstance $record): bool => $record->isAdHoc())
                     ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->approved_at))->placeholder('–'),

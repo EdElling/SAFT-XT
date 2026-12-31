@@ -1441,6 +1441,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Laufprotokoll bereinigen (System) | Läufe aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Laufprotokoll; Vorgabe täglich 03:30 |
 | Regelprotokoll kürzen (System) | Regelprotokoll aufbewahren (Tage, Vorgabe 30) | löscht ältere Einträge unter „Letzte Ausführungen“ der Regeln; Vorgabe täglich 03:35 |
 | Änderungsprotokoll kürzen (System) | Protokoll aufbewahren (Tage, Vorgabe 365); Anmeldungen aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Änderungsprotokoll endgültig (Kapitel 8); ausgeliefert ausgeschaltet, das Dashboard weist auf ältere Einträge hin; Vorgabe täglich 03:45 |
+| Einmalige Ausführungen aufräumen (System) | Ausgeführte aufbewahren (Tage, Vorgabe 365); Nie freigegebene aufbewahren (Tage, Vorgabe 30) | löscht einmalige Läufe und Prozesse nach ihrem Ende samt Protokoll und Dateien ([Kapitel 17](#läufe-des-assistenten), „Aufbewahrung“); Vorgabe täglich 03:55 |
 | Arbeiten aufräumen (System) | Arbeiten aufbewahren (Tage, Vorgabe 30) | löscht Ergebnisdateien der [Arbeiten](#arbeiten) nach 24 Stunden und beendete Arbeiten nach der eingestellten Zahl von Tagen; Vorgabe stündlich zur Minute 20 |
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
 | Abgelaufene Läufe abbrechen (System) | – | bricht Instanzen von [Läufen](#17-läufe-automatisierung) ab, die länger als ihre Wartezeit auf die Bestätigung der Vorschau warten oder angehalten sind; Protokollzeile „Lauf verfallen“, Mitteilung an die startende Person. Das Ergebnis nennt die abgebrochenen Läufe mit Person und Startzeit. Ohne Cron bricht der nächste Start des Laufs bzw. das Öffnen der Instanz sie ab; Vorgabe stündlich zur Minute 10 |
@@ -2856,7 +2857,7 @@ Mit dem App-Recht **Prozesse: eigene Automatisierungen** legen Anwenderinnen und
 keine Freigabe und keine deklarierte Wirkung, arbeitet aber immer mit den Tabellen- und Zeilenrechten dieser Person,
 auch nach Zeitplan. Der Prüfer verlangt eine Grenze `limits.max_records` und Mitteilungen nur an die startende Person.
 
-Wer **Prozesse: verwalten** hat, sieht die persönlichen Läufe der App (Liste mit „Persönlich · Name“, JSON, Instanzen
+Wer **Prozesse: verwalten** hat, sieht die persönlichen Läufe der App (Spalte und Filter „Geltung“ mit „Persönlich · Name“, JSON, Instanzen
 und Protokoll), darf sie **abbrechen** und **abschalten** – die Eigentümerin bekommt dann eine Mitteilung – und
 **kopieren**: als Entwurf für alle (die Wirkung leitet SAFT aus den Schritten ab, er braucht die Freigabe) oder als eigenen persönlichen Lauf. Ändern, starten,
 bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv, ohne Zeitplan und Instanzen; das
@@ -2894,10 +2895,19 @@ Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Defin
 - **Zustände und Verfall:** Ohne Freigabe verfällt ein Vorschlag nach 24 Stunden, unabhängig von der Wartezeit der
   App und ohne Mitteilung (Code `processes.proposal_expired`). *Verworfen* heisst, die Person hat ihn verworfen,
   *Ersetzt*, dass der Assistent im selben Gespräch einen neuen vorgelegt hat. Beide haben nichts bewirkt und bleiben
-  zum Nachvollziehen stehen.
-- **Folgen:** Ein nächster Schritt nach einem fertigen Lauf desselben Gesprächs schreibt unter der Kennung des ersten
-  Laufs und lässt sich erst freigeben, wenn der vorige beendet ist. Zurückgenommen wird nur die ganze Folge, am ersten
-  Lauf.
+  zum Nachvollziehen stehen, bis SAFT sie aufräumt (siehe „Aufbewahrung“).
+- **Folgen:** Bauen mehrere Läufe desselben Gesprächs aufeinander auf, bilden sie eine **Folge**. Ein nächster Schritt
+  nach einem fertigen Lauf schreibt unter der Kennung des ersten Laufs und lässt sich erst freigeben, wenn der vorige
+  beendet ist. Zurückgenommen wird nur die ganze Folge, am ersten Lauf; die späteren Läufe führen mit **„Zum ersten Lauf
+  der Folge“** dorthin.
+- **Aufbewahrung:** Einmalige Läufe und Prozesse, vom Assistenten wie aus dem Editor, löscht die System-Aufgabe
+  *Einmalige Ausführungen aufräumen* ([Kapitel 12](#12-geplante-aufgaben)) nach ihrem Ende: ausgeführte nach 365 Tagen,
+  nie freigegebene (verworfen, ersetzt, verfallen) nach 30 Tagen; beide Fristen sind einstellbar. Nach einer Rücknahme
+  zählt die Frist ab der Rücknahme. Eine Folge geht nur als Ganzes: Es zählt das Ende des letzten Laufs, und sobald einer
+  freigegeben war, gilt die längere Frist. Was läuft, wartet, angehalten ist oder noch auf die Freigabe wartet, bleibt.
+  Mit weg sind Protokoll, Aufgaben und Dateien der Instanz, und sie lässt sich nicht mehr zurücknehmen. Es bleiben die
+  geänderten Daten, das Änderungsprotokoll, angelegte To-dos, gestartete Unterprozesse und ein daraus gespeicherter
+  persönlicher Lauf. Instanzen gespeicherter Läufe und Prozesse räumt SAFT nicht auf.
 - **Verwaltung:** Wer **Prozesse: verwalten** hat, sieht die Läufe des Assistenten der App, hält sie an und bricht sie
   ab (die Person bekommt dann eine Mitteilung). Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person.
 - **Anhalten** gibt es für jeden laufenden Lauf, auch mit Definition: Er hält vor dem nächsten Treffer an und verfällt
@@ -3389,8 +3399,8 @@ Recht, die Tabelle zu sehen.
 - **Ruht:** Ohne das Recht, ohne Sicht auf die Tabelle oder bei inaktivem oder gelöschtem Konto ruht die Regel; die
   Liste nennt den Grund. Wird das Konto wiederhergestellt, gilt sie wieder. Erst wenn das Konto endgültig gelöscht wird,
   löscht SAFT seine persönlichen Regeln.
-- **Liste:** Die Eigentümerin sieht ihre persönlichen Regeln, die Verwaltung der App alle mit dem Abzeichen
-  „persönlich“ und dem Filter **„Persönliche Regeln“**. Fremde persönliche Regeln kann die Verwaltung ansehen und
+- **Liste:** Die Eigentümerin sieht ihre persönlichen Regeln, die Verwaltung der App alle, mit „Persönlich · Name“
+  in der Spalte **„Geltung“** und dem gleichnamigen Filter. Fremde persönliche Regeln kann die Verwaltung ansehen und
   abschalten (die Eigentümerin erfährt es), ändern kann sie nur ihre Eigentümerin. Persönliche Regeln werden mit der App
   nicht exportiert.
 - **Erinnerung nach Datum:** Eine Regel wirkt nur beim Speichern. Für „eine Woche vor dem Soll-Termin melden“ nehmen Sie
@@ -3845,7 +3855,11 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
 - **Automatisierung › Überwachung:** die Instanzen der Apps, in denen Sie verwalten oder überwachen, über Läufe,
   Prozesse und Läufe des Assistenten hinweg. Der Filter „Zustand“ zeigt als Vorgabe, was offen oder fehlgeschlagen
   ist; weitere Filter sind „Art“, „Herkunft“ (von Hand, Zeitplan, beim Speichern, aus einer Regel, als Unterprozess,
-  Assistent) und „Person“. Ein Klick öffnet die Instanz.
+  Assistent), **„Geltung“** und „Person“. Das Suchfeld sucht in Name, Person und Meldung. Ein Klick öffnet die Instanz.
+- **Geltung:** Spalte in den Listen und Angabe auf jeder Instanzseite, unabhängig von der Herkunft: *Einmalig* (trägt
+  ihre Definition selbst), *Persönlich · Name* oder *Für alle*. *Definition gelöscht* heisst, dass es den Lauf oder Prozess
+  der Instanz nicht mehr gibt; sie heisst dann „Gelöschter Ablauf“. Da sie an keiner Definition mehr hängt, finden Sie sie
+  nur hier: Filter „Geltung“ auf *Definition gelöscht*, Filter „Zustand“ leeren.
 - **Wer nur gespeichert hat, steuert nicht:** Startet ein Prozess beim Speichern, aus einer Regel oder als
   Unterprozess, sieht die auslösende Person die Instanz, anhalten und abbrechen können sie aber nur Verwaltung und
   Überwachung.

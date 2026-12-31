@@ -2572,7 +2572,7 @@ no. n".
         told, not the person who saved.
     11. **Interface:** summary with trigger, wait point, deadline and the deadline's branch; no “Start process” on a
         process for a record, column “Record” in the instances; instance page with “Waiting for …, until … at the
-        latest”, “Record” and “Started by”; state “Waiting for record” (display only). In the rule form the building
+        latest”, “Record” and “Started by” (since no. 118 “Origin”); state “Waiting for record” (display only). In the rule form the building
         block “Start process” (`StartPart`, `StartFields`, no. 84).
     12. **Button of a rule (addendum to no. 82):** if the rule ran for no record, SAFT shows a warning with the
         reason instead of the success message: the description of the rule, and only without a description the
@@ -3955,5 +3955,30 @@ no. n".
      managing other people's flows.
      *Consequence:* `ProcessService::proposeOnce()`, `OneOffDocument`, `RunsOnce`, `ProcessPermissions::canRunOnce()`,
      `AdHocActor::OWN_RIGHTS`, `ProcessSummary::lines(…, paths: true)`. No migration, no new permission, no new `.env`
-     variable, plugin API unchanged. Open in E2: scope in all lists and retention of one-time instances; personal processes
-     as a separate issue.
+     variable, plugin API unchanged. Scope in all lists and retention: no. 118 (E2); personal processes as a separate
+     issue.
+
+118. **The scope is visible everywhere, one-time instances have a retention period** (31 December 2026, B-275/E2,
+     EdElling/SAFT-XT-planung#260, WORKFLOWS.md section 4 and §9 guardrail 10, PROCESSES.md §11; addendum to nos. 65, 87 and 117).
+     Decided (go 31 December 2026) and implemented:
+     1. **One place for the scope:** `App\Processes\Validity` determines one-time, personal or for everyone, for instances and
+        definitions. Column and filter “Scope” (`ValidityColumn`) are in the monitoring and in the lists of runs, processes
+        and rules; there they replace the filters “Personal runs” and “Personal rules”.
+     2. **Instance page:** every instance states scope and origin; “Started by” is dropped because it was the origin.
+     3. **Deleted definition:** an instance whose definition was deleted is not one-time, and SAFT no longer knows its scope.
+        It is called “Deleted definition”, the filter finds it under “Definition deleted”.
+     4. **Retention:** the task type `process_prune` deletes one-time instances of both origins: never approved ones 30 days,
+        executed ones 365 days after they end, after an undo counted from the undo. Both periods are parameters of the task
+        and independent of `activity_prune`. Shipped switched on, daily at 03:55, without a person.
+     5. **A sequence only as a whole:** its latest end counts and, as soon as one member was approved, the longer period. Open
+        instances, proposals before approval and instances an undo is working on stay.
+     6. **What stays:** changed data, change log, to-dos from `task.create`, subprocesses and the personal run saved from it.
+        That run states the date of saving from the log entry `saved_from`; the card in the chat says that the execution no
+        longer exists.
+     7. **Search:** monitoring and “One-time” search name, person and message.
+     *Why:* every question to the assistant can leave an instance nobody opens again. A period tied to the undo alone would
+     have kept never approved ones for a year; a sequence without its first run could no longer be undone. Instances with a
+     definition stay, because they document an established flow.
+     *Consequence:* `Validity`, `ValidityColumn`, `OneOffPruner`, `ProcessPruneTask`, migration 173 (only the system task). No
+     new permission, no new `.env` variable, plugin API unchanged. The first run after an update also covers existing
+     instances (sysadmin guide). Follow-up issue: undoing subprocesses of a one-time process (B-312, #316).

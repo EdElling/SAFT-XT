@@ -1387,6 +1387,7 @@ foreign key). For large connected tables the source field should have an index i
 | Clean up run log (system) | keep runs (days, default 90) | deletes older entries in the run log; default daily 03:30 |
 | Prune rule log (system) | keep rule log (days, default 30) | deletes older entries under the rules' "Recent runs"; default daily 03:35 |
 | Trim activity log (system) | keep activity log (days, default 365); keep sign-ins (days, default 90) | permanently deletes older entries in the activity log (chapter 8); shipped switched off, the dashboard points out older entries; default daily 03:45 |
+| Clean up one-time executions (system) | Keep executed ones (days, default 365); Keep never approved ones (days, default 30) | deletes one-time runs and processes after they end, with their log and files ([chapter 17](#assistant-runs), “Retention”); default daily 03:55 |
 | Clean up jobs (system) | keep jobs (days, default 30) | deletes result files of [jobs](#jobs) after 24 hours and finished jobs after the set number of days; default hourly at minute 20 |
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
 | Cancel expired runs (system) | – | cancels instances of [runs](#17-runs-automation) that have been waiting for their preview to be confirmed, or paused, for longer than their waiting time; log line “Run expired”, notification to the person who started the run. The result names the cancelled runs with person and start time. Without cron the next start of the run or opening the instance cancels it; default hourly at minute 10 |
@@ -2752,7 +2753,7 @@ With the app permission **Processes: own automations**, users create their own r
 declared effect, but always works with that person's table and row permissions, also by schedule. The checker requires
 a limit `limits.max_records` and notifications only to the person who started it.
 
-Whoever has **Processes: manage** sees the app's personal runs (list with “Personal · name”, JSON, instances and
+Whoever has **Processes: manage** sees the app's personal runs (column and filter “Scope” with “Personal · name”, JSON, instances and
 protocol), may **cancel** and **switch them off** – the owner then gets a notification – and **copy** them: as a draft
 for everyone (SAFT derives the effect from the steps, it needs approval) or as their own personal run. Only the owner may change, start, confirm and
 undo. A copy is inactive, without schedule and instances; the change log names its origin.
@@ -2788,9 +2789,17 @@ tab **“One-time”**.
 - **States and expiry:** without approval a proposal expires after 24 hours, independently of the app's waiting time
   and without a notification (code `processes.proposal_expired`). *Rejected* means the person discarded it,
   *Replaced* that the assistant presented a new one in the same conversation. Neither has had any effect; both stay
-  for reference.
-- **Sequences:** a next step after a finished run of the same conversation writes under the identifier of the first
-  run and can only be approved once the previous one has ended. Only the whole sequence is undone, on the first run.
+  for reference until SAFT cleans them up (see “Retention”).
+- **Sequences:** if several runs of the same conversation build on one another, they form a **sequence**. A next step
+  after a finished run writes under the identifier of the first run and can only be approved once the previous one has
+  ended. Only the whole sequence is undone, on the first run; the later runs link to it.
+- **Retention:** one-time runs and processes, from the assistant as well as from the editor, are deleted after they end by
+  the system task *Clean up one-time executions* ([chapter 12](#12-scheduled-tasks)): executed ones after 365 days, never
+  approved ones (rejected, replaced, expired) after 30 days; both periods can be set. After an undo the period counts from
+  the undo. A sequence only goes as a whole: the end of the last run counts, and as soon as one was approved, the longer
+  period applies. Whatever is running, waiting, paused or still awaiting approval stays. The log, tasks and files of the
+  instance go with it, and it can no longer be undone. What stays: the changed data, the change log, created to-dos,
+  started subprocesses and a personal run saved from it. SAFT does not clean up instances of saved runs and processes.
 - **Management:** whoever has **Processes: manage** sees the app's assistant runs, pauses and cancels them (the person
   then gets a notification). Only the person may approve, discard, resume and undo.
 - **Pause** is available for every running run, also with a definition: it stops before the next hit and, like every
@@ -3263,8 +3272,8 @@ list of rules, with the app permission *Processes: own automations* and the perm
 - **Paused:** Without the permission, without access to the table or with a deactivated or deleted account the rule is
   paused; the list names the reason. If the account is restored, the rule applies again. Only when the account is
   deleted permanently does SAFT delete its personal rules.
-- **List:** The owner sees their personal rules, the app's administration sees all of them with the badge "personal"
-  and the filter **"Personal rules"**. The administration can view and switch off other people's personal rules (the
+- **List:** The owner sees their personal rules, the app's administration sees all of them, with "Personal · name" in
+  the column **"Scope"** and the filter of the same name. The administration can view and switch off other people's personal rules (the
   owner is informed); only the owner can change them. Personal rules are not exported with the app.
 - **Reminder by date:** A rule only takes effect when saving. For "report one week before the due date" use a personal
   [run](#17-runs-automation) with a schedule.
@@ -3694,7 +3703,12 @@ and holds these rights personally may approve.
   Personal runs and assistant runs are only seen by their owner and by whoever manages the app.
 - **Automation › Monitoring:** the instances of the apps in which you manage or monitor, across runs, processes and
   assistant runs. By default the filter "State" shows what is open or failed; further filters are "Kind", "Origin"
-  (manually, schedule, on save, from a rule, as subprocess, assistant) and "Person". A click opens the instance.
+  (manually, schedule, on save, from a rule, as subprocess, assistant), **"Scope"** and "Person". The search field
+  searches name, person and message. A click opens the instance.
+- **Scope:** a column in the lists and an entry on every instance page, independent of the origin: *One-time* (carries its
+  definition itself), *Personal · name* or *For everyone*. *Definition deleted* means that the run or process of the
+  instance no longer exists; it is then called "Deleted definition". As it no longer belongs to a definition, you only find
+  it here: set the filter "Scope" to *Definition deleted* and clear the filter "State".
 - **Whoever only saved does not control:** If a process starts on save, from a rule or as a subprocess, the
   triggering person sees the instance, but only managers and monitors can pause and cancel it.
 - **Retry step:** If a process failed because of an error in a step (a command, a formula, a rule refuses) or

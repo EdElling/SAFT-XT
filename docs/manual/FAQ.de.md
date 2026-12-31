@@ -81,6 +81,7 @@
    - [Kann der Assistent einen Lauf für genau einen Datensatz vorschlagen?](#kann-der-assistent-einen-lauf-für-genau-einen-datensatz-vorschlagen)
    - [Bei einem Lauf des Assistenten fehlt „Für mich speichern“.](#bei-einem-lauf-des-assistenten-fehlt-für-mich-speichern)
    - [Kann ich einen Lauf oder Prozess einmal ausführen, ohne ihn zu speichern?](#kann-ich-einen-lauf-oder-prozess-einmal-ausführen-ohne-ihn-zu-speichern)
+   - [Eine einmalige Ausführung ist nicht mehr da.](#eine-einmalige-ausführung-ist-nicht-mehr-da)
    - [Was geschieht mit meinem Antrag „für alle“?](#was-geschieht-mit-meinem-antrag-für-alle)
    - [Wie starte ich einen gespeicherten Lauf des Assistenten mit anderen Werten?](#wie-starte-ich-einen-gespeicherten-lauf-des-assistenten-mit-anderen-werten)
    - [Auf der Seite eines Laufs fehlt der Knopf „Assistent“.](#auf-der-seite-eines-laufs-fehlt-der-knopf-assistent)
@@ -671,6 +672,13 @@ Editor wird dabei nichts gespeichert.
   Oft geht eine Nachricht an eine Rolle; einmalig gehen Mitteilungen und Aufgaben nur an Sie selbst.
 
 Siehe [Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
+
+### Eine einmalige Ausführung ist nicht mehr da.
+
+SAFT räumt einmalige Läufe und Prozesse auf: ausgeführte ein Jahr nach ihrem Ende, nie freigegebene nach 30 Tagen. Die
+Administration kann beide Fristen ändern. Die geänderten Daten und ihr Verlauf bleiben; nur zurücknehmen lässt sich die
+Ausführung nicht mehr. Eine Karte im Chat zeigt dann „Diese Ausführung gibt es nicht mehr.“ Was Sie länger brauchen,
+speichern Sie vorher mit **„Für mich speichern“**. Siehe [Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
 
 ### Was geschieht mit meinem Antrag „für alle“?
 

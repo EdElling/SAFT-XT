@@ -455,6 +455,13 @@ jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jed
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron
 bleibt die Tabelle stehen und wächst weiter. Keine `.env`-Variable.
 
+**Einmalige Ausführungen:** Migration 173 legt die System-Aufgabe *Einmalige Ausführungen aufräumen* (`process_prune`) an,
+eingeschaltet, täglich um 03:55. Sie löscht in `process_instances` einmalige Läufe und Prozesse nach ihrem Ende: ausgeführte
+nach 365 Tagen (Parameter `days`), nie freigegebene nach 30 Tagen (`proposed_days`), samt ihrem Ordner unter
+`storage/app/private/processes`. **Vor dem Update beachten:** Der erste Lauf erfasst auch den Bestand. Wer ältere Einträge
+behalten will, stellt nach dem Update die Fristen höher oder schaltet die Aufgabe aus. Ohne Cron bleiben die Einträge
+stehen. Keine `.env`-Variable.
+
 **Abmelden nach Inaktivität:** Unabhängig von `SESSION_LIFETIME` meldet SAFT ab, wenn die letzte Bedienung länger als
 die Grenze in **Authentifizierung → Sitzung** zurückliegt (Vorgabe 4 Stunden, [Administratorhandbuch, Kapitel 5](ADMIN_GUIDE.de.md#5-authentifizierung)).
 Die Abfrage der Benachrichtigungen alle 30 Sekunden hält eine Sitzung zwar am Leben, zählt aber nicht als Bedienung.

@@ -10,6 +10,7 @@ use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Support\AppFilter;
 use App\Filament\Support\ProcessGroupSelect;
 use App\Filament\Support\RowIcons;
+use App\Filament\Support\ValidityColumn;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Support\AppLocale;
@@ -18,7 +19,6 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -29,7 +29,7 @@ class ProcessDefinitionsTable
     {
         return $table
             ->defaultSort('key')
-            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('process_group'))
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with(['process_group', 'owner']))
             ->recordUrl(static fn (ProcessDefinition $record): string => ProcessDefinitionResource::getUrl(
                 auth()->user()?->can('update', $record) ? 'edit' : 'view',
                 ['record' => $record],
@@ -39,10 +39,11 @@ class ProcessDefinitionsTable
                     ->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName())
                     ->description(static fn (ProcessDefinition $record): string => $record->isPersonal()
-                        ? __('processes.ui.personal.badge', ['user' => $record->ownerName()]).($record->hasOpenRequest() ? ' · '.__('processes.ui.request.open_badge') : '')
+                        ? ($record->hasOpenRequest() ? (string) __('processes.ui.request.open_badge') : '')
                         : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),
+                ValidityColumn::make(),
                 self::activeColumn(),
                 TextColumn::make('current_version')
                     ->label(__('processes.ui.fields.approved_version'))
@@ -80,14 +81,7 @@ class ProcessDefinitionsTable
             ])
             ->filters([
                 ProcessGroupSelect::filter(),
-                TernaryFilter::make('personal')
-                    ->label(__('processes.ui.personal.filter'))
-                    ->trueLabel(__('processes.ui.personal.only'))
-                    ->falseLabel(__('processes.ui.personal.shared'))
-                    ->queries(
-                        true: static fn (Builder $query): Builder => $query->whereNotNull('owner_id'),
-                        false: static fn (Builder $query): Builder => $query->whereNull('owner_id'),
-                    ),
+                ValidityColumn::definitions(),
                 // Anträge „für alle“ (Nr. 66) für die Verwaltung der App und die Eigentümerin.
                 Filter::make('requests')
                     ->label(__('processes.ui.request.filter'))

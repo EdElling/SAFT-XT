@@ -81,6 +81,7 @@
    - [L’assistant peut-il proposer un traitement pour un seul enregistrement ?](#lassistant-peut-il-proposer-un-traitement-pour-un-seul-enregistrement-)
    - [Un traitement de l’assistant n’a pas « Enregistrer pour moi ».](#un-traitement-de-lassistant-na-pas--enregistrer-pour-moi-)
    - [Puis-je exécuter un traitement ou un processus une fois sans l’enregistrer ?](#puis-je-exécuter-un-traitement-ou-un-processus-une-fois-sans-lenregistrer-)
+   - [Une exécution unique a disparu.](#une-exécution-unique-a-disparu)
    - [Qu’advient-il de ma demande « pour tous » ?](#quadvient-il-de-ma-demande--pour-tous--)
    - [Comment démarrer un traitement de l’assistant enregistré avec d’autres valeurs ?](#comment-démarrer-un-traitement-de-lassistant-enregistré-avec-dautres-valeurs-)
    - [Le bouton « Assistant » manque sur la page d’un traitement.](#le-bouton--assistant--manque-sur-la-page-dun-traitement)
@@ -690,6 +691,14 @@ Rien n’est enregistré dans l’éditeur.
   Souvent, un message va à un rôle ; en exécution unique, messages et tâches ne vont qu’à vous-même.
 
 Voir [guide utilisateur 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
+
+### Une exécution unique a disparu.
+
+SAFT nettoie les traitements et processus uniques : ceux qui ont été exécutés un an après leur fin, ceux qui n’ont jamais
+été approuvés après 30 jours. L’administration peut modifier les deux délais. Les données modifiées et leur historique
+restent ; seule l’exécution ne peut plus être révoquée. Une carte dans le chat affiche alors « Cette exécution n’existe
+plus. » Enregistrez auparavant ce dont vous avez besoin plus longtemps avec **« Enregistrer pour moi »**. Voir
+[guide utilisateur 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
 
 ### Qu’advient-il de ma demande « pour tous » ?
 

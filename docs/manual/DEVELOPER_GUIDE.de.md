@@ -2590,7 +2590,15 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   braucht einen Text unter `processes.ui.once.reasons`, sonst erscheint der Text des Prüfers.
 - **Beschriftung der Schritte:** `StepFields::label()` nennt Empfänger und verschachtelte Schritte,
   `StepFields::countLabel()` zählt alle Ebenen. Ein Baustein mit eigenen Schritten gehört in `StepFields::branches()`.
-- **Tests:** `OneOffRunTest`, `ProcessStepsFormTest`, Browser `ProcessRunsTest` (LAU-49, LAU-50).
+- **Geltung anzeigen und filtern (E2, Nr. 118):** `App\Processes\Validity` ist die eine Stelle für einmalig, persönlich und
+  für alle (`ofInstance()`, `ofDefinition()`, `text()`, Filter `instances()`/`definitions()`). `ofInstance()` gibt `null`,
+  wenn die Definition gelöscht ist. Listen nehmen `ValidityColumn::make()` und `::instances()` bzw. `::definitions()`.
+  Listen von Instanzen laden `process_definition.owner` vor.
+- **Aufbewahrung (E2, Nr. 118):** `OneOffPruner::prune()` löscht nur Instanzen mit eigener Definition, eine Folge nur als
+  Ganzes und unter Sperre. Eine neue Tabelle mit Verweis auf `process_instances` braucht einen Fremdschlüssel mit `cascade`
+  oder `set null` und einen Fall in `OneOffRetentionTest`. Wer auf eine Instanz verweist (Karte, Mitteilung), rechnet
+  damit, dass es sie nicht mehr gibt.
+- **Tests:** `OneOffRunTest`, `OneOffRetentionTest`, `ProcessStepsFormTest`, Browser `ProcessRunsTest` (LAU-49 bis LAU-51).
 
 **Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
 

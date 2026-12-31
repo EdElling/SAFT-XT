@@ -1110,8 +1110,8 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
   rapport comme votre propre rapport non partagé, par exemple chaque mois « Mes factures {{param(mois)}} ».
   **« Modifier un rapport »** et **« Supprimer un rapport »** ne touchent que vos propres rapports non partagés. Le
   partage et les entrées de menu n’existent que dans les traitements pour tous.
-- **Liste :** Vos traitements portent « Personnel · <votre nom> » ; le filtre « Traitements personnels » montre
-  seulement eux ou seulement les traitements pour tous. Les autres ne voient pas vos traitements, sauf qui gère les
+- **Liste :** Vos traitements portent « Personnel · <votre nom> » dans la colonne **« Portée »** ; le filtre « Portée »
+  montre seulement eux ou seulement les traitements pour tous. Les autres ne voient pas vos traitements, sauf qui gère les
   traitements de l’app (pour l’assistance et pour les arrêter).
 - **Lancer, aperçu, révoquer** comme en 4.12. Vous seul lancez, modifiez, confirmez et révoquez votre traitement.
 - **Planning :** **« Planning »** sur la page du traitement le lance régulièrement : toutes les heures, toutes les
@@ -1143,7 +1143,11 @@ se passe et ce qui ne s’applique pas à l’exécution unique (planification, 
 - **Si ce n’est pas possible,** le bouton manque. La boîte de dialogue marque alors la ligne concernée et indique dessous
   la raison et le remède, p. ex. quand un message va à un rôle : ici, messages et tâches ne vont qu’à vous-même.
 - **Retrouver :** dans l’onglet **« Exécution unique »**. Vous pouvez y **« Enregistrer pour moi »** un traitement après
-  coup ([4.15](#415-enregistrer-des-traitements-et-les-demander-pour-tous)).
+  coup ([4.15](#415-enregistrer-des-traitements-et-les-demander-pour-tous)). Le champ de recherche porte sur le nom, la
+  personne et le message.
+- **Conservation :** SAFT supprime les traitements et processus uniques un an après leur fin, ceux jamais approuvés après
+  30 jours (valeurs par défaut de l’administration). Vos données restent modifiées ; l’exécution ne peut alors plus être
+  révoquée. Enregistrez pour vous ce dont vous avez besoin plus longtemps.
 
 ### 4.14 Traitements de l’assistant
 

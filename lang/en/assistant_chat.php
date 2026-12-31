@@ -84,6 +84,7 @@ return [
         'at_most' => 'at most :count',
         'open' => 'Open in the data view',
         'no_link' => 'This condition cannot be opened as a filter.',
+        'gone' => 'This execution no longer exists.',
         'review' => 'Review and approve',
         'open_run' => 'Open run',
         'open_process' => 'Open process',

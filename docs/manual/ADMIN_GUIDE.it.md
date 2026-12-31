@@ -1459,6 +1459,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Pulire il registro delle esecuzioni (sistema) | conservare le esecuzioni (giorni, predefinito 90) | elimina le voci più vecchie del registro delle esecuzioni; predefinito ogni giorno alle 03:30 |
 | Ridurre il registro delle regole (sistema) | conservare il registro delle regole (giorni, predefinito 30) | elimina le voci più vecchie delle «Ultime esecuzioni» delle regole; predefinito ogni giorno alle 03:35 |
 | Accorciare il registro modifiche (sistema) | conservare il registro modifiche (giorni, predefinito 365); conservare gli accessi (giorni, predefinito 90) | elimina definitivamente le voci più vecchie del registro modifiche (capitolo 8); disattivata alla consegna, la dashboard segnala le voci più vecchie; predefinito ogni giorno alle 03:45 |
+| Ripulire le esecuzioni uniche (sistema) | Conservare quelle eseguite (giorni, predefinito 365); Conservare quelle mai approvate (giorni, predefinito 30) | elimina le elaborazioni e i processi unici dopo la loro fine, con registro e file ([capitolo 17](#elaborazioni-dellassistente), «Conservazione»); predefinito ogni giorno alle 03:55 |
 | Pulire i lavori (sistema) | conservare i lavori (giorni, predefinito 30) | elimina i file di risultato dei [lavori](#lavori) dopo 24 ore e i lavori terminati dopo il numero di giorni impostato; predefinito ogni ora al minuto 20 |
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
 | Annullare le elaborazioni scadute (sistema) | – | annulla le istanze di [elaborazioni](#17-elaborazioni-automazione) che attendono la conferma della loro anteprima, o sono sospese, da più tempo del loro tempo di attesa; riga di protocollo «Elaborazione scaduta», notifica alla persona che l’ha avviata. Il risultato indica le elaborazioni annullate con persona e ora di avvio. Senza cron le annulla il prossimo avvio dell’elaborazione o l’apertura dell’istanza; predefinito ogni ora al minuto 10 |
@@ -2889,7 +2890,7 @@ non richiede approvazione né effetto dichiarato, ma lavora sempre con i diritti
 persona, anche secondo la pianificazione. Il verificatore richiede un limite `limits.max_records` e messaggi solo alla
 persona che l’ha avviata.
 
-Chi ha **Processi: gestire** vede le elaborazioni personali dell’app (elenco con «Personale · nome», JSON, istanze e
+Chi ha **Processi: gestire** vede le elaborazioni personali dell’app (colonna e filtro «Ambito» con «Personale · nome», JSON, istanze e
 protocollo), può **interromperle** e **disattivarle** – la proprietaria riceve allora un messaggio – e **copiarle**: come
 bozza per tutti (SAFT deduce l’effetto dai passi, richiede l’approvazione) o come propria elaborazione personale. Solo la proprietaria può
 modificare, avviare, confermare e revocare. Una copia è inattiva, senza pianificazione né istanze; il registro delle
@@ -2927,10 +2928,19 @@ definizione e compare in **Automazione › Elaborazioni** nella scheda **«Esecu
 - **Stati e scadenza:** senza approvazione una proposta scade dopo 24 ore, indipendentemente dal tempo di attesa
   dell’app e senza messaggio (codice `processes.proposal_expired`). *Rifiutato* significa che la persona l’ha scartata,
   *Sostituito* che l’assistente ne ha presentata una nuova nella stessa conversazione. Nessuna delle due ha avuto
-  effetto; restano entrambe come riferimento.
-- **Sequenze:** un passo successivo dopo un’elaborazione conclusa della stessa conversazione scrive con l’identificativo
-  della prima elaborazione e si può approvare solo quando la precedente è terminata. Si revoca solo l’intera sequenza,
-  sulla prima elaborazione.
+  effetto; restano entrambe come riferimento finché SAFT non le ripulisce (vedere «Conservazione»).
+- **Sequenze:** se più elaborazioni della stessa conversazione si basano l’una sull’altra, formano una **sequenza**. Un
+  passo successivo dopo un’elaborazione conclusa scrive con l’identificativo della prima elaborazione e si può approvare
+  solo quando la precedente è terminata. Si revoca solo l’intera sequenza, sulla prima elaborazione; le successive vi
+  rimandano.
+- **Conservazione:** le elaborazioni e i processi unici, dell’assistente come dell’editor, vengono eliminati dopo la loro
+  fine dall’attività di sistema *Ripulire le esecuzioni uniche* ([capitolo 12](#12-attività-pianificate)): quelli eseguiti
+  dopo 365 giorni, quelli mai approvati (rifiutati, sostituiti, scaduti) dopo 30 giorni; entrambi i termini si possono
+  impostare. Dopo una revoca il termine decorre dalla revoca. Una sequenza viene eliminata solo per intero: conta la fine
+  dell’ultima elaborazione e, se una era stata approvata, vale il termine più lungo. Ciò che è in corso, in attesa, sospeso o
+  attende ancora l’approvazione resta. Con l’istanza spariscono registro, compiti e file, e non si può più revocare. Restano i
+  dati modificati, il registro delle modifiche, le attività da fare create, i sottoprocessi avviati e un’elaborazione
+  personale salvata da essa. SAFT non ripulisce le istanze delle elaborazioni e dei processi salvati.
 - **Gestione:** chi ha **Processi: gestire** vede le elaborazioni dell’assistente dell’app, le mette in pausa e le
   interrompe (la persona riceve allora un messaggio). Solo la persona può approvare, scartare, riprendere e revocare.
 - **Mettere in pausa** esiste per ogni elaborazione in corso, anche con definizione: si ferma prima del risultato
@@ -3426,8 +3436,8 @@ diritto di vedere la tabella.
 - **In pausa:** Senza il diritto, senza accesso alla tabella o con un account inattivo o eliminato la regola è in pausa;
   l’elenco ne indica il motivo. Se l’account viene ripristinato, vale di nuovo. Solo quando l’account viene eliminato
   definitivamente, SAFT elimina le sue regole personali.
-- **Elenco:** La proprietaria vede le sue regole personali, l’amministrazione dell’app le vede tutte con il distintivo
-  «personale» e il filtro **«Regole personali»**. L’amministrazione può consultare e disattivare le regole personali
+- **Elenco:** La proprietaria vede le sue regole personali, l’amministrazione dell’app le vede tutte, con
+  «Personale · nome» nella colonna **«Ambito»** e il filtro omonimo. L’amministrazione può consultare e disattivare le regole personali
   altrui (la proprietaria ne viene informata); modificarle può solo la proprietaria. Le regole personali non vengono
   esportate con l’app.
 - **Promemoria per data:** Una regola agisce solo al salvataggio. Per «avvisare una settimana prima della data
@@ -3880,7 +3890,12 @@ diritti.
 - **Automazione › Monitoraggio:** le istanze delle app in cui gestite o monitorate, per elaborazioni, processi ed
   elaborazioni dell’assistente. Il filtro «Stato» mostra per impostazione predefinita ciò che è aperto o fallito;
   gli altri filtri sono «Tipo», «Origine» (manualmente, pianificazione, al salvataggio, da una regola, come
-  sottoprocesso, assistente) e «Persona». Un clic apre l’istanza.
+  sottoprocesso, assistente), **«Ambito»** e «Persona». Il campo di ricerca cerca nel nome, nella persona e nel messaggio.
+  Un clic apre l’istanza.
+- **Ambito:** colonna negli elenchi e indicazione su ogni pagina di istanza, indipendente dall’origine: *Unica* (porta con
+  sé la propria definizione), *Personale · nome* o *Per tutti*. *Definizione eliminata* significa che l’elaborazione o il
+  processo dell’istanza non esiste più; si chiama allora «Esecuzione di una definizione eliminata». Poiché non dipende più da
+  una definizione, la trovate solo qui: filtro «Ambito» su *Definizione eliminata*, filtro «Stato» vuoto.
 - **Chi ha solo salvato non gestisce:** Se un processo parte al salvataggio, da una regola o come sottoprocesso, la
   persona che lo ha innescato vede l’istanza, ma solo gestione e monitoraggio possono sospenderla e interromperla.
 - **Ripeti passo:** Se un processo è fallito per un errore in un passo (un comando, una formula, una regola rifiuta)

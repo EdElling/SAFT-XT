@@ -116,6 +116,7 @@ class ListAssistantRuns extends ListRecords
         return $table
             ->modifyQueryUsing(static fn (Builder $query): Builder => $query->whereNotNull('definition')->with(['user', 'app']))
             ->defaultSort('id', 'desc')
+            ->searchPlaceholder(__('processes.monitoring.search'))
             ->recordUrl(static fn (ProcessInstance $record): string => ProcessInstanceResource::getUrl('view', ['record' => $record]))
             ->emptyStateHeading(__('processes.ui.once_runs.empty'))
             ->columns([
@@ -127,18 +128,19 @@ class ListAssistantRuns extends ListRecords
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),
                 TextColumn::make('name')->label(__('processes.ui.fields.name'))
-                    ->state(static fn (ProcessInstance $record): string => $record->displayName()),
+                    ->state(static fn (ProcessInstance $record): string => $record->displayName())
+                    ->searchable(query: static fn (Builder $query, string $search): Builder => ProcessInstance::whereNameContains($query, $search)),
                 // Lauf oder Prozess (B-051 P6a.2a).
                 TextColumn::make('kind')->label(__('processes.monitoring.kind'))
                     ->state(static fn (ProcessInstance $record): string => __('processes.monitoring.kinds.'.($record->isProcess() ? ProcessFormat::PROCESS : ProcessFormat::RUN))),
                 TextColumn::make('origin')->label(__('processes.monitoring.origin'))
                     ->formatStateUsing(static fn (string $state): string => __('processes.monitoring.origins.'.$state)),
-                TextColumn::make('user.name')->label(__('processes.ui.fields.person')),
+                TextColumn::make('user.name')->label(__('processes.ui.fields.person'))->searchable(),
                 AppFilter::column(),
                 TextColumn::make('hits')->label(__('processes.ui.fields.hits'))->numeric()
                     ->state(static fn (ProcessInstance $record): int => count($record->hitVersions())),
                 TextColumn::make('finished_at')->label(__('processes.ui.fields.finished'))->dateTime('d.m.Y H:i:s')->placeholder('–'),
-                TextColumn::make('message')->label(__('processes.ui.fields.message'))->wrap()->placeholder('–'),
+                TextColumn::make('message')->label(__('processes.ui.fields.message'))->searchable()->wrap()->placeholder('–'),
             ])
             ->filters([
                 // Lauf oder Prozess (B-051 P6a.2a): vorgewählt nach der Liste, von der aus geöffnet.

@@ -34,6 +34,8 @@ class SystemTasksSeeder extends Seeder
         ['type' => 'process_expire', 'at_time' => '00:10', 'parameters' => null, 'frequency' => 'hourly'],
         // Prozesse (B-142 P3.1): Instanzen wecken, deren Weckzeit erreicht ist, alle fünf Minuten.
         ['type' => 'process_resume', 'at_time' => '00:00', 'parameters' => null, 'frequency' => 'every_minutes'],
+        // Einmalige Ausführungen (B-275/E2): ausgeführte nach 365 Tagen, nie freigegebene nach 30.
+        ['type' => 'process_prune', 'at_time' => '03:55', 'parameters' => ['days' => 365, 'proposed_days' => 30]],
         ['type' => 'help_conversations_prune', 'at_time' => '03:50', 'parameters' => ['days' => 180]],
         ['type' => 'demo_reset', 'at_time' => '04:00', 'parameters' => ['demos' => ['shop', 'lager', 'forschung'], 'backup' => true], 'is_active' => false],
     ];

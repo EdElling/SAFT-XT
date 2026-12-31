@@ -2666,7 +2666,7 @@ durch Nr. n“ markiert.
         die Verwaltung der App, nicht die Person, die gespeichert hat.
     11. **Oberfläche:** Zusammenfassung mit Auslöser, Wartepunkt, Frist und Zweig der Frist; an einem Prozess für
         einen Datensatz kein „Prozess starten“, Spalte „Datensatz“ in den Instanzen; Instanzseite mit „Wartet auf …,
-        längstens bis …“, „Datensatz“ und „Gestartet durch“; Zustand „Wartet auf Datensatz“ (nur Anzeige). Im
+        längstens bis …“, „Datensatz“ und „Gestartet durch“ (seit Nr. 118 „Herkunft“); Zustand „Wartet auf Datensatz“ (nur Anzeige). Im
         Formular der Regeln der Baustein „Prozess starten“ (`StartPart`, `StartFields`, Nr. 84).
     12. **Knopf einer Regel (Nachtrag Nr. 82):** Lief die Regel für keinen Datensatz, zeigt SAFT statt der
         Erfolgsmeldung eine Warnung mit dem Grund: die Beschreibung der Regel, nur ohne Beschreibung die Bedingung im
@@ -4106,5 +4106,30 @@ durch Nr. n“ markiert.
      Rechten, nicht dem Verwalten fremder Abläufe.
      *Folge:* `ProcessService::proposeOnce()`, `OneOffDocument`, `RunsOnce`, `ProcessPermissions::canRunOnce()`,
      `AdHocActor::OWN_RIGHTS`, `ProcessSummary::lines(…, paths: true)`. Keine Migration, kein neues Recht, keine neue
-     `.env`-Variable, Plugin-API unverändert. Offen in E2: Geltung in allen Listen und Aufbewahrung einmaliger Instanzen;
+     `.env`-Variable, Plugin-API unverändert. Geltung in allen Listen und Aufbewahrung: Nr. 118 (E2);
      persönliche Prozesse als eigenes Issue.
+
+118. **Geltung ist überall sichtbar, einmalige Instanzen haben eine Aufbewahrungsfrist** (31.12.2026, B-275/E2,
+     EdElling/SAFT-XT-planung#260, WORKFLOWS.md Abschnitt 4 und §9 Leitplanke 10, PROCESSES.md §11; Nachtrag zu Nr. 65, 87 und 117).
+     Entschieden (Go 31.12.2026) und umgesetzt:
+     1. **Eine Stelle für die Geltung:** `App\Processes\Validity` bestimmt einmalig, persönlich oder für alle, für Instanzen
+        und Definitionen. Spalte und Filter „Geltung“ (`ValidityColumn`) stehen in der Überwachung und in den Listen von
+        Läufen, Prozessen und Regeln; sie ersetzen dort die Filter „Persönliche Läufe“ und „Persönliche Regeln“.
+     2. **Instanzseite:** Jede Instanz nennt Geltung und Herkunft; „Gestartet durch“ entfällt, weil es die Herkunft war.
+     3. **Gelöschte Definition:** Eine Instanz, deren Definition gelöscht wurde, ist nicht einmalig, und SAFT kennt ihre
+        Geltung nicht mehr. Sie heisst „Gelöschter Ablauf“, der Filter findet sie unter „Definition gelöscht“.
+     4. **Aufbewahrung:** Die Aufgabenart `process_prune` löscht einmalige Instanzen beider Herkünfte: nie freigegebene 30
+        Tage, ausgeführte 365 Tage nach ihrem Ende, nach einer Rücknahme ab dieser. Beide Fristen sind Parameter der Aufgabe
+        und unabhängig von `activity_prune`. Ausgeliefert eingeschaltet, täglich 03:55, ohne Person.
+     5. **Eine Folge nur als Ganzes:** Es zählt ihr spätestes Ende und, sobald ein Glied freigegeben war, die längere Frist.
+        Offenes, Vorschläge vor der Freigabe und Instanzen, an denen eine Rücknahme arbeitet, bleiben.
+     6. **Was bleibt:** geänderte Daten, Änderungsprotokoll, To-dos aus `task.create`, Unterprozesse und der daraus
+        gespeicherte persönliche Lauf. Er nennt das Datum des Speicherns aus dem Protokolleintrag `saved_from`; die Karte im
+        Chat sagt, dass es die Ausführung nicht mehr gibt.
+     7. **Suche:** Überwachung und „Einmalig“ suchen in Name, Person und Meldung.
+     *Warum:* Jede Frage an den Assistenten kann eine Instanz hinterlassen, die niemand mehr öffnet. Eine Frist an der
+     Rücknahme allein hätte nie Freigegebenes ein Jahr behalten; eine Folge ohne ihren ersten Lauf liesse sich nicht mehr
+     zurücknehmen. Instanzen mit Definition bleiben, weil sie zum Nachweis eines eingerichteten Ablaufs gehören.
+     *Folge:* `Validity`, `ValidityColumn`, `OneOffPruner`, `ProcessPruneTask`, Migration 173 (nur die Systemaufgabe). Kein
+     neues Recht, keine neue `.env`-Variable, Plugin-API unverändert. Der erste Lauf nach einem Update erfasst auch den
+     Bestand (Sysadmin-Handbuch). Folge-Issue: Unterprozesse eines einmaligen Prozesses zurücknehmen (B-312, #316).

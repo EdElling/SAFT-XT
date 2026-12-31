@@ -550,8 +550,8 @@ class RulesTest extends DuskTestCase
             $browser->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-process-wait-record]', 20)
                 ->assertSeeIn('[data-process-wait-record]', 'Wartet auf Spesen: Flug')
-                ->assertSee('Gestartet durch')
-                ->assertSee('eine Regel');
+                ->assertSee('Herkunft')
+                ->assertSee('Aus einer Regel');
         });
     }
 

@@ -126,9 +126,6 @@ return [
         'max' => 'Vous avez déjà :max règles personnelles dans cette application.',
         'create' => 'Règle personnelle …',
         'title' => 'Créer une règle personnelle',
-        'filter' => 'Règles personnelles',
-        'only' => 'Personnelles seulement',
-        'shared' => 'Règles pour tous seulement',
         'show' => 'Afficher',
         'dormant' => [
             'inactive' => 'en veille : compte inactif ou supprimé',

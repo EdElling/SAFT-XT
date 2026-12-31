@@ -447,6 +447,12 @@ condition that was not met; it then grows with every save of the table. The syst
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`
 variable.
 
+**One-time executions:** Migration 173 creates the system task *Clean up one-time executions* (`process_prune`), switched on,
+daily at 03:55. It deletes one-time runs and processes in `process_instances` after they end: executed ones after 365 days
+(parameter `days`), never approved ones after 30 days (`proposed_days`), with their folder under
+`storage/app/private/processes`. **Note before updating:** the first run also covers existing entries. To keep older ones,
+raise the periods or switch the task off after the update. Without cron the entries stay. No `.env` variable.
+
 **Signing out after inactivity:** Independently of `SESSION_LIFETIME`, SAFT signs out when the last use lies further
 back than the limit in **Authentication → Session** (default 4 hours, [Administrator guide, chapter 5](ADMIN_GUIDE.md#5-authentication)).
 The check for notifications every 30 seconds keeps a session alive but does not count as use. The shorter limit

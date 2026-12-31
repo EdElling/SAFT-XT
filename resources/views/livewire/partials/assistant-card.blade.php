@@ -17,6 +17,6 @@
     @if ($url !== null)
         <a href="{{ $url }}" data-assistant-card-link>{{ $linkLabel }}</a>
     @else
-        <span class="saft-help-note" data-assistant-card-nolink>{{ __('assistant_chat.cards.no_link') }}</span>
+        <span class="saft-help-note" data-assistant-card-nolink>{{ __($gone ? 'assistant_chat.cards.gone' : 'assistant_chat.cards.no_link') }}</span>
     @endif
 </div>

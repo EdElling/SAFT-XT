@@ -84,6 +84,7 @@ return [
         'at_most' => 'höchstens :count',
         'open' => 'In der Datenansicht öffnen',
         'no_link' => 'Diese Bedingung lässt sich nicht als Filter öffnen.',
+        'gone' => 'Diese Ausführung gibt es nicht mehr.',
         'review' => 'Ansehen und freigeben',
         'open_run' => 'Lauf öffnen',
         'open_process' => 'Prozess öffnen',

@@ -81,6 +81,7 @@
    - [L’assistente può proporre un’elaborazione per un solo record?](#lassistente-può-proporre-unelaborazione-per-un-solo-record)
    - [In un’elaborazione dell’assistente manca «Salva per me».](#in-unelaborazione-dellassistente-manca-salva-per-me)
    - [Posso eseguire un’elaborazione o un processo una volta senza salvarlo?](#posso-eseguire-unelaborazione-o-un-processo-una-volta-senza-salvarlo)
+   - [Un’esecuzione unica non c’è più.](#unesecuzione-unica-non-cè-più)
    - [Che cosa succede alla mia richiesta «per tutti»?](#che-cosa-succede-alla-mia-richiesta-per-tutti)
    - [Come avvio un’elaborazione dell’assistente salvata con altri valori?](#come-avvio-unelaborazione-dellassistente-salvata-con-altri-valori)
    - [Sulla pagina di un’elaborazione manca il pulsante «Assistente».](#sulla-pagina-di-unelaborazione-manca-il-pulsante-assistente)
@@ -669,6 +670,13 @@ viene salvato nulla.
   va a un ruolo; in un’esecuzione unica messaggi e compiti vanno solo a voi.
 
 Vedere [manuale utente 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
+
+### Un’esecuzione unica non c’è più.
+
+SAFT ripulisce le elaborazioni e i processi unici: quelli eseguiti un anno dopo la loro fine, quelli mai approvati dopo 30
+giorni. L’amministrazione può modificare entrambi i termini. I dati modificati e la loro cronologia restano; solo
+l’esecuzione non si può più revocare. Una scheda nella chat mostra allora «Questa esecuzione non esiste più.» Salvate prima
+con **«Salva per me»** ciò che vi serve più a lungo. Vedere [manuale utente 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
 
 ### Che cosa succede alla mia richiesta «per tutti»?
 

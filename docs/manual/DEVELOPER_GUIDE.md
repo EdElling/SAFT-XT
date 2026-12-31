@@ -2549,7 +2549,14 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   proposals needs a text under `processes.ui.once.reasons`, otherwise the text of the validator appears.
 - **Step labels:** `StepFields::label()` names recipients and nested steps, `StepFields::countLabel()` counts all levels. A
   block with steps of its own belongs in `StepFields::branches()`.
-- **Tests:** `OneOffRunTest`, `ProcessStepsFormTest`, browser `ProcessRunsTest` (LAU-49, LAU-50).
+- **Showing and filtering the scope (E2, no. 118):** `App\Processes\Validity` is the one place for one-time, personal and
+  for everyone (`ofInstance()`, `ofDefinition()`, `text()`, filters `instances()`/`definitions()`). `ofInstance()` returns
+  `null` if the definition was deleted. Lists use `ValidityColumn::make()` and `::instances()` or `::definitions()`. Lists of
+  instances eager load `process_definition.owner`.
+- **Retention (E2, no. 118):** `OneOffPruner::prune()` only deletes instances with their own definition, a sequence only as a
+  whole and under a lock. A new table that references `process_instances` needs a foreign key with `cascade` or `set null`
+  and a case in `OneOffRetentionTest`. Whatever refers to an instance (card, notification) must expect it to be gone.
+- **Tests:** `OneOffRunTest`, `OneOffRetentionTest`, `ProcessStepsFormTest`, browser `ProcessRunsTest` (LAU-49 to LAU-51).
 
 **Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
 

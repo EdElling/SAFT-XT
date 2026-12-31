@@ -81,6 +81,7 @@
    - [Can the assistant propose a run for exactly one record?](#can-the-assistant-propose-a-run-for-exactly-one-record)
    - [“Save for me” is missing on an assistant run.](#save-for-me-is-missing-on-an-assistant-run)
    - [Can I run a run or process once without saving it?](#can-i-run-a-run-or-process-once-without-saving-it)
+   - [A one-time execution is gone.](#a-one-time-execution-is-gone)
    - [What happens to my request “for everyone”?](#what-happens-to-my-request-for-everyone)
    - [How do I start a saved assistant run with other values?](#how-do-i-start-a-saved-assistant-run-with-other-values)
    - [The “Assistant” button is missing on the page of a run.](#the-assistant-button-is-missing-on-the-page-of-a-run)
@@ -647,6 +648,13 @@ in the editor.
   message goes to a role; in a one-time execution notifications and tasks go only to you.
 
 See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
+
+### A one-time execution is gone.
+
+SAFT cleans up one-time runs and processes: executed ones one year after they end, never approved ones after 30 days. The
+administration can change both periods. The changed data and its history stay; only the execution can no longer be undone.
+A card in the chat then shows “This execution no longer exists.” Save what you need longer beforehand with **“Save for
+me”**. See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
 
 ### What happens to my request “for everyone”?
 

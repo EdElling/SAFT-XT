@@ -68,7 +68,7 @@ final class AutomationAttention
 
         return [
             'count' => (clone $query)->count(),
-            'items' => $query->with(['process_definition', 'user'])->latest('id')->limit(self::LIMIT)->get(),
+            'items' => $query->with(['process_definition.owner', 'user'])->latest('id')->limit(self::LIMIT)->get(),
         ];
     }
 

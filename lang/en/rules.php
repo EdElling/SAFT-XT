@@ -126,9 +126,6 @@ return [
         'max' => 'You already have :max personal rules in this app.',
         'create' => 'Personal rule …',
         'title' => 'Create personal rule',
-        'filter' => 'Personal rules',
-        'only' => 'Personal only',
-        'shared' => 'Rules for everyone only',
         'show' => 'View',
         'dormant' => [
             'inactive' => 'dormant: account inactive or deleted',

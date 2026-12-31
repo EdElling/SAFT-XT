@@ -1052,8 +1052,8 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
   Auswertung als Ihre eigene, nicht geteilte Auswertung an, etwa jeden Monat „Meine Rechnungen {{param(monat)}}“.
   **„Auswertung ändern“** und **„Auswertung löschen“** treffen nur Ihre eigenen, nicht geteilten Auswertungen.
   Teilen und Menüeinträge gibt es nur in Läufen für alle.
-- **Liste:** Ihre Läufe tragen „Persönlich · <Ihr Name>“; der Filter „Persönliche Läufe“ zeigt nur sie oder nur die
-  Läufe für alle. Andere sehen Ihre Läufe nicht, ausser wer die Läufe der App verwaltet (für Unterstützung und um sie
+- **Liste:** Ihre Läufe tragen in der Spalte **„Geltung“** „Persönlich · <Ihr Name>“; der Filter „Geltung“ zeigt nur sie
+  oder nur die Läufe für alle. Andere sehen Ihre Läufe nicht, ausser wer die Läufe der App verwaltet (für Unterstützung und um sie
   anzuhalten).
 - **Starten, Vorschau, Zurücknehmen** wie in 4.12. Nur Sie starten, ändern, bestätigen und nehmen Ihren Lauf zurück.
 - **Zeitplan:** **„Zeitplan“** auf der Seite des Laufs startet ihn regelmässig: stündlich, alle N Stunden, täglich,
@@ -1083,7 +1083,10 @@ einmalige Ausführung entfällt (Zeitplan, Vorschau, Grenzen), und fragt die Par
 - **Geht es so nicht,** fehlt der Knopf. Der Dialog markiert dann die betroffene Zeile und nennt darunter Grund und
   Abhilfe, z. B. wenn eine Nachricht an eine Rolle geht: Mitteilungen und Aufgaben gehen hier nur an Sie selbst.
 - **Wiederfinden:** im Reiter **„Einmalig“**. Einen Lauf können Sie dort nachträglich **„Für mich speichern“**
-  ([4.15](#415-läufe-speichern-und-für-alle-beantragen)).
+  ([4.15](#415-läufe-speichern-und-für-alle-beantragen)). Das Suchfeld sucht in Name, Person und Meldung.
+- **Aufbewahrung:** Einmalige Läufe und Prozesse löscht SAFT ein Jahr nach ihrem Ende, nie freigegebene nach 30 Tagen
+  (Vorgaben der Administration). Ihre Daten bleiben geändert; zurücknehmen lässt sich die Ausführung dann nicht mehr. Was
+  Sie länger brauchen, speichern Sie für sich.
 
 ### 4.14 Läufe des Assistenten
 

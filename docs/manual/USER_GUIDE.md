@@ -990,8 +990,8 @@ approval.
 - **Own reports:** Under “First”, a personal run creates with **“Create report”** a copy of a report as your own,
   unshared report, for example “My invoices {{param(month)}}” every month. **“Change report”** and **“Delete report”**
   only affect your own, unshared reports. Sharing and menu entries exist only in runs for everyone.
-- **List:** Your runs carry “Personal · <your name>”; the filter “Personal runs” shows only them or only the runs for
-  everyone. Others do not see your runs, except whoever manages the app's runs (for support and to stop them).
+- **List:** Your runs carry “Personal · <your name>” in the column **“Scope”**; the filter “Scope” shows only them or only
+  the runs for everyone. Others do not see your runs, except whoever manages the app's runs (for support and to stop them).
 - **Start, preview, undo** as in 4.12. Only you start, change, confirm and undo your run.
 - **Schedule:** **“Schedule”** on the run's page starts it regularly: hourly, every N hours, daily, on weekdays or
   weekly, with a time. The view shows the schedule with the next start; **“Remove schedule”** in the same dialog ends
@@ -1020,7 +1020,10 @@ limits), and asks for the parameters.
 - **If it is not possible,** the button is missing. The dialog then marks the line concerned and states the reason and
   the remedy below it, e.g. when a message goes to a role: here notifications and tasks go only to you.
 - **Finding it again:** in the tab **“One-time”**. There you can still **“Save for me”** a run afterwards
-  ([4.15](#415-saving-runs-and-requesting-them-for-everyone)).
+  ([4.15](#415-saving-runs-and-requesting-them-for-everyone)). The search field searches name, person and message.
+- **Retention:** SAFT deletes one-time runs and processes one year after they end, never approved ones after 30 days
+  (defaults of the administration). Your data stays changed; the execution can then no longer be undone. Save for yourself
+  what you need longer.
 
 ### 4.14 Assistant runs
 

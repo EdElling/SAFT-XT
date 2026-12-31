@@ -11,20 +11,20 @@ use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
 use App\Filament\Support\AppFilter;
 use App\Filament\Support\RowIcons;
+use App\Filament\Support\ValidityColumn;
 use App\Models\ProcessDefinition;
 use App\Processes\Rules\PersonalRules;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 
 /**
  * Liste „Regeln“: Name, Grundtabelle, Reihenfolge, aktiv, Versionen; Bearbeiten, Löschen. Seit P2.4 mit persönlichen
- * Benachrichtigungen: Abzeichen „Persönlich · Name“, „ruht“ mit Grund, Filter „Persönlich“; wer die App verwaltet, sieht
+ * Benachrichtigungen: Spalte und Filter „Geltung“, „ruht“ mit Grund; wer die App verwaltet, sieht
  * fremde persönliche Regeln an und schaltet sie ab, ändern darf nur die Eigentümerin (Entscheid 5 zu P1b.1).
  */
 class RulesTable
@@ -39,10 +39,11 @@ class RulesTable
                     ->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName())
                     ->description(static fn (ProcessDefinition $record): string => $record->isPersonal()
-                        ? __('processes.ui.personal.badge', ['user' => $record->ownerName()]).(($reason = PersonalRules::dormant($record)) === null ? '' : ' · '.__('rules.personal.dormant.'.$reason))
+                        ? (($reason = PersonalRules::dormant($record)) === null ? '' : (string) __('rules.personal.dormant.'.$reason))
                         : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),
+                ValidityColumn::make(),
                 TextColumn::make('table')
                     ->label(__('rules.ui.fields.table'))
                     ->state(static fn (ProcessDefinition $record): ?string => $record->customTable->label ?? self::draftTable($record))
@@ -63,14 +64,7 @@ class RulesTable
                 AppFilter::column(),
             ])
             ->filters([
-                TernaryFilter::make('personal')
-                    ->label(__('rules.personal.filter'))
-                    ->trueLabel(__('rules.personal.only'))
-                    ->falseLabel(__('rules.personal.shared'))
-                    ->queries(
-                        true: static fn (Builder $query): Builder => $query->whereNotNull('owner_id'),
-                        false: static fn (Builder $query): Builder => $query->whereNull('owner_id'),
-                    ),
+                ValidityColumn::definitions(),
             ])
             ->recordActions(RowIcons::of([
                 // Fremde persönliche Regel (Verwaltung der App): ansehen, abschalten.

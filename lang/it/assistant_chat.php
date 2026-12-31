@@ -84,6 +84,7 @@ return [
         'at_most' => 'al massimo :count',
         'open' => 'Apri nella vista dati',
         'no_link' => 'Questa condizione non può essere aperta come filtro.',
+        'gone' => 'Questa esecuzione non esiste più.',
         'review' => 'Esamina e approva',
         'open_run' => 'Apri elaborazione',
         'open_process' => 'Apri processo',

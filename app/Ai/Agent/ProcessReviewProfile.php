@@ -145,7 +145,7 @@ final class ProcessReviewProfile implements AgentProfile
             'description' => $definition->getTranslation('description', $locale) ?: null,
             'requested_version' => $version->version,
             'state_of_request' => $definition->request_status,
-            'saved_from_a_run_of_the_data_assistant' => $definition->source_instance_id !== null,
+            'saved_from_a_run_of_the_data_assistant' => $definition->sourceInstance?->fromAssistant(),
             'note_of_the_applicant' => $definition->request_note,
         ];
 

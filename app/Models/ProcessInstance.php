@@ -14,6 +14,7 @@ use App\Processes\ProcessService;
 use App\Processes\StartableDefinitions;
 use App\Support\AppLocale;
 use App\Support\Translations;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -271,17 +272,46 @@ class ProcessInstance extends BaseProcessInstance
         return $this->definition !== null ? (array) $this->definition : ($this->process_version?->document() ?? []);
     }
 
-    /** Name für die Anzeige: der der Definition, bei einer einmaligen Instanz der aus ihrer eigenen. */
+    /** Name für die Anzeige: der der Definition, bei einer einmaligen Instanz der aus ihrer eigenen; ist die Definition gelöscht, kennt ihn SAFT nicht mehr. */
     public function displayName(): string
     {
         if ($this->process_definition !== null) {
             return $this->process_definition->displayName();
         }
 
-        $name = $this->document()['name'] ?? null;
+        return $this->isAdHoc() ? self::onceName($this->document()['name'] ?? null) : (string) __('processes.ui.deleted_run');
+    }
+
+    private static function onceName(mixed $name): string
+    {
         $name = is_array($name) || is_string($name) ? Translations::pick($name) : '';
 
         return $name !== '' ? $name : (string) __('processes.ui.once_run');
+    }
+
+    /**
+     * Instanzen, deren angezeigter Name (displayName()) den Suchtext enthält (Listen „Überwachung“ und „Einmalig“). Verglichen
+     * wird in PHP: Der Name steht je Sprache als JSON in der Definition bzw. in der einmaligen Instanz.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public static function whereNameContains(Builder $query, string $search): Builder
+    {
+        $matches = static fn (string $name): bool => mb_stripos($name, trim($search)) !== false;
+        $definitions = ProcessDefinition::query()->get(['id', 'name'])->filter(static fn (ProcessDefinition $definition): bool => $matches($definition->displayName()))->modelKeys();
+        $once = [];
+
+        foreach (self::query()->whereNotNull('definition')->toBase()->select(['id', 'definition->name as name'])->cursor() as $row) {
+            if ($matches(self::onceName(is_string($row->name) ? (json_decode($row->name, true) ?? $row->name) : null))) {
+                $once[] = (int) $row->id;
+            }
+        }
+
+        return $query->where(static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('process_definition_id'), $definitions)
+            ->orWhereIn($query->qualifyColumn('id'), $once)
+            ->when($matches((string) __('processes.ui.deleted_run')), static fn (Builder $query): Builder => $query
+                ->orWhere(static fn (Builder $query): Builder => $query->whereNull($query->qualifyColumn('definition'))->whereNull($query->qualifyColumn('process_definition_id')))));
     }
 
     /** @return BelongsTo<self, $this> erster Lauf einer Folge (Stufe B) */
