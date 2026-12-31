@@ -2395,7 +2395,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Usages:** `ProcessUsages` (role `adhoc`), error `tables.errors.used_by_adhoc_instance` in `DynamicSchemaService`;
   on renaming SAFT updates the definition of the instance (P5.2).
 - **Interface:** `ProcessInstanceMonitor` (`runUntil`, `extendAction()`, hold on opening), `ProcessInstance::HELD_ADHOC`,
-  `ListAssistantRuns` with filter `kind` and `?from=runs|processes`, `RunListTabs::assistantKind()` also above
+  `ListAssistantRuns` with filter `kind` and `?from=runs|processes`, `RunListTabs::onceKind()` also above
   `ListProcesses`; `SaveForMeAction` not for processes. Header: `filament.help-assistant-button` with two buttons
   (`data-help-button`, `data-assistant-button`) and two windows (`saft-help-assistant`, `saft-data-assistant`).
 - **Migration 166:** `process_instances.run_until`.
@@ -2534,6 +2534,22 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Migration 172** cleans up orphans: no `owner_id`, valid version without `approved_at`. Setting `current_version` of a
   definition for everyone without approval breaks this distinction.
 - **Tests:** `PersonalAutomationsOfAccountTest`, `PersonalRuleTest`, browser `RulesTest` (REG-32).
+
+**Run once without AI (B-275/E1, no. 117).**
+
+- **Scope and origin:** `ProcessInstance::isAdHoc()` means “carries its definition itself”, `fromAssistant()` names the
+  origin. New code asks for the scope; for the origin only for permission, run ID and text. An instance whose definition
+  was deleted is not one-time.
+- **Engine:** `ProcessService::proposeOnce($user, $appId, $document, $params)` shares `openAdHoc()` with `propose()`;
+  permission via `ProcessPermissions::canRunOnce()`, before every piece `AdHocActor` (`actor_own_rights`). With
+  `once: true` the validator allows parameters of every type. `OneOffDocument::from()` cleans the document and reports in
+  `dropped` what is left out.
+- **Interface:** trait `RunsOnce` on the four editor pages, action `run_once`. `ProcessSummary::lines(…, paths: true)`
+  returns the place in the document per line; `placeProblems()` assigns errors to it. A new validator code only for
+  proposals needs a text under `processes.ui.once.reasons`, otherwise the text of the validator appears.
+- **Step labels:** `StepFields::label()` names recipients and nested steps, `StepFields::countLabel()` counts all levels. A
+  block with steps of its own belongs in `StepFields::branches()`.
+- **Tests:** `OneOffRunTest`, `ProcessStepsFormTest`, browser `ProcessRunsTest` (LAU-49, LAU-50).
 
 **Supplied patterns and task kind "confirm" (B-272/W2, no. 106).**
 

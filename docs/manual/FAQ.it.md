@@ -80,6 +80,7 @@
    - [Sulla scheda di scelta dell’assistente manca il record cercato.](#sulla-scheda-di-scelta-dellassistente-manca-il-record-cercato)
    - [L’assistente può proporre un’elaborazione per un solo record?](#lassistente-può-proporre-unelaborazione-per-un-solo-record)
    - [In un’elaborazione dell’assistente manca «Salva per me».](#in-unelaborazione-dellassistente-manca-salva-per-me)
+   - [Posso eseguire un’elaborazione o un processo una volta senza salvarlo?](#posso-eseguire-unelaborazione-o-un-processo-una-volta-senza-salvarlo)
    - [Che cosa succede alla mia richiesta «per tutti»?](#che-cosa-succede-alla-mia-richiesta-per-tutti)
    - [Come avvio un’elaborazione dell’assistente salvata con altri valori?](#come-avvio-unelaborazione-dellassistente-salvata-con-altri-valori)
    - [Sulla pagina di un’elaborazione manca il pulsante «Assistente».](#sulla-pagina-di-unelaborazione-manca-il-pulsante-assistente)
@@ -608,7 +609,7 @@ indica `"schedule": { "preview": "skip" }`. Vedere [manuale di amministrazione, 
 
 Nulla. Una proposta modifica qualcosa solo quando la approvate sulla sua pagina con **«Approva ed esegui»**; la prova
 che vi figura non salva nulla. La aprite con **«Esamina e approva»** sulla scheda nella chat oppure in **Automazione ›
-Elaborazioni** nella scheda **«Dall’assistente»**. Se non la approvate, scade dopo 24 ore; **«Scarta»** la
+Elaborazioni** nella scheda **«Esecuzione unica»**. Se non la approvate, scade dopo 24 ore; **«Scarta»** la
 termina subito. Vedere [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
 
 ### In un’elaborazione dell’assistente manca «Revoca elaborazione».
@@ -656,6 +657,18 @@ Vedere il [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente
 - È attiva una **vista come ruolo**: terminatela prima.
 
 Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
+
+### Posso eseguire un’elaborazione o un processo una volta senza salvarlo?
+
+Sì, con **«Esegui una volta»** nell’editor. SAFT fa prima una prova; nulla cambia finché non approvate. Nell’editor non
+viene salvato nulla.
+
+- **Il pulsante manca:** vi manca nell’app il diritto **«Processi: automazioni personali»**, oppure alla creazione non è
+  ancora scelta un’app.
+- **La finestra non offre «Avvia la prova»:** evidenzia la riga che lo impedisce, con motivo e rimedio. Spesso un messaggio
+  va a un ruolo; in un’esecuzione unica messaggi e compiti vanno solo a voi.
+
+Vedere [manuale utente 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
 
 ### Che cosa succede alla mia richiesta «per tutti»?
 

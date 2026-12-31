@@ -90,7 +90,7 @@ final readonly class PersonalProcesses
     public const string PREVIEW_ID = 'vorschau';
 
     /**
-     * „Für mich speichern“ (B-051 P6a.1b, Nr. 51, 65): aus der Definition eines Laufs des Assistenten wird ein persönlicher
+     * „Für mich speichern“ (B-051 P6a.1b, Nr. 51, 65, 117): aus der Definition eines einmaligen Laufs wird ein persönlicher
      * Lauf der Person, der die Instanz gehört. Die Grenze `max_records` ist Pflicht (Vorgabe: die freigegebene bzw.
      * vorgeschlagene); mit $preview steht vor den Schritten eine Vorschau, damit ein späterer Start die Treffer erst zeigt.
      * Parameter „Datensatz“ aus einer Auswahlkarte bleiben Parameter ohne Vorgabe: Der Startdialog fragt danach. Feste Werte,

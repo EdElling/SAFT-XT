@@ -99,7 +99,7 @@ class AssistantProposalPageTest extends ProcessTestCase
         $this->actingAs($user);
         Livewire::test(ProcessInstanceMonitor::class, ['instanceId' => $instance->id])
             ->assertActionExists('reject', static fn (Action $action): bool => $action->isConfirmationRequired()
-                && $action->getModalHeading() === 'Vorschlag verwerfen?')
+                && $action->getModalHeading() === 'Ausführung verwerfen?')
             ->callAction('reject');
 
         $this->assertSame(ProcessInstance::REJECTED, $instance->refresh()->status);
@@ -147,10 +147,10 @@ class AssistantProposalPageTest extends ProcessTestCase
         $this->actingAs($user);
         Livewire::test(ListAssistantRuns::class)
             ->assertSeeHtml('data-run-tab="assistant"')
-            ->assertSee(trans_choice('processes.ui.assistant_runs.proposed_badge', 1, ['count' => 1]))
+            ->assertSee(trans_choice('processes.ui.once_runs.proposed_badge', 1, ['count' => 1]))
             ->assertCanSeeTableRecords([$own])
             ->assertCanNotSeeTableRecords([$other, $regular]);
-        Livewire::test(ViewProcessInstance::class, ['record' => $own->uuid])->assertActionVisible(TestAction::make('assistant_runs'));
+        Livewire::test(ViewProcessInstance::class, ['record' => $own->uuid])->assertActionVisible(TestAction::make('once_runs'));
 
         // Wer nur eigene Läufe des Assistenten hat, sieht „Läufe“ und dort den Knopf.
         $this->assertFalse($this->person([...self::dataRights('view')], 'Ohne')->can('viewAny', ProcessDefinition::class));

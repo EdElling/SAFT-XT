@@ -80,6 +80,7 @@
    - [The record I am looking for is missing on the assistant's selection card.](#the-record-i-am-looking-for-is-missing-on-the-assistants-selection-card)
    - [Can the assistant propose a run for exactly one record?](#can-the-assistant-propose-a-run-for-exactly-one-record)
    - [“Save for me” is missing on an assistant run.](#save-for-me-is-missing-on-an-assistant-run)
+   - [Can I run a run or process once without saving it?](#can-i-run-a-run-or-process-once-without-saving-it)
    - [What happens to my request “for everyone”?](#what-happens-to-my-request-for-everyone)
    - [How do I start a saved assistant run with other values?](#how-do-i-start-a-saved-assistant-run-with-other-values)
    - [The “Assistant” button is missing on the page of a run.](#the-assistant-button-is-missing-on-the-page-of-a-run)
@@ -586,7 +587,7 @@ for the preview to be confirmed” leads to its page. To run through without con
 
 Nothing. A proposal only changes something once you approve it on its page with **“Approve and run”**; the trial run
 shown there saves nothing. You open it with **“Review and approve”** on the card in the chat or under **Automation ›
-Runs** in the tab **“From the assistant”**. If you do not approve it, it expires after 24 hours; **“Discard”** ends it
+Runs** in the tab **“One-time”**. If you do not approve it, it expires after 24 hours; **“Discard”** ends it
 right away. See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 
 ### An assistant run has no “Undo”.
@@ -634,6 +635,18 @@ See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 - A **view as role** is active: end it first.
 
 See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
+
+### Can I run a run or process once without saving it?
+
+Yes, with **“Run once”** in the editor. SAFT first makes a trial run; nothing changes until you approve. Nothing is saved
+in the editor.
+
+- **The button is missing:** you lack the permission **“Processes: own automations”** in the app, or no app is chosen yet
+  when creating.
+- **The dialog does not offer “Start trial run”:** it marks the line that prevents it, with reason and remedy. Often a
+  message goes to a role; in a one-time execution notifications and tasks go only to you.
+
+See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
 
 ### What happens to my request “for everyone”?
 

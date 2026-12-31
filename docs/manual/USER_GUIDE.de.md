@@ -1071,6 +1071,20 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
   Zeitplan nicht, sein Zeitplan ruht. Schalten Sie ihn unter „Bearbeiten“ mit **„Aktiv“** wieder ein und aktivieren Sie
   den Zeitplan im Dialog **„Zeitplan“** erneut.
 
+**Einmal ausführen, ohne zu speichern:** Im Editor eines Laufs oder Prozesses führt **„Einmal ausführen“** aus, was
+gerade dort steht, auch ungespeichert. Dafür brauchen Sie in der App das Recht **„Prozesse: eigene
+Automatisierungen“**; „Prozesse: verwalten“ allein genügt nicht. Der Dialog zeigt in Sätzen, was geschieht, was für die
+einmalige Ausführung entfällt (Zeitplan, Vorschau, Grenzen), und fragt die Parameter ab.
+
+- **Probelauf und Freigabe:** **„Probelauf starten“** ändert nichts. Danach steht die Ausführung auf *Wartet auf
+  Freigabe*; **„Prüfen und freigeben“** öffnet sie in einem neuen Tab, der Editor bleibt offen. Prüfen, Treffer
+  abwählen, Grenzen setzen, freigeben und zurücknehmen gehen wie in [4.14](#414-läufe-des-assistenten) beschrieben,
+  Prozesse wie in [4.22](#422-prozesse-mit-dem-assistenten). Alles geschieht mit Ihren Rechten.
+- **Geht es so nicht,** fehlt der Knopf. Der Dialog markiert dann die betroffene Zeile und nennt darunter Grund und
+  Abhilfe, z. B. wenn eine Nachricht an eine Rolle geht: Mitteilungen und Aufgaben gehen hier nur an Sie selbst.
+- **Wiederfinden:** im Reiter **„Einmalig“**. Einen Lauf können Sie dort nachträglich **„Für mich speichern“**
+  ([4.15](#415-läufe-speichern-und-für-alle-beantragen)).
+
 ### 4.14 Läufe des Assistenten
 
 Im Fenster **Assistent · Daten** ([Kapitel 3](#3-oberfläche-und-dashboard)) können Sie den Assistenten bitten, viele
@@ -1078,7 +1092,7 @@ Datensätze auf einmal zu ändern, z. B. „Erhöhe bei allen offenen Rechnungen
 Mahnstufe um 1“. Er stellt dann einen **Lauf** zusammen und legt ihn Ihnen als **Vorschlag** vor. Bis Sie ihn
 freigeben, ist nichts geändert.
 
-- **Karte im Chat:** Der Vorschlag erscheint als Karte mit seinem Zustand (*Vorgeschlagen*, später z. B. *Läuft* oder
+- **Karte im Chat:** Der Vorschlag erscheint als Karte mit seinem Zustand (*Wartet auf Freigabe*, später z. B. *Läuft* oder
   *Fertig*) und dem Link **„Ansehen und freigeben“**, nach der Freigabe **„Lauf öffnen“**. Die Karte zeigt immer den
   heutigen Zustand, auch in einem älteren Gespräch.
 - **Ansehen:** Die Seite des Vorschlags zeigt in Sätzen, was der Lauf tut (wie „Was dieser Lauf tut“ in
@@ -1118,11 +1132,12 @@ möglich ist, wenn der vorige beendet ist. Alle Schritte bilden eine **Folge**: 
 Folge und nimmt alle ihre Schritte zusammen zurück; ein späterer Lauf zeigt stattdessen **„Zum ersten Lauf der
 Folge“**.
 
-**Läufe des Assistenten finden:** Unter **Automatisierung › Läufe** stehen die Reiter **„Läufe“** und **„Vom
-Assistenten“**. Der zweite erscheint, sobald es solche Läufe für Sie gibt, und nennt mit einer Zahl, wie viele
-Vorschläge auf Ihre Freigabe warten (z. B. „1 vorgeschlagen“). Die Liste zeigt dann nur Läufe (Filter **„Art“**), mit
+**Läufe des Assistenten finden:** Unter **Automatisierung › Läufe** stehen die Reiter **„Läufe“** und
+**„Einmalig“**. Der zweite erscheint, sobald es für Sie Läufe gibt, die nur einmal ausgeführt werden – vom Assistenten
+oder mit „Einmal ausführen“ ([4.13](#413-persönliche-läufe)) –, und nennt mit einer Zahl, wie viele auf Ihre Freigabe
+warten (z. B. „1 wartet auf Freigabe“). Spalte und Filter **„Herkunft“** trennen die beiden. Die Liste zeigt dann nur Läufe (Filter **„Art“**), mit
 der Spalte „Art“ auch Prozesse ([4.22](#422-prozesse-mit-dem-assistenten)), wenn Sie den Filter entfernen. Darin
-filtern Sie nach App; ein Klick auf eine Zeile öffnet den Lauf, **„Vom Assistenten“** auf seiner Seite führt zurück. Den Menüeintrag „Läufe“ sehen Sie auch dann,
+filtern Sie nach App; ein Klick auf eine Zeile öffnet den Lauf, **„Einmalig“** auf seiner Seite führt zurück. Den Menüeintrag „Läufe“ sehen Sie auch dann,
 wenn Sie sonst keine Läufe starten dürfen, aber eigene Läufe des Assistenten haben.
 
 Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person, der der Assistent den Lauf vorgeschlagen hat.
@@ -1371,7 +1386,7 @@ geändert.
   SAFT den Prozess fest (**„Angehalten: Laufzeit oder Recht“**) und meldet es Ihnen und der Verwaltung der App in der
   Glocke. Mit **„Fortführen“** wählen Sie ein neues Ende, und er macht weiter; fehlt ein Recht, brauchen Sie es zuerst
   wieder. **„Abbrechen“** geht immer.
-- **Finden:** unter **Automatisierung › Prozesse** im Reiter **„Vom Assistenten“** (Filter „Art“ auf „Prozess“),
+- **Finden:** unter **Automatisierung › Prozesse** im Reiter **„Einmalig“** (Filter „Art“ auf „Prozess“),
   ebenso über die Karte im Chat (**„Prozess öffnen“**). Den Stand fragen Sie den Assistenten im selben Gespräch
   („Worauf wartet mein Prozess?“).
 

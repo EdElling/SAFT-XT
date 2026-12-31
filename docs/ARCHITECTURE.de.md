@@ -1743,6 +1743,7 @@ durch Nr. n“ markiert.
     *Nachtrag B-229* (09.12.2026, EdElling/SAFT-XT-planung#200): Gilt der Lauf genau dem gewählten Datensatz, wählt der
     Assistent ihn auf der Tabelle des Laufs und schreibt `id = param(x)` (Nachtrag zu Nr. 63); für Datensätze, die auf
     ihn zeigen, bleibt es bei der Verknüpfung. Prompt und Beschreibung von `draft_select` sagen das.
+    *Nachtrag (31.12.2026, B-275/E1, EdElling/SAFT-XT-planung#260):* Eine Instanz ohne Definition stammt nicht mehr nur vom Assistenten; Recht und Kennung folgen der Herkunft. Siehe Nr. 117.
 
 66. **Ein Antrag macht aus einem persönlichen Lauf eine Kopie für alle; keine eigene Tabelle** (08.12.2026, B-051
     P6a.1b, EdElling/SAFT-XT-planung#197, PROCESSES.md §11; ergänzt Nr. 49 und 51). Die Eigentümerin eines
@@ -3192,6 +3193,8 @@ durch Nr. n“ markiert.
     unverändert. Abweichungen vom Plan: P6a.2 ist in zwei Etappen geteilt; die Befehle aus P4 in Vorschlägen (E-Mail,
     Auswertungen, Dateien, Arbeiten) folgen mit P6a.2b. Offen: persönliche Prozesse, Fragen 35 und 37 unverändert
     (Nr. 65).
+    *Nachtrag (31.12.2026, B-275/E1, EdElling/SAFT-XT-planung#260):* Der Akteur nach einem Wartepunkt, „Laufzeit bis“ und das Festhalten gelten für jede einmalige Instanz; das geprüfte Recht folgt der Herkunft (`actor_own_rights`). Der Reiter heisst „Einmalig“, der Zustand „Wartet auf Freigabe“. Siehe Nr. 117.
+
 96. **Prozesse aus Worten: Befehle aus P4 im Vorschlag, E-Mails mit Grenze, Rechte je Schritt** (14.12.2026, B-051
     P6a.2b, EdElling/SAFT-XT-planung#275, PROCESSES.md §11, §15, Frage 16; AI_AGENTS.md §13.3; Nachtrag zu Nr. 91, 92,
     93, 94 und 95). Entschieden und umgesetzt am 14.12.2026:
@@ -3247,6 +3250,8 @@ durch Nr. n“ markiert.
     Plugin-API unverändert. Abweichungen vom Plan: Der Grund heisst `actor_step_rights` statt `actor_rights`, weil
     das Recht des Schritts und nicht das Recht des Assistenten fehlt; der Schritt steht in der Meldung statt im
     Protokoll. P6a.2 ist abgeschlossen.
+    *Nachtrag (31.12.2026, B-275/E1, EdElling/SAFT-XT-planung#260):* Grenze und Rechte je Schritt gelten auch für „Einmal ausführen“ ohne KI. Siehe Nr. 117.
+
 97. **Regeln, Läufe und Prozesse im App-Paket** (15.12.2026, B-142 P5.1, EdElling/SAFT-XT-planung#276,
     PROCESSES.md §7.5, §15; APPS.md; WORKFLOWS.md §9 Leitplanken 8, 9, 11; CONFIG_PERSPECTIVE.md §8 Leitplanke 4;
     MASKS.md §11 Leitplanke 7). Entschieden und umgesetzt am 15.12.2026:
@@ -4075,3 +4080,31 @@ durch Nr. n“ markiert.
      `ProcessService::abandon()`, Migration 172 (nicht umkehrbar). Kein neues Recht, keine neue `.env`-Variable,
      Plugin-API unverändert. Folge-Issues: nicht geteilte Auswertungen beim endgültigen Löschen (B-309, #313), andere
      Arbeiten, die ohne Person weiterlaufen (B-310, #314).
+
+117. **Geltung und Herkunft sind getrennt: „Einmal ausführen“ aus dem Editor ohne KI** (31.12.2026, B-275/E1,
+     EdElling/SAFT-XT-planung#260, WORKFLOWS.md Abschnitt 4 und §9 Leitplanke 10, PROCESSES.md §11; Nachtrag zu Nr. 50, 65, 95 und 96).
+     Entschieden (Go 31.12.2026) und umgesetzt:
+     1. **Geltung und Herkunft:** Einmalig ist eine Instanz, die ihre Definition selbst trägt
+        (`ProcessInstance::isAdHoc()`). Woher sie kommt, sagt die Herkunft (`fromAssistant()`): vom Assistenten
+        (`assistant:<uuid>`) oder von Hand aus dem Editor (`process:<uuid>`). Alles, was am Einmaligen hängt, fragt nach
+        der Geltung; nur Recht, Kennung und Texte fragen nach der Herkunft.
+     2. **Recht:** „Einmal ausführen“ braucht *Eigene Automatisierungen* in der App, geprüft beim Anlegen, bei der Freigabe
+        und vor jedem Stück. *Prozesse: verwalten* allein reicht nicht, das Recht des Assistenten auch nicht.
+     3. **Derselbe Weg wie ein Vorschlag:** Prüfer im Modus `proposal`, Probelauf, Freigabe mit Grenzen, höchstens 24
+        Stunden, Arbeit als die Person. Mitteilungen und Aufgaben gehen nur an sie selbst, E-Mails nie an Rollen, feste
+        Personen oder geschriebene Adressen. Einziger Unterschied (`once`): Parameter jeder Art, weil die Person sie im
+        Dialog selbst eingibt.
+     4. **Aus dem Editor, ohne zu speichern:** Es gilt der Stand im Editor. `OneOffDocument` nimmt heraus, was nur eine
+        gespeicherte Definition braucht (Wirkung, Zeitplan, Grenzen, Vorschau), und der Dialog nennt es. Der Editor
+        bleibt offen, die Freigabe öffnet in einem neuen Tab.
+     5. **Gründe an der Zeile:** Geht es so nicht, markiert der Dialog den betroffenen Satz der Zusammenfassung und nennt
+        darunter Grund und Abhilfe in Worten. Die Texte des Prüfers bleiben für den Assistenten und nennen JSON.
+     6. **Eine Liste:** Der Reiter heisst „Einmalig“ und enthält beide Herkünfte, mit Spalte und Filter „Herkunft“. „Art“
+        nennt nur noch Lauf und Prozess. Der Zustand `proposed` heisst „Wartet auf Freigabe“.
+     *Warum:* Ein einmaliger Ablauf brauchte bisher die KI, obwohl die Engine nur eine Definition braucht. Ein eigener Weg
+     mit eigenen Regeln hätte dieselben Grenzen ein zweites Mal beschrieben. Das Recht folgt dem Handeln mit eigenen
+     Rechten, nicht dem Verwalten fremder Abläufe.
+     *Folge:* `ProcessService::proposeOnce()`, `OneOffDocument`, `RunsOnce`, `ProcessPermissions::canRunOnce()`,
+     `AdHocActor::OWN_RIGHTS`, `ProcessSummary::lines(…, paths: true)`. Keine Migration, kein neues Recht, keine neue
+     `.env`-Variable, Plugin-API unverändert. Offen in E2: Geltung in allen Listen und Aufbewahrung einmaliger Instanzen;
+     persönliche Prozesse als eigenes Issue.

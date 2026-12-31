@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 
 /**
- * Läufe des Assistenten (B-051 P6a.1a, Nr. 65): Instanzen ohne Definition, sichtbar wie jede Instanz
+ * Liste „Einmalig“ (B-051 P6a.1a, Nr. 65, B-275, Nr. 117): Instanzen mit eigener Definition, vom Assistenten
+ * vorgeschlagen oder im Editor einmal ausgeführt (Spalte und Filter „Herkunft“), sichtbar wie jede Instanz
  * (ProcessInstanceResource::getEloquentQuery(): eigene und die der Apps, deren Läufe die Person verwaltet).
  */
 class ListAssistantRuns extends ListRecords
@@ -33,7 +34,10 @@ class ListAssistantRuns extends ListRecords
 
     protected static string $resource = ProcessInstanceResource::class;
 
-    /** Status, die ein Lauf des Assistenten haben kann, in der Reihenfolge seines Lebens. */
+    /** Herkünfte einer einmaligen Instanz. */
+    public const array ORIGINS = [ProcessInstance::MANUAL, ProcessInstance::ASSISTANT];
+
+    /** Status, die eine einmalige Instanz haben kann, in der Reihenfolge seines Lebens. */
     public const array STATUSES = [
         ProcessInstance::PROPOSED,
         ProcessInstance::RUNNING,
@@ -61,7 +65,7 @@ class ListAssistantRuns extends ListRecords
     {
         $user = auth()->user();
 
-        return $user instanceof User ? ProcessPermissions::listAppIds($user, self::assistantRunsQuery()) : [];
+        return $user instanceof User ? ProcessPermissions::listAppIds($user, self::onceRunsQuery()) : [];
     }
 
     protected function runListTab(): string
@@ -86,34 +90,34 @@ class ListAssistantRuns extends ListRecords
 
     protected function appTabsQuery(): Builder
     {
-        return self::assistantRunsQuery();
+        return self::onceRunsQuery();
     }
 
     public function getTitle(): string
     {
-        return __('processes.ui.assistant_runs.title');
+        return __('processes.ui.once_runs.title');
     }
 
     public function getSubheading(): ?string
     {
-        return __('processes.ui.assistant_runs.description');
+        return __('processes.ui.once_runs.description');
     }
 
     /** @return array<string, string> */
     public function getBreadcrumbs(): array
     {
         return $this->from === 'processes'
-            ? [ProcessResource::getUrl('index') => __('processes.flow.plural'), __('processes.ui.assistant_runs.title')]
-            : [ProcessDefinitionResource::getUrl('index') => __('processes.ui.plural'), __('processes.ui.assistant_runs.title')];
+            ? [ProcessResource::getUrl('index') => __('processes.flow.plural'), __('processes.ui.once_runs.title')]
+            : [ProcessDefinitionResource::getUrl('index') => __('processes.ui.plural'), __('processes.ui.once_runs.title')];
     }
 
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->whereNull('process_definition_id')->where('origin', ProcessInstance::ASSISTANT)->with(['user', 'app']))
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->whereNotNull('definition')->with(['user', 'app']))
             ->defaultSort('id', 'desc')
             ->recordUrl(static fn (ProcessInstance $record): string => ProcessInstanceResource::getUrl('view', ['record' => $record]))
-            ->emptyStateHeading(__('processes.ui.assistant_runs.empty'))
+            ->emptyStateHeading(__('processes.ui.once_runs.empty'))
             ->columns([
                 TextColumn::make('started_at')->label(__('processes.ui.fields.started'))->dateTime('d.m.Y H:i:s'),
                 TextColumn::make('status')
@@ -124,9 +128,11 @@ class ListAssistantRuns extends ListRecords
                     ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),
                 TextColumn::make('name')->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessInstance $record): string => $record->displayName()),
-                // Lauf oder Prozess (B-051 P6a.2a): Der Assistent schlägt beides vor.
+                // Lauf oder Prozess (B-051 P6a.2a).
                 TextColumn::make('kind')->label(__('processes.monitoring.kind'))
                     ->state(static fn (ProcessInstance $record): string => __('processes.monitoring.kinds.'.($record->isProcess() ? ProcessFormat::PROCESS : ProcessFormat::RUN))),
+                TextColumn::make('origin')->label(__('processes.monitoring.origin'))
+                    ->formatStateUsing(static fn (string $state): string => __('processes.monitoring.origins.'.$state)),
                 TextColumn::make('user.name')->label(__('processes.ui.fields.person')),
                 AppFilter::column(),
                 TextColumn::make('hits')->label(__('processes.ui.fields.hits'))->numeric()
@@ -144,7 +150,11 @@ class ListAssistantRuns extends ListRecords
                         'runs' => ProcessFormat::RUN,
                         default => null,
                     })
-                    ->query(static fn (Builder $query, array $data): Builder => self::assistantKind($query, is_string($data['value'] ?? null) ? $data['value'] : null)),
+                    ->query(static fn (Builder $query, array $data): Builder => self::onceKind($query, is_string($data['value'] ?? null) ? $data['value'] : null)),
+                SelectFilter::make('origin')
+                    ->label(__('processes.monitoring.origin'))
+                    ->options(static fn (): array => collect(self::ORIGINS)
+                        ->mapWithKeys(static fn (string $origin): array => [$origin => __('processes.monitoring.origins.'.$origin)])->all()),
                 SelectFilter::make('status')
                     ->label(__('processes.ui.fields.status'))
                     ->options(static fn (): array => collect(self::STATUSES)

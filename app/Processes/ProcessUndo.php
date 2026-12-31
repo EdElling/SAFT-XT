@@ -212,7 +212,7 @@ final readonly class ProcessUndo implements UndoSource
     /** Ohne Regeln (B-142 P2.2, PROCESSES.md Frage 27): Die Rücknahme stellt einen früheren Stand her, auch den, den Regeln schrieben. */
     public function writeOptions(string $run): WriteOptions
     {
-        return ($this->instance->isAdHoc() ? WriteOptions::assistant($run) : WriteOptions::process($run, $this->declared()))->withoutRules();
+        return ($this->instance->fromAssistant() ? WriteOptions::assistant($run) : WriteOptions::process($run, $this->declared()))->withoutRules();
     }
 
     public function undoFields(CustomTable $table): array

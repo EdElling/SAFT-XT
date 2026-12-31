@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Processes\Pages;
 
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Concerns\RunsOnce;
 use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
@@ -30,6 +31,7 @@ class EditProcess extends EditRecord
 {
     use AssistsProcess;
     use LimitsFormWidth;
+    use RunsOnce;
     use SyncsProcessDocument;
 
     protected static string $resource = ProcessResource::class;
@@ -49,7 +51,7 @@ class EditProcess extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->assistantToggleAction(), ApproveVersionAction::again(), ApproveVersionAction::make(), StartProcessAction::make(), DeleteAction::make()];
+        return [$this->assistantToggleAction(), ApproveVersionAction::again(), ApproveVersionAction::make(), StartProcessAction::make(), $this->runOnceAction(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */

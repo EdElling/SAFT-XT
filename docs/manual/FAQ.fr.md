@@ -80,6 +80,7 @@
    - [L’enregistrement cherché manque sur la carte de choix de l’assistant.](#lenregistrement-cherché-manque-sur-la-carte-de-choix-de-lassistant)
    - [L’assistant peut-il proposer un traitement pour un seul enregistrement ?](#lassistant-peut-il-proposer-un-traitement-pour-un-seul-enregistrement-)
    - [Un traitement de l’assistant n’a pas « Enregistrer pour moi ».](#un-traitement-de-lassistant-na-pas--enregistrer-pour-moi-)
+   - [Puis-je exécuter un traitement ou un processus une fois sans l’enregistrer ?](#puis-je-exécuter-un-traitement-ou-un-processus-une-fois-sans-lenregistrer-)
    - [Qu’advient-il de ma demande « pour tous » ?](#quadvient-il-de-ma-demande--pour-tous--)
    - [Comment démarrer un traitement de l’assistant enregistré avec d’autres valeurs ?](#comment-démarrer-un-traitement-de-lassistant-enregistré-avec-dautres-valeurs-)
    - [Le bouton « Assistant » manque sur la page d’un traitement.](#le-bouton--assistant--manque-sur-la-page-dun-traitement)
@@ -628,7 +629,7 @@ indique `"schedule": { "preview": "skip" }`. Voir [manuel d’administration, ch
 
 Rien. Une proposition ne modifie quelque chose qu’une fois approuvée sur sa page avec **« Approuver et exécuter »** ;
 l’essai qui y figure n’enregistre rien. Vous l’ouvrez avec **« Examiner et approuver »** sur la carte dans le chat ou
-sous **Automatisation › Traitements** dans l’onglet **« De l’assistant »**. Sans approbation, elle expire
+sous **Automatisation › Traitements** dans l’onglet **« Exécution unique »**. Sans approbation, elle expire
 après 24 heures ; **« Rejeter »** y met fin immédiatement. Voir [guide utilisateur 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
 
 ### Un traitement de l’assistant n’a pas « Révoquer le traitement ».
@@ -677,6 +678,18 @@ Voir [manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistan
 - Une **vue en tant que rôle** est active : terminez-la d’abord.
 
 Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
+
+### Puis-je exécuter un traitement ou un processus une fois sans l’enregistrer ?
+
+Oui, avec **« Exécuter une fois »** dans l’éditeur. SAFT fait d’abord un essai ; rien ne change avant votre approbation.
+Rien n’est enregistré dans l’éditeur.
+
+- **Le bouton manque :** il vous manque dans l’app le droit **« Processus : automatisations personnelles »**, ou aucune app
+  n’est encore choisie lors de la création.
+- **La boîte de dialogue ne propose pas « Lancer l’essai » :** elle marque la ligne en cause, avec la raison et le remède.
+  Souvent, un message va à un rôle ; en exécution unique, messages et tâches ne vont qu’à vous-même.
+
+Voir [guide utilisateur 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
 
 ### Qu’advient-il de ma demande « pour tous » ?
 

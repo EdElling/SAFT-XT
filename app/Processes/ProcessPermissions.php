@@ -46,12 +46,27 @@ final class ProcessPermissions
     }
 
     /**
-     * Darf die Person eine flüchtige Instanz (B-051 P6a.2a, Frage 34) weiterführen? Sie handelt nach jedem Wartepunkt mit
-     * ihren Rechten; dafür braucht sie weiter *Assistent: Daten* in der App, wie zum Freigeben (Nr. 65).
+     * Darf die Person eine flüchtige Instanz (B-051 P6a.2a, Frage 34) freigeben und weiterführen? Sie handelt nach jedem
+     * Wartepunkt mit ihren Rechten und braucht dafür weiter das Recht, mit dem sie begonnen hat, je nach Herkunft.
      */
-    public static function canActAdHoc(User $user, int $appId): bool
+    public static function canActAdHoc(User $user, ProcessInstance $instance): bool
     {
-        return $user->is_active && AppPermissions::can($user, AgentMode::Data->permission(), $appId);
+        return $user->is_active && ($instance->fromAssistant() ? self::canPropose($user, (int) $instance->app_id) : self::canRunOnce($user, (int) $instance->app_id));
+    }
+
+    /** Vorschlag des Assistenten (Nr. 65): *KI-Assistent: Daten bearbeiten* in der App. */
+    public static function canPropose(User $user, int $appId): bool
+    {
+        return AppPermissions::can($user, AgentMode::Data->permission(), $appId);
+    }
+
+    /**
+     * „Einmal ausführen“ aus dem Editor (B-275, Nr. 117): *Eigene Automatisierungen* in der App. *Prozesse: verwalten*
+     * allein genügt nicht: Die Ausführung handelt als die Person, wie ein persönlicher Lauf.
+     */
+    public static function canRunOnce(User $user, int $appId): bool
+    {
+        return $user->is_active && self::canOwn($user, $appId);
     }
 
     /**
@@ -76,8 +91,8 @@ final class ProcessPermissions
     }
 
     /**
-     * Instanz steuern (bestätigen, fortsetzen, §7.7): die startende Person, wer verwaltet und wer überwacht. Ein Lauf
-     * aus dem Assistenten (Nr. 65) nur die Person, die ihn freigab; ein persönlicher Lauf nur die Eigentümerin, weil das
+     * Instanz steuern (bestätigen, fortsetzen, §7.7): die startende Person, wer verwaltet und wer überwacht. Eine
+     * einmalige Ausführung (Nr. 65, 117) nur die Person, die sie freigibt; ein persönlicher Lauf nur die Eigentümerin, weil das
      * Stück danach als sie läuft (Entscheid 5 zu P1b.1).
      */
     public static function canControlInstance(User $user, ProcessInstance $instance): bool
@@ -273,14 +288,14 @@ final class ProcessPermissions
 
     /**
      * Sieht die Person die Liste „Läufe“: verwalten in einer App, *Eigene Automatisierungen*, eigene persönliche Läufe,
-     * mindestens ein Lauf zum Starten oder eigene Läufe des Assistenten (B-051 P6a.1a; von dort „Läufe des Assistenten“).
+     * mindestens ein Lauf zum Starten oder eigene einmalige Ausführungen (von dort der Reiter „Einmalig“).
      */
     public static function seesList(User $user): bool
     {
         return app(StartableDefinitions::class)->remember('list', (int) $user->id, static fn (): bool => AppPermissions::anywhere($user, self::MANAGE)
             || AppPermissions::anywhere($user, self::OWN) || AppPermissions::anywhere($user, self::MONITOR)
             || ProcessDefinition::query()->where('owner_id', $user->id)->exists() || self::startableIds($user) !== []
-            || ProcessInstance::query()->where('user_id', $user->id)->where('origin', ProcessInstance::ASSISTANT)->exists());
+            || ProcessInstance::query()->where('user_id', $user->id)->whereNotNull('definition')->exists());
     }
 
     /**

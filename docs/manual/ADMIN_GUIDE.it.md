@@ -2071,7 +2071,7 @@ bozza restano visibili e sopra l’anteprima compare un avviso.
   riordinare. Eliminare, disattivare, cambiare destinazione o diritto e i menu di altre app si fanno nell’editor dei
   menu. I ruoli continuano poi a nascondere le stesse voci. **«Applicare i menu»**.
 - **Ruoli** (in più *Ruoli: creare* nell’app): solo **nuovi** ruoli, con diritti per tabella, altri diritti funzionali
-  (vedere i report, generare e inviare documenti, automazioni proprie, esecuzioni e diritti dei plugin dell’app, I
+  (vedere i report, generare e inviare documenti, automazioni personali, esecuzioni e diritti dei plugin dell’app, I
   miei report, assistenti di aiuto e dei dati), voci di menu nascoste e **diritti sulle righe** per vedere e per
   modificare (p. es. «solo i progetti di cui la persona connessa è responsabile» = `responsabile.utente = user()`).
   Deve avere il diritto di assegnare ogni diritto, come nel modulo dei ruoli; SAFT lo verifica per la proposta e di
@@ -2895,18 +2895,27 @@ bozza per tutti (SAFT deduce l’effetto dai passi, richiede l’approvazione) o
 modificare, avviare, confermare e revocare. Una copia è inattiva, senza pianificazione né istanze; il registro delle
 modifiche ne indica l’origine.
 
+**Esegui una volta:** Lo stesso diritto mostra **«Esegui una volta»** negli editor di elaborazioni e processi; «Processi:
+gestire» da solo non basta. Dallo stato nell’editor nasce un’istanza singola senza definizione, senza salvarvi nulla
+([manuale utente 4.13](USER_GUIDE.it.md#413-elaborazioni-personali)). Valgono i limiti delle
+[elaborazioni dell’assistente](#elaborazioni-dellassistente): prova, approvazione entro 24 ore, lavoro con i diritti della
+persona, messaggi e compiti solo a lei, nessun indirizzo e-mail scritto e nessun ruolo o persona specifica come
+destinatario. Sono ammessi parametri di ogni tipo; un indirizzo indicato così all’avvio è valido. Il registro delle
+modifiche riporta l’identificativo `process:<uuid>`. Se la persona perde il diritto, SAFT trattiene un processo in attesa.
+Per l’amministrazione queste istanze stanno nella scheda **«Esecuzione unica»**, origine *A mano dall’editor*.
+
 ### Elaborazioni dell’assistente
 
 Con il diritto dell’app **Assistente IA: lavorare con i dati**, l’[Assistente · Dati](#assistente--dati) prepara
 elaborazioni nella conversazione ([manuale d’uso 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente)). Una tale
 elaborazione non ha una definizione nell’elenco delle elaborazioni: è un’istanza singola che porta con sé la propria
-definizione e compare in **Automazione › Elaborazioni** nella scheda **«Dall’assistente»**.
+definizione e compare in **Automazione › Elaborazioni** nella scheda **«Esecuzione unica»**.
 
 - **Proposta:** l’assistente imposta la definizione passo per passo (selezione, passi per risultato). SAFT verifica ogni
   passo come per un’elaborazione personale (nessun effetto, messaggi solo alla persona) e richiede inoltre: la
   definizione inizia con la selezione e non ha pianificazione, anteprima né limiti – i limiti li fissa SAFT.
   Alla proposta SAFT congela i risultati ed esegue una prova su al massimo 20 risultati, che viene annullata. L’istanza
-  è quindi *Proposto*.
+  è quindi *In attesa di approvazione*.
 - **Parametro «Record»:** esistono parametri solo di questo tipo, da una scheda di scelta dell’assistente. Alla
   proposta SAFT inserisce il record scelto (la pagina lo mostra sotto «Parametri») e all’approvazione verifica di nuovo
   che la persona lo veda ancora; altrimenti SAFT rifiuta l’approvazione.
@@ -4059,7 +4068,7 @@ Con il diritto dell’app **Assistente IA: lavorare con i dati**, l’[Assistent
 **processi** quando la richiesta riguarda più tardi («ricordami», «quando è pagata», «chiedimi prima»;
 [manuale d’uso 4.22](USER_GUIDE.it.md#422-processi-con-lassistente)). Come le sue elaborazioni, un tale processo è
 un’istanza singola senza definizione nell’elenco; compare in **Automazione › Processi** nella scheda
-**«Dall’assistente»** e nel **Monitoraggio** con il tipo *Dall’assistente*.
+**«Esecuzione unica»** e nel **Monitoraggio** con il tipo *Processo*.
 
 - **Che cosa è permesso:** attendere (tempo, data, record con termine), passi per persone e compiti solo alla persona
   stessa, comandi sui record, notifiche alla persona, condizioni, ripetizioni e l’avvio di un processo per tutti che la

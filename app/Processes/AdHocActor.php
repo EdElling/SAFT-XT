@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * Wer eine flüchtige Instanz weiterführt (B-051 P6a.2a, PROCESSES.md §11, Frage 34): Eine Instanz mit eigener Definition
  * (`isAdHoc()`, etwa ein Vorschlag des Assistenten; unabhängig von der Herkunft, WORKFLOWS.md Leitplanke 10) handelt auch
  * nach einem Wartepunkt als ihre Person, mit deren Rechten und Zeilenrechten zur Zeit des Stücks. Vor jedem Stück gilt:
- * Konto aktiv, Recht *KI-Assistent: Daten bearbeiten* in der App (ProcessPermissions::canActAdHoc()) und „Laufzeit bis“ nicht erreicht.
+ * Konto aktiv, das Recht ihrer Herkunft in der App (Assistent: *KI-Assistent: Daten bearbeiten*, Editor: *Eigene
+ * Automatisierungen*; ProcessPermissions::canActAdHoc()) und „Laufzeit bis“ nicht erreicht.
  * Sonst hält SAFT die Instanz über `approval_hold` fest: Sie bleibt an ihrem Wartepunkt bzw. geht auf „angehalten“; die
  * Person und die Verwaltung der App erfahren es. Die Person verlängert die Laufzeit bzw. führt fort, sobald ihr Recht
  * wieder gilt (ProcessService::extend()); abbrechen geht immer.
@@ -37,10 +38,13 @@ final readonly class AdHocActor
 
     public const string RIGHTS = 'actor_rights';
 
+    /** Einmal aus dem Editor ausgeführt (B-275): Es fehlt *Eigene Automatisierungen*. */
+    public const string OWN_RIGHTS = 'actor_own_rights';
+
     /** Für einen Schritt nach einem Wartepunkt fehlte der Person ein Recht, etwa E-Mails versenden (B-051 P6a.2b). */
     public const string STEP_RIGHTS = 'actor_step_rights';
 
-    public const array REASONS = [self::RUN_UNTIL, self::INACTIVE, self::RIGHTS];
+    public const array REASONS = [self::RUN_UNTIL, self::INACTIVE, self::RIGHTS, self::OWN_RIGHTS];
 
     /** Code der Protokollzeile (Pseudo-Block ApprovalHold::BLOCK). */
     public const string HELD = 'processes.adhoc_held';
@@ -61,8 +65,8 @@ final readonly class AdHocActor
             return self::INACTIVE;
         }
 
-        if (! ProcessPermissions::canActAdHoc($user, (int) $instance->app_id)) {
-            return self::RIGHTS;
+        if (! ProcessPermissions::canActAdHoc($user, $instance)) {
+            return $instance->fromAssistant() ? self::RIGHTS : self::OWN_RIGHTS;
         }
 
         if ($instance->run_until !== null && $instance->run_until->lte(now())) {
@@ -160,7 +164,7 @@ final readonly class AdHocActor
 
     /**
      * Die Person (falls aktiv) und die Verwaltung der App erfahren den Halt, mit Pfad-Link auf die Instanz (Nr. 64).
-     * Instanzen des Assistenten bleiben bei Person und Verwaltung (Nr. 90): keine Mitteilung an die Überwachung.
+     * Einmalige Instanzen bleiben bei Person und Verwaltung (Nr. 90): keine Mitteilung an die Überwachung.
      */
     public static function notify(ProcessInstance $instance, string $reason): void
     {

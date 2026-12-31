@@ -111,11 +111,11 @@ final class ProcessRunner
         $budget = ProcessBudget::fromLimits((array) $instance->limits, self::usage($instance));
         $user = auth()->user();
         $user = $user instanceof User ? $user : null;
-        // Lauf aus dem Assistenten (Nr. 65): als die freigebende Person; persönlicher Lauf (Nr. 51): als seine
+        // Einmalige Ausführung (Nr. 65, 117): als die freigebende Person; persönlicher Lauf (Nr. 51): als seine
         // Eigentümerin mit ihren Rechten (die Arbeit läuft als sie, Nr. 19); sonst die deklarierte Wirkung.
         $context = match (true) {
-            $instance->isAdHoc() => CommandContext::forAssistant($user, (int) $instance->app_id, $instance->run(), $moment, $budget, $this->trial),
-            $instance->isPersonal() => CommandContext::forPersonal($user, (int) $instance->app_id, $instance->run(), $moment, $budget),
+            $instance->fromAssistant() => CommandContext::forAssistant($user, (int) $instance->app_id, $instance->run(), $moment, $budget, $this->trial),
+            $instance->actsAsPerson() => CommandContext::forPersonal($user, (int) $instance->app_id, $instance->run(), $moment, $budget, $this->trial),
             default => CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version?->approvedEffect() ?? DeclaredEffect::fromArray([]), $instance->run(), $moment, $budget, approver: $version?->approved_by),
         };
         $scope = $this->scope($instance, $document);

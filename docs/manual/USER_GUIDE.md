@@ -1008,13 +1008,27 @@ approval.
   either; its schedule is paused. Switch it back on under “Edit” with **“Active”** and activate the schedule again in
   the **“Schedule”** dialog.
 
+**Run once without saving:** In the editor of a run or process, **“Run once”** executes what is there right now, even
+unsaved. For this you need the permission **“Processes: own automations”** in the app; “Processes: manage” alone is not
+enough. The dialog shows in sentences what happens and what is left out of the one-time execution (schedule, preview,
+limits), and asks for the parameters.
+
+- **Trial run and approval:** **“Start trial run”** changes nothing. After that the execution is *Waiting for approval*;
+  **“Check and approve”** opens it in a new tab, the editor stays open. Checking, deselecting hits, setting limits,
+  approving and undoing work as described in [4.14](#414-assistant-runs), processes as in
+  [4.22](#422-processes-with-the-assistant). Everything happens with your permissions.
+- **If it is not possible,** the button is missing. The dialog then marks the line concerned and states the reason and
+  the remedy below it, e.g. when a message goes to a role: here notifications and tasks go only to you.
+- **Finding it again:** in the tab **“One-time”**. There you can still **“Save for me”** a run afterwards
+  ([4.15](#415-saving-runs-and-requesting-them-for-everyone)).
+
 ### 4.14 Assistant runs
 
 In the window **Assistant · Data** ([chapter 3](#3-interface-and-dashboard)) you can ask the assistant to change many
 records at once, e.g. “Raise the dunning level by 1 for all open invoices that have been due for 30 days”. It then puts
 together a **run** and presents it to you as a **proposal**. Nothing is changed until you approve it.
 
-- **Card in the chat:** The proposal appears as a card with its state (*Proposed*, later e.g. *Running* or *Done*) and
+- **Card in the chat:** The proposal appears as a card with its state (*Waiting for approval*, later e.g. *Running* or *Done*) and
   the link **“Review and approve”**, after approval **“Open run”**. The card always shows the current state, also in an
   older conversation.
 - **Review:** The page of the proposal shows in sentences what the run does (like “What this run does” in
@@ -1050,11 +1064,12 @@ a fee of 5 francs on the reminded invoices”. It also needs your approval, whic
 one has ended. All steps form a **sequence**: **“Undo”** is only available on the first run of the sequence and undoes
 all its steps together; a later run shows **“To the first run of the sequence”** instead.
 
-**Finding assistant runs:** Under **Automation › Runs** there are the tabs **“Runs”** and **“From the assistant”**. The
-second appears as soon as there are such runs for you and shows with a number how many proposals are waiting for your
+**Finding assistant runs:** Under **Automation › Runs** there are the tabs **“Runs”** and **“One-time”**. The
+second appears as soon as there are runs for you that are executed only once – from the assistant or with “Run once”
+([4.13](#413-personal-runs)); the column and filter **“Origin”** separate the two. It shows with a number how many are waiting for your
 approval (e.g. “1 proposed”). The list then shows only runs (filter **“Kind”**); without the filter it also shows
 processes ([4.22](#422-processes-with-the-assistant)), with the column “Kind”. There you filter by app; a click on a
-row opens the run, and **“From the assistant”** on its page leads back. You see the menu entry “Runs” even if you may not start any other runs, as long as you have your own
+row opens the run, and **“One-time”** on its page leads back. You see the menu entry “Runs” even if you may not start any other runs, as long as you have your own
 assistant runs.
 
 Only the person to whom the assistant proposed the run may approve, discard, resume and undo it. Whoever manages the
@@ -1284,7 +1299,7 @@ still open in three weeks, create a task for me”. If you mean a specific recor
   holds the process (**“Paused: run time or permission”**) and tells you and the managers of the app in the bell. With
   **“Continue”** you choose a new end and it carries on; if a permission is missing, you need it back first.
   **“Cancel”** is always possible.
-- **Finding it:** under **Automation › Processes** in the tab **“From the assistant”** (filter “Kind” set to
+- **Finding it:** under **Automation › Processes** in the tab **“One-time”** (filter “Kind” set to
   “Process”), and via the card in the chat (**“Open process”**). Ask the assistant in the same conversation about its
   state (“What is my process waiting for?”).
 

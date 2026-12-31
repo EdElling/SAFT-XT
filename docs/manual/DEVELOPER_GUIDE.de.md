@@ -2435,7 +2435,7 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Nutzungen:** `ProcessUsages` (Rolle `adhoc`), Fehler `tables.errors.used_by_adhoc_instance` im
   `DynamicSchemaService`; beim Umbenennen führt SAFT die Definition der Instanz nach (P5.2).
 - **Oberfläche:** `ProcessInstanceMonitor` (`runUntil`, `extendAction()`, Halt beim Öffnen), `ProcessInstance::HELD_ADHOC`,
-  `ListAssistantRuns` mit Filter `kind` und `?from=runs|processes`, `RunListTabs::assistantKind()` auch über
+  `ListAssistantRuns` mit Filter `kind` und `?from=runs|processes`, `RunListTabs::onceKind()` auch über
   `ListProcesses`; `SaveForMeAction` nicht für Prozesse. Kopfzeile: `filament.help-assistant-button` mit zwei Knöpfen
   (`data-help-button`, `data-assistant-button`) und zwei Fenstern (`saft-help-assistant`, `saft-data-assistant`).
 - **Migration 166:** `process_instances.run_until`.
@@ -2576,6 +2576,21 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Migration 172** räumt Verwaiste auf: ohne `owner_id`, geltende Version ohne `approved_at`. Wer `current_version`
   einer Definition für alle ohne Freigabe setzt, bricht diese Unterscheidung.
 - **Tests:** `PersonalAutomationsOfAccountTest`, `PersonalRuleTest`, Browser `RulesTest` (REG-32).
+
+**Einmal ausführen ohne KI (B-275/E1, Nr. 117).**
+
+- **Geltung und Herkunft:** `ProcessInstance::isAdHoc()` heisst „trägt ihre Definition selbst“, `fromAssistant()` nennt
+  die Herkunft. Neuer Code fragt nach der Geltung; nach der Herkunft nur bei Recht, Kennung und Text. Eine Instanz ohne
+  Definition, deren Definition gelöscht wurde, ist nicht einmalig.
+- **Engine:** `ProcessService::proposeOnce($user, $appId, $document, $params)` teilt sich `openAdHoc()` mit `propose()`;
+  Recht über `ProcessPermissions::canRunOnce()`, vor jedem Stück `AdHocActor` (`actor_own_rights`). Der Prüfer lässt mit
+  `once: true` Parameter jeder Art zu. `OneOffDocument::from()` bereinigt das Dokument und meldet in `dropped`, was entfällt.
+- **Oberfläche:** Trait `RunsOnce` auf den vier Editorseiten, Aktion `run_once`. `ProcessSummary::lines(…, paths: true)`
+  gibt je Zeile die Stelle im Dokument; `placeProblems()` ordnet Fehler zu. Ein neuer Prüfer-Code nur für Vorschläge
+  braucht einen Text unter `processes.ui.once.reasons`, sonst erscheint der Text des Prüfers.
+- **Beschriftung der Schritte:** `StepFields::label()` nennt Empfänger und verschachtelte Schritte,
+  `StepFields::countLabel()` zählt alle Ebenen. Ein Baustein mit eigenen Schritten gehört in `StepFields::branches()`.
+- **Tests:** `OneOffRunTest`, `ProcessStepsFormTest`, Browser `ProcessRunsTest` (LAU-49, LAU-50).
 
 **Mitgelieferte Muster und Aufgabenart „confirm“ (B-272/W2, Nr. 106).**
 

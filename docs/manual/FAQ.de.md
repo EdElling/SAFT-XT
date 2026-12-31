@@ -80,6 +80,7 @@
    - [Auf der Auswahlkarte des Assistenten fehlt der gesuchte Datensatz.](#auf-der-auswahlkarte-des-assistenten-fehlt-der-gesuchte-datensatz)
    - [Kann der Assistent einen Lauf für genau einen Datensatz vorschlagen?](#kann-der-assistent-einen-lauf-für-genau-einen-datensatz-vorschlagen)
    - [Bei einem Lauf des Assistenten fehlt „Für mich speichern“.](#bei-einem-lauf-des-assistenten-fehlt-für-mich-speichern)
+   - [Kann ich einen Lauf oder Prozess einmal ausführen, ohne ihn zu speichern?](#kann-ich-einen-lauf-oder-prozess-einmal-ausführen-ohne-ihn-zu-speichern)
    - [Was geschieht mit meinem Antrag „für alle“?](#was-geschieht-mit-meinem-antrag-für-alle)
    - [Wie starte ich einen gespeicherten Lauf des Assistenten mit anderen Werten?](#wie-starte-ich-einen-gespeicherten-lauf-des-assistenten-mit-anderen-werten)
    - [Auf der Seite eines Laufs fehlt der Knopf „Assistent“.](#auf-der-seite-eines-laufs-fehlt-der-knopf-assistent)
@@ -610,7 +611,7 @@ Bestätigung der Vorschau“ führt zu seiner Seite. Soll er ohne Bestätigung d
 
 Nichts. Ein Vorschlag ändert erst etwas, wenn Sie ihn auf seiner Seite mit **„Freigeben und ausführen“** freigeben;
 der Probelauf darauf speichert nichts. Sie öffnen ihn über **„Ansehen und freigeben“** auf der Karte im Chat oder unter
-**Automatisierung › Läufe** im Reiter **„Vom Assistenten“**. Geben Sie ihn nicht frei, verfällt er nach 24
+**Automatisierung › Läufe** im Reiter **„Einmalig“**. Geben Sie ihn nicht frei, verfällt er nach 24
 Stunden; mit **„Verwerfen“** beenden Sie ihn sofort. Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 
 ### Bei einem Lauf des Assistenten fehlt „Zurücknehmen“.
@@ -658,6 +659,18 @@ Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 - Eine **Ansicht als Rolle** ist aktiv: Beenden Sie sie zuerst.
 
 Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
+
+### Kann ich einen Lauf oder Prozess einmal ausführen, ohne ihn zu speichern?
+
+Ja, mit **„Einmal ausführen“** im Editor. SAFT macht zuerst einen Probelauf; geändert wird erst, wenn Sie freigeben. Im
+Editor wird dabei nichts gespeichert.
+
+- **Der Knopf fehlt:** Ihnen fehlt in der App das Recht **„Prozesse: eigene Automatisierungen“**, oder beim Erstellen ist
+  noch keine App gewählt.
+- **Der Dialog bietet keinen „Probelauf starten“ an:** Er markiert die Zeile, die es verhindert, mit Grund und Abhilfe.
+  Oft geht eine Nachricht an eine Rolle; einmalig gehen Mitteilungen und Aufgaben nur an Sie selbst.
+
+Siehe [Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
 
 ### Was geschieht mit meinem Antrag „für alle“?
 

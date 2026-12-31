@@ -1130,6 +1130,21 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
   démarre pas non plus selon le planning ; son planning est suspendu. Réactivez-le sous « Modifier » avec **« Actif »**
   et réactivez le planning dans la boîte de dialogue **« Planning »**.
 
+**Exécuter une fois, sans enregistrer :** Dans l’éditeur d’un traitement ou d’un processus, **« Exécuter une fois »**
+exécute ce qui s’y trouve à cet instant, même non enregistré. Il vous faut pour cela dans l’app le droit **« Processus :
+automatisations personnelles »** ; « Processus : gérer » seul ne suffit pas. La boîte de dialogue montre en phrases ce qui
+se passe et ce qui ne s’applique pas à l’exécution unique (planification, aperçu, limites), et demande les paramètres.
+
+- **Essai et approbation :** **« Lancer l’essai »** ne modifie rien. Ensuite, l’exécution *Attend l’approbation* ;
+  **« Vérifier et approuver »** l’ouvre dans un nouvel onglet, l’éditeur reste ouvert. Vérifier, désélectionner des
+  résultats, fixer les limites, approuver et révoquer se font comme décrit en
+  [4.14](#414-traitements-de-lassistant), pour les processus comme en [4.22](#422-processus-avec-lassistant). Tout se
+  passe avec vos droits.
+- **Si ce n’est pas possible,** le bouton manque. La boîte de dialogue marque alors la ligne concernée et indique dessous
+  la raison et le remède, p. ex. quand un message va à un rôle : ici, messages et tâches ne vont qu’à vous-même.
+- **Retrouver :** dans l’onglet **« Exécution unique »**. Vous pouvez y **« Enregistrer pour moi »** un traitement après
+  coup ([4.15](#415-enregistrer-des-traitements-et-les-demander-pour-tous)).
+
 ### 4.14 Traitements de l’assistant
 
 Dans la fenêtre **Assistant · Données** ([chapitre 3](#3-interface-et-tableau-de-bord)), vous pouvez demander à
@@ -1137,7 +1152,7 @@ l’assistant de modifier de nombreux enregistrements à la fois, p. ex. « Augm
 factures ouvertes échues depuis 30 jours ». Il prépare alors un **traitement** et vous le présente comme
 **proposition**. Rien n’est modifié tant que vous ne l’avez pas approuvé.
 
-- **Carte dans le chat :** La proposition apparaît sous forme de carte avec son état (*Proposé*, plus tard p. ex.
+- **Carte dans le chat :** La proposition apparaît sous forme de carte avec son état (*Attend l’approbation*, plus tard p. ex.
   *En cours* ou *Terminé*) et le lien **« Examiner et approuver »**, après l’approbation **« Ouvrir le traitement »**. La
   carte montre toujours l’état actuel, même dans une conversation plus ancienne.
 - **Examiner :** La page de la proposition explique en phrases ce que fait le traitement (comme « Ce que fait ce
@@ -1182,11 +1197,13 @@ n’existe que sur le premier traitement de la suite et révoque toutes ses éta
 affiche à la place **« Vers le premier traitement de la suite »**.
 
 **Retrouver les traitements de l’assistant :** Sous **Automatisation › Traitements** figurent les onglets
-**« Traitements »** et **« De l’assistant »**. Le second apparaît dès qu’il existe de tels traitements pour
-vous et indique par un nombre combien de propositions attendent votre approbation (p. ex. « 1 proposé »). La liste ne
+**« Traitements »** et **« Exécution unique »**. Le second apparaît dès qu’il existe pour vous des traitements
+exécutés une seule fois – de l’assistant ou avec « Exécuter une fois » ([4.13](#413-traitements-personnels)) – et indique
+par un nombre combien attendent votre approbation (p. ex. « 1 attend l’approbation »). La colonne et le filtre
+**« Origine »** distinguent les deux. La liste ne
 montre alors que des traitements (filtre **« Type »**) ; sans le filtre, elle montre aussi les processus
 ([4.22](#422-processus-avec-lassistant)), avec la colonne « Type ». Vous y filtrez par app ; un clic sur une ligne
-ouvre le traitement, et **« De l’assistant »** sur sa page ramène à la liste. Vous voyez l’entrée de menu « Traitements » même si vous ne pouvez lancer aucun autre traitement, dès que vous
+ouvre le traitement, et **« Exécution unique »** sur sa page ramène à la liste. Vous voyez l’entrée de menu « Traitements » même si vous ne pouvez lancer aucun autre traitement, dès que vous
 avez vos propres traitements de l’assistant.
 
 Seule la personne à qui l’assistant a proposé le traitement peut l’approuver, le rejeter, le reprendre et le révoquer.
@@ -1444,7 +1461,7 @@ un traitement, rien n’est modifié avant votre approbation.
   travailler avec les données*, SAFT retient le processus (**« Suspendu : durée ou droit »**) et vous le signale, ainsi qu’à la gestion de
   l’app, dans la cloche. Avec **« Poursuivre »**, vous choisissez une nouvelle fin et il continue ; s’il manque un
   droit, il vous faut d’abord le retrouver. **« Annuler »** est toujours possible.
-- **Retrouver :** sous **Automatisation › Processus** dans l’onglet **« De l’assistant »** (filtre « Type » sur
+- **Retrouver :** sous **Automatisation › Processus** dans l’onglet **« Exécution unique »** (filtre « Type » sur
   « Processus »), ainsi que par la carte dans le chat (**« Ouvrir le processus »**). Demandez l’état à l’assistant dans
   la même conversation (« Qu’attend mon processus ? »).
 

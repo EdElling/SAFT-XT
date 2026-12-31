@@ -133,12 +133,13 @@ final readonly class CommandContext
     }
 
     /**
-     * Schritt eines persönlichen Laufs (Nr. 51): handelt als die Eigentümerin mit ihren Tabellen- und Zeilenrechten, mit
-     * Kennung und Grenzen der Instanz.
+     * Schritt eines persönlichen Laufs (Nr. 51) oder einer einmaligen Ausführung aus dem Editor (B-275, Nr. 117): handelt
+     * als die Eigentümerin bzw. freigebende Person mit ihren Tabellen- und Zeilenrechten, mit Kennung und Grenzen der
+     * Instanz. $trial wie bei forAssistant(): Der Aufrufer rollt alles zurück.
      */
-    public static function forPersonal(?User $owner, int $appId, string $run, CarbonImmutable $moment, ProcessBudget $budget): self
+    public static function forPersonal(?User $owner, int $appId, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false): self
     {
-        return new self($owner, $appId, self::ORIGIN_PROCESS, $moment, null, $run, false, $budget);
+        return new self($owner, $appId, self::ORIGIN_PROCESS, $moment, null, $run, $trial, $budget, rolledBack: $trial);
     }
 
     /**

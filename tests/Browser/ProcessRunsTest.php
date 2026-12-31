@@ -66,7 +66,7 @@ use Tests\DuskTestCase;
  * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen; Rücknahme und
  * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan; verfallene Vorschau und Wartezeit in
  * den Einstellungen (B-223); Läufe des Assistenten (B-051 P6a.1a, Nr. 65): Freigabe mit Grenze und Abwahl, heikle
- * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Vom Assistenten“; Auswahl und eigene
+ * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Einmalig“; Auswahl und eigene
  * Routinen (B-051 P6a.1b, Nr. 66): Parameter „Datensatz“ im Vorschlag, für mich speichern, Antrag stellen, zurückziehen,
  * übernehmen und ablehnen, Auswahlkarte im Chat; feste Werte als Parameter beim Speichern (B-228). Die Vorschläge
  * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten; Assistent auf der Seite
@@ -453,7 +453,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->login($browser, self::ASSISTANT)
                 ->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-proposal-approve]', 20)
-                ->assertSeeIn('[data-process-status]', 'Vorgeschlagen')
+                ->assertSeeIn('[data-process-status]', 'Wartet auf Freigabe')
                 ->assertSeeIn('[data-proposal-trial]', 'Gespeichert wurde nichts.')
                 ->assertSeeIn('[data-process-expires]', 'Ohne Freigabe verfällt der Vorschlag am')
                 ->assertPresent('[data-preview-row="'.$this->invoices['R-1'].'"]')
@@ -518,8 +518,8 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-proposal-reject]', 20)
                 ->pause(800)
                 ->click('[data-proposal-reject]')
-                ->waitForText('Vorschlag verwerfen?', 10)
-                ->assertSee('Er bleibt zum Nachvollziehen in der Liste stehen.')
+                ->waitForText('Ausführung verwerfen?', 10)
+                ->assertSee('Sie bleibt zum Nachvollziehen in der Liste stehen.')
                 ->pause(300);
             $this->clickVisibleButton($browser, 'Bestätigen')
                 ->waitFor('[data-process-monitor][data-status="rejected"]', 20)
@@ -608,14 +608,14 @@ class ProcessRunsTest extends DuskTestCase
                 ->assertSeeIn(self::SELECTOR_SIDEBAR, 'Läufe')
                 ->visit('/admin/process-definitions')
                 ->waitFor('[data-run-tab="assistant"]', 15)
-                ->assertSeeIn('[data-run-tab="assistant"]', 'Vom Assistenten')
-                ->assertSeeIn('[data-run-tab="assistant"]', '1 vorgeschlagen')
+                ->assertSeeIn('[data-run-tab="assistant"]', 'Einmalig')
+                ->assertSeeIn('[data-run-tab="assistant"]', '1 wartet auf Freigabe')
                 ->click('[data-run-tab="assistant"]')
                 ->waitForLocation('/admin/process-instances/assistant', 15)
                 ->waitForText('Sina Sekretariat', 15);
             $this->clickRow($browser, 'Mahnen')
                 ->waitFor('[data-process-proposal]', 20)
-                ->assertSeeIn('[data-process-status]', 'Vorgeschlagen');
+                ->assertSeeIn('[data-process-status]', 'Wartet auf Freigabe');
 
             $this->logout($browser);
             $this->login($browser, 'max@example.com')
@@ -635,7 +635,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->login($browser, self::ASSISTANT)
                 ->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-proposal-approve]', 20)
-                ->assertSeeIn('[data-process-status]', 'Vorgeschlagen')
+                ->assertSeeIn('[data-process-status]', 'Wartet auf Freigabe')
                 ->assertSeeIn('[data-process-proposal]', 'dann geben Sie den Prozess frei oder verwerfen ihn.')
                 ->assertSeeIn('[data-proposal-trial-waiting]', 'Der Probelauf ist bis zum ersten Wartepunkt gekommen')
                 ->assertInputValue('[data-proposal-run-until]', AdHocActor::defaultRunUntil()->toDateString())
@@ -697,7 +697,7 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertSame([ProcessInstance::WAITING, null], [$instance->refresh()->status, $instance->approval_hold]);
     }
 
-    /** LAU-45: Reiter „Vom Assistenten“ auch über „Prozesse“, gefiltert nach Art (Nr. 95). */
+    /** LAU-45: Reiter „Einmalig“ auch über „Prozesse“, gefiltert nach Art (Nr. 95). */
     public function test_the_processes_list_has_a_tab_with_the_proposed_processes(): void
     {
         $user = $this->assistantUser();
@@ -709,8 +709,8 @@ class ProcessRunsTest extends DuskTestCase
                 ->visit('/admin/processes')
                 ->waitFor('[data-run-tab="assistant"]', 15)
                 ->assertSeeIn('[data-run-tab="processes"]', 'Prozesse')
-                ->assertSeeIn('[data-run-tab="assistant"]', 'Vom Assistenten')
-                ->assertSeeIn('[data-run-tab="assistant"]', '1 vorgeschlagen')
+                ->assertSeeIn('[data-run-tab="assistant"]', 'Einmalig')
+                ->assertSeeIn('[data-run-tab="assistant"]', '1 wartet auf Freigabe')
                 ->click('[data-run-tab="assistant"]')
                 ->waitForLocation('/admin/process-instances/assistant', 15)
                 ->waitForText('Erinnern', 15)
@@ -881,7 +881,7 @@ class ProcessRunsTest extends DuskTestCase
             $browser->waitForLocation('/admin/process-definitions/'.$definition->uuid.'/edit', 15)
                 ->waitForText('Herkunft und Antrag', 15)
                 ->assertSee('Entstanden aus')
-                ->assertSee('Lauf des Assistenten „Mahnen“')
+                ->assertSee('Einmaliger Lauf „Mahnen“')
                 ->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitForText('Gespeichert als', 15)
                 ->assertSee('Meine Mahnung');
@@ -1363,6 +1363,63 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertSame(['select', 'foreach'], array_column($document['steps'], 'block'));
         $this->assertEquals(['mahnstufe' => 'mahnstufe + 1', 'status' => "'offen'"], $document['steps'][1]['do'][0]['values']);
         $this->assertSame(2, $definition->versions()->count());
+    }
+
+    /** LAU-49: „Einmal ausführen“ nimmt den Stand im Editor; Freigabe auf der Seite der Instanz (B-275, Nr. 117). */
+    public function test_the_editor_runs_once_without_saving(): void
+    {
+        $definition = $this->personal($this->owner());
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::OWNER)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->clickVisibleButton($browser, 'Einmal ausführen')
+                ->waitForText('Einmal ausführen, nicht speichern', 15)
+                ->waitFor('[data-run-once-dropped]', 10)
+                ->assertSeeIn('[data-run-once-dropped]', 'die Vorschau')
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Probelauf starten')
+                ->waitForText('„Mahnen“ wartet auf Ihre Freigabe', 20)
+                ->assertPathIs('/admin/process-definitions/'.$definition->uuid.'/edit');
+            $instance = ProcessInstance::query()->sole();
+            $this->assertSame(0, (int) $this->value('R-1', 'mahnstufe'));
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-approve]', 20)
+                ->assertSeeIn('[data-process-status]', 'Wartet auf Freigabe')
+                ->assertSee('Einmal ausführen: prüfen und freigeben')
+                ->assertSee('Von Hand aus dem Editor')
+                ->pause(800)
+                ->click('[data-proposal-approve]')
+                ->waitFor('[data-process-monitor][data-status="done"]', 60);
+        });
+
+        $this->assertSame(1, (int) $this->value('R-1', 'mahnstufe'));
+        $this->assertSame(1, $definition->versions()->count());
+    }
+
+    /** LAU-50: Geht es einmalig nicht, steht der Grund unter der betroffenen Zeile, ohne Knopf zum Starten (B-275, Nr. 117). */
+    public function test_the_dialog_marks_the_step_that_prevents_running_once(): void
+    {
+        $document = $this->dunningDocument();
+        $document['steps'][2]['do'][] = ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => 'Buchhaltung'], 'title' => 'Gemahnt'];
+        $document['effect'][] = ['command' => 'notify'];
+        $this->owner();
+        $definition = $this->defineDocument('mahnlauf', 'Mahnlauf', $document);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->clickVisibleButton($browser, 'Einmal ausführen')
+                ->waitFor('[data-summary-problem]', 15)
+                ->assertSee('So lässt sich das nicht einmal ausführen:')
+                ->assertSeeIn('[data-summary-problem]', 'die Rolle „Buchhaltung“')
+                ->assertSeeIn('[data-summary-problem]', 'Geht einmalig nicht: Mitteilungen und Aufgaben gehen nur an Sie selbst.')
+                ->assertDontSee('Probelauf starten')
+                ->assertDontSee('steps[');
+        });
+
+        $this->assertSame(0, ProcessInstance::query()->count());
     }
 
     /** LAU-34: Ein neuer Schritt im Formular steht im JSON, die Wirkung leitet SAFT ab. */

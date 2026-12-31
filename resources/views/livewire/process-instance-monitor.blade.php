@@ -132,10 +132,10 @@
         </div>
     </x-filament::section>
 
-    {{-- Vorschlag des Assistenten (B-051 P6a.1a): was er tut und wie der Probelauf ausging. --}}
+    {{-- Vorschlag des Assistenten (B-051 P6a.1a) oder einmalige Ausführung aus dem Editor (B-275): was er tut und wie der Probelauf ausging. --}}
     @if ($proposal !== null)
         <x-filament::section data-process-proposal>
-            <x-slot name="heading">{{ __('processes.ui.proposal.title') }}</x-slot>
+            <x-slot name="heading">{{ __($instance->fromAssistant() ? 'processes.ui.proposal.title' : 'processes.ui.proposal.title_once') }}</x-slot>
             <x-slot name="description">{{ __($isProcess ? 'processes.ui.proposal.description_process' : 'processes.ui.proposal.description') }}</x-slot>
 
             @include('filament.processes.summary', ['lines' => $proposal['lines']])

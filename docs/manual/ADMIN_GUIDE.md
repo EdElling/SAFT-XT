@@ -2757,18 +2757,26 @@ protocol), may **cancel** and **switch them off** – the owner then gets a noti
 for everyone (SAFT derives the effect from the steps, it needs approval) or as their own personal run. Only the owner may change, start, confirm and
 undo. A copy is inactive, without schedule and instances; the change log names its origin.
 
+**Run once:** The same permission shows **“Run once”** in the editors of runs and processes; “Processes: manage” alone is
+not enough. It creates a single instance without a definition from the state in the editor, without saving anything there
+([User guide 4.13](USER_GUIDE.md#413-personal-runs)). The limits of [assistant runs](#assistant-runs) apply: trial run,
+approval within 24 hours, work with the permissions of the person, notifications and tasks only to them, no written email
+addresses and no roles or specific people as recipients. Parameters of every type are allowed; an address entered there at
+the start is valid. The change log shows the run ID `process:<uuid>`. If the person loses the permission, SAFT holds a
+waiting process. For administration these instances are in the tab **“One-time”**, with the origin *By hand from the editor*.
+
 ### Assistant runs
 
 With the app permission **AI assistant: work with data**, the [Assistant · Data](#assistant--data) puts together runs
 in the conversation ([User guide 4.14](USER_GUIDE.md#414-assistant-runs)). Such a run has no definition in the list of
 runs: it is a single instance that carries its definition itself, and it is listed under **Automation › Runs** in the
-tab **“From the assistant”**.
+tab **“One-time”**.
 
 - **Proposal:** the assistant sets the definition step by step (selection, steps per hit). SAFT checks every step as
   for a personal run (no effect, notifications only to the person) and additionally requires: the definition starts
   with the selection and has no schedule, no preview and no limits – the limits are set by SAFT. When
   proposing, SAFT freezes the hits and makes a trial run over at most 20 hits, which is rolled back. The instance is
-  then *Proposed*.
+  then *Waiting for approval*.
 - **Parameter “Record”:** parameters exist only of this type, from a selection card of the assistant. When proposing,
   SAFT inserts the chosen record (the page shows it under “Parameters”) and on approval checks again whether the
   person still sees it; otherwise SAFT refuses the approval.
@@ -3859,8 +3867,8 @@ the role Musikschule should get a task to call the student."
 With the app permission **AI assistant: work with data**, the [Assistant · Data](#assistant--data) also proposes
 **processes** when the request is about later (“remind me”, “when paid”, “ask me first”;
 [User guide 4.22](USER_GUIDE.md#422-processes-with-the-assistant)). Like its runs, such a process is a single instance
-without a definition in the list; it is listed under **Automation › Processes** in the tab **“From the assistant”** and
-in **Monitoring** with the kind *From the assistant*.
+without a definition in the list; it is listed under **Automation › Processes** in the tab **“One-time”** and
+in **Monitoring** with the kind *Process*.
 
 - **What is allowed:** waiting (time, date, record with deadline), steps for people and tasks only to the person
   herself, record commands, notifications to the person, conditions, repeating and starting a process for everyone that

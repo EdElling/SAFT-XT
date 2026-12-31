@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Processes\Pages;
 
 use App\Apps\AppPermissions;
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Concerns\RunsOnce;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Processes\Concerns\AssistsProcess;
 use App\Filament\Resources\Processes\Concerns\SyncsProcessDocument;
@@ -28,6 +29,7 @@ class CreateProcess extends CreateRecord
 {
     use AssistsProcess;
     use LimitsFormWidth;
+    use RunsOnce;
     use SyncsProcessDocument;
 
     protected static string $resource = ProcessResource::class;
@@ -41,7 +43,7 @@ class CreateProcess extends CreateRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->assistantToggleAction()];
+        return [$this->assistantToggleAction(), $this->runOnceAction()];
     }
 
     protected function afterCreate(): void

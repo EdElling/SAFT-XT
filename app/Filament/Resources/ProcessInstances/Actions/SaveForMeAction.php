@@ -29,7 +29,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
- * „Für mich speichern“ (B-051 P6a.1b, ARCHITECTURE Nr. 51, 65): aus einem Lauf des Assistenten wird ein persönlicher Lauf
+ * „Für mich speichern“ (B-051 P6a.1b, ARCHITECTURE Nr. 51, 65, 117): aus einem einmaligen Lauf wird ein persönlicher Lauf
  * der Person, der die Instanz gehört, mit Name, Grenze, Vorschau und auf Wunsch gleich dem Antrag „für alle“ (Nr. 66).
  * Feste Werte, die SAFT als Parameter vorschlägt (B-228, ParamSuggestions), wählt die Person mit Bezeichnung und Vorgabe.
  */
@@ -175,7 +175,7 @@ final class SaveForMeAction
         return $chosen;
     }
 
-    /** Darf die Person diesen Lauf des Assistenten für sich speichern? */
+    /** Darf die Person diesen einmaligen Lauf für sich speichern? */
     public static function allowed(ProcessInstance $instance, mixed $user): bool
     {
         // Prozesse (B-051 P6a.2a, Entscheid F5): kein „Für mich speichern“, persönliche Prozesse kommen später.

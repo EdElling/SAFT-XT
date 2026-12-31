@@ -14,22 +14,22 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Reiter „Läufe | Vom Assistenten“ bzw. „Prozesse | Vom Assistenten“ (B-051 P6a.1a, P6a.2a): Was der Assistent
- * zusammengestellt hat, steht gleichwertig neben den Läufen und Prozessen mit Definition, aber in eigener Liste, weil
+ * Reiter „Läufe | Einmalig“ bzw. „Prozesse | Einmalig“ (B-051 P6a.1a, P6a.2a, B-275): Was nur einmal läuft, vom
+ * Assistenten vorgeschlagen oder aus dem Editor, steht gleichwertig neben den Läufen und Prozessen mit Definition, aber in eigener Liste, weil
  * eine Zeile dort eine Ausführung ist und hier eine Vorlage. Der zweite Reiter erscheint, sobald die Person solche
- * Instanzen der Art sieht, mit der Zahl offener Vorschläge; die Liste „Vom Assistenten“ ist dann auf die Art gefiltert
+ * Instanzen der Art sieht, mit der Zahl offener Vorschläge; die Liste „Einmalig“ ist dann auf die Art gefiltert
  * (`?from=runs|processes`), ihr erster Reiter führt zurück. Die gewählte App geht beim Wechsel mit.
  */
 trait RunListTabs
 {
-    /** Läufe des Assistenten, die die Person sieht (ProcessInstanceResource::getEloquentQuery()). */
-    public static function assistantRunsQuery(): Builder
+    /** Einmalige Läufe und Prozesse, die die Person sieht (ProcessInstanceResource::getEloquentQuery()). */
+    public static function onceRunsQuery(): Builder
     {
-        return ProcessInstanceResource::getEloquentQuery()->whereNull('process_definition_id')->where('origin', ProcessInstance::ASSISTANT);
+        return ProcessInstanceResource::getEloquentQuery()->whereNotNull('definition');
     }
 
     /** Nur Läufe bzw. nur Prozesse (Art der Definition auf der Instanz); null lässt alles. */
-    public static function assistantKind(Builder $query, ?string $kind): Builder
+    public static function onceKind(Builder $query, ?string $kind): Builder
     {
         return match ($kind) {
             ProcessFormat::PROCESS => $query->where('definition->kind', ProcessFormat::PROCESS),
@@ -41,7 +41,7 @@ trait RunListTabs
     /** Aktiver Reiter: runs, processes oder assistant. */
     abstract protected function runListTab(): string;
 
-    /** Liste, von der aus „Vom Assistenten“ geöffnet ist: runs oder processes. */
+    /** Liste, von der aus „Einmalig“ geöffnet ist: runs oder processes. */
     protected function runListOrigin(): string
     {
         return $this->runListTab();
@@ -63,7 +63,7 @@ trait RunListTabs
         $active = $this->runListTab();
         $processes = $this->runListOrigin() === 'processes';
         $tab = is_string($this->activeTab) ? ['tab' => $this->activeTab] : [];
-        $query = static fn (): Builder => self::assistantKind(self::assistantRunsQuery(), $processes ? ProcessFormat::PROCESS : ProcessFormat::RUN);
+        $query = static fn (): Builder => self::onceKind(self::onceRunsQuery(), $processes ? ProcessFormat::PROCESS : ProcessFormat::RUN);
 
         return [
             'visible' => $active === 'assistant' || $query()->exists(),

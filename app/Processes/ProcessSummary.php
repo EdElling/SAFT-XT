@@ -28,9 +28,10 @@ final class ProcessSummary
     /**
      * @param  array<string, mixed>  $document
      * @param  bool  $manualStart  den Satz zum Start von Hand zeigen
-     * @return list<array{depth: int, text: string, detail?: string}>
+     * @param  bool  $paths  je Zeile die Stelle im Dokument (`steps[1].then[0]`), um Fehler des Prüfers zuzuordnen
+     * @return list<array{depth: int, text: string, detail?: string, path?: string}>
      */
-    public function lines(array $document, ?string $description = null, bool $manualStart = true): array
+    public function lines(array $document, ?string $description = null, bool $manualStart = true, bool $paths = false): array
     {
         $lines = [];
         $params = array_values(array_filter((array) ($document['params'] ?? []), 'is_array'));
@@ -45,14 +46,14 @@ final class ProcessSummary
 
         // „Wird von Hand gestartet“ entfällt, wo die Person gerade selbst startet (Startdialog, Vorschlag des Assistenten).
         if ($recordTable !== null || $manualStart) {
-            $lines[] = $this->trigger($document);
+            $lines[] = [...$this->trigger($document), 'path' => 'trigger'];
         }
 
         if ($params !== []) {
-            $lines[] = ['depth' => 0, 'text' => __('processes.summary.params', ['params' => implode(', ', array_map($this->param(...), $params))])];
+            $lines[] = ['depth' => 0, 'text' => __('processes.summary.params', ['params' => implode(', ', array_map($this->param(...), $params))]), 'path' => 'params'];
         }
 
-        $this->blocks((array) ($document['steps'] ?? []), 0, $recordTable, $lines);
+        $this->blocks((array) ($document['steps'] ?? []), 0, $recordTable, $lines, 'steps');
 
         // Nach Zeitplan ohne Bestätigung (B-142 P1b.1); der Zeitplan selbst steht nicht im Dokument.
         if ((((array) ($document['schedule'] ?? []))['preview'] ?? null) === ProcessFormat::PREVIEW_SKIP) {
@@ -65,6 +66,14 @@ final class ProcessSummary
             if (isset($limits[$key]) && is_numeric($limits[$key])) {
                 $lines[] = ['depth' => 0, 'text' => __('processes.summary.limit.'.$kind, ['limit' => (int) $limits[$key]])];
             }
+        }
+
+        if (! $paths) {
+            $lines = array_map(static function (array $line): array {
+                unset($line['path']);
+
+                return $line;
+            }, $lines);
         }
 
         return SummaryText::contractLines($lines);
@@ -139,15 +148,17 @@ final class ProcessSummary
 
     /**
      * @param  array<mixed>  $blocks
-     * @param  list<array{depth: int, text: string, detail?: string}>  $lines
+     * @param  list<array{depth: int, text: string, detail?: string, path?: string}>  $lines
+     * @param  string  $path  Stelle der Liste im Dokument
      */
-    private function blocks(array $blocks, int $depth, ?string $hitTable, array &$lines): void
+    private function blocks(array $blocks, int $depth, ?string $hitTable, array &$lines, string $path): void
     {
-        foreach ($blocks as $block) {
+        foreach ($blocks as $i => $block) {
             if (! is_array($block)) {
                 continue;
             }
 
+            $at = "{$path}[{$i}]";
             $text = $this->sentence($block, $hitTable);
 
             if ($text === null) {
@@ -156,22 +167,22 @@ final class ProcessSummary
 
             $detail = self::detail($block);
             $lines[] = $detail === null
-                ? ['depth' => $depth, 'text' => $text]
-                : ['depth' => $depth, 'text' => $text, 'detail' => $detail];
+                ? ['depth' => $depth, 'text' => $text, 'path' => $at]
+                : ['depth' => $depth, 'text' => $text, 'detail' => $detail, 'path' => $at];
 
             if (($block['block'] ?? null) === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
                 $hitTable = $block['table'];
             }
 
             if (($block['block'] ?? null) === ProcessFormat::FOREACH) {
-                $this->blocks((array) ($block['do'] ?? []), $depth + 1, $hitTable, $lines);
+                $this->blocks((array) ($block['do'] ?? []), $depth + 1, $hitTable, $lines, "{$at}.do");
             }
 
             // Aufgabe für Menschen (B-142 P3.3): bei Fristablauf der Zweig, ohne Zweig eine Erinnerung.
             if (($block['block'] ?? null) === ProcessFormat::HUMAN && isset($block['timeout'])) {
                 if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
                     $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.on_timeout')];
-                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines);
+                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines, "{$at}.on_timeout");
                 } else {
                     $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.human_reminder')];
                 }
@@ -181,7 +192,7 @@ final class ProcessSummary
             if (($block['block'] ?? null) === ProcessFormat::WAIT && isset($block['when'])) {
                 if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
                     $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.on_timeout')];
-                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines);
+                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines, "{$at}.on_timeout");
                 } elseif (isset($block['timeout'])) {
                     $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.timeout_fails')];
                 }
@@ -189,23 +200,23 @@ final class ProcessSummary
 
             // Wiederholung (B-142 P3.4a): die Schritte eingerückt, danach was bei erreichter Höchstzahl geschieht.
             if (($block['block'] ?? null) === ProcessFormat::REPEAT) {
-                $this->blocks((array) ($block['steps'] ?? []), $depth + 1, $hitTable, $lines);
+                $this->blocks((array) ($block['steps'] ?? []), $depth + 1, $hitTable, $lines, "{$at}.steps");
                 $max = is_int($block['max'] ?? null) ? $block['max'] : ProcessFormat::REPEAT_MAX;
 
                 if (is_array($block['on_max'] ?? null) && $block['on_max'] !== []) {
                     $lines[] = ['depth' => $depth, 'text' => trans_choice('processes.summary.on_max', $max, ['max' => $max])];
-                    $this->blocks($block['on_max'], $depth + 1, $hitTable, $lines);
+                    $this->blocks($block['on_max'], $depth + 1, $hitTable, $lines, "{$at}.on_max");
                 } else {
                     $lines[] = ['depth' => $depth, 'text' => trans_choice('processes.summary.repeat_fails', $max, ['max' => $max])];
                 }
             }
 
             if (($block['block'] ?? null) === ProcessFormat::IF) {
-                $this->blocks((array) ($block['then'] ?? []), $depth + 1, $hitTable, $lines);
+                $this->blocks((array) ($block['then'] ?? []), $depth + 1, $hitTable, $lines, "{$at}.then");
 
                 if (is_array($block['else'] ?? null) && $block['else'] !== []) {
                     $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.else')];
-                    $this->blocks($block['else'], $depth + 1, $hitTable, $lines);
+                    $this->blocks($block['else'], $depth + 1, $hitTable, $lines, "{$at}.else");
                 }
             }
         }

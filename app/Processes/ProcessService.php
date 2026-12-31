@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
-use App\Ai\Agent\AgentMode;
 use App\Apps\AppLock;
-use App\Apps\AppPermissions;
 use App\Commands\CommandRisk;
 use App\Commands\FieldRuleException;
 use App\DynamicData\Formula\FormulaAnalyzer;
@@ -73,11 +71,55 @@ final class ProcessService
      */
     public function propose(User $user, int $appId, array $document, ?AssistantSession $session = null, ?ProcessInstance $after = null, array $params = []): ProcessInstance
     {
-        if (! AppPermissions::can($user, AgentMode::Data->permission(), $appId)) {
+        if (! ProcessPermissions::canPropose($user, $appId)) {
             throw new AuthorizationException(__('processes.errors.propose'));
         }
 
-        $validation = $this->validator->validate($document, $appId, proposal: true);
+        $head = null;
+
+        if ($after !== null) {
+            $head = $after->head();
+
+            if (! $after->isAdHoc() || ! $after->fromAssistant() || $after->user_id !== $user->id || $after->assistant_session_id !== $session?->id || $after->status !== ProcessInstance::DONE || $head->undone_at !== null) {
+                throw new BusinessRuleException(__('processes.errors.after_invalid'), 'processes.after_invalid');
+            }
+        }
+
+        return $this->openAdHoc($user, $appId, $document, $params, ProcessInstance::ASSISTANT, $session, $head);
+    }
+
+    /**
+     * „Einmal ausführen, nicht speichern“ (B-275, ARCHITECTURE Nr. 117): Die Person führt den Stand ihres Editors ohne
+     * Definition aus. Ablauf, Prüfung und Grenzen wie bei einem Vorschlag des Assistenten (Probelauf, dann ihre Freigabe),
+     * aber mit jeder Parameterart, dem Recht *Eigene Automatisierungen* und der Kennung `process:<uuid>`. $document kommt
+     * bereinigt aus OneOffDocument.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  array<string, mixed>  $params
+     *
+     * @throws AuthorizationException ohne *Eigene Automatisierungen* in der App
+     * @throws BusinessRuleException Definition ungültig, Parameter ungültig, zu viele Treffer
+     */
+    public function proposeOnce(User $user, int $appId, array $document, array $params = []): ProcessInstance
+    {
+        if (! ProcessPermissions::canRunOnce($user, $appId)) {
+            throw new AuthorizationException(__('processes.errors.run_once'));
+        }
+
+        return $this->openAdHoc($user, $appId, $document, $params, ProcessInstance::MANUAL);
+    }
+
+    /**
+     * Gemeinsamer Kern von propose() und proposeOnce(): prüfen, einfrieren, Probelauf, Grenzen vorschlagen.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  array<string, mixed>  $params
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    private function openAdHoc(User $user, int $appId, array $document, array $params, string $origin, ?AssistantSession $session = null, ?ProcessInstance $head = null): ProcessInstance
+    {
+        $validation = $this->validator->validate($document, $appId, proposal: true, once: $origin !== ProcessInstance::ASSISTANT);
 
         if (! $validation->ok()) {
             throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
@@ -85,21 +127,12 @@ final class ProcessService
 
         $values = $this->params((array) ($document['params'] ?? []), $params, CarbonImmutable::now(), $appId);
         $process = ($document['kind'] ?? null) === ProcessFormat::PROCESS;
-        $head = null;
 
         if ($process) {
             $this->assertCallable($user, $appId, $document);
         }
 
-        if ($after !== null) {
-            $head = $after->head();
-
-            if (! $after->isAdHoc() || $after->user_id !== $user->id || $after->assistant_session_id !== $session?->id || $after->status !== ProcessInstance::DONE || $head->undone_at !== null) {
-                throw new BusinessRuleException(__('processes.errors.after_invalid'), 'processes.after_invalid');
-            }
-        }
-
-        $instance = DB::transaction(function () use ($user, $appId, $document, $session, $head, $values, $process): ProcessInstance {
+        $instance = DB::transaction(function () use ($user, $appId, $document, $origin, $session, $head, $values, $process): ProcessInstance {
             if ($session !== null) {
                 ProcessInstance::query()->where('assistant_session_id', $session->id)->where('status', ProcessInstance::PROPOSED)
                     ->update(['status' => ProcessInstance::REPLACED, 'finished_at' => now(), 'expires_at' => null]);
@@ -108,7 +141,7 @@ final class ProcessService
             $instance = ProcessInstance::query()->create([
                 'app_id' => $appId,
                 'user_id' => $user->id,
-                'origin' => ProcessInstance::ASSISTANT,
+                'origin' => $origin,
                 'status' => ProcessInstance::PROPOSED,
                 'definition' => $document,
                 'assistant_session_id' => $session?->id,
@@ -206,8 +239,8 @@ final class ProcessService
             throw new BusinessRuleException(__('processes.errors.not_proposed'), 'processes.not_proposed');
         }
 
-        if (! AppPermissions::can($user, AgentMode::Data->permission(), $instance->app_id)) {
-            throw new AuthorizationException(__('processes.errors.propose'));
+        if (! ProcessPermissions::canActAdHoc($user, $instance)) {
+            throw new AuthorizationException(self::adHocRight($instance));
         }
 
         $risky = array_column((array) (((array) ($instance->proposal ?? []))['risky'] ?? []), 'id');
@@ -242,7 +275,7 @@ final class ProcessService
         }
 
         // Der gewählte Datensatz (Parameter „Datensatz“) muss für die Person noch sichtbar sein (Nr. 53).
-        $this->params((array) ($instance->document()['params'] ?? []), (array) $instance->params, CarbonImmutable::now());
+        $this->params((array) ($instance->document()['params'] ?? []), (array) $instance->params, CarbonImmutable::now(), (int) $instance->app_id);
         $until = null;
 
         if ($instance->isProcess()) {
@@ -279,13 +312,19 @@ final class ProcessService
      */
     private function assertProposalRights(ProcessInstance $instance, User $user): void
     {
-        $validation = $this->validator->validate($instance->document(), (int) $instance->app_id, proposal: true);
+        $validation = $this->validator->validate($instance->document(), (int) $instance->app_id, proposal: true, once: ! $instance->fromAssistant());
         $entries = array_values(array_filter($validation->derivedEffect()->toArray(), static fn (array $entry): bool => in_array($entry['command'], self::PROPOSAL_RIGHTS, true)));
         $missing = $this->approval->missingRights($user, DeclaredEffect::fromArray($entries), (int) $instance->app_id, $instance->document());
 
         if ($missing !== []) {
             throw new AuthorizationException(__('processes.errors.proposal_rights', ['rights' => implode(', ', $missing)]));
         }
+    }
+
+    /** Meldung zum Recht, das der Person für ihre einmalige Instanz fehlt, je nach Herkunft. */
+    private static function adHocRight(ProcessInstance $instance): string
+    {
+        return (string) __($instance->fromAssistant() ? 'processes.errors.propose' : 'processes.errors.run_once');
     }
 
     /** Befehle, deren Rechte die Freigabe eines Vorschlags prüft (B-051 P6a.2b). */
@@ -312,8 +351,8 @@ final class ProcessService
             throw new FieldRuleException(__('processes.errors.run_until_invalid', ['days' => AdHocActor::MAX_DAYS]), 'processes.run_until_invalid', 'run_until');
         }
 
-        if (! ProcessPermissions::canActAdHoc($user, (int) $instance->app_id)) {
-            throw new AuthorizationException(__('processes.errors.propose'));
+        if (! ProcessPermissions::canActAdHoc($user, $instance)) {
+            throw new AuthorizationException(self::adHocRight($instance));
         }
 
         $held = $instance->approval_hold !== null;
@@ -1017,7 +1056,7 @@ final class ProcessService
         }
 
         if ($instance->isAdHoc() && $instance->user_id !== $user->id && $instance->user !== null) {
-            ProcessNotices::assistantCancelled($instance, $user);
+            ProcessNotices::adHocCancelled($instance, $user);
         }
 
         return $instance->refresh();

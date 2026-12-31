@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Automatisierung › Überwachung (B-142 P3.4b, ARCHITECTURE Nr. 90, PROCESSES.md §7.7, §12): die Instanzen der Apps, in
- * denen die Person Prozesse verwaltet oder überwacht, über Läufe, Prozesse und Läufe des Assistenten hinweg. Was sie
+ * denen die Person Prozesse verwaltet oder überwacht, über Läufe und Prozesse hinweg, auch einmalige. Was sie
  * sieht, bestimmt ProcessPermissions::instanceScope(); ein Klick öffnet die Instanzseite mit den Knöpfen aus §7.7.
  * Gegliedert wird über Filter, nicht über Reiter je Art (WORKFLOWS.md §9 Leitplanke 8).
  */
@@ -30,9 +30,6 @@ class ListProcessInstances extends ListRecords
     use HasAppTabs;
 
     protected static string $resource = ProcessInstanceResource::class;
-
-    /** Arten in der Spalte und im Filter „Art“. */
-    public const string ASSISTANT_KIND = 'assistant';
 
     /** Zustände im Filter, in der Reihenfolge des Lebens einer Instanz. */
     public const array STATUSES = [
@@ -98,7 +95,8 @@ class ListProcessInstances extends ListRecords
                 TextColumn::make('name')->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessInstance $record): string => $record->displayName()),
                 TextColumn::make('kind')->label(__('processes.monitoring.kind'))
-                    ->state(static fn (ProcessInstance $record): string => __('processes.monitoring.kinds.'.self::kindOf($record))),
+                    ->state(static fn (ProcessInstance $record): ?string => ($kind = self::kindOf($record)) === null ? null : __('processes.monitoring.kinds.'.$kind))
+                    ->placeholder('–'),
                 TextColumn::make('record_key')->label(__('processes.flow.record'))
                     ->state(static fn (ProcessInstance $record): ?string => ProcessInstanceResource::recordLabel($record))
                     ->placeholder('–')
@@ -120,16 +118,16 @@ class ListProcessInstances extends ListRecords
                         ->mapWithKeys(static fn (string $status): array => [$status => __('processes.status.'.$status)])->all()),
                 SelectFilter::make('kind')
                     ->label(__('processes.monitoring.kind'))
-                    ->options(static fn (): array => collect([ProcessFormat::RUN, ProcessFormat::PROCESS, self::ASSISTANT_KIND])
+                    ->options(static fn (): array => collect([ProcessFormat::RUN, ProcessFormat::PROCESS])
                         ->mapWithKeys(static fn (string $kind): array => [$kind => __('processes.monitoring.kinds.'.$kind)])->all())
                     ->query(static function (Builder $query, array $data): Builder {
                         $kind = $data['value'] ?? null;
 
-                        return match (true) {
-                            blank($kind) => $query,
-                            $kind === self::ASSISTANT_KIND => $query->whereNull($query->qualifyColumn('process_definition_id')),
-                            default => $query->whereHas('process_definition', static fn (Builder $definition): Builder => $definition->where('kind', $kind)),
-                        };
+                        // Eine einmalige Instanz trägt ihre Art in der eigenen Definition; ist die Definition gelöscht,
+                        // kennt SAFT die Art nicht mehr.
+                        return blank($kind) ? $query : $query->where(static fn (Builder $query): Builder => $query
+                            ->whereHas('process_definition', static fn (Builder $definition): Builder => $definition->where('kind', $kind))
+                            ->orWhere('definition->kind', $kind));
                     }),
                 // Lauf oder Prozess (B-273 W3): Ziel des Links „Instanzen“ einer Kachel auf der Seite „Automatisierung“.
                 SelectFilter::make('process_definition_id')
@@ -152,11 +150,11 @@ class ListProcessInstances extends ListRecords
             ]);
     }
 
-    /** Art einer Instanz für die Anzeige: Lauf, Prozess oder Lauf des Assistenten (flüchtig, ohne Definition). */
-    public static function kindOf(ProcessInstance $instance): string
+    /** Art einer Instanz für die Anzeige: Lauf oder Prozess, auch einmalig; null, wenn ihre Definition gelöscht ist. */
+    public static function kindOf(ProcessInstance $instance): ?string
     {
         return match (true) {
-            $instance->isAdHoc() => self::ASSISTANT_KIND,
+            $instance->document() === [] => null,
             $instance->isProcess() => ProcessFormat::PROCESS,
             default => ProcessFormat::RUN,
         };

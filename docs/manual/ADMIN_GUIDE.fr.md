@@ -2994,18 +2994,27 @@ protocole), peut les **interrompre** et les **désactiver** – la propriétaire
 la propriétaire peut modifier, lancer, confirmer et révoquer. Une copie est inactive, sans planning ni instances ; le
 journal des modifications en nomme l’origine.
 
+**Exécuter une fois :** Le même droit affiche **« Exécuter une fois »** dans les éditeurs des traitements et des
+processus ; « Processus : gérer » seul ne suffit pas. Une instance unique sans définition est créée à partir de l’état dans
+l’éditeur, sans rien y enregistrer ([guide utilisateur 4.13](USER_GUIDE.fr.md#413-traitements-personnels)). Les limites
+des [traitements de l’assistant](#traitements-de-lassistant) s’appliquent : essai, approbation dans les 24 heures, travail
+avec les droits de la personne, messages et tâches uniquement pour elle, pas d’adresse e-mail écrite, ni rôle ni personne
+désignée comme destinataire. Les paramètres de tout type sont autorisés ; une adresse saisie ainsi au démarrage est
+valable. Le journal des modifications indique l’identifiant `process:<uuid>`. Si la personne perd le droit, SAFT retient un
+processus en attente. Pour l’administration, ces instances figurent dans l’onglet **« Exécution unique »**, origine *À la main depuis l’éditeur*.
+
 ### Traitements de l’assistant
 
 Avec le droit d’app **Assistant IA : travailler avec les données**, l’[Assistant · Données](#assistant--données)
 prépare des traitements dans la conversation ([manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant)).
 Un tel traitement n’a pas de définition dans la liste des traitements : c’est une instance unique qui porte elle-même sa
-définition, et elle figure sous **Automatisation › Traitements** dans l’onglet **« De l’assistant »**.
+définition, et elle figure sous **Automatisation › Traitements** dans l’onglet **« Exécution unique »**.
 
 - **Proposition :** l’assistant pose la définition étape par étape (sélection, étapes par résultat). SAFT vérifie
   chaque étape comme pour un traitement personnel (pas d’effet, messages seulement à la personne) et exige en outre : la
   définition commence par la sélection et n’a ni planning, ni aperçu, ni limites – les limites sont
   fixées par SAFT. Lors de la proposition, SAFT fige les résultats et fait un essai sur au plus 20 résultats, qui est
-  annulé. L’instance est alors *Proposé*.
+  annulé. L’instance *Attend l’approbation*.
 - **Paramètre « Enregistrement » :** il n’existe de paramètres que de ce type, issus d’une carte de choix de
   l’assistant. À la proposition, SAFT insère l’enregistrement choisi (la page l’affiche sous « Paramètres ») et vérifie
   à l’approbation que la personne le voit encore ; sinon SAFT refuse l’approbation.
@@ -4221,8 +4230,8 @@ Avec le droit d’app **Assistant IA : travailler avec les données**, l’[Assi
 propose aussi des **processus** lorsque la demande porte sur plus tard (« rappelle-moi », « quand c’est payé »,
 « demande-moi avant » ; [manuel d’utilisation 4.22](USER_GUIDE.fr.md#422-processus-avec-lassistant)). Comme ses
 traitements, un tel processus est une instance unique sans définition dans la liste ; il figure sous
-**Automatisation › Processus** dans l’onglet **« De l’assistant »** et dans la **Surveillance** avec le type
-*De l’assistant*.
+**Automatisation › Processus** dans l’onglet **« Exécution unique »** et dans la **Surveillance** avec le type
+*Processus*.
 
 - **Ce qui est permis :** attendre (durée, date, enregistrement avec délai), étapes humaines et tâches uniquement pour
   la personne elle-même, commandes sur des enregistrements, notifications à la personne, conditions, répétitions et le

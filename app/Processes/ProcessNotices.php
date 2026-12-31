@@ -45,8 +45,8 @@ final class ProcessNotices
             ->warning());
     }
 
-    /** Lauf aus dem Assistenten von jemand anderem (Verwaltung der App) abgebrochen: Die Person erfährt, wer es war. */
-    public static function assistantCancelled(ProcessInstance $instance, User $actor): void
+    /** Einmalige Ausführung von jemand anderem (Verwaltung der App) abgebrochen: Die Person erfährt, wer es war. */
+    public static function adHocCancelled(ProcessInstance $instance, User $actor): void
     {
         $user = $instance->user;
 
@@ -55,7 +55,7 @@ final class ProcessNotices
         }
 
         self::send($user, static fn (): Notification => Notification::make()
-            ->title(__('processes.notifications.assistant_cancelled', ['name' => $instance->displayName()]))
+            ->title(__('processes.notifications.once_cancelled', ['name' => $instance->displayName()]))
             ->body(__('processes.notifications.by', ['user' => $actor->name]))
             ->warning()
             ->actions([

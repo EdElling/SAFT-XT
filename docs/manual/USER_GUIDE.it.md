@@ -1070,6 +1070,20 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
   non si avvia nemmeno secondo la pianificazione; la sua pianificazione è sospesa. Riattivatela in «Modifica» con
   **«Attiva»** e riattivate la pianificazione nella finestra **«Pianificazione»**.
 
+**Eseguire una volta, senza salvare:** Nell’editor di un’elaborazione o di un processo, **«Esegui una volta»** esegue ciò
+che vi si trova in quel momento, anche non salvato. Vi serve nell’app il diritto **«Processi: automazioni personali»**;
+«Processi: gestire» da solo non basta. La finestra mostra in frasi che cosa accade e che cosa non vale per l’esecuzione
+unica (pianificazione, anteprima, limiti) e chiede i parametri.
+
+- **Prova e approvazione:** **«Avvia la prova»** non modifica nulla. Poi l’esecuzione è *In attesa di approvazione*;
+  **«Controllare e approvare»** la apre in una nuova scheda, l’editor resta aperto. Controllare, deselezionare risultati,
+  fissare i limiti, approvare e revocare funzionano come descritto in [4.14](#414-elaborazioni-dellassistente), i processi
+  come in [4.22](#422-processi-con-lassistente). Tutto avviene con i vostri diritti.
+- **Se così non è possibile,** il pulsante manca. La finestra evidenzia allora la riga interessata e indica sotto il motivo
+  e il rimedio, ad es. quando un messaggio va a un ruolo: qui messaggi e compiti vanno solo a voi.
+- **Ritrovarla:** nella scheda **«Esecuzione unica»**. Lì potete anche in seguito **«Salva per me»** un’elaborazione
+  ([4.15](#415-salvare-elaborazioni-e-richiederle-per-tutti)).
+
 ### 4.14 Elaborazioni dell’assistente
 
 Nella finestra **Assistente · Dati** ([capitolo 3](#3-interfaccia-e-dashboard)) potete chiedere all’assistente di
@@ -1077,7 +1091,7 @@ modificare molti record in una volta, ad es. «Aumenta di 1 il livello di sollec
 da 30 giorni». Prepara allora un’**elaborazione** e ve la presenta come **proposta**. Finché non la approvate, nulla è
 modificato.
 
-- **Scheda nella chat:** La proposta appare come scheda con il suo stato (*Proposto*, più tardi ad es. *In corso* o
+- **Scheda nella chat:** La proposta appare come scheda con il suo stato (*In attesa di approvazione*, più tardi ad es. *In corso* o
   *Concluso*) e il link **«Esamina e approva»**, dopo l’approvazione **«Apri elaborazione»**. La scheda mostra sempre lo
   stato attuale, anche in una conversazione meno recente.
 - **Esaminare:** La pagina della proposta spiega a parole cosa fa l’elaborazione (come «Cosa fa questa elaborazione»
@@ -1118,10 +1132,11 @@ elaborazione»** esiste solo sulla prima elaborazione della sequenza e revoca tu
 un’elaborazione successiva mostra invece **«Alla prima elaborazione della sequenza»**.
 
 **Trovare le elaborazioni dell’assistente:** In **Automazione › Elaborazioni** ci sono le schede **«Elaborazioni»** e
-**«Dall’assistente»**. La seconda appare non appena esistono elaborazioni di questo tipo per voi e indica
-con un numero quante proposte attendono la vostra approvazione (ad es. «1 proposta»). L’elenco mostra allora solo
+**«Esecuzione unica»**. La seconda appare non appena esistono per voi elaborazioni eseguite una sola volta – dell’assistente
+o con «Esegui una volta» ([4.13](#413-elaborazioni-personali)) – e indica con un numero quante attendono la vostra
+approvazione (ad es. «1 in attesa di approvazione»). La colonna e il filtro **«Origine»** distinguono le due. L’elenco mostra allora solo
 elaborazioni (filtro **«Tipo»**); senza il filtro mostra anche i processi ([4.22](#422-processi-con-lassistente)), con
-la colonna «Tipo». Lì filtrate per app; un clic su una riga apre l’elaborazione, e **«Dall’assistente»** sulla sua
+la colonna «Tipo». Lì filtrate per app; un clic su una riga apre l’elaborazione, e **«Esecuzione unica»** sulla sua
 pagina riporta all’elenco. Vedete la voce
 di menu «Elaborazioni» anche se non potete avviare altre elaborazioni, purché abbiate elaborazioni dell’assistente
 vostre.
@@ -1370,7 +1385,7 @@ approvazione.
   trattiene il processo (**«Sospeso: durata o diritto»**) e lo segnala a voi e alla gestione dell’app nella campanella.
   Con **«Prosegui»** scegliete una nuova fine e il processo continua; se manca un diritto, dovete prima riottenerlo.
   **«Interrompi»** è sempre possibile.
-- **Trovare:** in **Automazione › Processi** nella scheda **«Dall’assistente»** (filtro «Tipo» su «Processo»), e
+- **Trovare:** in **Automazione › Processi** nella scheda **«Esecuzione unica»** (filtro «Tipo» su «Processo»), e
   tramite la scheda nella chat (**«Apri processo»**). Chiedete lo stato all’assistente nella stessa conversazione
   («Che cosa attende il mio processo?»).
 

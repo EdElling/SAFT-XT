@@ -313,6 +313,7 @@ final readonly class ProcessUsages
             (int) $subject['app'],
             $definition instanceof ProcessDefinition && $definition->isPersonal(),
             proposal: $subject['role'] === self::ADHOC,
+            once: $subject['instance'] instanceof ProcessInstance && ! $subject['instance']->fromAssistant(),
         );
     }
 

@@ -1680,6 +1680,7 @@ no. n".
     *Addendum B-229* (9 December 2026, EdElling/SAFT-XT-planung#200): If the run is about exactly the chosen record,
     the assistant chooses it on the table of the run and writes `id = param(x)` (addendum to no. 63); for records that
     link to it, the link stays. The prompt and the description of `draft_select` say so.
+    *Addendum (31 December 2026, B-275/E1, EdElling/SAFT-XT-planung#260):* An instance without a definition no longer comes only from the assistant; permission and run ID follow the origin. See no. 117.
 
 66. **A request turns a personal run into a copy for everyone; no table of its own** (8 December 2026, B-051
     P6a.1b, EdElling/SAFT-XT-planung#197, PROCESSES.md §11; adds to nos. 49 and 51). The owner of a personal run
@@ -3077,6 +3078,8 @@ no. n".
     `heldCommand()`, migration 166. No new permission, no new read site, no new `.env` variable, plugin API unchanged.
     Deviations from the plan: P6a.2 is split into two stages; the P4 commands in proposals (e-mail, reports, files,
     work) follow with P6a.2b. Open: personal processes; questions 35 and 37 unchanged (no. 65).
+    *Addendum (31 December 2026, B-275/E1, EdElling/SAFT-XT-planung#260):* The actor after a wait point, “Run until” and holding apply to every one-time instance; the permission checked follows the origin (`actor_own_rights`). The tab is called “One-time”, the state “Waiting for approval”. See no. 117.
+
 96. **Processes from words: P4 commands in proposals, e-mails with a limit, rights per step** (14 December 2026,
     B-051 P6a.2b, EdElling/SAFT-XT-planung#275, PROCESSES.md §11, §15, question 16; AI_AGENTS.md §13.3; addendum to
     no. 91, 92, 93, 94 and 95). Decided and implemented on 14 December 2026:
@@ -3129,6 +3132,8 @@ no. n".
     unchanged. Deviations from the plan: the reason is `actor_step_rights` instead of `actor_rights`, because the
     step's right is missing, not the assistant's; the step is named in the message instead of the journal. P6a.2 is
     complete.
+    *Addendum (31 December 2026, B-275/E1, EdElling/SAFT-XT-planung#260):* Limit and rights per step also apply to “Run once” without AI. See no. 117.
+
 97. **Rules, runs and processes in the app package** (15 December 2026, B-142 P5.1, EdElling/SAFT-XT-planung#276,
     PROCESSES.md §7.5, §15; APPS.md; WORKFLOWS.md §9 guardrails 8, 9, 11; CONFIG_PERSPECTIVE.md §8 guardrail 4;
     MASKS.md §11 guardrail 7). Decided and implemented on 15 December 2026:
@@ -3925,3 +3930,30 @@ no. n".
      `ProcessService::abandon()`, migration 172 (not reversible). No new permission, no new `.env` variable, plugin API
      unchanged. Follow-up issues: unshared reports on permanent deletion (B-309, #313), other works that keep running
      without a person (B-310, #314).
+
+117. **Scope and origin are separate: “Run once” from the editor without AI** (31 December 2026, B-275/E1,
+     EdElling/SAFT-XT-planung#260, WORKFLOWS.md section 4 and §9 guardrail 10, PROCESSES.md §11; addendum to nos. 50, 65, 95 and 96).
+     Decided (go 31 December 2026) and implemented:
+     1. **Scope and origin:** an instance that carries its definition itself is one-time (`ProcessInstance::isAdHoc()`).
+        Where it comes from is its origin (`fromAssistant()`): from the assistant (`assistant:<uuid>`) or by hand from the
+        editor (`process:<uuid>`). Everything tied to being one-time asks for the scope; only permission, run ID and texts
+        ask for the origin.
+     2. **Permission:** “Run once” needs *Own automations* in the app, checked on creation, on approval and before every
+        piece. *Processes: manage* alone is not enough, nor is the permission of the assistant.
+     3. **The same path as a proposal:** validator in mode `proposal`, trial run, approval with limits, at most 24 hours,
+        work as the person. Notifications and tasks go only to them, emails never to roles, specific people or written
+        addresses. The only difference (`once`): parameters of every type, because the person enters them in the dialog.
+     4. **From the editor, without saving:** the state in the editor applies. `OneOffDocument` removes what only a saved
+        definition needs (effect, schedule, limits, preview), and the dialog names it. The editor stays open, the approval
+        opens in a new tab.
+     5. **Reasons at the line:** if it is not possible, the dialog marks the sentence of the summary concerned and states
+        reason and remedy in words below it. The texts of the validator stay for the assistant and mention JSON.
+     6. **One list:** the tab is called “One-time” and holds both origins, with a column and filter “Origin”. “Kind” only
+        says run or process. The state `proposed` is called “Waiting for approval”.
+     *Why:* a one-time flow needed the AI so far, although the engine only needs a definition. A separate path with its own
+     rules would have described the same limits a second time. The permission follows acting with one's own rights, not
+     managing other people's flows.
+     *Consequence:* `ProcessService::proposeOnce()`, `OneOffDocument`, `RunsOnce`, `ProcessPermissions::canRunOnce()`,
+     `AdHocActor::OWN_RIGHTS`, `ProcessSummary::lines(…, paths: true)`. No migration, no new permission, no new `.env`
+     variable, plugin API unchanged. Open in E2: scope in all lists and retention of one-time instances; personal processes
+     as a separate issue.

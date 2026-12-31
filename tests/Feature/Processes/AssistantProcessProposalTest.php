@@ -367,7 +367,7 @@ class AssistantProcessProposalTest extends ProcessTestCase
         Livewire::test(ListProcesses::class)
             ->assertSeeHtml('data-run-tab="processes"')
             ->assertSeeHtml('from=processes')
-            ->assertSee(trans_choice('processes.ui.assistant_runs.proposed_badge', 1, ['count' => 1]));
+            ->assertSee(trans_choice('processes.ui.once_runs.proposed_badge', 1, ['count' => 1]));
 
         Livewire::withQueryParams(['from' => 'processes'])->test(ListAssistantRuns::class)
             ->assertSeeHtml('data-run-tab="processes"')

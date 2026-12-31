@@ -54,8 +54,8 @@ class ViewProcessInstance extends ViewRecord
     }
 
     /**
-     * Rücknahme (auch für Läufe des Assistenten, dort nur am ersten Lauf einer Folge), Sprung zur Definition bzw. bei
-     * einem Lauf des Assistenten zum ersten Lauf der Folge und zur Liste seiner Läufe.
+     * Rücknahme (auch einmaliger Instanzen, bei einer Folge des Assistenten nur am ersten Lauf), Sprung zur Definition
+     * bzw. bei einer einmaligen Instanz zum ersten Lauf der Folge und zur Liste „Einmalig“.
      *
      * @return list<Action>
      */
@@ -79,10 +79,12 @@ class ViewProcessInstance extends ViewRecord
                     ->color('gray')
                     ->visible($instance->parent_id !== null)
                     ->url(fn (): string => ProcessInstanceResource::getUrl('view', ['record' => $instance->head()])),
-                Action::make('assistant_runs')
-                    ->label(__('processes.ui.assistant_runs.title'))
-                    ->icon('heroicon-o-sparkles')
+                Action::make('once_runs')
+                    ->label(__('processes.ui.once_runs.title'))
+                    ->icon('heroicon-o-bolt')
                     ->color('gray')
+                    // Ist nur die Definition gelöscht, gehört die Instanz nicht dorthin (B-275).
+                    ->visible($instance->isAdHoc())
                     ->url(ProcessInstanceResource::getUrl('assistant', ['from' => $instance->isProcess() ? 'processes' : 'runs'])),
             ];
         }
@@ -129,7 +131,11 @@ class ViewProcessInstance extends ViewRecord
                     ->visible(fn (ProcessInstance $record): bool => ! $record->isAdHoc()),
                 TextEntry::make('origin')->label(__('processes.ui.fields.origin'))
                     ->visible(fn (ProcessInstance $record): bool => $record->isAdHoc())
-                    ->state(fn (ProcessInstance $record): string => $record->parent_id === null ? __('processes.ui.origin_assistant') : __('processes.ui.origin_assistant_follow')),
+                    ->state(fn (ProcessInstance $record): string => __(match (true) {
+                        ! $record->fromAssistant() => 'processes.ui.origin_once',
+                        $record->parent_id === null => 'processes.ui.origin_assistant',
+                        default => 'processes.ui.origin_assistant_follow',
+                    })),
                 TextEntry::make('approved_at')->label(__('processes.ui.fields.approved'))
                     ->visible(fn (ProcessInstance $record): bool => $record->isAdHoc())
                     ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->approved_at))->placeholder('–'),
@@ -199,7 +205,7 @@ class ViewProcessInstance extends ViewRecord
     }
 
     /**
-     * Persönliche Läufe, die aus diesem Lauf des Assistenten gespeichert wurden und die die Person sehen darf.
+     * Persönliche Läufe, die aus diesem einmaligen Lauf gespeichert wurden und die die Person sehen darf.
      *
      * @return list<ProcessDefinition>
      */

@@ -116,6 +116,9 @@ final class ProcessValidator
 
     private bool $proposal = false;
 
+    /** Vorschlag, den eine Person aus dem Editor einmal ausführt (B-275), nicht der Assistent. */
+    private bool $once = false;
+
     /**
      * Steht der Befehl, den command() gerade prüft, an einer Stelle, an der die Instanz auf eine Arbeit warten kann
      * (B-142 P4.3, Nr. 93)? In einem Lauf direkt in den Schritten ausserhalb von foreach und if, in einem Prozess
@@ -134,13 +137,16 @@ final class ProcessValidator
      *                          ohne `preview` (die Freigabe ist die Vorschau, Frage 36), ohne `schedule`, Parameter nur
      *                          der Art „Datensatz“ (P6a.1b),
      *                          `effect` und `limits` (die Grenzen setzt SAFT bei der Freigabe)
+     * @param  bool  $once  mit $proposal: Eine Person führt den Stand ihres Editors einmal aus (B-275, Nr. 117). Gleiche
+     *                      Grenzen, aber jede Parameterart, weil sie die Werte selbst eingibt.
      */
-    public function validate(array $document, int $appId, bool $personal = false, bool $proposal = false): ProcessValidation
+    public function validate(array $document, int $appId, bool $personal = false, bool $proposal = false, bool $once = false): ProcessValidation
     {
         $personal = $personal || $proposal;
         $this->result = new ProcessValidation;
         $this->personal = $personal;
         $this->proposal = $proposal;
+        $this->once = $proposal && $once;
         $this->appId = $appId;
         $this->moment = CarbonImmutable::now();
         $this->ids = [];
@@ -2246,7 +2252,7 @@ final class ProcessValidator
 
         // Fest gewählte Personen wählt nur die Person im Formular (B-262).
         if (array_key_exists(FixedRecipients::KEY, $to)) {
-            $this->error($at.'.to.users', 'users_assistant', []);
+            $this->error($at.'.to.users', $this->once ? 'proposal_mail_users' : 'users_assistant', []);
         }
 
         if (array_key_exists('user', $to) && (! is_string($to['user']) || preg_match(self::FIELD_PATH, $to['user']) !== 1)) {
@@ -2373,7 +2379,7 @@ final class ProcessValidator
         }
 
         foreach (is_array($document['params'] ?? null) ? $document['params'] : [] as $i => $param) {
-            if (is_array($param) && ($param['type'] ?? null) !== ProcessFormat::RECORD_PARAM) {
+            if (! $this->once && is_array($param) && ($param['type'] ?? null) !== ProcessFormat::RECORD_PARAM) {
                 $this->error("params[{$i}].type", 'proposal_param', []);
             }
         }

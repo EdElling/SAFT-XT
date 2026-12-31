@@ -24,7 +24,7 @@ class ListProcesses extends ListRecords
 
     protected static string $resource = ProcessResource::class;
 
-    /** Reiter „Prozesse | Vom Assistenten“ (B-051 P6a.2a). */
+    /** Reiter „Prozesse | Einmalig“ (B-051 P6a.2a). */
     protected function runListTab(): string
     {
         return 'processes';

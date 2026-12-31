@@ -2862,18 +2862,27 @@ und Protokoll), darf sie **abbrechen** und **abschalten** – die Eigentümerin 
 bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv, ohne Zeitplan und Instanzen; das
 Änderungsprotokoll nennt die Herkunft.
 
+**Einmal ausführen:** Dasselbe Recht zeigt in den Editoren von Läufen und Prozessen **„Einmal ausführen“**; „Prozesse:
+verwalten“ allein genügt nicht. Es legt aus dem Stand im Editor eine einzelne Instanz ohne Definition an, ohne dort etwas
+zu speichern ([Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe)). Es gelten die Grenzen der
+[Läufe des Assistenten](#läufe-des-assistenten): Probelauf, Freigabe nach höchstens 24 Stunden, Arbeit mit den Rechten der
+Person, Mitteilungen und Aufgaben nur an sie, keine geschriebenen E-Mail-Adressen und keine Rollen oder bestimmten
+Personen als Empfänger. Parameter jeder Art sind erlaubt; eine dort beim Start eingegebene Adresse gilt. Im
+Änderungsprotokoll steht die Kennung `process:<uuid>`. Verliert die Person das Recht, hält SAFT einen wartenden Prozess
+fest. In der Verwaltung stehen diese Instanzen im Reiter **„Einmalig“**, Herkunft *Von Hand aus dem Editor*.
+
 ### Läufe des Assistenten
 
 Mit dem App-Recht **KI-Assistent: Daten bearbeiten** stellt der [Assistent · Daten](#assistent--daten) im Gespräch
 Läufe zusammen ([Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten)). Ein solcher Lauf hat keine
 Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Definition selbst trägt, und steht unter
-**Automatisierung › Läufe** im Reiter **„Vom Assistenten“**.
+**Automatisierung › Läufe** im Reiter **„Einmalig“**.
 
 - **Vorschlag:** Der Assistent setzt die Definition Schritt für Schritt (Auswahl, Schritte je Treffer). SAFT prüft
   jeden Schritt wie bei einem persönlichen Lauf (keine Wirkung, Mitteilungen nur an die Person) und verlangt
   zusätzlich: Die Definition beginnt mit der Auswahl und hat keinen Zeitplan, keine Vorschau und
   keine Grenzen – die Grenzen setzt SAFT. Beim Vorschlagen friert SAFT die Treffer ein und macht einen Probelauf über
-  höchstens 20 Treffer, der zurückgerollt wird. Die Instanz steht dann auf *Vorgeschlagen*.
+  höchstens 20 Treffer, der zurückgerollt wird. Die Instanz steht dann auf *Wartet auf Freigabe*.
 - **Parameter „Datensatz“:** Parameter gibt es nur dieser Art, aus einer Auswahlkarte des Assistenten. SAFT setzt
   beim Vorschlagen den gewählten Datensatz ein (die Seite zeigt ihn bei „Parameter“) und prüft bei der Freigabe erneut,
   ob die Person ihn noch sieht; sonst lehnt SAFT die Freigabe ab.
@@ -4027,8 +4036,8 @@ Schüler und eine Anzahl Tage. Nach dieser Zeit soll die Rolle Musikschule eine 
 Mit dem App-Recht **KI-Assistent: Daten bearbeiten** schlägt der [Assistent · Daten](#assistent--daten) auch
 **Prozesse** vor, wenn es um später geht („erinnere mich“, „wenn bezahlt“, „frag mich vorher“;
 [Anwenderhandbuch 4.22](USER_GUIDE.de.md#422-prozesse-mit-dem-assistenten)). Wie seine Läufe ist ein solcher Prozess
-eine einzelne Instanz ohne Definition in der Liste; sie steht unter **Automatisierung › Prozesse** im Reiter **„Vom
-Assistenten“** und in der **Überwachung** mit der Art *Vom Assistenten*.
+eine einzelne Instanz ohne Definition in der Liste; sie steht unter **Automatisierung › Prozesse** im Reiter
+**„Einmalig“** und in der **Überwachung** mit der Art *Prozess*.
 
 - **Was erlaubt ist:** Warten (Zeit, Datum, Datensatz mit Frist), Schritte für Menschen und Aufgaben nur an die Person
   selbst, Befehle auf Datensätze, Mitteilungen an die Person, Bedingungen, Wiederholen und das Starten eines Prozesses

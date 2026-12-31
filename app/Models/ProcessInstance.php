@@ -57,7 +57,7 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige: wartet an einem Wartepunkt auf Zeit (B-142 P3.1), nicht auf die Vorschau. */
     public const string WAITING_TIME = 'waiting_time';
 
-    /** Vorschlag des Assistenten, wartet auf die Freigabe der Person (B-051 P6a.1a, PROCESSES.md §11). */
+    /** Einmalige Ausführung (Vorschlag des Assistenten oder aus dem Editor), wartet auf die Freigabe der Person (PROCESSES.md §11). */
     public const string PROPOSED = 'proposed';
 
     /** Vorschlag, den die Person verworfen hat. */
@@ -105,7 +105,7 @@ class ProcessInstance extends BaseProcessInstance
     /** Endet die Instanz, sind ihre offenen Aufgaben für Menschen hinfällig (B-142 P3.3), gleich auf welchem Weg. */
     protected static function booted(): void
     {
-        // Eine Instanz des Assistenten zeigt die Liste „Läufe“ (ProcessPermissions::seesList).
+        // Eine einmalige Instanz zeigt die Liste „Läufe“ (ProcessPermissions::seesList).
         static::created(static fn () => app(StartableDefinitions::class)->flush());
 
         static::updated(static function (self $instance): void {
@@ -140,8 +140,21 @@ class ProcessInstance extends BaseProcessInstance
         return $this->process_definition?->owner_id !== null;
     }
 
-    /** Lauf aus dem Assistenten (Nr. 65): ohne Definition, die eingefrorene Definition steht in der Instanz. */
+    /**
+     * Geltung „einmalig“ (flüchtig, B-275, Nr. 117): Die eingefrorene Definition steht in der Instanz selbst, gleich ob der
+     * Assistent sie vorschlug oder eine Person sie im Editor einmal ausführt. Eine Instanz, deren Definition gelöscht
+     * wurde, zählt nicht dazu: Sie hat keine eigene.
+     */
     public function isAdHoc(): bool
+    {
+        return $this->definition !== null;
+    }
+
+    /**
+     * Herkunft Assistent (Nr. 65), unabhängig von der Geltung (WORKFLOWS.md Leitplanke 10): bestimmt Kennung, „via“ im
+     * Änderungsprotokoll, das nötige Recht und die Texte.
+     */
+    public function fromAssistant(): bool
     {
         return $this->origin === self::ASSISTANT;
     }
@@ -246,19 +259,19 @@ class ProcessInstance extends BaseProcessInstance
         return $this->waitsForTime() && ! $this->wake_at->isFuture();
     }
 
-    /** Handelt als eine Person mit ihren Rechten (persönlicher Lauf, Lauf aus dem Assistenten), nicht mit einer Deklaration. */
+    /** Handelt als eine Person mit ihren Rechten (persönlich oder einmalig), nicht mit einer Deklaration. */
     public function actsAsPerson(): bool
     {
         return $this->isAdHoc() || $this->isPersonal();
     }
 
-    /** @return array<string, mixed> die Definition, nach der die Instanz läuft: eigene (Assistent) oder die der Version */
+    /** @return array<string, mixed> die Definition, nach der die Instanz läuft: eigene (einmalig) oder die der Version */
     public function document(): array
     {
         return $this->definition !== null ? (array) $this->definition : ($this->process_version?->document() ?? []);
     }
 
-    /** Name für die Anzeige: der des Laufs, beim Assistenten der aus seiner Definition. */
+    /** Name für die Anzeige: der der Definition, bei einer einmaligen Instanz der aus ihrer eigenen. */
     public function displayName(): string
     {
         if ($this->process_definition !== null) {
@@ -268,7 +281,7 @@ class ProcessInstance extends BaseProcessInstance
         $name = $this->document()['name'] ?? null;
         $name = is_array($name) || is_string($name) ? Translations::pick($name) : '';
 
-        return $name !== '' ? $name : (string) __('processes.ui.assistant_run');
+        return $name !== '' ? $name : (string) __('processes.ui.once_run');
     }
 
     /** @return BelongsTo<self, $this> erster Lauf einer Folge (Stufe B) */
@@ -304,7 +317,7 @@ class ProcessInstance extends BaseProcessInstance
     /** Kennung im Änderungsprotokoll: `process:<uuid>`, beim Assistenten `assistant:<uuid>` des ersten Laufs der Folge. */
     public function run(): string
     {
-        return $this->isAdHoc() ? ProcessFormat::assistantRun($this->head()->uuid) : ProcessFormat::run($this->uuid);
+        return $this->fromAssistant() ? ProcessFormat::assistantRun($this->head()->uuid) : ProcessFormat::run($this->uuid);
     }
 
     /** Vorschlag, der noch auf die Freigabe wartet (und nicht abgelaufen ist). */
