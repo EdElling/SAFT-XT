@@ -126,6 +126,7 @@ return [
         'confirm_lower' => 'Il contatore verrà abbassato. Si prega di confermare.',
         'log_attribute' => 'Contatore :period',
         'backfill' => 'Numerare ora',
+        'backfill_heading' => 'Vuole assegnare ora i numeri mancanti?',
         'backfill_confirm' => '{1} 1 record senza numero ne riceve uno ora, secondo la data di riferimento.|[2,*] :count record senza numero ne ricevono uno ora, nell’ordine della data di riferimento.',
         'backfill_confirm_condition' => '{1} 1 record non ha un numero. Ne riceve uno ora se «:condition» è vera.|[2,*] :count record non hanno un numero. Quelli per cui «:condition» è vera ne ricevono uno ora, nell’ordine della data di riferimento.',
         'backfill_started' => 'Assegnazione dei numeri in corso',

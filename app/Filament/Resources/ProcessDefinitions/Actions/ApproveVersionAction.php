@@ -58,7 +58,6 @@ final class ApproveVersionAction
                 default => 'processes.ui.approve.description',
             }))
             ->modalContent(static fn (ProcessDefinition $record): View => view('filament.processes.approve', self::details($target($record), (int) $record->app_id)))
-            ->modalSubmitActionLabel(__('processes.ui.actions.approve_confirm'))
             ->action(static function (ProcessDefinition $record, Action $action, mixed $livewire) use ($target): void {
                 $user = auth()->user();
                 $version = $target($record);

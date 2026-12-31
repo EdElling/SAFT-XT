@@ -126,7 +126,6 @@ class AppBackupsPage extends Page implements HasTable
                 ->requiresConfirmation()
                 ->modalHeading(__('apps.backups.now_heading', ['name' => $this->app()->displayName()]))
                 ->modalDescription(__('apps.backups.now_help'))
-                ->modalSubmitActionLabel(__('apps.backups.now_submit'))
                 ->authorize(fn (): bool => self::canView())
                 ->action(function (): void {
                     $user = auth()->user();
@@ -298,7 +297,7 @@ class AppBackupsPage extends Page implements HasTable
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalDescription(fn (array $record): string => __('apps.backups.delete_confirm', ['file' => $record['file']]))
+                    ->modalHeading(fn (array $record): string => __('apps.backups.delete_confirm', ['file' => $record['file']]))
                     ->visible(fn (): bool => self::superAdmin())
                     ->authorize(fn (): bool => self::superAdmin())
                     ->action(function (array $record): void {

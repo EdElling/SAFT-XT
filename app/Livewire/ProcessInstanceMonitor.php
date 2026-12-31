@@ -188,7 +188,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             ->color('gray')
             ->size('sm')
             ->requiresConfirmation()
-            ->modalHeading(__('processes.flow.wake_heading'))
+            ->modalHeading(fn (): string => __($this->instance()->waitsForRecord() ? 'processes.flow.wake_heading_record' : 'processes.flow.wake_heading'))
             ->modalDescription(fn (): string => ($instance = $this->instance())->waitsForRecord()
                 // Wartepunkt auf einen Datensatz (B-142 P3.2): weiter, als wäre die Bedingung erfüllt.
                 ? __('processes.flow.wake_confirm_record')

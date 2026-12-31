@@ -238,8 +238,8 @@ class AppDesignTest extends DuskTestCase
                 ->click('[data-design-draft="'.$drop->id.'"]')
                 ->waitForTextIn('[data-design-concept]', 'Bibliothek', 15)
                 ->click('[data-design-draft-delete="'.$drop->id.'"]')
-                ->waitForText('Entwurf löschen?', 10);
-            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Bestätigen'));
+                ->waitForText('Soll der Entwurf gelöscht werden?', 10);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Ja'));
             $browser->waitUntilMissing('[data-design-draft="'.$drop->id.'"]', 15)
                 ->assertPresent('[data-design-draft="'.$keep->id.'"]')
                 ->assertPresent('[data-design-concept-empty]');
@@ -460,7 +460,7 @@ class AppDesignTest extends DuskTestCase
             $browser->visit('/admin/app-design?app='.$app->id.'&step=testdata')->waitFor('[data-testdata-remove]', 15)
                 ->click('[data-testdata-remove]')
                 ->waitForText('endgültig gelöscht', 15);
-            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Testdaten entfernen'));
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Ja'));
             $browser->waitForText('1 Testdatensatz entfernt.', 60)
                 ->waitFor('[data-testdata-none]', 15)
                 ->assertAttribute('[data-design-step="testdata"]', 'data-state', 'open');

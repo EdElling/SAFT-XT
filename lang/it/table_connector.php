@@ -65,12 +65,13 @@ return [
     'actions' => [
         'connect' => 'Collega tabella',
         'disconnect' => 'Rimuovi collegamento',
-        'disconnect_heading' => 'Rimuovi collegamento',
+        'disconnect_heading' => 'Vuole rimuovere il collegamento?',
         'disconnect_description' => 'Rimuove la tabella da SAFT: impostazioni, diritti e voci di menu. Il database esterno resta invariato.',
         'refresh' => 'Rileggi',
         'refresh_heading' => 'Rileggi lo schema',
         'refresh_submit' => 'Applica',
         'remove_missing' => 'Rimuovi definitivamente',
+        'remove_missing_heading' => 'Vuole rimuovere definitivamente la colonna «:name»?',
         'remove_missing_description' => 'Rimuove la colonna dalle impostazioni di SAFT. Il database esterno non viene modificato.',
     ],
     'errors' => [

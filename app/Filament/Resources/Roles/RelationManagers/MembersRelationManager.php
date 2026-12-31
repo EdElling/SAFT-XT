@@ -115,7 +115,6 @@ class MembersRelationManager extends RelationManager
             ->recordActions(RowIcons::of([
                 DetachAction::make()
                     ->label(__('roles.members.remove'))
-                    ->modalSubmitActionLabel(__('roles.members.remove'))
                     ->modalHeading(fn (User $record): string => __('roles.members.remove_heading', ['name' => $record->name]))
                     ->modalDescription(fn (User $record): string => $record->is(auth()->user())
                         ? __('roles.members.remove_self')

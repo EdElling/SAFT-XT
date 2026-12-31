@@ -181,7 +181,7 @@ class RulesTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Version 1 freigeben')
                 ->waitForText('Datensätze ändern: Spesen (record.update)', 10)
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Freigeben')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText(__('rules.ui.approve.done', ['version' => 1]), 15);
 
             $this->assertSame(1, $definition->refresh()->current_version);
@@ -501,10 +501,10 @@ class RulesTest extends DuskTestCase
             $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-page-checkbox')])[1]")->pause(500);
             // Die Sammelaktion über der Tabelle, nicht der gleichnamige Knopf einer Zeile.
             $browser->clickAtXPath("//button[contains(., 'Prüfung erzeugen')][not(ancestor::tr)][not(ancestor::*[contains(@class, 'fi-modal')])]")
-                ->waitForText('Für 2 Datensätze ausführen?', 15)
+                ->waitForText('Soll „Prüfung erzeugen“ für 2 Datensätze ausgeführt werden?', 15)
                 ->assertSee('Scheitert ein Datensatz, wird nichts geändert.')
                 ->assertSee('Spesen');
-            $this->clickVisibleButton($browser, 'Ausführen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Ausgeführt für 1, übersprungen 1', 15);
         });
 
@@ -679,7 +679,7 @@ class RulesTest extends DuskTestCase
             $this->rowAction($browser, 'Anna Muster', 'Entfernen')->waitForText('verliert die Rolle', 15)
                 ->assertSee('Anna Muster: bekommt danach nichts mehr aus „Spesen melden“')
                 ->assertDontSee('Danach bleibt kein Empfänger');
-            $browser->clickAtXPath("//*[contains(@class, 'fi-modal-window')]//button[normalize-space(.)='Entfernen']")
+            $browser->clickAtXPath("//*[contains(@class, 'fi-modal-window')]//button[normalize-space(.)='Ja']")
                 ->waitUsing(15, 100, static fn (): bool => ! $anna->fresh()->hasRole($role));
 
             $browser->visit('/admin/users')->waitForText('ben@example.com', 15);
@@ -687,7 +687,7 @@ class RulesTest extends DuskTestCase
                 ->assertSee('Ben Beispiel: bekommt danach nichts mehr aus „Spesen melden“')
                 ->assertSee('Danach bleibt kein Empfänger in „Spesen melden“')
                 ->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText('ben@example.com', 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText('ben@example.com', 15);
         });
 
         $this->assertSoftDeleted($ben);
@@ -706,7 +706,7 @@ class RulesTest extends DuskTestCase
             $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-page-checkbox')])[1]")->pause(500);
             $browser->clickAtXPath("//button[contains(., 'Prüfung erzeugen')][not(ancestor::tr)][not(ancestor::*[contains(@class, 'fi-modal')])]")
                 ->waitForText('Scheitert ein Datensatz, wird nichts geändert.', 15)->pause(400);
-            $this->clickVisibleButton($browser, 'Ausführen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Regel „Prüfung erzeugen“ nicht ausgeführt', 15)
                 ->assertSee('Die Voraussetzung trifft für diesen Datensatz nicht zu.')
                 ->assertSee('Prüft Spesen beim Speichern.')
@@ -766,7 +766,7 @@ class RulesTest extends DuskTestCase
             $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
             $browser->pause(600);
             $this->rowAction($browser, 'Grosse Spesen', 'Abschalten')->waitForText('wieder einschalten', 10)->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')->waitUsing(15, 300, static fn (): bool => ! ProcessDefinition::query()->whereNotNull('owner_id')->sole()->is_active);
+            $this->clickVisibleButton($browser, 'Ja')->waitUsing(15, 300, static fn (): bool => ! ProcessDefinition::query()->whereNotNull('owner_id')->sole()->is_active);
         });
 
         $this->assertContains(__('rules.personal.deactivated', ['name' => 'Grosse Spesen']), $this->titles($owner));
@@ -792,7 +792,7 @@ class RulesTest extends DuskTestCase
                 ->assertSee('Persönlich angelegt: 1 Regel. Alles davon ruht')
                 ->assertDontSee('Grosse Spesen')
                 ->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText(self::OWNER, 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText(self::OWNER, 15);
             $this->assertSoftDeleted($owner);
 
             $browser->visit('/admin/rules')->waitForText('Grosse Spesen', 15)
@@ -803,7 +803,7 @@ class RulesTest extends DuskTestCase
 
             $browser->visit($trashed('0'))->waitForText(self::OWNER, 15);
             $this->rowAction($browser, self::OWNER, 'Wiederherstellen')->waitForText('Alles davon gilt danach wieder', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('wiederhergestellt', 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitForText('wiederhergestellt', 15);
             // Eine neue Anfrage: Die Regeln samt Eigentümerin sind je Anfrage geladen (scoped).
             app()->forgetScopedInstances();
             app(RecordWriter::class)->create($this->table(), ['zweck' => 'Hotel', 'betrag' => 900], WriteOptions::ui());
@@ -812,7 +812,7 @@ class RulesTest extends DuskTestCase
             $owner->fresh()->delete();
             $browser->visit($trashed('0'))->waitForText(self::OWNER, 15);
             $this->rowAction($browser, self::OWNER, 'Endgültig löschen')->waitForText('Alles davon wird mitgelöscht', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText(self::OWNER, 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText(self::OWNER, 15);
             $browser->visit('/admin/rules')->waitFor('.fi-page', 15)->assertDontSee('Grosse Spesen');
         });
 

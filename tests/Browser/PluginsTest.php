@@ -81,7 +81,7 @@ class PluginsTest extends DuskTestCase
                 "//tr[.//*[normalize-space(.)='lager-umbuchung']]//button[normalize-space(.)='Menüeinträge anlegen' or @aria-label='Menüeinträge anlegen']",
             ))->click();
             $browser->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('1 Menüeinträge angelegt.', 15)
                 ->waitForTextIn(self::SELECTOR_SIDEBAR, 'Lager führen', 15)
                 ->assertSee('1 von 1 übernommen');

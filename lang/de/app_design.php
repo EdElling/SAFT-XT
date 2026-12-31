@@ -201,7 +201,7 @@ return [
         'new' => 'Neuer Entwurf',
         'none' => 'Noch keine Entwürfe.',
         'delete' => 'Entwurf löschen',
-        'delete_heading' => 'Entwurf löschen?',
+        'delete_heading' => 'Soll der Entwurf gelöscht werden?',
         'delete_confirm' => 'Gespräch, Entwurf und Fachkonzept dieses Entwurfs werden gelöscht.',
     ],
     'lines' => [
@@ -281,7 +281,7 @@ return [
         'latest' => 'Zuletzt erzeugt am :date von :person',
         'skipped' => '{1} :count Zeile übersprungen|[0,*] :count Zeilen übersprungen',
         'remove' => 'Testdaten entfernen',
-        'remove_heading' => 'Testdaten entfernen?',
+        'remove_heading' => 'Sollen die Testdaten entfernt werden?',
         'remove_confirm' => 'Alle Testdaten dieser App werden endgültig gelöscht, auch aus dem Papierkorb und auch, wenn sie inzwischen bearbeitet wurden. Testdatensätze, auf die ein echter Datensatz zeigt, bleiben stehen.',
         'failed' => 'Testdaten: nicht abgeschlossen',
         'done' => '{1} :count Testdatensatz erzeugt.|[0,*] :count Testdatensätze erzeugt.',

@@ -136,6 +136,7 @@ class WorkItemsTable
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading(__('work.actions.cancel_heading'))
+            ->modalDescription(__('work.actions.cancel_confirm'))
             ->visible(fn (WorkItem $record): bool => auth()->user()?->can('cancel', $record) ?? false)
             ->action(function (WorkItem $record): void {
                 abort_unless(auth()->user()?->can('cancel', $record) ?? false, 403);

@@ -290,8 +290,8 @@ class BulkEditTest extends DuskTestCase
             $this->login($browser, self::ADMIN)->visit('/admin/data/kurse')->waitForText('Leer', 15);
             $this->select($browser, $busy);
             $this->select($browser, $empty);
-            $this->clickVisibleText($browser, 'Ausgewählte löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Ausgewählte löschen')
+            $this->clickVisibleText($browser, 'Ausgewählte löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('1 Datensatz nicht gelöscht', 20)
                 ->waitUntilMissingText('Leer', 15)
                 ->assertSee('Belegt');
@@ -300,8 +300,8 @@ class BulkEditTest extends DuskTestCase
                 $b->waitFor('select[id="tableFiltersForm.trashed.value"]', 15)->select('select[id="tableFiltersForm.trashed.value"]', '0');
             })->waitForText('Leer', 15);
             $this->select($browser, $empty);
-            $this->clickVisibleText($browser, 'Ausgewählte wiederherstellen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitUntilMissingText('Leer', 15);
+            $this->clickVisibleText($browser, 'Ausgewählte wiederherstellen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText('Leer', 15);
         });
 
         DynamicRecord::forget('kurse');
@@ -537,7 +537,7 @@ class BulkEditTest extends DuskTestCase
             $this->raiseTariffs($browser, 'Person 2', 2);
             $browser->clickAtXPath("//*[contains(@class, 'fi-no-notification')]//a[contains(normalize-space(.), 'Rückgängig')]")
                 ->waitFor('[data-bulk-undo-confirm]', 20)
-                ->assertSee('Sammeländerung rückgängig machen?')
+                ->assertSee('Sammeländerung rückgängig machen')
                 ->assertSeeIn('[data-bulk-undo-counts]', '2 Datensätze werden zurückgenommen.')
                 ->assertSeeIn('[data-bulk-undo-preview]', '105,00')
                 ->assertSeeIn('[data-bulk-undo-preview]', '100,00');

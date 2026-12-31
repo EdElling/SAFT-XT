@@ -87,6 +87,7 @@ class EditUser extends EditRecord
                 ->icon('heroicon-o-device-phone-mobile')
                 ->color('warning')
                 ->requiresConfirmation()
+                ->modalHeading(__('users.two_factor.reset_heading'))
                 ->modalDescription(__('users.two_factor.reset_confirm'))
                 ->visible(fn (User $record): bool => app(TwoFactor::class)->isSetUp($record) && (auth()->user()?->can('update', $record) ?? false))
                 ->action(function (User $record): void {

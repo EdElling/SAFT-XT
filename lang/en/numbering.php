@@ -126,6 +126,7 @@ return [
         'confirm_lower' => 'The counter will be lowered. Please confirm.',
         'log_attribute' => 'Counter :period',
         'backfill' => 'Number now',
+        'backfill_heading' => 'Do you want to assign the missing numbers now?',
         'backfill_confirm' => '{1} 1 record without a number gets one now, by reference date.|[2,*] :count records without a number get one now, in the order of the reference date.',
         'backfill_confirm_condition' => '{1} 1 record has no number. It gets one now if ":condition" is true.|[2,*] :count records have no number. Those for which ":condition" is true get one now, in the order of the reference date.',
         'backfill_started' => 'Numbers are being assigned',

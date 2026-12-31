@@ -44,9 +44,8 @@ final class RuleButtonActions
             ->hidden(static fn (DynamicRecord $record): bool => $record->hasSoftDeleteColumn() && $record->trashed())
             ->requiresConfirmation()
             ->modalIcon(self::ICON)
-            ->modalHeading($rule->displayName())
-            ->modalDescription(static fn (): HtmlString => self::description($rule, 1))
-            ->modalSubmitActionLabel(__('rules.button.submit'))
+            ->modalHeading(self::question($rule, 1))
+            ->modalDescription(static fn (): HtmlString => self::description($rule))
             ->action(static function (DynamicRecord $record, Action $action, mixed $livewire) use ($rule, $table): void {
                 self::press($rule, $table, [$record->getKey()], $action);
                 $livewire->dispatch(DynamicRecordActions::REFRESH_EVENT);
@@ -70,9 +69,8 @@ final class RuleButtonActions
             })
             ->requiresConfirmation()
             ->modalIcon(self::ICON)
-            ->modalHeading($rule->displayName())
-            ->modalDescription(static fn (BulkAction $action): HtmlString => self::description($rule, count(self::keys($action))))
-            ->modalSubmitActionLabel(__('rules.button.submit'))
+            ->modalHeading(static fn (BulkAction $action): string => self::question($rule, count(self::keys($action))))
+            ->modalDescription(static fn (): HtmlString => self::description($rule))
             ->deselectRecordsAfterCompletion()
             ->action(static function (BulkAction $action, mixed $livewire) use ($rule, $table): void {
                 self::press($rule, $table, self::keys($action), $action);
@@ -159,8 +157,14 @@ final class RuleButtonActions
         return $query->reorder()->pluck($model->getQualifiedKeyName())->unique()->values()->all();
     }
 
-    /** Zusammenfassung der freigegebenen Fassung, Anzahl und Hinweis „alles oder nichts“. */
-    private static function description(ProcessDefinition $rule, int $count): HtmlString
+    /** Ja/Nein-Frage mit Name der Regel und Anzahl (Nr. 68). */
+    private static function question(ProcessDefinition $rule, int $count): string
+    {
+        return trans_choice('rules.button.confirm_heading', $count, ['name' => $rule->displayName(), 'count' => $count]);
+    }
+
+    /** Zusammenfassung der freigegebenen Fassung und Hinweis „alles oder nichts“. */
+    private static function description(ProcessDefinition $rule): HtmlString
     {
         $document = collect(app(RuleRegistry::class)->buttons((int) $rule->custom_table_id))
             ->first(static fn (array $one): bool => $one['definition']->id === $rule->id)['document'] ?? [];
@@ -169,7 +173,6 @@ final class RuleButtonActions
         return new HtmlString(implode('<br>', [
             ...$lines,
             '',
-            '<strong>'.e(trans_choice('rules.button.confirm_count', $count, ['count' => $count])).'</strong>',
             e(__('rules.button.confirm_note')),
         ]));
     }

@@ -50,7 +50,6 @@ trait SyncsRuleDocument
             ->requiresConfirmation()
             ->modalHeading(__('rules.ui.form.phase_change.heading'))
             ->modalDescription(__('rules.ui.form.phase_change.description'))
-            ->modalSubmitActionLabel(__('rules.ui.form.phase_change.submit'))
             ->action(function (array $arguments): void {
                 $phase = ($arguments['phase'] ?? null) === RuleFormat::AFTER ? RuleFormat::AFTER : RuleFormat::BEFORE;
                 $this->data['rule']['phase'] = $phase;

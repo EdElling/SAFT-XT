@@ -152,7 +152,7 @@ class ProcessInstancePageTest extends ProcessTestCase
             ->assertNotified(__('processes.errors.limit_paused'))
             // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (Abnahme v0.16.0, Befund B4).
             ->assertActionExists('cancel', static fn (Action $action): bool => $action->isConfirmationRequired()
-                && $action->getModalHeading() === 'Lauf abbrechen?')
+                && $action->getModalHeading() === 'Soll der Lauf abgebrochen werden?')
             ->assertDontSeeHtml('wire:confirm')
             ->callAction('cancel');
 

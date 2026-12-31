@@ -148,10 +148,9 @@ return [
         'base_unlinked' => 'Nicht verknüpft mit „:table“',
         'base_unlinked_help' => 'Nicht über Verknüpfungen mit „:table“ erreichbar. Für eine andere Tabelle zuerst „Auswahl aufheben“.',
         'base_reset' => 'Auswahl aufheben',
-        'clear_base_heading' => 'Auswahl aufheben?',
-        'change_base_heading' => 'Grundtabelle wechseln?',
+        'clear_base_heading' => 'Soll die Auswahl aufgehoben werden?',
+        'change_base_heading' => 'Soll die Grundtabelle gewechselt werden?',
         'change_base_description' => 'Zeilen, Spalten, Werte und Filter der Auswertung werden geleert.',
-        'change_base_confirm' => 'Fortfahren',
         'base_kinds' => [
             'internal' => 'SAFT-Tabelle',
             'external' => 'noch kein Datenstand',

@@ -12,7 +12,7 @@ return [
         'provider_user_id' => 'IdP user ID',
         'linked_since' => 'Linked since',
         'unlink' => 'Unlink',
-        'unlink_heading' => 'Unlink SSO account',
+        'unlink_heading' => 'Do you want to unlink the SSO account?',
         'unlink_description' => 'The user will be matched again at the next SSO sign-in (if linking by email or auto-provisioning allows it).',
     ],
     'form' => [
@@ -70,6 +70,7 @@ return [
     ],
     'two_factor' => [
         'reset' => 'Reset two-factor',
+        'reset_heading' => 'Do you want to reset the second factor?',
         'reset_confirm' => 'The authenticator app and the recovery codes of this account are deleted, e.g. after losing the phone. The person then signs in with the password only and sets up the second factor again.',
         'reset_done' => 'Two-factor authentication reset',
     ],

@@ -61,6 +61,7 @@ return [
         'sample' => 'Page d’essai',
         'sample_help' => 'PDF avec texte factice sur deux pages, selon l’état enregistré',
         'reset' => 'Supprimer les écarts',
+        'reset_heading' => 'Voulez-vous supprimer les écarts ?',
         'reset_confirm' => 'Ensuite, cette app utilise de nouveau le papier à lettres de l’installation. Les fichiers téléversés pour l’app sont supprimés.',
         'reset_done' => 'L’app utilise de nouveau le papier à lettres de l’installation.',
         'saved' => 'Enregistré',

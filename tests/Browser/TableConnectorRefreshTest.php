@@ -101,7 +101,7 @@ class TableConnectorRefreshTest extends DuskTestCase
             $browser->visit("/admin/table-connector/{$organisations->id}/edit")->waitForText('Spalten', 15);
             $this->scrollThroughPage($browser);
             $this->clickVisibleButton($browser, 'Endgültig entfernen')->waitForText('Die externe Datenbank bleibt unverändert', 15);
-            $this->clickVisibleButton($browser, 'Bestätigen')->pause(1500);
+            $this->clickVisibleButton($browser, 'Ja')->pause(1500);
 
             $this->assertNull($organisations->fresh('fields')->fields->firstWhere('name', 'webseite'));
         });

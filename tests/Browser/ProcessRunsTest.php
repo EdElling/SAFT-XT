@@ -137,7 +137,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Version 1 freigeben')
                 ->waitForText('Datensätze ändern: Rechnungen (record.update)', 10)
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Freigeben')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText(__('processes.ui.approve.done', ['version' => 1]), 15);
 
             $this->assertSame(1, $definition->refresh()->current_version);
@@ -217,10 +217,10 @@ class ProcessRunsTest extends DuskTestCase
             $browser->clickAtXPath($row."//a[contains(@href, '/process-instances/')]")
                 ->waitFor('[data-process-cancel]', 20)
                 ->click('[data-process-cancel]')
-                ->waitForText('Lauf abbrechen?', 10)
+                ->waitForText('Soll der Lauf abgebrochen werden?', 10)
                 ->pause(300);
             // Dialog von SAFT statt Fenster des Browsers (Abnahme v0.16.0, Befund B4).
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitFor('[data-process-monitor][data-status="cancelled"]', 20);
 
             $this->assertSame(ProcessInstance::CANCELLED, $instance->refresh()->status);
@@ -241,7 +241,7 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-process-monitor][data-status="done"]', 20)
                 ->waitForText($selectText, 15);
             $this->clickVisibleButton($browser, 'Zurücknehmen')
-                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForText('Lauf zurücknehmen', 10)
                 ->pause(400);
             $this->clickVisibleButton($browser, '2 Datensätze zurücknehmen')
                 ->waitFor('[data-process-monitor][data-status="undone"]', 30)
@@ -310,7 +310,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Abschalten')
                 ->waitForText('wieder einschalten', 10)
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Lauf abgeschaltet', 15);
             $this->clickVisibleButton($browser, 'Kopieren')
                 ->waitForText('Kopieren als', 10)
@@ -369,7 +369,7 @@ class ProcessRunsTest extends DuskTestCase
             $row = "//tr[contains(@class, 'fi-ta-row')][contains(., 'Prozess starten')]";
             $browser->clickAtXPath($row."//button[@aria-label='Jetzt ausführen']")
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitUsing(20, 300, static fn (): bool => $definition->instances()->exists());
 
             $instance = $definition->instances()->sole();
@@ -518,10 +518,10 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-proposal-reject]', 20)
                 ->pause(800)
                 ->click('[data-proposal-reject]')
-                ->waitForText('Ausführung verwerfen?', 10)
+                ->waitForText('Soll die Ausführung verworfen werden?', 10)
                 ->assertSee('Sie bleibt zum Nachvollziehen in der Liste stehen.')
                 ->pause(300);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitFor('[data-process-monitor][data-status="rejected"]', 20)
                 ->assertSeeIn('[data-process-status]', 'Verworfen')
                 ->assertMissing('[data-proposal-approve]');
@@ -583,7 +583,7 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-process-monitor][data-status="done"]', 20)
                 ->assertDontSee('Zum ersten Lauf der Folge');
             $this->clickVisibleButton($browser, 'Zurücknehmen')
-                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForText('Lauf zurücknehmen', 10)
                 ->pause(400);
             $browser->driver->findElement(WebDriverBy::xpath("//button[contains(normalize-space(.), 'Datensätze zurücknehmen')]"))->click();
             $browser->waitFor('[data-process-monitor][data-status="undone"]', 30)
@@ -916,7 +916,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Antrag zurückziehen')
                 ->waitFor('.fi-modal-window', 10)
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Antrag zurückgezogen', 15)
                 ->waitForText('Zurückgezogen', 15);
         });
@@ -946,7 +946,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Antrag übernehmen')
                 ->waitForText('Entwurf für alle', 10)
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitUsing(20, 300, static fn (): bool => $definition->refresh()->request_result_id !== null);
             $copy = ProcessDefinition::query()->findOrFail($definition->request_result_id);
             $browser->waitForLocation('/admin/process-definitions/'.$copy->uuid.'/edit', 15)
@@ -1266,7 +1266,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Antrag übernehmen')
                 ->waitForText('Die Wirkung leitet SAFT aus den Schritten ab', 10)
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitUsing(20, 300, static fn (): bool => $definition->refresh()->request_result_id !== null);
             $copy = ProcessDefinition::query()->findOrFail($definition->request_result_id);
             $browser->waitForLocation('/admin/process-definitions/'.$copy->uuid.'/edit', 15)
@@ -1319,7 +1319,7 @@ class ProcessRunsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Version 1 neu freigeben')
                 ->waitForText('Datensätze ändern: Rechnungen (record.update)', 10)
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Freigeben')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText(__('processes.ui.approve.done', ['version' => 1]), 15);
 
             $this->assertTrue($definition->refresh()->is_active);
@@ -1591,7 +1591,7 @@ class ProcessRunsTest extends DuskTestCase
                 ->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-process-monitor][data-status="done"]', 20);
             $this->clickVisibleButton($browser, 'Zurücknehmen')
-                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForText('Lauf zurücknehmen', 10)
                 ->waitForTextIn('[data-process-undo-files]', '1 gelöste Datei kommt zurück.', 10)
                 ->pause(400);
             $this->clickVisibleButton($browser, '1 Datensatz zurücknehmen')
@@ -1673,7 +1673,7 @@ class ProcessRunsTest extends DuskTestCase
                 ->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-process-monitor][data-status="done"]', 20);
             $this->clickVisibleButton($browser, 'Zurücknehmen')
-                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForText('Lauf zurücknehmen', 10)
                 ->waitForTextIn('[data-process-undo-table="rechnungen"]', 'Rechnungen: 2', 10)
                 ->assertSeeIn('[data-process-undo-works]', '1 gestartete Arbeit (Export oder andere) bleibt, wie sie ist.')
                 ->pause(400);
@@ -1718,7 +1718,7 @@ class ProcessRunsTest extends DuskTestCase
             $browser->visit('/admin/process-instances/'.$instance->uuid)
                 ->waitFor('[data-process-monitor][data-status="done"]', 20);
             $this->clickVisibleButton($browser, 'Zurücknehmen')
-                ->waitForText('Lauf zurücknehmen?', 10)
+                ->waitForText('Lauf zurücknehmen', 10)
                 ->waitForTextIn('[data-process-undo-structure-remove]', '2 angelegte Auswertungen und Menüeinträge werden gelöscht.', 10)
                 ->pause(400);
             $this->clickVisibleButton($browser, 'Angelegtes löschen')

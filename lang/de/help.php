@@ -17,7 +17,7 @@ return [
     'retention' => 'Unterhaltungen ohne Änderung werden nach :days Tagen gelöscht.',
     'none' => 'Noch keine Unterhaltungen.',
     'delete' => 'Unterhaltung löschen',
-    'delete_heading' => 'Unterhaltung löschen?',
+    'delete_heading' => 'Soll die Unterhaltung gelöscht werden?',
     'delete_confirm' => 'Sie wird endgültig gelöscht.',
     'disclaimer' => 'KI-Antworten können Fehler enthalten – massgeblich sind die Handbücher.',
     'unavailable' => 'Der Hilfe-Assistent steht Ihnen nicht zur Verfügung.',

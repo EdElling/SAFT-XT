@@ -65,7 +65,8 @@ class ScheduledTasksTable
                     ->iconButton()
                     ->icon('heroicon-o-play')
                     ->requiresConfirmation()
-                    ->modalDescription(fn (ScheduledTask $record): string => __('tasks.run_now_confirm', ['task' => $record->displayName()]))
+                    ->modalHeading(fn (ScheduledTask $record): string => __('tasks.run_now_heading', ['task' => $record->displayName()]))
+                    ->modalDescription(__('tasks.run_now_confirm'))
                     ->authorize(fn (ScheduledTask $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->action(fn (ScheduledTask $record) => self::runNow($record)),
                 EditAction::make()->iconButton()->tooltip(__('filament-actions::edit.single.label')),

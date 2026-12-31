@@ -42,8 +42,8 @@ return [
     'switch' => [
         'disable' => 'Switch off',
         'enable' => 'Switch on',
-        'disable_heading' => 'Switch off “:plugin”?',
-        'enable_heading' => 'Switch on “:plugin”?',
+        'disable_heading' => 'Do you want to switch off “:plugin”?',
+        'enable_heading' => 'Do you want to switch on “:plugin”?',
         'disable_intro' => 'The plugin stays installed but no longer takes effect until you switch it on again:',
         'effect_pages' => 'Pages and dashboard tiles can no longer be reached, menu entries are hidden.',
         'effect_extensions' => 'Listeners, buttons in data views, validation rules and formula functions do not apply; scheduled tasks of its kinds are skipped.',
@@ -57,6 +57,7 @@ return [
     ],
     'actions' => [
         'adopt' => 'Create menu entries',
+        'adopt_heading' => 'Do you want to create the menu entries?',
         'adopt_help' => 'Creates the suggested entries that do not exist yet. Afterwards they can be moved and renamed like any menu entry; they are visible to roles with the respective permission.',
         'adopted' => ':count menu entries created.',
     ],

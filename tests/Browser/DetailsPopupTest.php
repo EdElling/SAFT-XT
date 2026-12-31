@@ -158,12 +158,12 @@ class DetailsPopupTest extends DuskTestCase
         $this->browse(function (Browser $browser): void {
             $this->openPopup($browser);
 
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Abbrechen', 15);
-            $this->clickVisibleButton($browser, 'Abbrechen')->pause(500);
+            $this->clickVisibleButton($browser, 'Löschen')->waitForText('werden?', 15);
+            $this->clickVisibleButton($browser, 'Nein')->pause(500);
             $this->assertFalse($this->stored()->trashed());
 
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja');
 
             $browser->waitUntilMissingText('Alpha', 15)->waitUntilMissingText('Bearbeiten', 15);
             $this->assertTrue($this->stored()->trashed());
@@ -196,8 +196,8 @@ class DetailsPopupTest extends DuskTestCase
             $this->showDeleted($browser)->waitForText('Alpha', 15);
 
             $this->openDetails($browser, 'Alpha')->assertSee('Dieser Datensatz ist gelöscht');
-            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('wiederhergestellt', 15);
+            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')->waitForText('wiederhergestellt', 15);
 
             $this->assertFalse($this->stored()->trashed());
 
@@ -219,8 +219,8 @@ class DetailsPopupTest extends DuskTestCase
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN)->visit('/admin/data/kunden');
             $this->openDetails($browser, 'ACME GmbH');
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')
+            $this->clickVisibleButton($browser, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText(__('errors.titles.business_rule'), 15)
                 ->assertSeeIn('.fi-no-notification', '1')
                 ->assertSeeIn('.fi-no-notification', 'Projekte')
@@ -247,8 +247,8 @@ class DetailsPopupTest extends DuskTestCase
             $this->showDeleted($browser)->pause(600);
 
             $this->openDetails($browser, 'K-1');
-            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Wiederherstellen')
+            $this->clickVisibleButton($browser, 'Wiederherstellen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText(__('errors.titles.conflict'), 15)
                 ->assertDontSee('Unerwarteter Fehler');
         });
@@ -309,8 +309,8 @@ class DetailsPopupTest extends DuskTestCase
             $this->updateTitle($first, 'Zu spät');
 
             $this->openPopup($second);
-            $this->clickVisibleButton($second, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($second, 'Löschen')->waitUntilMissingText('Alpha', 15);
+            $this->clickVisibleButton($second, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($second, 'Ja')->waitUntilMissingText('Alpha', 15);
 
             $this->clickVisibleButton($first, 'Speichern')
                 ->waitForText(__('errors.rules.record_deleted'), 15)

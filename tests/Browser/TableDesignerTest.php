@@ -303,9 +303,9 @@ class TableDesignerTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             $this->openDesigner($browser, $this->kunden);
-            $this->rowAction($browser, 'ort', 'Deaktivieren')->waitForText('Bestätigen', 15);
+            $this->rowAction($browser, 'ort', 'Deaktivieren')->waitForText('werden?', 15);
             // Nach dem Deaktivieren heißt die Zeilenaktion „Aktivieren“ (vorher „Deaktivieren“).
-            $this->clickVisibleButton($browser, 'Bestätigen')->waitForText('Aktivieren', 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitForText('Aktivieren', 15);
 
             $browser->visit('/admin/data/kunden')->waitForText('ACME GmbH', 15)->assertDontSee('Berlin')->assertMissing('th.fi-ta-header-cell-ort');
             $this->openDetails($browser, 'ACME GmbH')->assertDontSee('Berlin');

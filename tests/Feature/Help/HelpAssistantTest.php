@@ -260,7 +260,7 @@ class HelpAssistantTest extends DynamicDataTestCase
 
         // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (B-230): erst die Bestätigung löscht.
         $chat->assertActionExists(TestAction::make('deleteConversation')->arguments(['id' => $id]),
-            static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Unterhaltung löschen?')
+            static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Soll die Unterhaltung gelöscht werden?')
             ->assertDontSeeHtml('wire:confirm')
             ->mountAction(TestAction::make('deleteConversation')->arguments(['id' => $id]));
         $this->assertNotNull(AiHelpConversation::query()->find($id));

@@ -107,10 +107,8 @@ return [
         'forbidden' => 'You may not run this button.',
         'inactive' => 'The rule “:rule” is not active or not approved.',
         'too_many' => 'At most :max records at once.',
-        'confirm_heading' => ':name',
-        'confirm_count' => '{1} Run for 1 record?|[2,*] Run for :count records?',
+        'confirm_heading' => '{1} Do you want to run “:name” for this record?|[2,*] Do you want to run “:name” for :count records?',
         'confirm_note' => 'Everything happens in one step: if one record fails, nothing is changed. Notifications cannot be taken back.',
-        'submit' => 'Run',
         'done' => 'Rule “:name” run',
         'result' => 'Run for :executed, skipped :skipped (precondition does not hold).',
         'none' => 'Rule “:name” not executed',
@@ -208,9 +206,8 @@ return [
             'more_after' => 'To create or change records and send messages, choose the timing “after saving”.',
             'more_before' => 'To set fields of this record or prevent saving, choose the timing “before saving”.',
             'phase_change' => [
-                'heading' => 'Change timing?',
+                'heading' => 'Do you want to change the timing?',
                 'description' => 'The actions of this rule only fit the current timing and will be removed.',
-                'submit' => 'Switch',
             ],
             'events' => 'Event',
             'event_options' => [

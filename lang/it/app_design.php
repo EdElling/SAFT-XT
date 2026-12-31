@@ -201,7 +201,7 @@ return [
         'new' => 'Nuova bozza',
         'none' => 'Ancora nessuna bozza.',
         'delete' => 'Eliminare la bozza',
-        'delete_heading' => 'Eliminare la bozza?',
+        'delete_heading' => 'Vuole eliminare la bozza?',
         'delete_confirm' => 'La conversazione, la bozza e il concetto funzionale di questa bozza vengono eliminati.',
     ],
     'lines' => [
@@ -281,7 +281,7 @@ return [
         'latest' => 'Ultima creazione il :date da :person',
         'skipped' => '{1} :count riga saltata|[0,*] :count righe saltate',
         'remove' => 'Rimuovere i dati di test',
-        'remove_heading' => 'Rimuovere i dati di test?',
+        'remove_heading' => 'Vuole rimuovere i dati di test?',
         'remove_confirm' => 'Tutti i dati di test di questa app vengono eliminati definitivamente, anche dal cestino e anche se nel frattempo sono stati modificati. I record di test a cui rimanda un record reale restano.',
         'failed' => 'Dati di test: non completato',
         'done' => '{1} :count record di test creato.|[0,*] :count record di test creati.',

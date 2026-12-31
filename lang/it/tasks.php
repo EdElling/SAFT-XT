@@ -176,7 +176,8 @@ return [
     // Titel der Meldung nach „Jetzt ausführen“ bei erfolgreichem Lauf (neutral: das Ergebnis kann auch eine Warnung sein).
     'run_finished' => 'Eseguita',
     'run_now' => 'Esegui ora',
-    'run_now_confirm' => 'Eseguire «:task» ora? La pianificazione resta invariata.',
+    'run_now_heading' => 'Vuole eseguire ora «:task»?',
+    'run_now_confirm' => 'La pianificazione resta invariata.',
     'runs' => 'Esecuzioni',
     'missing_table' => 'La tabella non esiste più.',
     'missing_process' => 'L’elaborazione non esiste più.',

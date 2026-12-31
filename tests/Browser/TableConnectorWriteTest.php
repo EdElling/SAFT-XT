@@ -141,7 +141,7 @@ class TableConnectorWriteTest extends DuskTestCase
             $this->openDetails($browser, 'ETH Zürich');
             $this->clickVisibleButton($browser, 'Löschen');
             $browser->waitForText('endgültig aus der externen Datenbank gelöscht', 15);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitForText('Personen (über „Arbeitgeber“)', 15);
             $this->assertTrue($this->fixture->connection()->table('forschung.organisationen')->where('name', 'ETH Zürich')->exists());
 
@@ -151,7 +151,7 @@ class TableConnectorWriteTest extends DuskTestCase
             $this->openDetails($browser, 'Ohne Bezug AG');
             $this->clickVisibleButton($browser, 'Löschen');
             $browser->waitForText('endgültig', 15);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitUntilMissingText('Ohne Bezug AG', 15);
 
             $this->assertFalse($this->fixture->connection()->table('forschung.organisationen')->where('id', $free)->exists());

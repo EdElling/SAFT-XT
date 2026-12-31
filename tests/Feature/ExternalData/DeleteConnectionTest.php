@@ -74,6 +74,17 @@ class DeleteConnectionTest extends TestCase
         $this->assertSame(20, ExternalResearchDatabase::on($this->externalDatabaseName())->connection()->table('forschung.personen')->count(), 'Externe Daten bleiben unverändert.');
     }
 
+    public function test_the_dialog_asks_yes_or_no_only_without_tables(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $dialog = fn () => Livewire::test(EditDatabaseConnection::class, ['record' => $this->connection->getKey()])->mountAction('delete');
+
+        $dialog()->assertMountedActionModalSee(['Soll „Forschung“ gelöscht werden?', 'Ja', 'Nein'])->assertMountedActionModalDontSee('Abbrechen');
+
+        $this->connectPeopleAndOrganisations();
+        $dialog()->assertMountedActionModalSee(['Verbindung löschen', 'Abbrechen'])->assertMountedActionModalDontSee('Nein');
+    }
+
     public function test_connection_without_tables_needs_no_confirmation(): void
     {
         $this->assertSame(0, $this->service()->deleteConnection($this->connection));

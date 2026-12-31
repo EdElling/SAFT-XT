@@ -85,7 +85,7 @@ return [
     'actions' => [
         'download' => 'Télécharger le résultat',
         'cancel' => 'Annuler',
-        'cancel_heading' => 'Annuler le travail ?',
+        'cancel_heading' => 'Voulez-vous annuler le travail ?',
         'cancel_confirm' => 'Les étapes déjà terminées restent terminées.',
         'cancel_requested' => 'Le travail est en cours d’annulation.',
         'cancelling' => 'Annulation …',

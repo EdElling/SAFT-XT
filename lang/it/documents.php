@@ -61,6 +61,7 @@ return [
         'sample' => 'Pagina di prova',
         'sample_help' => 'PDF con testo fittizio su due pagine, dallo stato salvato',
         'reset' => 'Rimuovere le differenze',
+        'reset_heading' => 'Vuole rimuovere le differenze?',
         'reset_confirm' => 'In seguito quest’app usa di nuovo la carta intestata dell’installazione. I file caricati per l’app vengono eliminati.',
         'reset_done' => 'L’app usa di nuovo la carta intestata dell’installazione.',
         'saved' => 'Salvato',

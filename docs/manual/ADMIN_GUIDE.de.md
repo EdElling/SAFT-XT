@@ -1168,7 +1168,7 @@ in der Auswahl gesperrt.
 > sehen und – falls nötig – ändern darf. Die Rechte „Datenbankverbindungen: anzeigen/anlegen/bearbeiten/löschen“
 > erhält niemand automatisch; wer Verbindungen anlegen darf, kann beliebige Server ansprechen.
 
-**Löschen:** Sind über die Verbindung keine Tabellen angebunden, genügt die übliche Rückfrage. Andernfalls zeigt der
+**Löschen:** Sind über die Verbindung keine Tabellen angebunden, genügt die übliche Nachfrage mit **Ja** oder **Nein**. Andernfalls zeigt der
 Dialog **„Verbindung löschen“** alle betroffenen Tabellen (Name in SAFT, Bezeichnung, externe Tabelle, Art) und fragt,
 was mit ihnen geschieht:
 

@@ -323,7 +323,7 @@ class TableRulesTest extends DuskTestCase
             $this->openDetails($browser, 'Mutter');
             $this->clickVisibleButton($browser, 'Löschen');
             $browser->pause(800);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitUntilMissingText('Mutter', 15)->refresh()->waitForText('B-9', 15)->waitForText('10,00', 15);
         });
 

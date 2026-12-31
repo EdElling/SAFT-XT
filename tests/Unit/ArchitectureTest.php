@@ -249,6 +249,56 @@ class ArchitectureTest extends TestCase
             'Nachfrage im Fenster des Browsers (Nr. 68): Filament-Aktion mit requiresConfirmation() nutzen');
     }
 
+    /** Rückfragen sind Ja/Nein-Fragen, die Knöpfe setzt der AppServiceProvider (Nr. 68, B-266). */
+    public function test_confirmations_are_yes_no_questions(): void
+    {
+        // Mit angebundenen Tabellen eine Auswahl mit Eingabe: Der Knopf nennt dort die Tat.
+        $withInput = ['app/Filament/Resources/DatabaseConnections/Actions/DeleteDatabaseConnectionAction.php'];
+        $violations = [];
+        $questions = 0;
+
+        foreach (array_diff($this->phpFiles(), $withInput) as $file) {
+            foreach (preg_split('/(?=\b\w*Action::make\()/', (string) file_get_contents(self::ROOT.$file)) ?: [] as $action) {
+                $asks = str_contains($action, '->requiresConfirmation(');
+
+                if (! $asks && preg_match('/^(?:Delete|ForceDelete|Restore|Detach|Dissociate)(?:Bulk)?Action::make/', $action) !== 1) {
+                    continue;
+                }
+
+                $name = $file.': '.strtok($action, "\n");
+
+                if (preg_match('/->modal(?:Submit|Cancel)ActionLabel\(/', $action) === 1) {
+                    $violations[] = "{$name}: eigener Knopftext";
+                }
+
+                if (preg_match('/->modalHeading\((.*)$/m', $action, $heading) !== 1) {
+                    // Die Klassen von Filament bringen ihre Frage mit (lang/vendor/filament-actions).
+                    $violations = [...$violations, ...($asks ? ["{$name}: ohne Frage (modalHeading)"] : [])];
+
+                    continue;
+                }
+
+                preg_match_all("/'((?:[a-z_]+\.)+[a-z_]+)'/", $heading[1], $keys);
+
+                foreach ($keys[1] as $key) {
+                    [$group, $item] = explode('.', $key, 2);
+
+                    foreach (['de', 'en', 'fr', 'it'] as $locale) {
+                        $text = data_get(require self::ROOT."lang/{$locale}/{$group}.php", $item);
+                        $questions++;
+
+                        if (! is_string($text) || ! str_ends_with($text, '?')) {
+                            $violations[] = "{$name}: {$key} ({$locale}) ist keine Frage";
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $violations, 'Rückfrage ohne Ja/Nein-Frage (Nr. 68)');
+        $this->assertGreaterThan(100, $questions, 'Die Prüfung findet die Überschriften nicht mehr');
+    }
+
     public function test_every_read_site_is_listed_with_a_reason(): void
     {
         $exceptions = [];

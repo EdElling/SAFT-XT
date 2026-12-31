@@ -42,8 +42,8 @@ return [
     'switch' => [
         'disable' => 'Ausschalten',
         'enable' => 'Einschalten',
-        'disable_heading' => '„:plugin“ ausschalten?',
-        'enable_heading' => '„:plugin“ einschalten?',
+        'disable_heading' => 'Soll „:plugin“ ausgeschaltet werden?',
+        'enable_heading' => 'Soll „:plugin“ eingeschaltet werden?',
         'disable_intro' => 'Das Plugin bleibt installiert, wirkt aber nicht mehr, bis Sie es wieder einschalten:',
         'effect_pages' => 'Seiten und Dashboard-Kacheln sind nicht mehr erreichbar, Menüeinträge werden ausgeblendet.',
         'effect_extensions' => 'Listener, Knöpfe in Datenansichten, Prüfregeln und Formelfunktionen wirken nicht; geplante Aufgaben seiner Arten werden übersprungen.',
@@ -57,6 +57,7 @@ return [
     ],
     'actions' => [
         'adopt' => 'Menüeinträge anlegen',
+        'adopt_heading' => 'Sollen die Menüeinträge angelegt werden?',
         'adopt_help' => 'Legt die vorgeschlagenen Einträge an, die es noch nicht gibt. Danach lassen sie sich wie alle Menüeinträge verschieben und umbenennen; sichtbar sind sie für Rollen mit dem jeweiligen Recht.',
         'adopted' => ':count Menüeinträge angelegt.',
     ],

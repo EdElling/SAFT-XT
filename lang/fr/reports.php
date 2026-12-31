@@ -148,10 +148,9 @@ return [
         'base_unlinked' => 'Non liée à « :table »',
         'base_unlinked_help' => 'Non accessible depuis « :table » par des liaisons. Pour une autre table, utilisez d’abord « Annuler la sélection ».',
         'base_reset' => 'Annuler la sélection',
-        'clear_base_heading' => 'Annuler la sélection ?',
-        'change_base_heading' => 'Changer de table de base ?',
+        'clear_base_heading' => 'Voulez-vous annuler la sélection ?',
+        'change_base_heading' => 'Voulez-vous changer de table de base ?',
         'change_base_description' => 'Les lignes, colonnes, valeurs et filtres du rapport seront vidés.',
-        'change_base_confirm' => 'Continuer',
         'base_kinds' => [
             'internal' => 'Table SAFT',
             'external' => 'pas encore d’instantané',

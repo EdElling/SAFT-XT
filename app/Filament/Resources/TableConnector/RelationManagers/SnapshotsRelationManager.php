@@ -16,6 +16,7 @@ use App\Models\DataSnapshot;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Support\AppLocale;
 use App\Tasks\SnapshotSchedules;
 use App\Tasks\Types\SnapshotRefreshTask;
 use Filament\Actions\Action;
@@ -197,6 +198,7 @@ class SnapshotsRelationManager extends RelationManager
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->modalHeading(__('snapshots.delete_all_heading'))
                     ->modalDescription(__('snapshots.delete_all_description'))
                     ->authorize(fn (): bool => $this->allowed('update'))
                     ->visible(fn (): bool => $this->ownerTable()->snapshots()->exists())
@@ -211,6 +213,7 @@ class SnapshotsRelationManager extends RelationManager
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->modalHeading(fn (DataSnapshot $record): string => __('snapshots.delete_heading', ['time' => AppLocale::dateTime($record->started_at) ?? '–']))
                     ->authorize(fn (): bool => $this->allowed('update'))
                     ->action(function (DataSnapshot $record): void {
                         app(SnapshotService::class)->delete($record, self::user());

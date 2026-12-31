@@ -87,6 +87,7 @@ class Dashboard extends BaseDashboard
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('gray')
                 ->requiresConfirmation()
+                ->modalHeading(__('dashboard.layout.reset_heading'))
                 ->modalDescription(__('dashboard.layout.reset_description'))
                 ->visible(fn (): bool => $this->editing)
                 ->action(function (): void {

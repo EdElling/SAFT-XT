@@ -113,7 +113,7 @@ class BulkUndoUiTest extends DynamicDataTestCase
 
         Livewire::test(DynamicDataPage::class, ['table' => 'kurse'])
             ->mountAction(BulkUndoActions::UNDO, ['head' => $head->id])
-            ->assertMountedActionModalSee('Sammeländerung rückgängig machen?')
+            ->assertMountedActionModalSee('Sammeländerung rückgängig machen')
             ->assertMountedActionModalSee('Datensätze, bei denen ein geändertes Feld seither einen anderen Wert hat, bleiben ganz stehen.')
             ->callMountedAction()
             ->assertNotified('3 Datensätze zurückgenommen.');
@@ -161,7 +161,7 @@ class BulkUndoUiTest extends DynamicDataTestCase
             ->test(DynamicDataPage::class, ['table' => 'kurse'])
             ->call('mountDefaultActions')
             ->assertSet('mountedActions.0.name', BulkUndoActions::UNDO)
-            ->assertMountedActionModalSee('Sammeländerung rückgängig machen?');
+            ->assertMountedActionModalSee('Sammeländerung rückgängig machen');
 
         $this->actingAs($this->userWithPermissions(['data.kurse.view', 'data.kurse.update']));
         Livewire::test(DynamicDataPage::class, ['table' => 'kurse'])

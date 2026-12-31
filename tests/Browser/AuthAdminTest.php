@@ -96,8 +96,8 @@ class AuthAdminTest extends DuskTestCase
             $this->assertTrue($provider->fresh()->is_enabled);
 
             $browser->visit("/admin/identity-providers/{$provider->slug}/edit")->waitFor($this->field('is_enabled'), 15);
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('letzte aktive', 15);
+            $this->clickVisibleButton($browser, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')->waitForText('letzte aktive', 15);
             $this->assertNotNull(IdentityProvider::query()->find($provider->id));
         });
     }
@@ -166,8 +166,8 @@ class AuthAdminTest extends DuskTestCase
             $this->login($browser, self::ADMIN)->visit("/admin/identity-providers/{$provider->slug}/edit")
                 ->waitForText('SP-Zertifikat erzeugen', 15);
 
-            $this->clickVisibleButton($browser, 'SP-Zertifikat erzeugen')->waitForText('Bestätigen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Bestätigen')->waitForText('bitte speichern', 15);
+            $this->clickVisibleButton($browser, 'SP-Zertifikat erzeugen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')->waitForText('bitte speichern', 15);
 
             $this->assertStringContainsString('BEGIN CERTIFICATE', (string) $browser->value($this->field('settings.sp_certificate')));
             $this->assertStringContainsString('PRIVATE KEY', (string) $browser->value($this->field('new_secrets.sp_private_key')));

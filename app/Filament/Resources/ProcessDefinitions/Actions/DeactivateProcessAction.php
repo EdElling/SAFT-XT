@@ -24,6 +24,7 @@ final class DeactivateProcessAction
             ->color('danger')
             ->visible(static fn (ProcessDefinition $record): bool => $record->is_active && (auth()->user()?->can('deactivate', $record) ?? false))
             ->requiresConfirmation()
+            ->modalHeading(static fn (ProcessDefinition $record): string => __('processes.ui.actions.deactivate_heading', ['name' => $record->displayName()]))
             ->modalDescription(__('processes.ui.actions.deactivate_confirm'))
             ->action(static function (ProcessDefinition $record): void {
                 $user = auth()->user();

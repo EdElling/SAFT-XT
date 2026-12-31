@@ -146,6 +146,7 @@ class CustomFieldsRelationManager extends RelationManager
                     ->visible(fn (CustomField $record): bool => NumberBackfillWork::pending($record) > 0)
                     ->authorize(fn (CustomField $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->requiresConfirmation()
+                    ->modalHeading(__('numbering.counter.backfill_heading'))
                     // Mit „Vergeben, wenn“ (N3): nur die, bei denen die Bedingung zutrifft.
                     ->modalDescription(fn (CustomField $record): string => ($condition = (string) ($record->optionsArray()[NumberCondition::OPTION] ?? '')) === ''
                         ? trans_choice('numbering.counter.backfill_confirm', $count = NumberBackfillWork::pending($record), ['count' => $count])
@@ -163,6 +164,8 @@ class CustomFieldsRelationManager extends RelationManager
                     ->disabled(fn (CustomField $record): bool => $record->is_active && self::deactivateHint($record) !== null)
                     ->tooltip(fn (CustomField $record): ?string => $record->is_active ? self::deactivateHint($record) : null)
                     ->requiresConfirmation(fn (CustomField $record): bool => $record->is_active)
+                    // Aktivieren ohne Rückfrage: Eine Überschrift allein würde schon einen Dialog öffnen.
+                    ->modalHeading(fn (CustomField $record): ?string => $record->is_active ? __('tables.fields.deactivate_heading', ['name' => $record->label]) : null)
                     ->modalDescription(fn (CustomField $record): ?string => $record->is_active
                         ? __('tables.fields.deactivate_help')
                         : null)

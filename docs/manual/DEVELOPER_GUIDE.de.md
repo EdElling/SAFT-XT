@@ -425,7 +425,10 @@ wählt. Danach sind es gewöhnliche Menüeinträge, die sich verschieben und umb
   bleiben gespeichert, auch wenn die Installation sie nicht anbietet.
 - **Views** unter `resources/views/` heissen `view('<id>::<name>')`.
 - **Nachfragen** vor dem Löschen, Abbrechen oder Verwerfen stellen Sie als Filament-Aktion mit
-  `requiresConfirmation()` (Überschrift als Frage, Folge in `modalDescription`), nie mit `wire:confirm`: Das Fenster
+  `requiresConfirmation()` (`modalHeading` als Ja/Nein-Frage „Soll … werden?“, Folge in `modalDescription`). Die Knöpfe
+  **Ja** und **Nein** setzt SAFT selbst; geben Sie ihnen keine eigene Beschriftung. Hat der Dialog Eingaben, eine Auswahl
+  oder eine Vorschau, ist er keine Frage: Überschrift ohne Fragezeichen und mit `modalSubmitActionLabel()` ein Knopf, der
+  die Tat nennt; daneben steht „Abbrechen“. Nie `wire:confirm` verwenden: Das Fenster
   des Browsers zeigt die Adresse des Servers und Knöpfe in der Sprache des Browsers. Eine Livewire-Komponente
   ausserhalb einer Filament-Seite braucht dafür `HasActions`/`HasSchemas` und `<x-filament-actions::modals />` in der
   View. Der Architekturtest prüft auch die Views der Plugins

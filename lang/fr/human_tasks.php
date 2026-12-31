@@ -46,7 +46,7 @@ return [
         'input' => 'Remplir',
         'input_submit' => 'Envoyer',
         'done' => 'Effectuée',
-        'done_heading' => 'Marquer la tâche comme effectuée',
+        'done_heading' => 'Voulez-vous marquer la tâche comme effectuée ?',
         'open_instance' => 'Ouvrir l’instance',
     ],
     'notifications' => [

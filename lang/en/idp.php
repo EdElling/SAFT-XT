@@ -37,6 +37,7 @@ return [
         'sp_entity_id_default' => 'Default: SP metadata URL',
         'sign_requests' => 'Sign AuthnRequests',
         'generate' => 'Generate SP certificate',
+        'generate_heading' => 'Do you want to generate a new SP certificate?',
         'generate_help' => 'Creates a new self-signed certificate (RSA 2048, 10 years). A previous certificate must then also be replaced at the IdP.',
         'generated' => 'Certificate created – please save.',
         'sp_certificate' => 'SP certificate (public)',

@@ -58,6 +58,7 @@ return [
         'customize' => 'Customize dashboard',
         'done' => 'Done',
         'reset' => 'Restore default',
+        'reset_heading' => 'Do you want to restore the default?',
         'reset_description' => 'Order, columns and hidden cards are reset to the default.',
         'reset_done' => 'Dashboard reset to default',
         'help' => 'Drag cards by their handle: within a column, between columns or – reports – into the wide area below (full width there). The arrangement is saved immediately and applies on all devices.',

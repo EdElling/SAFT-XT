@@ -126,6 +126,7 @@ return [
         'confirm_lower' => 'Der Zählerstand wird gesenkt. Bitte bestätigen.',
         'log_attribute' => 'Zählerstand :period',
         'backfill' => 'Jetzt nummerieren',
+        'backfill_heading' => 'Sollen die fehlenden Nummern jetzt vergeben werden?',
         'backfill_confirm' => '{1} 1 Datensatz ohne Nummer bekommt jetzt eine, nach dem Bezugsdatum.|[2,*] :count Datensätze ohne Nummer bekommen jetzt eine, in der Reihenfolge des Bezugsdatums.',
         'backfill_confirm_condition' => '{1} 1 Datensatz hat keine Nummer. Er bekommt jetzt eine, wenn „:condition“ zutrifft.|[2,*] :count Datensätze haben keine Nummer. Die, bei denen „:condition“ zutrifft, bekommen jetzt eine, in der Reihenfolge des Bezugsdatums.',
         'backfill_started' => 'Nummern werden vergeben',

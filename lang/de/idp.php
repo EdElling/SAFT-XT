@@ -37,6 +37,7 @@ return [
         'sp_entity_id_default' => 'Standard: SP-Metadaten-URL',
         'sign_requests' => 'AuthnRequests signieren',
         'generate' => 'SP-Zertifikat erzeugen',
+        'generate_heading' => 'Soll ein neues SP-Zertifikat erzeugt werden?',
         'generate_help' => 'Erzeugt ein neues selbstsigniertes Zertifikat (RSA 2048, 10 Jahre). Ein bisheriges Zertifikat muss danach auch beim IdP ersetzt werden.',
         'generated' => 'Zertifikat erzeugt – bitte speichern.',
         'sp_certificate' => 'SP-Zertifikat (öffentlich)',

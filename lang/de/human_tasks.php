@@ -46,7 +46,7 @@ return [
         'input' => 'Ausfüllen',
         'input_submit' => 'Absenden',
         'done' => 'Erledigt',
-        'done_heading' => 'Aufgabe als erledigt markieren',
+        'done_heading' => 'Soll die Aufgabe als erledigt markiert werden?',
         'open_instance' => 'Zur Instanz',
     ],
     'notifications' => [

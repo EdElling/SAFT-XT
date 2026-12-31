@@ -65,12 +65,13 @@ return [
     'actions' => [
         'connect' => 'Tabelle anbinden',
         'disconnect' => 'Anbindung entfernen',
-        'disconnect_heading' => 'Anbindung entfernen',
+        'disconnect_heading' => 'Soll die Anbindung entfernt werden?',
         'disconnect_description' => 'Entfernt die Tabelle aus SAFT: Einstellungen, Rechte und Menüeinträge. Die externe Datenbank bleibt unverändert.',
         'refresh' => 'Neu einlesen',
         'refresh_heading' => 'Schema neu einlesen',
         'refresh_submit' => 'Übernehmen',
         'remove_missing' => 'Endgültig entfernen',
+        'remove_missing_heading' => 'Soll die Spalte „:name“ endgültig entfernt werden?',
         'remove_missing_description' => 'Entfernt die Spalte aus den Einstellungen in SAFT. Die externe Datenbank bleibt unverändert.',
     ],
     'errors' => [

@@ -148,10 +148,9 @@ return [
         'base_unlinked' => 'Not linked to “:table”',
         'base_unlinked_help' => 'Not reachable from “:table” through relations. To choose another table, use “Clear selection” first.',
         'base_reset' => 'Clear selection',
-        'clear_base_heading' => 'Clear selection?',
-        'change_base_heading' => 'Change base table?',
+        'clear_base_heading' => 'Do you want to clear the selection?',
+        'change_base_heading' => 'Do you want to change the base table?',
         'change_base_description' => 'The report\'s rows, columns, values and filters will be cleared.',
-        'change_base_confirm' => 'Continue',
         'base_kinds' => [
             'internal' => 'SAFT table',
             'external' => 'no data snapshot yet',

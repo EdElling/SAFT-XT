@@ -58,6 +58,7 @@ return [
         'customize' => 'Personnaliser le tableau de bord',
         'done' => 'Terminé',
         'reset' => 'Rétablir par défaut',
+        'reset_heading' => 'Voulez-vous rétablir la disposition par défaut ?',
         'reset_description' => 'L’ordre, les colonnes et les cartes masquées sont réinitialisés.',
         'reset_done' => 'Tableau de bord réinitialisé',
         'help' => 'Faites glisser les cartes par leur poignée : dans une colonne, entre les colonnes ou – rapports – dans la zone large en bas (pleine largeur). La disposition est enregistrée immédiatement et s’applique sur tous les appareils.',

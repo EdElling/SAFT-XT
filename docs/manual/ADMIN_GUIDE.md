@@ -1125,7 +1125,7 @@ again. Every change is recorded in the change history; for the password only the
 > schemas and tables. Nobody receives the permissions "Database connections: view/create/edit/delete"
 > automatically; anyone allowed to create connections can address any server.
 
-**Deleting:** If no tables are linked through the connection, the usual confirmation is enough. Otherwise the dialog
+**Deleting:** If no tables are linked through the connection, the usual question with **Yes** or **No** is enough. Otherwise the dialog
 **"Delete connection"** lists all affected tables (name in SAFT, label, external table, kind) and asks what happens to
 them:
 

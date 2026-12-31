@@ -124,14 +124,14 @@ class SystemTest extends DuskTestCase
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN)->visit('/admin/data/kunden');
             $this->openDetails($browser, 'ACME GmbH');
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitFor('.fi-no-notification', 15)->pause(7000)
+            $this->clickVisibleButton($browser, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')->waitFor('.fi-no-notification', 15)->pause(7000)
                 ->assertPresent('.fi-no-notification')
                 ->click('.fi-no-notification button')
                 ->waitUntilMissing('.fi-no-notification', 15);
 
             // Die Rückfrage bleibt nach der Löschsperre offen und lässt sich normal schließen.
-            $this->clickVisibleButton($browser, 'Abbrechen')->pause(600);
+            $this->clickVisibleButton($browser, 'Nein')->pause(600);
             $this->clickVisibleButton($browser, 'Schliessen')->pause(600);
             $this->clickRow($browser, 'Beta AG')->waitFor('tr.saft-row-selected', 15)->assertSeeIn('tr.saft-row-selected', 'Beta AG');
         });

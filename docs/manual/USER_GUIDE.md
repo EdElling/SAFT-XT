@@ -143,6 +143,10 @@ other people's or shared devices.
   close the page: the job continues in the background, and the bell tells you when it is done or has failed.
   **Cancel** ends it after the current step. If a job produces a file, download it with **Download result** – it stays
   available for 24 hours, even if you already downloaded it directly.
+- **Confirmations:** before SAFT does something with consequences, such as deleting, cancelling or approving, a dialog
+  asks a question, e.g. “Do you want to cancel the run?”. **Yes** does it; **No** closes the dialog and nothing
+  happens. If you enter or choose something in the dialog, or if it shows a preview, the button says what will happen
+  instead, e.g. **Undo 2 records**, with **Cancel** next to it.
 
 - The **menu** is on the **left**. It only shows the areas you have permissions for. Under **Data** you find the
   tables, under **Administration** the management functions. Entries with an arrow **›** on the right are submenus
@@ -321,7 +325,7 @@ buttons at the end of the row – depending on the screen width:
 | **Edit** (pencil) | Opens the input form as a window; **Save** or **Cancel** leads straight back to the table. |
 | **Copy** (two sheets) | Opens “New record” with all values of the original; unique fields (e.g. item number) stay empty, computed ones are recalculated. Files and images are created as separate copies when saving. If records belong to it (e.g. the lines of an order), they are listed at the top under **Copy along** with a preselected tick – remove it to leave them out. Needs the permission to create. |
 | **History** (clock) | Who changed what when, one line per field (e.g. “Status: New → Shipped”). The back arrow next to an entry “updated” undoes that change (see below). |
-| **Delete** (bin) | Deletes after a confirmation. |
+| **Delete** (bin) | Deletes after a question answered with **Yes** or **No**. |
 | **Restore** | For deleted records instead of “Edit” and “Delete”. |
 | Plugin icons | Functions from plugins, e.g. *Warehouse board*; the tooltip also names the plugin. |
 
@@ -1173,7 +1177,7 @@ table there is then a button with the name of the rule, such as **"Create confir
 the permission "Run rule: …".
 
 1. Click the button. A dialog says in words what the rule does, and for how many records.
-2. Confirm. SAFT then reports for how many records the rule was executed and how many were skipped because their
+2. Click **Yes**. SAFT then reports for how many records the rule was executed and how many were skipped because their
    precondition did not apply (such as "only confirmed enrolments").
 
 A click applies completely or not at all: if the rule fails for one record, nothing is saved for any of them, and the

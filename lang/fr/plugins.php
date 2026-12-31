@@ -42,8 +42,8 @@ return [
     'switch' => [
         'disable' => 'Désactiver',
         'enable' => 'Activer',
-        'disable_heading' => 'Désactiver « :plugin » ?',
-        'enable_heading' => 'Activer « :plugin » ?',
+        'disable_heading' => 'Voulez-vous désactiver « :plugin » ?',
+        'enable_heading' => 'Voulez-vous activer « :plugin » ?',
         'disable_intro' => 'Le plugin reste installé mais n’agit plus jusqu’à ce que vous le réactiviez :',
         'effect_pages' => 'Les pages et les tuiles du tableau de bord ne sont plus accessibles, les entrées de menu sont masquées.',
         'effect_extensions' => 'Les écouteurs, les boutons dans les vues de données, les règles de validation et les fonctions de formule ne s’appliquent pas ; les tâches planifiées de ses types sont ignorées.',
@@ -57,6 +57,7 @@ return [
     ],
     'actions' => [
         'adopt' => 'Créer les entrées de menu',
+        'adopt_heading' => 'Voulez-vous créer les entrées de menu ?',
         'adopt_help' => 'Crée les entrées proposées qui n’existent pas encore. Elles se déplacent et se renomment ensuite comme toute entrée de menu ; elles sont visibles pour les rôles disposant du droit correspondant.',
         'adopted' => ':count entrées de menu créées.',
     ],

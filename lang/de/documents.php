@@ -61,6 +61,7 @@ return [
         'sample' => 'Probeseite',
         'sample_help' => 'PDF mit Blindtext über zwei Seiten aus dem gespeicherten Stand',
         'reset' => 'Abweichungen entfernen',
+        'reset_heading' => 'Sollen die Abweichungen entfernt werden?',
         'reset_confirm' => 'Danach gilt für diese App wieder das Briefpapier der Installation. Hochgeladene Dateien der App werden gelöscht.',
         'reset_done' => 'Die App verwendet wieder das Briefpapier der Installation.',
         'saved' => 'Gespeichert',

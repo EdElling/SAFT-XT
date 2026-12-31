@@ -423,7 +423,7 @@ class DataEntryTest extends DuskTestCase
 
             $browser->clickAtXPath("//tr[contains(@class, 'fi-ta-row')][contains(., 'ACME AG')]//button[@aria-label='Löschen']")
                 ->waitFor('.fi-modal-window', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitUntilMissingText('ACME AG', 15);
         });
 
@@ -461,7 +461,7 @@ class DataEntryTest extends DuskTestCase
             $browser->clickAtXPath("//tr[contains(@class, 'fi-ta-row')][contains(., 'Rücknahme')]//button[@aria-label='Verlauf']")
                 ->waitFor('[data-history-undo]', 15)
                 ->click('[data-history-undo]')
-                ->waitForText('Änderung rückgängig machen?', 15)
+                ->waitForText('Änderung rückgängig machen', 15)
                 ->assertSee('Status: Erledigt → zurück auf In Arbeit')
                 ->assertSee('Aktiv: Ja → zurück auf Nein')
                 // Nur den Status zurücknehmen.

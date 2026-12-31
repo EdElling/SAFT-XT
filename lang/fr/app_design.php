@@ -201,7 +201,7 @@ return [
         'new' => 'Nouveau brouillon',
         'none' => 'Aucun brouillon.',
         'delete' => 'Supprimer le brouillon',
-        'delete_heading' => 'Supprimer le brouillon ?',
+        'delete_heading' => 'Voulez-vous supprimer le brouillon ?',
         'delete_confirm' => 'La conversation, le brouillon et le concept métier de ce brouillon seront supprimés.',
     ],
     'lines' => [
@@ -281,7 +281,7 @@ return [
         'latest' => 'Dernière création le :date par :person',
         'skipped' => '{1} :count ligne ignorée|[0,*] :count lignes ignorées',
         'remove' => 'Supprimer les données de test',
-        'remove_heading' => 'Supprimer les données de test ?',
+        'remove_heading' => 'Voulez-vous supprimer les données de test ?',
         'remove_confirm' => 'Toutes les données de test de cette application sont supprimées définitivement, aussi de la corbeille et même si elles ont été modifiées entre-temps. Les enregistrements de test vers lesquels pointe un enregistrement réel sont conservés.',
         'failed' => 'Données de test : non terminé',
         'done' => '{1} :count enregistrement de test créé.|[0,*] :count enregistrements de test créés.',

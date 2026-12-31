@@ -211,6 +211,7 @@ class ConnectedColumnsRelationManager extends RelationManager
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->modalHeading(fn (CustomField $record): string => __('table_connector.actions.remove_missing_heading', ['name' => $record->label]))
                     ->modalDescription(__('table_connector.actions.remove_missing_description'))
                     ->visible(fn (CustomField $record): bool => self::schemaState($record) === 'missing')
                     ->authorize(fn (): bool => $this->allowed('update'))

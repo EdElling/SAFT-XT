@@ -257,6 +257,7 @@ class IdentityProviderForm
                                 ->label(__('idp.saml.generate'))
                                 ->icon('heroicon-o-key')
                                 ->requiresConfirmation()
+                                ->modalHeading(__('idp.saml.generate_heading'))
                                 ->modalDescription(__('idp.saml.generate_help'))
                                 ->action(function (Set $set): void {
                                     $pair = Certificates::generateSelfSigned((string) parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'saml-sp');

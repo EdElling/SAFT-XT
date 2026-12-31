@@ -37,6 +37,7 @@ return [
         'sp_entity_id_default' => 'Predefinito: URL dei metadati SP',
         'sign_requests' => 'Firma le AuthnRequest',
         'generate' => 'Genera certificato SP',
+        'generate_heading' => 'Vuole generare un nuovo certificato SP?',
         'generate_help' => 'Crea un nuovo certificato autofirmato (RSA 2048, 10 anni). Un certificato precedente deve poi essere sostituito anche presso l’IdP.',
         'generated' => 'Certificato creato – salvare.',
         'sp_certificate' => 'Certificato SP (pubblico)',

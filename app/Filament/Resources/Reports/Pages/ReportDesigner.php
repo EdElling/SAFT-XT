@@ -229,7 +229,6 @@ class ReportDesigner extends Page
             ->requiresConfirmation()
             ->modalHeading(fn (): string => $this->pendingChange === 0 ? __('reports.ui.clear_base_heading') : __('reports.ui.change_base_heading'))
             ->modalDescription(__('reports.ui.change_base_description'))
-            ->modalSubmitActionLabel(__('reports.ui.change_base_confirm'))
             ->color('warning')
             ->action(function (): void {
                 $id = $this->pendingChange;

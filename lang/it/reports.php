@@ -148,10 +148,9 @@ return [
         'base_unlinked' => 'Non collegata a «:table»',
         'base_unlinked_help' => 'Non raggiungibile da «:table» tramite collegamenti. Per un\'altra tabella, prima «Annulla selezione».',
         'base_reset' => 'Annulla selezione',
-        'clear_base_heading' => 'Annullare la selezione?',
-        'change_base_heading' => 'Cambiare tabella di base?',
+        'clear_base_heading' => 'Vuole annullare la selezione?',
+        'change_base_heading' => 'Vuole cambiare tabella di base?',
         'change_base_description' => 'Righe, colonne, valori e filtri del report verranno svuotati.',
-        'change_base_confirm' => 'Continua',
         'base_kinds' => [
             'internal' => 'Tabella SAFT',
             'external' => 'ancora nessuna istantanea',

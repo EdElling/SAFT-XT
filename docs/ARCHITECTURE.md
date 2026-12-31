@@ -1765,6 +1765,16 @@ no. n".
     criticised twice in the acceptance of v0.16.0 (finding B4, runs 4d6f4e2, then #201). *Consequence:* Converted are
     cancelling a job (`WorkProgress`), deleting a conversation in help and the data assistant (shared action
     `ConfirmsConversationDelete`) and deleting a draft in the app designer. Plugin API unchanged at 1.19.
+    *Addendum B-266* (31 December 2026, EdElling/SAFT-XT-planung#247): Every plain confirmation is a yes/no question. The
+    heading reads “Do you want to …?” (de „Soll … werden?“, fr « Voulez-vous … ? », it «Vuole …?»), the buttons are
+    **Yes** and **No**. `AppServiceProvider::confirmWithYesAndNo()` sets the buttons centrally for every action with
+    `requiresConfirmation()`, including Filament's delete, restore and detach and those of plugins; their questions are
+    in `lang/vendor/filament-actions`. Dialogs with input, a choice or a preview (undo, removing an app, deleting a
+    connection with tables) are not a question: heading without a question mark, the button names the deed, next to
+    “Cancel”. The button on the run is still called “Cancel”. *Why:* The dialog “Cancel run?” showed “Cancel” and
+    “Confirm” side by side, and “Cancel” meant the opposite of the button that opens it. *Consequence:*
+    `ArchitectureTest::test_confirmations_are_yes_no_questions` requires a heading of its own for
+    `requiresConfirmation()`. Plugin API unchanged.
 
 69. **The assistant for runs works in the editor of the run: design mode, data level 0, apply instead of proposal**
     (9 December 2026, B-233, EdElling/SAFT-XT-planung#204; adds to nos. 51, 57 and 67). On “Create run”, “New personal

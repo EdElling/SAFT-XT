@@ -93,7 +93,7 @@ return [
         'add_heading' => 'Aggiungi persona al ruolo',
         'added' => ':name ha ricevuto il ruolo.',
         'remove' => 'Rimuovi',
-        'remove_heading' => 'Rimuovi :name',
+        'remove_heading' => 'Vuole rimuovere «:name» dal ruolo?',
         'remove_confirm' => ':name perde il ruolo «:role» e i diritti che concede.',
         'remove_self' => 'Si sta togliendo questo ruolo. Se le concede il diritto «Ruoli: assegnare», in seguito non potrà più gestire i membri; potrà annullarlo solo l’amministrazione centrale.',
         'removed' => ':name non ha più il ruolo.',

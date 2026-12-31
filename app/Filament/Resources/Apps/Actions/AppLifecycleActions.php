@@ -38,6 +38,7 @@ final class AppLifecycleActions
             ->color('warning')
             ->visible(fn (App $record): bool => $record->is_active && Gate::allows('update', $record))
             ->requiresConfirmation()
+            ->modalHeading(fn (App $record): string => __('apps.lifecycle.deactivate_heading', ['name' => $record->displayName()]))
             ->modalDescription(fn (App $record): string => __('apps.lifecycle.deactivate_confirm', ['name' => (string) $record->name])
                 // Genutzte Schnittstelle (Etappe 5): verweisende Felder anderer Apps zeigen danach „nicht verfügbar“.
                 .(($used = array_merge([], ...array_column(app(AppInterfaces::class)->offeredBy($record), 'usages'))) === []
@@ -56,6 +57,7 @@ final class AppLifecycleActions
             ->color('success')
             ->visible(fn (App $record): bool => ! $record->is_active && ! $record->removalPending() && Gate::allows('update', $record))
             ->requiresConfirmation()
+            ->modalHeading(fn (App $record): string => __('apps.lifecycle.activate_heading', ['name' => $record->displayName()]))
             ->action(function (App $record): void {
                 $record->update(['is_active' => true]);
                 Notification::make()->success()->title(__('apps.lifecycle.activated', ['name' => (string) $record->name]))->send();

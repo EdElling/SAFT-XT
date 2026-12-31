@@ -126,6 +126,7 @@ return [
         'confirm_lower' => 'Le compteur va être baissé. Veuillez confirmer.',
         'log_attribute' => 'Compteur :period',
         'backfill' => 'Numéroter maintenant',
+        'backfill_heading' => 'Voulez-vous attribuer maintenant les numéros manquants ?',
         'backfill_confirm' => '{1} 1 enregistrement sans numéro en reçoit un maintenant, selon la date de référence.|[2,*] :count enregistrements sans numéro en reçoivent un maintenant, dans l’ordre de la date de référence.',
         'backfill_confirm_condition' => '{1} 1 enregistrement n’a pas de numéro. Il en reçoit un maintenant si « :condition » est vrai.|[2,*] :count enregistrements n’ont pas de numéro. Ceux pour lesquels « :condition » est vrai en reçoivent un maintenant, dans l’ordre de la date de référence.',
         'backfill_started' => 'Attribution des numéros en cours',

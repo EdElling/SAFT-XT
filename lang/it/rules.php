@@ -107,10 +107,8 @@ return [
         'forbidden' => 'Non può eseguire questo pulsante.',
         'inactive' => 'La regola «:rule» non è attiva o non è approvata.',
         'too_many' => 'Al massimo :max record alla volta.',
-        'confirm_heading' => ':name',
-        'confirm_count' => '{1} Eseguire per 1 record?|[2,*] Eseguire per :count record?',
+        'confirm_heading' => '{1} Vuole eseguire «:name» per questo record?|[2,*] Vuole eseguire «:name» per :count record?',
         'confirm_note' => 'Tutto avviene in un unico passo: se un record non riesce, non viene modificato nulla. Le notifiche non si possono annullare.',
-        'submit' => 'Esegui',
         'done' => 'Regola «:name» eseguita',
         'result' => 'Eseguita per :executed, saltati :skipped (condizione preliminare non soddisfatta).',
         'none' => 'Regola «:name» non eseguita',
@@ -208,9 +206,8 @@ return [
             'more_after' => 'Per creare o modificare record e inviare messaggi, scegliere il momento «dopo il salvataggio».',
             'more_before' => 'Per impostare campi di questo record o impedire il salvataggio, scegliere il momento «prima del salvataggio».',
             'phase_change' => [
-                'heading' => 'Cambiare momento?',
+                'heading' => 'Vuole cambiare momento?',
                 'description' => 'Le azioni di questa regola valgono solo per il momento attuale e saranno rimosse.',
-                'submit' => 'Cambiare',
             ],
             'events' => 'Evento',
             'event_options' => [

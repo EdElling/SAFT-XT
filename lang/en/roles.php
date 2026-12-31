@@ -93,7 +93,7 @@ return [
         'add_heading' => 'Add person to role',
         'added' => ':name now has the role.',
         'remove' => 'Remove',
-        'remove_heading' => 'Remove :name',
+        'remove_heading' => 'Do you want to remove “:name” from the role?',
         'remove_confirm' => ':name loses the role “:role” and the permissions it grants.',
         'remove_self' => 'You are removing this role from yourself. If it grants you “Roles: assign”, you can no longer manage members afterwards; only central administration can then undo this.',
         'removed' => ':name no longer has the role.',

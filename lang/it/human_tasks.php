@@ -46,7 +46,7 @@ return [
         'input' => 'Compila',
         'input_submit' => 'Invia',
         'done' => 'Svolto',
-        'done_heading' => 'Segna il compito come svolto',
+        'done_heading' => 'Vuole segnare il compito come svolto?',
         'open_instance' => 'Apri l’istanza',
     ],
     'notifications' => [

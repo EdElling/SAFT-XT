@@ -485,8 +485,8 @@ class CascadeTest extends DuskTestCase
 
             $this->mobile($browser)->clickAtXPath("(//table[contains(@class, 'fi-ta-table')])[2]//tr[contains(., 'B-100')]//button[contains(., 'Details')]")
                 ->waitForText('Schliessen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText('Bestellungen: B-100', 15);
+            $this->clickVisibleButton($browser, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText('Bestellungen: B-100', 15);
 
             // Die Detailtabelle wird nach dem Löschen neu gezeichnet: warten, bis nur noch der Kunde markiert ist.
             $browser->waitUsing(15, 100, fn (): bool => count($this->selectedRows($browser)) === 1);

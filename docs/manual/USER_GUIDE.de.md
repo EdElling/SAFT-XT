@@ -149,6 +149,10 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   Die Arbeit läuft im Hintergrund weiter, und die Glocke meldet, wenn sie fertig oder fehlgeschlagen ist.
   **Abbrechen** beendet sie nach dem laufenden Schritt. Liefert eine Arbeit eine Datei, laden Sie sie mit **Ergebnis
   herunterladen** – sie bleibt 24 Stunden verfügbar, auch wenn Sie sie schon direkt heruntergeladen haben.
+- **Nachfragen:** Bevor SAFT etwas mit Folgen ausführt, etwa löschen, abbrechen oder freigeben, stellt ein Dialog eine
+  Frage, z. B. „Soll der Lauf abgebrochen werden?“. **Ja** führt es aus; **Nein** schliesst den Dialog, und nichts
+  geschieht. Geben Sie im Dialog etwas ein, wählen Sie etwas aus oder zeigt er eine Vorschau, nennt der Knopf
+  stattdessen, was geschieht, z. B. **2 Datensätze zurücknehmen**; daneben steht **Abbrechen**.
 
 - **Links** befindet sich das **Menü**. Es zeigt nur die Bereiche, für die Sie Rechte haben. Unter **Daten**
   finden Sie die Tabellen, unter **Administration** die Verwaltungsfunktionen. Einträge mit einem Pfeil **›** rechts sind
@@ -337,7 +341,7 @@ Bearbeitet wird über die Schaltflächen am Ende der Zeile – je nach Bildschir
 | **Bearbeiten** (Stift) | Öffnet das Eingabeformular als Fenster; **Speichern** bzw. **Abbrechen** führt direkt zurück zur Tabelle. |
 | **Kopieren** (zwei Blätter) | Öffnet „Neuer Datensatz“ mit allen Werten des Originals; eindeutige Felder (z. B. Artikelnummer) bleiben leer, berechnete werden neu gerechnet. Dateien und Bilder werden beim Speichern als eigene Kopien angelegt. Gehören Datensätze dazu (z. B. die Positionen einer Bestellung), stehen sie oben unter **Mitkopieren** als vorgewähltes Häkchen – zum Abwählen. Braucht das Recht zum Anlegen. |
 | **Verlauf** (Uhr) | Wer wann was geändert hat, je Feld eine Zeile (z. B. „Status: Neu → Versendet“). Mit dem Pfeil zurück bei einem Eintrag „geändert“ machen Sie diese Änderung rückgängig (siehe unten). |
-| **Löschen** (Papierkorb) | Löscht nach einer Sicherheitsfrage. |
+| **Löschen** (Papierkorb) | Löscht nach einer Nachfrage mit **Ja** oder **Nein**. |
 | **Wiederherstellen** | Bei gelöschten Datensätzen statt „Bearbeiten“ und „Löschen“. |
 | Plugin-Symbole | Funktionen aus Plugins, z. B. *Lager-Tafel*; der Tooltip nennt auch das Plugin. |
 
@@ -1251,7 +1255,7 @@ haben, über der Tabelle steht dann ein Knopf mit dem Namen der Regel, etwa **�
 wenn Ihre Rolle das Recht „Regel ausführen: …“ hat.
 
 1. Klicken Sie auf den Knopf. Ein Dialog sagt in Worten, was die Regel tut, und für wie viele Datensätze.
-2. Bestätigen Sie. SAFT meldet danach, für wie viele Datensätze die Regel ausgeführt wurde und wie viele übersprungen
+2. Klicken Sie auf **Ja**. SAFT meldet danach, für wie viele Datensätze die Regel ausgeführt wurde und wie viele übersprungen
    wurden, weil ihre Voraussetzung nicht zutraf (etwa „nur bestätigte Anmeldungen“).
 
 Ein Klick gilt ganz oder gar nicht: Scheitert die Regel bei einem Datensatz, wird für keinen etwas gespeichert, und die

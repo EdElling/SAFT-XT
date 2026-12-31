@@ -54,6 +54,7 @@ final class ProcessRequestActions
             ->color('gray')
             ->visible(static fn (ProcessDefinition $record): bool => $record->hasOpenRequest() && $record->owner_id === auth()->id())
             ->requiresConfirmation()
+            ->modalHeading(__('processes.ui.request.withdraw_heading'))
             ->action(static fn (ProcessDefinition $record) => self::run(
                 static fn (User $user) => app(ProcessRequests::class)->withdraw($record, $user),
                 __('processes.ui.request.withdrawn'),
@@ -68,6 +69,7 @@ final class ProcessRequestActions
             ->color('success')
             ->visible(static fn (ProcessDefinition $record): bool => $record->hasOpenRequest() && ($user = auth()->user()) instanceof User && ProcessRequests::canDecide($user, $record))
             ->requiresConfirmation()
+            ->modalHeading(__('processes.ui.request.accept_heading'))
             ->modalDescription(__('processes.ui.request.accept_help'))
             ->action(static function (ProcessDefinition $record, Action $action): void {
                 $copy = self::run(static fn (User $user) => app(ProcessRequests::class)->accept($record, $user), __('processes.ui.request.accepted'));

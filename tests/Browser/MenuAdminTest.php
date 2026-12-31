@@ -290,7 +290,7 @@ class MenuAdminTest extends DuskTestCase
             $browser->clickAtXPath("//tr[contains(@class, 'fi-ta-row')][contains(., 'Alte Gruppe')][not(contains(., 'Altes Kind'))]//button[contains(., 'Löschen') or @aria-label='Löschen']")
                 ->waitForText('Untergeordnete Einträge werden ebenfalls gelöscht', 15)
                 ->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitUsing(15, 100, static fn (): bool => Menu::query()->where('label->de', 'Alte Gruppe')->doesntExist());
             $browser->visit('/admin')->waitFor(self::SELECTOR_SIDEBAR, 15)->assertDontSeeIn(self::SELECTOR_SIDEBAR, 'Altes Kind');
         });

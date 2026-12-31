@@ -404,7 +404,7 @@ class DataAssistantTest extends DynamicDataTestCase
         $this->actingAs($user);
         $own = Livewire::test(AssistantChat::class)
             ->assertActionExists(TestAction::make('deleteConversation')->arguments(['id' => $session->id]),
-                static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Unterhaltung löschen?')
+                static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Soll die Unterhaltung gelöscht werden?')
             ->mountAction(TestAction::make('deleteConversation')->arguments(['id' => $session->id]));
         $this->assertModelExists($session);
         $own->callMountedAction();

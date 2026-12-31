@@ -304,6 +304,8 @@ class AppDesignPage extends Page
             ->requiresConfirmation()
             ->modalHeading(__('app_design.drafts.delete_heading'))
             ->modalDescription(__('app_design.drafts.delete_confirm'))
+            ->modalIconColor('danger')
+            ->modalSubmitAction(fn (Action $action): Action => $action->color('danger'))
             ->extraAttributes(fn (array $arguments): array => ['data-design-draft-delete' => $arguments['id'] ?? null])
             ->action(fn (array $arguments) => $this->deleteDraft((int) ($arguments['id'] ?? 0)));
     }
@@ -997,7 +999,6 @@ class AppDesignPage extends Page
             ->requiresConfirmation()
             ->modalHeading(__('app_design.testdata.remove_heading'))
             ->modalDescription(__('app_design.testdata.remove_confirm'))
-            ->modalSubmitActionLabel(__('app_design.testdata.remove'))
             ->visible(fn (): bool => $this->testDataWorkId === null && $this->testDataService()->canRemove(auth()->user(), $this->record()))
             ->extraAttributes(['data-testdata-remove' => true])
             ->action(function (): void {

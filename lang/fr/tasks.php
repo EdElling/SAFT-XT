@@ -176,7 +176,8 @@ return [
     // Titel der Meldung nach „Jetzt ausführen“ bei erfolgreichem Lauf (neutral: das Ergebnis kann auch eine Warnung sein).
     'run_finished' => 'Exécutée',
     'run_now' => 'Exécuter maintenant',
-    'run_now_confirm' => 'Exécuter « :task » maintenant ? Le planning reste inchangé.',
+    'run_now_heading' => 'Voulez-vous exécuter « :task » maintenant ?',
+    'run_now_confirm' => 'Le planning reste inchangé.',
     'runs' => 'Exécutions',
     'missing_table' => 'La table n’existe plus.',
     'missing_process' => 'Le traitement n’existe plus.',

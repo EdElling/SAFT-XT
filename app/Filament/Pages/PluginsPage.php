@@ -300,7 +300,6 @@ class PluginsPage extends Page implements HasTable
                     ->requiresConfirmation()
                     ->modalHeading(fn (array $record): string => __('plugins.switch.disable_heading', ['plugin' => $record['label']]))
                     ->modalDescription(fn (array $record): HtmlString => self::disableEffects(app(PluginRegistry::class)->get($record['id'])))
-                    ->modalSubmitActionLabel(__('plugins.switch.disable'))
                     ->action(function (array $record): void {
                         abort_unless(self::canManage(), 403);
                         app(PluginStates::class)->disable($record['id']);
@@ -318,7 +317,6 @@ class PluginsPage extends Page implements HasTable
                     ->requiresConfirmation()
                     ->modalHeading(fn (array $record): string => __('plugins.switch.enable_heading', ['plugin' => $record['label']]))
                     ->modalDescription(__('plugins.switch.enable_help'))
-                    ->modalSubmitActionLabel(__('plugins.switch.enable'))
                     ->action(function (array $record): void {
                         abort_unless(self::canManage(), 403);
                         app(PluginStates::class)->enable($record['id']);
@@ -330,6 +328,7 @@ class PluginsPage extends Page implements HasTable
                     ->icon('heroicon-o-bars-3-bottom-left')
                     ->visible(fn (array $record): bool => $record['missing'] > 0 && self::canManage())
                     ->requiresConfirmation()
+                    ->modalHeading(__('plugins.actions.adopt_heading'))
                     ->modalDescription(__('plugins.actions.adopt_help'))
                     ->action(function (array $record): void {
                         abort_unless(self::canManage(), 403);

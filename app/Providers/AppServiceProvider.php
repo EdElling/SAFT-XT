@@ -73,6 +73,17 @@ use App\Support\LocaleSettings;
 use App\Tasks\TaskRegistry;
 use App\Work\WorkFinished;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\DetachAction;
+use Filament\Actions\DetachBulkAction;
+use Filament\Actions\DissociateAction;
+use Filament\Actions\DissociateBulkAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Filament\Schemas\Schema;
 use Filament\Support\Assets\Js;
@@ -267,6 +278,8 @@ class AppServiceProvider extends ServiceProvider
         // (HasTranslatedAttributes::normalizeLocale). Läuft beim Boot ohne Datenbank, darum der Startwert statt AppLocale::default().
         Translatable::fallback(fallbackLocale: (string) config('locales.default'), fallbackAny: true);
 
+        self::confirmWithYesAndNo();
+
         LanguageSwitch::configureUsing(static function (LanguageSwitch $switch): void {
             $switch
                 ->locales(AppLocale::active())
@@ -274,6 +287,31 @@ class AppServiceProvider extends ServiceProvider
                 ->visible(outsidePanels: true)
                 ->outsidePanelRoutes(['auth.login', 'auth.password-reset.request', 'auth.password-reset.reset']);
         });
+    }
+
+    /**
+     * Rückfragen sind Ja/Nein-Fragen (Nr. 68): Jede Aktion mit requiresConfirmation() bekommt die Knöpfe „Ja“ und „Nein“,
+     * auch in Plugins. Dialoge mit Eingabe behalten „Abbrechen“ und einen Knopf, der die Tat nennt.
+     */
+    private static function confirmWithYesAndNo(): void
+    {
+        $yes = static fn (Action $action): ?string => $action->isConfirmationRequired() ? __('common.yes') : null;
+        $no = static fn (Action $action): ?string => $action->isConfirmationRequired() ? __('common.no') : null;
+
+        Action::configureUsing(static function (Action $action) use ($yes, $no): void {
+            $action->modalSubmitActionLabel($yes)->modalCancelActionLabel($no);
+        });
+
+        // Diese Klassen setzen ihren Knopf („Löschen“ …) in setUp(), also nach der Vorgabe für Action.
+        foreach ([
+            DeleteAction::class, DeleteBulkAction::class, ForceDeleteAction::class, ForceDeleteBulkAction::class,
+            RestoreAction::class, RestoreBulkAction::class, DetachAction::class, DetachBulkAction::class,
+            DissociateAction::class, DissociateBulkAction::class,
+        ] as $class) {
+            $class::configureUsing(static function (Action $action) use ($yes): void {
+                $action->modalSubmitActionLabel($yes);
+            });
+        }
     }
 
     private static function useLocaleDateFormats(Table|Schema $component): void

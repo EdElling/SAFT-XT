@@ -28,6 +28,8 @@ trait ConfirmsConversationDelete
             ->modalHeading(__('help.delete_heading'))
             ->modalDescription(__('help.delete_confirm'))
             ->extraAttributes(fn (array $arguments): array => ['data-help-delete' => $arguments['id'] ?? null])
+            ->modalIconColor('danger')
+            ->modalSubmitAction(fn (Action $action): Action => $action->color('danger'))
             ->action(fn (array $arguments) => $this->deleteConversation((int) ($arguments['id'] ?? 0)));
     }
 }

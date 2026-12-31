@@ -39,18 +39,15 @@ class DeleteDatabaseConnectionAction
             ->modalHeading(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty()
                 ? __('filament-actions::delete.single.modal.heading', ['label' => $record->name])
                 : __('db_connections.delete.heading'))
-            ->modalDescription(fn (DatabaseConnection $record): ?string => self::tables($record)->isEmpty()
-                ? __('filament-actions::modal.confirmation')
-                : null)
             ->modalContent(fn (DatabaseConnection $record) => self::tables($record)->isEmpty() ? null : view('filament.db-connections.delete-tables', [
                 'tables' => self::tables($record),
                 'description' => trans_choice('db_connections.delete.description', self::tables($record)->count(), ['count' => self::tables($record)->count()]),
                 'allowed' => self::mayKeep($record) || self::mayDisconnect($record),
             ]))
             ->modalWidth(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty() ? 'md' : '3xl')
-            ->modalSubmitActionLabel(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty()
-                ? __('filament-actions::delete.single.modal.actions.delete.label')
-                : __('db_connections.delete.submit'))
+            // Mit angebundenen Tabellen eine Auswahl, keine Ja/Nein-Frage (Nr. 68): Der Knopf nennt die Tat.
+            ->modalSubmitActionLabel(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty() ? __('common.yes') : __('db_connections.delete.submit'))
+            ->modalCancelActionLabel(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty() ? __('common.no') : __('filament-actions::modal.actions.cancel.label'))
             ->modalSubmitAction(fn (Action $action, DatabaseConnection $record): Action => $action->disabled(self::tables($record)->isNotEmpty() && ! self::mayKeep($record) && ! self::mayDisconnect($record)))
             ->schema(fn (DatabaseConnection $record): array => self::tables($record)->isEmpty() ? [] : [
                 Radio::make('tables')

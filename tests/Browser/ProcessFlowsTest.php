@@ -106,7 +106,7 @@ class ProcessFlowsTest extends DuskTestCase
                 ->waitForText('nach einem Wartepunkt handelt er ohne Person', 10)
                 ->assertSee('Datensätze ändern: Rechnungen (record.update)')
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Freigeben')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText(__('processes.flow.approve_done', ['version' => 1]), 15);
 
             $this->assertSame(1, $definition->refresh()->current_version);
@@ -139,10 +139,10 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertSeeIn('[data-process-wake-at]', 'Danach läuft die Instanz von selbst weiter.')
                 ->assertMissing('[data-process-counters]')
                 ->click('[data-process-wake]')
-                ->waitForText('Wartezeit überspringen?', 10)
+                ->waitForText('Soll die Wartezeit übersprungen werden?', 10)
                 ->assertSee('Sie läuft sofort weiter, als wäre die Zeit um.')
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitFor('[data-process-monitor][data-status="done"]', 30)
                 ->assertSeeIn('[data-process-status]', 'Fertig')
                 ->assertMissing('[data-process-wake-at]');
@@ -401,9 +401,9 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertSee('Erledigen')
                 ->assertMissing('[data-process-task-link]');
             $this->clickVisibleButton($browser, 'Erledigt')
-                ->waitForText('Aufgabe als erledigt markieren', 10)
+                ->waitForText('Soll die Aufgabe als erledigt markiert werden?', 10)
                 ->pause(300);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Aufgabe erledigt', 15);
         });
 
@@ -521,7 +521,7 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertMissing('[data-process-wake]')
                 ->click('[data-process-cancel]')
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitFor('[data-process-monitor][data-status="cancelled"]', 30);
         });
 
@@ -552,10 +552,10 @@ class ProcessFlowsTest extends DuskTestCase
             app(RecordWriter::class)->update(DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($other), ['kennung' => 'K-2']);
 
             $browser->click('[data-process-retry]')
-                ->waitForText('Schritt wiederholen?', 10)
+                ->waitForText('Soll der Schritt wiederholt werden?', 10)
                 ->assertSee('Beheben Sie zuerst die Ursache')
                 ->pause(600);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitFor('[data-process-monitor][data-status="done"]', 30)
                 ->assertSeeIn('[data-process-status]', 'Fertig')
                 ->assertMissing('[data-process-retry-hint]')
@@ -587,7 +587,7 @@ class ProcessFlowsTest extends DuskTestCase
                 ->visit('/admin/process-instances/'.$caller->uuid)
                 ->waitFor('[data-process-monitor][data-status="done"]', 20);
             $this->clickVisibleButton($browser, 'Zurücknehmen')
-                ->waitForText('Prozess zurücknehmen?', 10)
+                ->waitForText('Prozess zurücknehmen', 10)
                 ->assertSeeIn('[data-process-undo-subprocesses]', 'Mit zurückgenommen wird 1 Unterprozess.')
                 ->pause(600);
             $this->clickVisibleButton($browser, '1 Datensatz zurücknehmen')
@@ -719,9 +719,9 @@ class ProcessFlowsTest extends DuskTestCase
                 ->assertSeeIn('[data-record-workflows]', 'Lea Leitung')
                 ->assertSeeIn('[data-record-workflows]', 'Wartet auf Aufgabe');
             $browser->click('[data-workflow-withdraw]')
-                ->waitForText('Workflow zurückziehen?', 10)
+                ->waitForText('Soll der Workflow zurückgezogen werden?', 10)
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Zurückziehen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('zurückgezogen', 15);
         });
 

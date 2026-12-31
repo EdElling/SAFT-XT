@@ -1175,7 +1175,7 @@ ancora testato». Ogni modifica figura nella cronologia; per la password solo il
 > gli schemi e le tabelle necessari. Nessuno riceve automaticamente i diritti «Connessioni ai database:
 > visualizzare/creare/modificare/eliminare»; chi può creare connessioni può contattare qualsiasi server.
 
-**Eliminare:** se tramite la connessione non sono collegate tabelle, basta la consueta conferma. Altrimenti la
+**Eliminare:** se tramite la connessione non sono collegate tabelle, basta la consueta domanda con **Sì** o **No**. Altrimenti la
 finestra **«Elimina connessione»** mostra tutte le tabelle interessate (nome in SAFT, etichetta, tabella esterna, tipo)
 e chiede cosa succede loro:
 

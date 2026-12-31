@@ -176,7 +176,8 @@ return [
     // Titel der Meldung nach „Jetzt ausführen“ bei erfolgreichem Lauf (neutral: das Ergebnis kann auch eine Warnung sein).
     'run_finished' => 'Ausgeführt',
     'run_now' => 'Jetzt ausführen',
-    'run_now_confirm' => '„:task“ jetzt ausführen? Der Zeitplan bleibt unverändert.',
+    'run_now_heading' => 'Soll „:task“ jetzt ausgeführt werden?',
+    'run_now_confirm' => 'Der Zeitplan bleibt unverändert.',
     'runs' => 'Läufe',
     'missing_table' => 'Die Tabelle gibt es nicht mehr.',
     'missing_process' => 'Den Lauf gibt es nicht mehr.',

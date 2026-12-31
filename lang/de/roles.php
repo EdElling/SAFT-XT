@@ -93,7 +93,7 @@ return [
         'add_heading' => 'Person zur Rolle hinzufügen',
         'added' => ':name hat die Rolle erhalten.',
         'remove' => 'Entfernen',
-        'remove_heading' => ':name entfernen',
+        'remove_heading' => 'Soll „:name“ aus der Rolle entfernt werden?',
         'remove_confirm' => ':name verliert die Rolle „:role“ und die Rechte, die sie gibt.',
         'remove_self' => 'Sie entziehen sich selbst diese Rolle. Gibt sie Ihnen das Recht „Rollen: zuweisen“, können Sie danach keine Mitglieder mehr verwalten; rückgängig machen kann es dann nur die zentrale Verwaltung.',
         'removed' => ':name hat die Rolle nicht mehr.',

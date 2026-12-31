@@ -99,7 +99,7 @@ class AssistantProposalPageTest extends ProcessTestCase
         $this->actingAs($user);
         Livewire::test(ProcessInstanceMonitor::class, ['instanceId' => $instance->id])
             ->assertActionExists('reject', static fn (Action $action): bool => $action->isConfirmationRequired()
-                && $action->getModalHeading() === 'Ausführung verwerfen?')
+                && $action->getModalHeading() === 'Soll die Ausführung verworfen werden?')
             ->callAction('reject');
 
         $this->assertSame(ProcessInstance::REJECTED, $instance->refresh()->status);

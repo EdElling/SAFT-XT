@@ -17,7 +17,7 @@ return [
     'retention' => 'Le conversazioni senza modifiche vengono eliminate dopo :days giorni.',
     'none' => 'Ancora nessuna conversazione.',
     'delete' => 'Eliminare la conversazione',
-    'delete_heading' => 'Eliminare la conversazione?',
+    'delete_heading' => 'Vuole eliminare la conversazione?',
     'delete_confirm' => 'Verrà eliminata definitivamente.',
     'disclaimer' => 'Le risposte dell’IA possono contenere errori – fanno fede i manuali.',
     'unavailable' => 'L’assistente di aiuto non è disponibile per te.',

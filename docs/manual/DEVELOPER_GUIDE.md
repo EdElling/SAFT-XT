@@ -417,7 +417,10 @@ Afterwards they are ordinary menu entries that can be moved and renamed. Step by
   languages are allowed and stay stored even if the installation does not offer them.
 - **Views** under `resources/views/` are called with `view('<id>::<name>')`.
 - **Confirmations** before deleting, cancelling or discarding are a Filament action with `requiresConfirmation()`
-  (heading as a question, consequence in `modalDescription`), never `wire:confirm`: the browser's window shows the
+  (`modalHeading` as a yes/no question “Do you want to …?”, consequence in `modalDescription`). SAFT sets the buttons
+  **Yes** and **No** itself; do not give them labels of your own. If the dialog has inputs, a choice or a preview, it is
+  not a question: a heading without a question mark and, with `modalSubmitActionLabel()`, a button that names the deed,
+  next to “Cancel”. Never use `wire:confirm`: the browser's window shows the
   server's address and buttons in the browser's language. A Livewire component outside a Filament page needs
   `HasActions`/`HasSchemas` and `<x-filament-actions::modals />` in its view for this. The architecture test also checks
   the plugins' views ([architecture decision no. 68](../ARCHITECTURE.md#10-decisions)).

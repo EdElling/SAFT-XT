@@ -381,6 +381,7 @@ class AppSettingsPage extends SettingsPage
                             ->icon('heroicon-o-key')
                             ->color('gray')
                             ->requiresConfirmation()
+                            ->modalHeading(__('settings.web_cron.renew_heading'))
                             ->modalDescription(__('settings.web_cron.renew_confirm'))
                             ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
                             ->action(fn () => $this->generateWebCronToken()),
@@ -389,6 +390,7 @@ class AppSettingsPage extends SettingsPage
                             ->icon('heroicon-o-trash')
                             ->color('danger')
                             ->requiresConfirmation()
+                            ->modalHeading(__('settings.web_cron.remove_heading'))
                             ->modalDescription(__('settings.web_cron.remove_confirm'))
                             ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
                             ->action(fn () => $this->removeWebCronToken()),

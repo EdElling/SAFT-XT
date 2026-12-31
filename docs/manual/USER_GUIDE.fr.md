@@ -153,6 +153,10 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   est terminé ou a échoué. **Annuler** l’arrête après l’étape en cours. Si un travail produit un fichier,
   téléchargez-le avec **Télécharger le résultat** – il reste disponible 24 heures, même si vous l’avez déjà téléchargé
   directement.
+- **Confirmations :** avant d’exécuter une action qui a des conséquences, comme supprimer, annuler ou approuver, SAFT
+  pose une question dans un dialogue, p. ex. « Voulez-vous annuler le traitement ? ». **Oui** l’exécute ; **Non** ferme
+  le dialogue et rien ne se passe. Si vous saisissez ou choisissez quelque chose dans le dialogue, ou s’il affiche un
+  aperçu, le bouton indique ce qui va se passer, p. ex. **Révoquer 2 enregistrements**, avec **Annuler** à côté.
 
 - **À gauche** se trouve le **menu**. Il n’affiche que les domaines pour lesquels vous avez des droits. Sous
   **Données** se trouvent les tables, sous **Administration** les fonctions de gestion. Les entrées
@@ -351,7 +355,7 @@ Les tableaux servent à la **lecture**. Un clic sur une ligne sélectionne l’e
 | **Modifier** (crayon) | Ouvre le formulaire de saisie dans une fenêtre ; **Sauvegarder les modifications** ou **Annuler** ramène directement au tableau. |
 | **Copier** (deux feuilles) | Ouvre « Nouvel enregistrement » avec toutes les valeurs de l’original ; les champs uniques (p. ex. numéro d’article) restent vides, les champs calculés sont recalculés. Fichiers et images sont créés comme copies distinctes à l’enregistrement. Si des enregistrements en font partie (p. ex. les lignes d’une commande), ils figurent en haut sous **Copier avec**, cochés d’avance – décochez pour les exclure. Nécessite le droit de créer. |
 | **Historique** (horloge) | Qui a modifié quoi et quand, une ligne par champ (p. ex. « Statut : Nouveau → Expédié »). La flèche de retour à côté d’une entrée « modifié » annule cette modification (voir ci-dessous). |
-| **Supprimer** (corbeille) | Supprime après une question de sécurité. |
+| **Supprimer** (corbeille) | Supprime après une question à laquelle vous répondez par **Oui** ou **Non**. |
 | **Restaurer** | Pour les enregistrements supprimés, à la place de « Modifier » et « Supprimer ». |
 | Icônes de plugins | Fonctions issues de plugins ; l’infobulle nomme aussi le plugin. |
 
@@ -1322,7 +1326,7 @@ avoir sélectionné des lignes, au-dessus du tableau figure alors un bouton port
 une confirmation »**. Vous le voyez si votre rôle dispose du droit « Exécuter la règle : … ».
 
 1. Cliquez sur le bouton. Un dialogue indique en mots ce que fait la règle, et pour combien d’enregistrements.
-2. Confirmez. SAFT indique ensuite pour combien d’enregistrements la règle a été exécutée et combien ont été ignorés
+2. Cliquez sur **Oui**. SAFT indique ensuite pour combien d’enregistrements la règle a été exécutée et combien ont été ignorés
    parce que leur condition préalable n’était pas remplie (p. ex. « seulement les inscriptions confirmées »).
 
 Un clic vaut entièrement ou pas du tout : si la règle échoue pour un enregistrement, rien n’est enregistré pour aucun,

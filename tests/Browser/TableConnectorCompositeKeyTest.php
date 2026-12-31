@@ -144,7 +144,7 @@ class TableConnectorCompositeKeyTest extends DuskTestCase
             $this->openDetails($browser, $name);
             $this->clickVisibleButton($browser, 'Löschen');
             $browser->waitForText('endgültig', 15);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->pause(1500);
         });
 

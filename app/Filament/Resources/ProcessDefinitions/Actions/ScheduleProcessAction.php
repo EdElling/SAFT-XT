@@ -46,6 +46,7 @@ final class ScheduleProcessAction
                     ->color('danger')
                     ->visible(app(ProcessSchedule::class)->personalTask($record) !== null)
                     ->requiresConfirmation()
+                    ->modalHeading(__('processes.ui.schedule.remove_heading'))
                     ->cancelParentActions()
                     ->action(static function () use ($record): void {
                         $user = auth()->user();

@@ -42,8 +42,8 @@ return [
     'switch' => [
         'disable' => 'Disattiva',
         'enable' => 'Attiva',
-        'disable_heading' => 'Disattivare «:plugin»?',
-        'enable_heading' => 'Attivare «:plugin»?',
+        'disable_heading' => 'Vuole disattivare «:plugin»?',
+        'enable_heading' => 'Vuole attivare «:plugin»?',
         'disable_intro' => 'Il plugin resta installato ma non ha più effetto finché non lo riattivi:',
         'effect_pages' => 'Le pagine e i riquadri della dashboard non sono più raggiungibili, le voci di menu vengono nascoste.',
         'effect_extensions' => 'Listener, pulsanti nelle viste dati, regole di convalida e funzioni di formula non si applicano; le attività pianificate dei suoi tipi vengono saltate.',
@@ -57,6 +57,7 @@ return [
     ],
     'actions' => [
         'adopt' => 'Crea voci di menu',
+        'adopt_heading' => 'Vuole creare le voci di menu?',
         'adopt_help' => 'Crea le voci proposte che non esistono ancora. In seguito si spostano e rinominano come ogni voce di menu; sono visibili ai ruoli con il diritto corrispondente.',
         'adopted' => ':count voci di menu create.',
     ],

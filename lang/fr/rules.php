@@ -107,10 +107,8 @@ return [
         'forbidden' => 'Vous n’avez pas le droit d’exécuter ce bouton.',
         'inactive' => 'La règle « :rule » n’est pas active ou pas approuvée.',
         'too_many' => 'Au plus :max enregistrements à la fois.',
-        'confirm_heading' => ':name',
-        'confirm_count' => '{1} Exécuter pour 1 enregistrement ?|[2,*] Exécuter pour :count enregistrements ?',
+        'confirm_heading' => '{1} Voulez-vous exécuter « :name » pour cet enregistrement ?|[2,*] Voulez-vous exécuter « :name » pour :count enregistrements ?',
         'confirm_note' => 'Tout se fait en une étape : si un enregistrement échoue, rien n’est modifié. Les notifications ne peuvent pas être annulées.',
-        'submit' => 'Exécuter',
         'done' => 'Règle « :name » exécutée',
         'result' => 'Exécutée pour :executed, ignorés :skipped (condition préalable non remplie).',
         'none' => 'Règle « :name » non exécutée',
@@ -208,9 +206,8 @@ return [
             'more_after' => 'Pour créer ou modifier des enregistrements et envoyer des messages, choisir le moment « après l’enregistrement ».',
             'more_before' => 'Pour remplir des champs de cet enregistrement ou empêcher l’enregistrement, choisir le moment « avant l’enregistrement ».',
             'phase_change' => [
-                'heading' => 'Changer de moment ?',
+                'heading' => 'Voulez-vous changer de moment ?',
                 'description' => 'Les actions de cette règle ne conviennent qu’au moment actuel et seront supprimées.',
-                'submit' => 'Changer',
             ],
             'events' => 'Événement',
             'event_options' => [

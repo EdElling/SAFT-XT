@@ -46,7 +46,7 @@ return [
         'input' => 'Fill in',
         'input_submit' => 'Submit',
         'done' => 'Done',
-        'done_heading' => 'Mark task as done',
+        'done_heading' => 'Do you want to mark the task as done?',
         'open_instance' => 'Open instance',
     ],
     'notifications' => [

@@ -53,7 +53,7 @@ class ScheduledTasksTest extends DuskTestCase
             $browser->clickAtXPath($row."//button[@aria-label='Jetzt ausführen']")
                 ->waitForText('Laufprotokoll bereinigen', 5)
                 ->pause(400);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Ausgeführt: Laufprotokoll bereinigen', 15);
 
             // Verlauf auf der Bearbeitungsseite.
@@ -220,7 +220,7 @@ class ScheduledTasksTest extends DuskTestCase
             // Erneuern fragt nach; das alte Token gilt danach nicht mehr.
             $this->clickVisibleButton($browser, 'Token erneuern')
                 ->waitForText('Das bisherige Token gilt sofort nicht mehr.', 15);
-            $this->clickVisibleButton($browser, 'Bestätigen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitForText('Neues Token – jetzt kopieren', 15);
             $renewed = (string) app(AppSettings::class)->refresh()->web_cron_token;
             $this->assertNotSame($token, $renewed);

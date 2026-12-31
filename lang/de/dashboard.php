@@ -58,6 +58,7 @@ return [
         'customize' => 'Dashboard anpassen',
         'done' => 'Fertig',
         'reset' => 'Standard wiederherstellen',
+        'reset_heading' => 'Soll der Standard wiederhergestellt werden?',
         'reset_description' => 'Reihenfolge, Spalten und ausgeblendete Karten werden auf den Standard zurückgesetzt.',
         'reset_done' => 'Dashboard auf Standard zurückgesetzt',
         'help' => 'Karten am Griff ziehen: innerhalb einer Spalte, zwischen den Spalten oder – Auswertungen – in den breiten Bereich unten (dort volle Breite). Die Anordnung wird sofort gespeichert und gilt auf allen Geräten.',

@@ -61,6 +61,7 @@ return [
         'sample' => 'Sample page',
         'sample_help' => 'PDF with dummy text over two pages, from the saved settings',
         'reset' => 'Remove deviations',
+        'reset_heading' => 'Do you want to remove the deviations?',
         'reset_confirm' => 'Afterwards this app uses the installation letterhead again. Files uploaded for the app are deleted.',
         'reset_done' => 'The app uses the installation letterhead again.',
         'saved' => 'Saved',

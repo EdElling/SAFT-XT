@@ -148,6 +148,10 @@ dispositivi altrui o condivisi.
   campanella vi avvisa quando è terminato o non è riuscito. **Annulla** lo termina dopo il passo in corso. Se un lavoro
   produce un file, scaricatelo con **Scarica il risultato** – resta disponibile 24 ore, anche se l’avete già scaricato
   direttamente.
+- **Conferme:** prima di eseguire qualcosa che ha conseguenze, come eliminare, annullare o approvare, SAFT pone una
+  domanda in una finestra, ad es. «Vuole interrompere l’elaborazione?». **Sì** lo esegue; **No** chiude la finestra e non
+  succede nulla. Se nella finestra inserite o scegliete qualcosa, o se mostra un’anteprima, il pulsante indica che cosa
+  succede, ad es. **Revoca 2 record**; accanto c’è **Annulla**.
 
 - **A sinistra** si trova il **menu**. Mostra solo le aree per le quali avete diritti. Sotto **Dati** trovate le
   tabelle, sotto **Amministrazione** le funzioni di gestione. Le voci con una freccia
@@ -333,7 +337,7 @@ Le tabelle servono alla **lettura**. Un clic su una riga seleziona il record (ve
 | **Modifica** (matita) | Apre il modulo di inserimento in una finestra; **Salva** o **Annulla** riporta direttamente alla tabella. |
 | **Copia** (due fogli) | Apre «Nuovo record» con tutti i valori dell’originale; i campi univoci (ad es. codice articolo) restano vuoti, quelli calcolati vengono ricalcolati. File e immagini vengono creati come copie proprie al salvataggio. Se ne fanno parte altri record (ad es. le righe di un ordine), compaiono in alto sotto **Copiare insieme** con una spunta preselezionata – toglierla per escluderli. Richiede il diritto di creare. |
 | **Cronologia** (orologio) | Chi ha modificato cosa e quando, una riga per campo (ad es. «Stato: Nuovo → Spedito»). La freccia indietro accanto a una voce «modificato» annulla quella modifica (vedi sotto). |
-| **Elimina** (cestino) | Elimina dopo una domanda di sicurezza. |
+| **Elimina** (cestino) | Elimina dopo una domanda a cui rispondete **Sì** o **No**. |
 | **Ripristina** | Per i record eliminati al posto di «Modifica» ed «Elimina». |
 | Icone dei plugin | Funzioni dei plugin; il tooltip nomina anche il plugin. |
 
@@ -1252,7 +1256,7 @@ righe, sopra la tabella c’è allora un pulsante con il nome della regola, p. e
 vostro ruolo ha il diritto «Esegui regola: …».
 
 1. Cliccate sul pulsante. Una finestra dice a parole che cosa fa la regola e per quanti record.
-2. Confermate. SAFT comunica poi per quanti record la regola è stata eseguita e quanti sono stati saltati perché la
+2. Cliccate su **Sì**. SAFT comunica poi per quanti record la regola è stata eseguita e quanti sono stati saltati perché la
    loro condizione preliminare non era soddisfatta (p. es. «solo iscrizioni confermate»).
 
 Un clic vale per intero o per niente: se la regola fallisce per un record, non viene salvato nulla per nessuno, e il

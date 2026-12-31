@@ -176,7 +176,8 @@ return [
     // Titel der Meldung nach „Jetzt ausführen“ bei erfolgreichem Lauf (neutral: das Ergebnis kann auch eine Warnung sein).
     'run_finished' => 'Completed',
     'run_now' => 'Run now',
-    'run_now_confirm' => 'Run ":task" now? The schedule stays unchanged.',
+    'run_now_heading' => 'Do you want to run “:task” now?',
+    'run_now_confirm' => 'The schedule stays unchanged.',
     'runs' => 'Runs',
     'missing_table' => 'The table no longer exists.',
     'missing_process' => 'The run no longer exists.',

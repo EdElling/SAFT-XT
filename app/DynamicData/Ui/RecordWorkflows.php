@@ -116,7 +116,6 @@ final class RecordWorkflows
             ->modalHeading(__('processes.record.withdraw_heading'))
             ->modalDescription(static fn (array $arguments, ?DynamicRecord $record): ?string => ($instance = $find($arguments, $record)) === null ? null
                 : __('processes.record.withdraw_confirm', ['name' => $instance->displayName()]))
-            ->modalSubmitActionLabel(__('processes.record.withdraw'))
             ->action(static function (array $arguments, ?DynamicRecord $record, Action $action) use ($find): void {
                 $user = auth()->user();
                 $instance = $find($arguments, $record);

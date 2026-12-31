@@ -58,6 +58,7 @@ return [
         'customize' => 'Personalizza dashboard',
         'done' => 'Fatto',
         'reset' => 'Ripristina predefinito',
+        'reset_heading' => 'Vuole ripristinare la disposizione predefinita?',
         'reset_description' => 'Ordine, colonne e schede nascoste vengono ripristinati.',
         'reset_done' => 'Dashboard ripristinata',
         'help' => 'Trascina le schede dalla maniglia: in una colonna, tra le colonne o – report – nell’area larga in basso (larghezza piena). La disposizione viene salvata subito e vale su tutti i dispositivi.',

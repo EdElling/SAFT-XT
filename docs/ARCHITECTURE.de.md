@@ -1830,6 +1830,16 @@ durch Nr. n“ markiert.
     andere Dialog; zweimal in der Abnahme v0.16.0 bemängelt (Befund B4, Läufe 4d6f4e2, dann #201). *Folge:* Umgestellt
     sind Arbeit abbrechen (`WorkProgress`), Unterhaltung löschen in Hilfe und Assistent · Daten (gemeinsame Aktion
     `ConfirmsConversationDelete`) und Entwurf löschen im App-Designer. Plugin-API unverändert 1.19.
+    *Nachtrag B-266* (31.12.2026, EdElling/SAFT-XT-planung#247): Jede reine Nachfrage ist eine Ja/Nein-Frage. Die
+    Überschrift lautet „Soll … werden?“ (en “Do you want to …?”, fr « Voulez-vous … ? », it «Vuole …?»), die Knöpfe
+    heissen **Ja** und **Nein**. Die Knöpfe setzt `AppServiceProvider::confirmWithYesAndNo()` zentral für jede Aktion mit
+    `requiresConfirmation()`, auch für Löschen, Wiederherstellen und Lösen von Filament und für Plugins; deren Fragen
+    stehen in `lang/vendor/filament-actions`. Dialoge mit Eingabe, Auswahl oder Vorschau (Zurücknehmen, App entfernen,
+    Verbindung mit Tabellen löschen) sind keine Frage: Überschrift ohne Fragezeichen, der Knopf nennt die Tat, daneben
+    „Abbrechen“. Den Knopf am Lauf nennt SAFT weiter „Abbrechen“. *Warum:* Im Dialog „Lauf abbrechen?“ standen
+    „Abbrechen“ und „Bestätigen“ nebeneinander, und „Abbrechen“ hiess dort das Gegenteil des Knopfs, der ihn öffnet.
+    *Folge:* `ArchitectureTest::test_confirmations_are_yes_no_questions` verlangt zu `requiresConfirmation()` eine eigene
+    Überschrift. Plugin-API unverändert.
 
 69. **Der Assistent für Läufe arbeitet im Editor des Laufs: Modus Gestalten, Datenstufe 0, Übernehmen statt
     Vorschlag** (09.12.2026, B-233, EdElling/SAFT-XT-planung#204; Nachtrag zu Nr. 51, 57 und 67). Auf „Lauf erstellen“,

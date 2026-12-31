@@ -12,7 +12,7 @@ return [
         'provider_user_id' => 'ID utilisateur IdP',
         'linked_since' => 'Lié depuis',
         'unlink' => 'Dissocier',
-        'unlink_heading' => 'Dissocier le compte SSO',
+        'unlink_heading' => 'Voulez-vous dissocier le compte SSO ?',
         'unlink_description' => 'L’utilisateur sera de nouveau associé lors de la prochaine connexion SSO (si l’association par e-mail ou la création automatique le permet).',
     ],
     'form' => [
@@ -70,6 +70,7 @@ return [
     ],
     'two_factor' => [
         'reset' => 'Réinitialiser les deux facteurs',
+        'reset_heading' => 'Voulez-vous réinitialiser le deuxième facteur ?',
         'reset_confirm' => 'L’application d’authentification et les codes de récupération de ce compte sont supprimés, p. ex. après la perte du téléphone. La personne se connecte ensuite avec le seul mot de passe et configure à nouveau le second facteur.',
         'reset_done' => 'Authentification à deux facteurs réinitialisée',
     ],

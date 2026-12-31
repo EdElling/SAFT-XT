@@ -62,7 +62,7 @@ class UsersTest extends DuskTestCase
         return $browser->clickAtXPath("//button[contains(., 'Mehrfachaktionen')]")
             ->waitForText($label, 15)
             ->clickAtXPath("//*[contains(@class, 'fi-dropdown-list')]//button[contains(., '{$label}')]")
-            ->waitForText('Abbrechen', 15)
+            ->waitForText('werden?', 15)
             ->pause(300);
     }
 
@@ -113,14 +113,14 @@ class UsersTest extends DuskTestCase
     {
         $this->browse(function (Browser $admin, Browser $affected): void {
             $this->login($admin, self::ADMIN)->visit('/admin/users')->waitForText(self::OTHER, 15);
-            $this->rowAction($admin, self::OTHER, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($admin, 'Löschen')->waitUntilMissingText(self::OTHER, 15);
+            $this->rowAction($admin, self::OTHER, 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($admin, 'Ja')->waitUntilMissingText(self::OTHER, 15);
 
             $this->loginFails($affected, self::OTHER);
 
             $this->showOnlyTrashed($admin)->waitForText(self::OTHER, 15)->assertDontSee(self::ADMIN);
-            $this->rowAction($admin, self::OTHER, 'Wiederherstellen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($admin, 'Wiederherstellen')->waitForText('wiederhergestellt', 15);
+            $this->rowAction($admin, self::OTHER, 'Wiederherstellen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($admin, 'Ja')->waitForText('wiederhergestellt', 15);
 
             $this->login($affected, self::OTHER)->assertPathIs('/admin');
         });
@@ -152,7 +152,7 @@ class UsersTest extends DuskTestCase
             $this->selectRow($browser, $this->other);
 
             $this->bulk($browser, 'Ausgewählte löschen');
-            $this->clickVisibleButton($browser, 'Ausgewählte löschen')
+            $this->clickVisibleButton($browser, 'Ja')
                 ->waitUntilMissingText(self::OTHER, 15)
                 ->waitFor('.fi-no-notification', 15)
                 ->assertSee(self::ADMIN)
@@ -175,7 +175,7 @@ class UsersTest extends DuskTestCase
             $this->selectRow($browser, $this->other);
 
             $this->bulk($browser, 'Ausgewählte endgültig löschen');
-            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText(self::OTHER, 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText(self::OTHER, 15);
 
             $this->assertNull(User::withTrashed()->find($this->other->id));
 
@@ -332,7 +332,7 @@ class UsersTest extends DuskTestCase
             $this->assertContains('Endgültig löschen', $this->rowActions($browser, self::OTHER));
 
             $this->rowAction($browser, self::OTHER, 'Endgültig löschen')->waitForText('neues Konto entstehen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitUntilMissingText(self::OTHER, 15);
+            $this->clickVisibleButton($browser, 'Ja')->waitUntilMissingText(self::OTHER, 15);
 
             $this->assertNull(User::withTrashed()->find($this->other->id));
         });

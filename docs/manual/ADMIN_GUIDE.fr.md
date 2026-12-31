@@ -1218,7 +1218,7 @@ mot de passe, seulement le fait qu’il a été modifié.
 > bases de données : afficher/créer/modifier/supprimer » ; qui peut créer des connexions peut s’adresser à n’importe
 > quel serveur.
 
-**Supprimer :** si aucune table n’est liée via la connexion, la confirmation habituelle suffit. Sinon, la boîte de
+**Supprimer :** si aucune table n’est liée via la connexion, la question habituelle avec **Oui** ou **Non** suffit. Sinon, la boîte de
 dialogue **« Supprimer la connexion »** affiche toutes les tables concernées (nom dans SAFT, libellé, table externe,
 type) et demande ce qu’elles deviennent :
 

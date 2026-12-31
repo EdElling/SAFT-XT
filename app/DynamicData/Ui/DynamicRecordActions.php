@@ -1069,6 +1069,7 @@ final class DynamicRecordActions
     {
         // Ein bereits gelöschter Datensatz wird nicht erneut gelöscht (Filaments eigene Regel ginge durch visible() verloren).
         $delete = DeleteAction::make($name)
+            ->modalHeading(__('data.delete_heading'))
             ->visible(fn (mixed $livewire, ?Model $record = null): bool => $table->supports('delete') && ! self::trashed($record)
                 && self::changeable($table, 'delete', $record, $livewire))
             ->authorize(fn (): bool => DataAccess::current($table, 'delete'))
@@ -1086,6 +1087,7 @@ final class DynamicRecordActions
     {
         // Nur bei gelöschten Datensätzen – visible() ersetzt Filaments eigene Sichtbarkeitsregel.
         return RestoreAction::make($name)
+            ->modalHeading(__('data.restore_heading'))
             // Wiederherstellen prüft der Writer wie Ändern (Z3a-a).
             ->visible(fn (mixed $livewire, ?Model $record = null): bool => ! $table->isExternal() && self::trashed($record)
                 && self::changeable($table, 'update', $record, $livewire))

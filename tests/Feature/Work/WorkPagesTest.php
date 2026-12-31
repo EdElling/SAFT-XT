@@ -106,7 +106,7 @@ class WorkPagesTest extends TestCase
         // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (B-230): erst die Bestätigung bricht ab.
         $progress = Livewire::test(WorkProgress::class, ['workId' => $own->id])
             ->assertActionExists('cancel', static fn (Action $action): bool => $action->isConfirmationRequired()
-                && $action->getModalHeading() === 'Arbeit abbrechen?')
+                && $action->getModalHeading() === 'Soll die Arbeit abgebrochen werden?')
             ->assertDontSeeHtml('wire:confirm')
             ->mountAction('cancel');
         $this->assertSame(WorkItem::QUEUED, $own->fresh()->status);

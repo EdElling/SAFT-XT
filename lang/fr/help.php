@@ -17,7 +17,7 @@ return [
     'retention' => 'Les conversations sans modification sont supprimées après :days jours.',
     'none' => 'Pas encore de conversation.',
     'delete' => 'Supprimer la conversation',
-    'delete_heading' => 'Supprimer la conversation ?',
+    'delete_heading' => 'Voulez-vous supprimer la conversation ?',
     'delete_confirm' => 'Elle sera supprimée définitivement.',
     'disclaimer' => 'Les réponses de l’IA peuvent contenir des erreurs – les manuels font foi.',
     'unavailable' => 'L’assistant d’aide n’est pas disponible pour vous.',

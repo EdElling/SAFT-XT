@@ -201,7 +201,7 @@ return [
         'new' => 'New draft',
         'none' => 'No drafts yet.',
         'delete' => 'Delete draft',
-        'delete_heading' => 'Delete draft?',
+        'delete_heading' => 'Do you want to delete the draft?',
         'delete_confirm' => 'The conversation, draft and business concept of this draft will be deleted.',
     ],
     'lines' => [
@@ -281,7 +281,7 @@ return [
         'latest' => 'Last created on :date by :person',
         'skipped' => '{1} :count row skipped|[0,*] :count rows skipped',
         'remove' => 'Remove test data',
-        'remove_heading' => 'Remove test data?',
+        'remove_heading' => 'Do you want to remove the test data?',
         'remove_confirm' => 'All test data of this app are deleted permanently, also from the recycle bin and also if they have been edited since. Test records that a real record points to are kept.',
         'failed' => 'Test data: not completed',
         'done' => '{1} :count test record created.|[0,*] :count test records created.',

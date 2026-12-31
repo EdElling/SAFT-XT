@@ -231,7 +231,7 @@ class DocumentSettingsPage extends Page
                         TextInput::make('sender.mwst')->label(__('documents.settings.sender_fields.mwst'))->maxLength(60)
                             ->placeholder(fn (): ?string => $inherit() ? $base()->sender['mwst'] : null),
                         TextInput::make('sender.iban')->label(__('documents.settings.sender_fields.iban'))->maxLength(60)
-                            ->rule(static fn (): \Closure => static function (string $attribute, mixed $value, \Closure $fail): void {
+                            ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                                 if (filled($value) && ! QrBillFactory::ibanValid((string) $value)) {
                                     $fail(__('documents.settings.iban_invalid'));
                                 }
@@ -254,7 +254,7 @@ class DocumentSettingsPage extends Page
                                 ->placeholder(fn (): string => $inherit() ? (string) ($base()->sender['land'] ?? 'CH') : 'CH')
                                 ->helperText(__('documents.settings.land_help')),
                             TextInput::make('sender.qr_iban')->label(__('documents.settings.sender_fields.qr_iban'))->maxLength(40)
-                                ->rule(static fn (): \Closure => static function (string $attribute, mixed $value, \Closure $fail): void {
+                                ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                                     if (filled($value) && ! QrBillFactory::isQrIban((string) $value)) {
                                         $fail(QrBillFactory::ibanValid((string) $value) ? __('documents.settings.qr_iban_invalid') : __('documents.settings.iban_invalid'));
                                     }
@@ -303,7 +303,9 @@ class DocumentSettingsPage extends Page
                 ->tooltip(__('documents.settings.sample_help'))
                 ->action(fn (): StreamedResponse => $this->sample()),
             Action::make('reset')->label(__('documents.settings.reset'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
-                ->requiresConfirmation()->modalDescription(__('documents.settings.reset_confirm'))
+                ->requiresConfirmation()
+                ->modalHeading(__('documents.settings.reset_heading'))
+                ->modalDescription(__('documents.settings.reset_confirm'))
                 ->visible(fn (): bool => $this->appId() !== null && $this->row() !== null)
                 ->action(fn () => $this->resetApp()),
         ];

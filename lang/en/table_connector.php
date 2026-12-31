@@ -65,12 +65,13 @@ return [
     'actions' => [
         'connect' => 'Link table',
         'disconnect' => 'Remove link',
-        'disconnect_heading' => 'Remove link',
+        'disconnect_heading' => 'Do you want to remove the link?',
         'disconnect_description' => 'Removes the table from SAFT: settings, permissions and menu entries. The external database remains unchanged.',
         'refresh' => 'Re-read',
         'refresh_heading' => 'Re-read schema',
         'refresh_submit' => 'Apply',
         'remove_missing' => 'Remove permanently',
+        'remove_missing_heading' => 'Do you want to remove the column “:name” permanently?',
         'remove_missing_description' => 'Removes the column from the settings in SAFT. The external database is not changed.',
     ],
     'errors' => [

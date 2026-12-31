@@ -107,10 +107,8 @@ return [
         'forbidden' => 'Diesen Knopf dürfen Sie nicht ausführen.',
         'inactive' => 'Die Regel „:rule“ ist nicht aktiv oder nicht freigegeben.',
         'too_many' => 'Höchstens :max Datensätze auf einmal.',
-        'confirm_heading' => ':name',
-        'confirm_count' => '{1} Für 1 Datensatz ausführen?|[2,*] Für :count Datensätze ausführen?',
+        'confirm_heading' => '{1} Soll „:name“ für diesen Datensatz ausgeführt werden?|[2,*] Soll „:name“ für :count Datensätze ausgeführt werden?',
         'confirm_note' => 'Alles geschieht in einem Schritt: Scheitert ein Datensatz, wird nichts geändert. Mitteilungen lassen sich nicht zurücknehmen.',
-        'submit' => 'Ausführen',
         'done' => 'Regel „:name“ ausgeführt',
         'result' => 'Ausgeführt für :executed, übersprungen :skipped (Voraussetzung trifft nicht zu).',
         'none' => 'Regel „:name“ nicht ausgeführt',
@@ -208,9 +206,8 @@ return [
             'more_after' => 'Datensätze anlegen oder ändern und Nachrichten senden: Zeitpunkt „nach dem Speichern“ wählen.',
             'more_before' => 'Felder dieses Datensatzes setzen oder das Speichern verhindern: Zeitpunkt „vor dem Speichern“ wählen.',
             'phase_change' => [
-                'heading' => 'Zeitpunkt wechseln?',
+                'heading' => 'Soll der Zeitpunkt gewechselt werden?',
                 'description' => 'Die Aktionen dieser Regel passen nur zum bisherigen Zeitpunkt und werden entfernt.',
-                'submit' => 'Umschalten',
             ],
             'events' => 'Ereignis',
             'event_options' => [

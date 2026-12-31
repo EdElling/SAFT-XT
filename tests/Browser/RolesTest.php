@@ -194,8 +194,8 @@ class RolesTest extends DuskTestCase
             $this->login($affected, self::USER)->assertSeeIn(self::SELECTOR_SIDEBAR, 'Kunden');
 
             $this->login($admin, self::ADMIN)->visit('/admin/roles')->waitForText('vertrieb', 15);
-            $this->rowAction($admin, 'vertrieb', 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($admin, 'Löschen')->waitUntilMissingText('vertrieb', 15);
+            $this->rowAction($admin, 'vertrieb', 'Löschen')->waitForText('werden?', 15)->pause(300);
+            $this->clickVisibleButton($admin, 'Ja')->waitUntilMissingText('vertrieb', 15);
 
             $this->assertNull(Role::query()->find($role->id));
 
@@ -557,7 +557,7 @@ class RolesTest extends DuskTestCase
                 ->waitForText('berta@example.com', 15);
 
             $this->rowAction($browser, 'Berta Lager', 'Entfernen')->waitForText('verliert die Rolle', 15);
-            $browser->clickAtXPath("//*[contains(@class, 'fi-modal-window')]//button[normalize-space(.)='Entfernen']")
+            $browser->clickAtXPath("//*[contains(@class, 'fi-modal-window')]//button[normalize-space(.)='Ja']")
                 ->waitUsing(15, 100, static fn (): bool => ! $berta->fresh()->hasRole($staff));
         });
     }

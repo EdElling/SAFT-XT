@@ -35,7 +35,8 @@ class EditScheduledTask extends EditRecord
                 ->label(__('tasks.run_now'))
                 ->icon('heroicon-o-play')
                 ->requiresConfirmation()
-                ->modalDescription(__('tasks.run_now_confirm', ['task' => $task->displayName()]))
+                ->modalHeading(__('tasks.run_now_heading', ['task' => $task->displayName()]))
+                ->modalDescription(__('tasks.run_now_confirm'))
                 ->authorize(fn (): bool => auth()->user()?->can('update', $task) ?? false)
                 ->action(function () use ($task): void {
                     ScheduledTasksTable::runNow($task);

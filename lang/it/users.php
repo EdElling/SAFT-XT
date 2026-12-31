@@ -12,7 +12,7 @@ return [
         'provider_user_id' => 'ID utente IdP',
         'linked_since' => 'Collegato dal',
         'unlink' => 'Scollega',
-        'unlink_heading' => 'Scollega account SSO',
+        'unlink_heading' => 'Vuole scollegare l’account SSO?',
         'unlink_description' => 'L’utente verrà nuovamente associato al prossimo accesso SSO (se il collegamento tramite e-mail o la creazione automatica lo consentono).',
     ],
     'form' => [
@@ -70,6 +70,7 @@ return [
     ],
     'two_factor' => [
         'reset' => 'Reimpostare i due fattori',
+        'reset_heading' => 'Vuole reimpostare il secondo fattore?',
         'reset_confirm' => 'L’app di autenticazione e i codici di recupero di questo account vengono eliminati, ad es. dopo la perdita del telefono. La persona accede poi solo con la password e configura di nuovo il secondo fattore.',
         'reset_done' => 'Autenticazione a due fattori reimpostata',
     ],

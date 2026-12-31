@@ -76,7 +76,7 @@ class AppsTest extends DuskTestCase
             $this->openRowActions($browser, 'Fahrzeuge');
             $this->clickVisibleButton($browser, 'Löschen');
             $browser->waitFor('.fi-modal-window', 15);
-            $this->clickVisibleButton($browser, 'Löschen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitUntilMissing('tr.fi-ta-row:nth-child(3)', 15);
             $this->assertFalse(App::query()->where('prefix', 'fahrzeuge')->exists());
         });
@@ -265,7 +265,7 @@ class AppsTest extends DuskTestCase
             $this->openRowActions($browser, 'Personal');
             $this->clickVisibleButton($browser, 'Deaktivieren');
             $browser->waitFor('.fi-modal-window', 15);
-            $this->clickVisibleButton($browser, 'Bestätigen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitForText('App „Personal“ deaktiviert.', 15)
                 ->waitForTextIn('tr.fi-ta-row:nth-child(2)', 'Inaktiv', 15);
             $this->assertFalse($this->second->fresh()->is_active);
@@ -324,7 +324,7 @@ class AppsTest extends DuskTestCase
             $this->openRowActions($browser, 'Personal');
             $this->clickVisibleButton($browser, 'Jetzt entfernen');
             $browser->waitFor('.fi-modal-window', 15);
-            $this->clickVisibleButton($browser, 'Bestätigen');
+            $this->clickVisibleButton($browser, 'Ja');
             $browser->waitForText('App „Personal“ entfernt.', 60);
         });
 

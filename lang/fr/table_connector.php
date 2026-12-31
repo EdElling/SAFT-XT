@@ -65,12 +65,13 @@ return [
     'actions' => [
         'connect' => 'Connecter une table',
         'disconnect' => 'Supprimer la connexion',
-        'disconnect_heading' => 'Supprimer la connexion',
+        'disconnect_heading' => 'Voulez-vous supprimer la connexion ?',
         'disconnect_description' => 'Retire la table de SAFT : paramètres, droits et entrées de menu. La base de données externe reste inchangée.',
         'refresh' => 'Relire',
         'refresh_heading' => 'Relire le schéma',
         'refresh_submit' => 'Appliquer',
         'remove_missing' => 'Supprimer définitivement',
+        'remove_missing_heading' => 'Voulez-vous supprimer définitivement la colonne « :name » ?',
         'remove_missing_description' => 'Supprime la colonne des paramètres de SAFT. La base externe n’est pas modifiée.',
     ],
     'errors' => [

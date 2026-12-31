@@ -12,7 +12,7 @@ return [
         'provider_user_id' => 'IdP-Benutzer-ID',
         'linked_since' => 'Verknüpft seit',
         'unlink' => 'Trennen',
-        'unlink_heading' => 'SSO-Verknüpfung trennen',
+        'unlink_heading' => 'Soll die SSO-Verknüpfung getrennt werden?',
         'unlink_description' => 'Der Benutzer wird bei der nächsten SSO-Anmeldung erneut zugeordnet (sofern per E-Mail-Verknüpfung oder Auto-Provisionierung möglich).',
     ],
     'form' => [
@@ -70,6 +70,7 @@ return [
     ],
     'two_factor' => [
         'reset' => 'Zwei-Faktor zurücksetzen',
+        'reset_heading' => 'Soll der zweite Faktor zurückgesetzt werden?',
         'reset_confirm' => 'Die Authenticator-App und die Wiederherstellungscodes dieses Kontos werden gelöscht, etwa nach dem Verlust des Handys. Die Person meldet sich danach nur mit dem Passwort an und richtet den zweiten Faktor neu ein.',
         'reset_done' => 'Zwei-Faktor-Anmeldung zurückgesetzt',
     ],
