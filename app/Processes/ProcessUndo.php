@@ -66,10 +66,13 @@ final readonly class ProcessUndo implements UndoSource
             ->map(static fn (ProcessInstance $instance): string => $instance->run())->values()->all();
     }
 
-    /** Lauf für alle (deklarierte Wirkung) oder persönlicher Lauf (Eigentümerin). */
+    /**
+     * Lauf für alle (deklarierte Wirkung) oder persönlicher Lauf (Eigentümerin). Ist die Definition gelöscht, weiss SAFT
+     * nicht mehr, ob der Lauf persönlich war, und die Freigabe ist weg: Es gelten die Rechte der Person, die zurücknimmt.
+     */
     public function declared(): bool
     {
-        return ! $this->instance->actsAsPerson();
+        return $this->instance->process_definition !== null && ! $this->instance->actsAsPerson();
     }
 
     /**

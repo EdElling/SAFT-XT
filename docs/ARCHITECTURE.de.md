@@ -1120,6 +1120,9 @@ durch Nr. n“ markiert.
     *Nachtrag (15.12.2026, B-284, EdElling/SAFT-XT-planung#278):* Felder, die seit dem Lauf umbenannt wurden, gehen
     unter ihrem heutigen Namen zurück; was es nicht mehr gibt oder inaktiv ist, nennen Nachfrage, Meldung und
     `undo_result.lost_fields`. Die Datensätze einer gelöschten Tabelle zählen als „gibt es nicht mehr“ (Nr. 102).
+    *Nachtrag (31.12.2026, B-275/E1, EdElling/SAFT-XT-planung#260):* Fehlt der Instanz die Definition, weil jemand sie gelöscht hat, gilt
+    keine deklarierte Wirkung mehr: Die Rücknahme eines persönlichen Laufs arbeitet auch dann mit den Zeilenrechten der
+    Person. Vorher setzte sie Datensätze zurück, die die Person nicht mehr sehen darf.
 
 51. **Ein Assistent, zwei Modi: Daten und Gestalten; persönliche Objekte gehören der Person** (04.12.2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 und §11; umgesetzt ab P6). Der KI-Agent hat **eine Laufzeit**

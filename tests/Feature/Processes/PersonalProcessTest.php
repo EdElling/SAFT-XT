@@ -155,6 +155,28 @@ class PersonalProcessTest extends ProcessTestCase
         $this->assertSame([0, 2], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
     }
 
+    /** Ohne Definition weiss SAFT nicht mehr, dass der Lauf persönlich war: Die Rücknahme bleibt bei den Zeilenrechten. */
+    #[CoversReadSite('app/Processes/ProcessUndo.php')]
+    public function test_the_undo_keeps_the_row_access_after_the_definition_is_deleted(): void
+    {
+        $owner = $this->owner();
+        $definition = $this->personal($owner);
+        $instance = $this->confirm($this->start($definition, ['stichtag' => '2026-12-06'], $owner), [], $owner);
+        $this->assertSame([1, 3], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
+
+        // Seither sieht die Eigentümerin nur noch Rechnungen ab Mahnstufe 2.
+        $role = Role::query()->where('name', 'Buchhaltung')->sole();
+        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $this->table()->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('mahnstufe >= 2', $this->table())]);
+        $definition->delete();
+        $instance->refresh();
+        $this->assertNull($instance->process_definition);
+
+        $this->actingAs($owner);
+        app(WorkService::class)->startAndDrive(UndoWork::KEY, ['source' => UndoWork::PROCESS, 'id' => $instance->id], $owner, $instance->app_id);
+
+        $this->assertSame([1, 2], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
+    }
+
     public function test_a_manager_copies_a_personal_run_as_a_draft_for_everyone(): void
     {
         $definition = $this->personal($this->owner());

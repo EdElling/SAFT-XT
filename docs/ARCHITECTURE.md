@@ -1077,6 +1077,9 @@ no. n".
     *Addendum (15 December 2026, B-284, EdElling/SAFT-XT-planung#278):* fields renamed since the run go back under
     their current name; what no longer exists or is inactive is named by the confirmation, the message and
     `undo_result.lost_fields`. The records of a deleted table count as "no longer exists" (no. 102).
+    *Addendum (31 December 2026, B-275/E1, EdElling/SAFT-XT-planung#260):* if the instance has lost its definition because someone deleted
+    it, no declared effect applies any more: undoing a personal run keeps to the row access of the person even then.
+    Before, it reset records the person may no longer see.
 
 51. **One assistant, two modes: data and design; personal objects belong to the person** (4 December 2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 and §11; implemented from P6). The AI agent has **one runtime**
