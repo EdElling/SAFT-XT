@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -125,6 +126,18 @@ class UserFormRoleAssignmentTest extends TestCase
         // Entziehen einer Rolle, die die Person nicht zuweisen darf, ist ebenso verweigert.
         $this->expectException(HttpExceptionInterface::class);
         AssignableRoles::authorize($editor, [$kept->id], []);
+    }
+
+    /** Unabhängig von der Prüfung der Auswahl: Filament speichert die Rollen direkt nach beforeSave(). */
+    public function test_the_page_itself_rejects_a_foreign_role_before_roles_are_saved(): void
+    {
+        $foreignRole = $this->role('fre-personal', $this->foreign);
+        $target = User::factory()->create();
+        $this->actingAs($this->editorAssigningOnlyOwnApp());
+        $page = Livewire::test(EditUser::class, ['record' => $target->getRouteKey()])->set('data.roles', [(string) $foreignRole->id]);
+
+        $this->expectException(HttpExceptionInterface::class);
+        (new ReflectionMethod(EditUser::class, 'beforeSave'))->invoke($page->instance());
     }
 
     public function test_create_rejects_a_foreign_role(): void

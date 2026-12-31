@@ -20,7 +20,6 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
-use Illuminate\Database\Eloquent\Model;
 
 class EditUser extends EditRecord
 {
@@ -35,31 +34,32 @@ class EditUser extends EditRecord
     /** @var list<PersonUsage> Nutzungen als fester Empfänger vor dem Speichern (B-292) */
     private array $receivedBefore = [];
 
-    /** Filament speichert die Rollen gleich nach diesem Hook: Nur hier gilt noch der Stand vor dem Speichern (B-292). */
+    /**
+     * Filament speichert die Rollen gleich nach diesem Hook, noch vor handleRecordUpdate(): Nur hier gilt der Stand vor
+     * dem Speichern, für die Rollenprüfung wie für die Nutzungen als fester Empfänger (B-292).
+     */
     protected function beforeSave(): void
     {
+        $this->authorizeRoles();
         $this->captureAuditedRelations();
         $this->receivedBefore = ($record = $this->getRecord()) instanceof User ? PersonUsageHint::received($record) : [];
-    }
-
-    protected function auditedRelations(): array
-    {
-        return ['roles' => 'name'];
     }
 
     /**
      * Rollen nur zuweisen und entziehen, soweit die Person sie zuweisen darf (B-187 A3): Ein manipulierter Wert in der
      * Auswahl endet in 403, bevor Filament die Rollen speichert.
-     *
-     * @param  array<string, mixed>  $data
      */
-    protected function handleRecordUpdate(Model $record, array $data): Model
+    private function authorizeRoles(): void
     {
         $editor = auth()->user();
+        $record = $this->getRecord();
         abort_unless($editor instanceof User && $record instanceof User, 403);
         AssignableRoles::authorizeSelection($editor, $record->roles()->pluck('roles.id')->all(), (array) ($this->data['roles'] ?? []));
+    }
 
-        return parent::handleRecordUpdate($record, $data);
+    protected function auditedRelations(): array
+    {
+        return ['roles' => 'name'];
     }
 
     /**
