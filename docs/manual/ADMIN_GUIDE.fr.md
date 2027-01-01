@@ -3778,8 +3778,8 @@ et attend son paiement :
 
 Avec `"manual": true` dans le déclencheur (dans le formulaire, l’interrupteur **« Démarrer à la main sur
 l’enregistrement »**), un processus pour un enregistrement se démarre aussi à la main, là où se trouve l’occasion :
-**« Démarrer un workflow »** dans la ligne de la liste des données, dans le dialogue **« Workflows »** de
-l’enregistrement et comme action groupée pour les enregistrements cochés ([Guide de l’utilisateur 4.23](USER_GUIDE.fr.md#423-workflows-sur-un-enregistrement)). Le
+**« Démarrer un workflow »** dans le dialogue **« Workflows »** de l’enregistrement (icône dans la ligne de la liste des
+données) et comme action groupée pour les enregistrements cochés ([Guide de l’utilisateur 4.23](USER_GUIDE.fr.md#423-workflows-sur-un-enregistrement)). Le
 dialogue montre le résumé et les paramètres du processus. Un modèle typique est « Demander une approbation » :
 
 ```json

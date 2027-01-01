@@ -63,7 +63,7 @@ return [
         'summary' => 'How it runs',
         'existing' => 'The pattern is already enabled for this table: :names. Another copy needs a different name.',
         'enabled' => 'Pattern enabled',
-        'enabled_body' => '“:name” is approved and can be started on a record with “Start workflow”.',
+        'enabled_body' => '“:name” is approved and can be started on a record under “Workflows” with “Start workflow”.',
         'draft' => 'Created as a draft',
         'draft_body' => '“:name” is not approved yet.',
         'draft_problem' => '“:name” was created as a draft; approval failed: :problem',

@@ -3635,8 +3635,8 @@ inviata e ne attende il pagamento:
 ### Avvio manuale da un record
 
 Con `"manual": true` nell’attivazione (nel modulo l’interruttore **«Avviare a mano sul record»**) un processo per un
-record si avvia anche a mano, dove si trova l’occasione: **«Avvia workflow»** nella riga dell’elenco dei dati, nel
-dialogo **«Workflow»** del record e come azione di gruppo per i record selezionati
+record si avvia anche a mano, dove si trova l’occasione: **«Avvia workflow»** nel dialogo **«Workflow»** del
+record (icona nella riga dell’elenco dei dati) e come azione di gruppo per i record selezionati
 ([Guida dell’utente 4.23](USER_GUIDE.it.md#423-workflow-su-un-record)). Il dialogo mostra il riepilogo e i parametri del processo. Un modello tipico è
 «Chiedere un’approvazione»:
 

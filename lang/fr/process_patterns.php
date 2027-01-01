@@ -63,7 +63,7 @@ return [
         'summary' => 'Déroulement',
         'existing' => 'Le modèle est déjà activé pour cette table : :names. Une autre copie doit avoir un autre nom.',
         'enabled' => 'Modèle activé',
-        'enabled_body' => '« :name » est approuvé et se lance sur un enregistrement avec « Lancer un workflow ».',
+        'enabled_body' => '« :name » est approuvé et se lance sur un enregistrement sous « Workflows » avec « Démarrer un workflow ».',
         'draft' => 'Créé comme brouillon',
         'draft_body' => '« :name » n’est pas encore approuvé.',
         'draft_problem' => '« :name » a été créé comme brouillon ; l’approbation a échoué : :problem',

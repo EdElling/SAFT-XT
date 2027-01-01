@@ -194,7 +194,7 @@ return [
         'already_running' => 'The run “:name” is already running: :open.',
         'not_waiting' => 'The run is not waiting for a confirmation.',
         'not_waiting_time' => 'The instance is not at a timed wait point.',
-        'record_trigger' => 'The process “:name” runs for a record: it starts on save, from a rule or, if enabled, on the record with “Start workflow”, not here.',
+        'record_trigger' => 'The process “:name” runs for a record: it starts on save, from a rule or, if enabled, on the record under “Workflows” with “Start workflow”, not here.',
         'param_option' => 'The value for “:name” is not one of the values of the choice list.',
         'param_person' => 'For “:name” only an active member of the app who may read the records can be chosen.',
         'manual_forbidden' => 'You may not start this workflow here.',

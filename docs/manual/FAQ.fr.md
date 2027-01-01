@@ -965,8 +965,8 @@ vous aide alors. Si un sous-processus a échoué, répétez l’étape au proces
 
 Avec un processus pour un enregistrement que l’on démarre à la main : déclencheur « Pour un enregistrement » avec
 l’interrupteur **« Démarrer à la main sur l’enregistrement »**, un paramètre de type **« Personne »** et une tâche
-« Approuver ou refuser » adressée à ce paramètre. La liste des données montre alors **« Démarrer un workflow »** dans la
-ligne ; vous choisissez la personne dans le dialogue. Voir
+« Approuver ou refuser » adressée à ce paramètre. Dans la liste des données, ouvrez alors **« Workflows »** dans la
+ligne, choisissez **« Démarrer un workflow »**, puis la personne. Voir
 [Guide de l’administrateur, Démarrage manuel depuis un enregistrement](ADMIN_GUIDE.fr.md#démarrage-manuel-depuis-un-enregistrement).
 
 ### Pourquoi une personne manque-t-elle dans la sélection « Personne » ?

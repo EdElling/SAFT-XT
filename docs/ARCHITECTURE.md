@@ -3488,6 +3488,9 @@ no. n".
        record in `record_table_id`/`record_key`, one instance per record along the same path as the start on saving).
        Records where the process is already running and records the starting person cannot see (row access,
        deleted) are skipped and counted.
+       *Addendum* (1 January 2027, decision of the user): The row only shows "Workflows"; starting happens in its dialog.
+       Two icons with similar names looked redundant, and in the dialog the person sees what is already running before
+       starting. The bulk action stays.
     2. **Permission:** `ProcessPermissions::canStartForRecord()` = permission `processes.run.<key>` plus read access
        to the table (active, not a personal process, not a connected table). No new permission; the group permission
        from W4 joins at this place (guardrail 7).

@@ -937,7 +937,7 @@ l’amministrazione. Se è fallito un sottoprocesso, ripetete il passo nel proce
 
 Con un processo per un record che si avvia a mano: attivazione «Per un record» con l’interruttore **«Avviare a mano sul
 record»**, un parametro di tipo **«Persona»** e un compito «Approvare o respingere» rivolto a questo parametro.
-L’elenco dei dati mostra allora **«Avvia workflow»** nella riga; la persona la scegliete nel dialogo. Vedi
+Nell’elenco dei dati aprite allora **«Workflow»** nella riga, scegliete **«Avvia workflow»** e poi la persona. Vedi
 [Guida dell’amministratore, Avvio manuale da un record](ADMIN_GUIDE.it.md#avvio-manuale-da-un-record).
 
 ### Perché una persona manca nella scelta «Persona»?

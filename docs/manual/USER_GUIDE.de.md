@@ -1439,8 +1439,8 @@ Manche Abläufe beginnen bei einem bestimmten Datensatz: eine Rechnung freigeben
 einholen. Hat die Administration einen solchen Prozess eingerichtet (Administratorhandbuch, Kapitel 19, „Start von Hand
 am Datensatz“), starten Sie ihn direkt in der Datenliste.
 
-1. **Starten:** In der Zeile des Datensatzes das Symbol **„Workflow starten“** (▷). Der Dialog zeigt **„Was dieser
-   Prozess tut“** und die Angaben, die der Prozess braucht; gibt es mehrere, wählen Sie zuerst unter **„Workflow“**.
+1. **Starten:** In der Zeile des Datensatzes das Symbol **„Workflows“** (bzw. der Knopf unten in den Details), im Dialog
+   dann **„Workflow starten“**. So sehen Sie vorher, ob schon etwas läuft. Danach erscheinen **„Was dieser Prozess tut“** und die Angaben, die der Prozess braucht; gibt es mehrere, wählen Sie zuerst unter **„Workflow“**.
    - **Person:** Die Auswahl mit Suche bietet nur aktive Personen der App an, die diesen Datensatz sehen dürfen. So
      entsteht keine Aufgabe, die niemand öffnen kann.
    - **Auswahlliste:** Wo der Prozess feste Werte vorsieht (z. B. „hoch“ oder „normal“), wählen Sie einen davon.
@@ -1450,14 +1450,14 @@ am Datensatz“), starten Sie ihn direkt in der Datenliste.
 2. **Mehrere Datensätze:** Markieren Sie die Zeilen und wählen Sie oben **„Workflow starten“**. Der Dialog nennt die
    Anzahl (höchstens 50 auf einmal); je Datensatz entsteht eine Instanz. Wo derselbe Workflow schon läuft oder ein
    Datensatz für Sie nicht sichtbar ist, überspringt SAFT ihn und sagt es in der Meldung.
-3. **Wo steht es?** Das Symbol **„Workflows“** in der Zeile (bzw. der Knopf unten in den Details) öffnet die Übersicht
-   des Datensatzes:
+3. **Wo steht es?** Derselbe Dialog **„Workflows“** ist die Übersicht des Datensatzes; nach dem Start steht der neue
+   Workflow gleich darin:
    - **Laufend:** Workflow, Zustand mit „seit …“, **Zuständig** (Person oder Rolle) mit **„Aufgabe öffnen“**, wenn Sie
      die Aufgabe sehen dürfen, und wer wann gestartet hat.
    - **Abgeschlossen:** die letzten zehn mit **Ergebnis**, bei einer Freigabe „freigegeben“ oder „abgelehnt“ mit der
      Bemerkung.
 
-   Unten im Dialog starten Sie mit **„Workflow starten“** gleich einen weiteren.
+   Ohne das Recht zu starten zeigt der Dialog nur diesen Stand.
 4. **Zurückziehen:** Haben Sie den Workflow gestartet, steht in der Zeile **„Zurückziehen“**. Nach der Nachfrage wird
    er abgebrochen; offene Aufgaben entfallen, was schon geschehen ist, bleibt.
 

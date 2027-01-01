@@ -1439,8 +1439,8 @@ Alcune procedure iniziano da un record preciso: far approvare una fattura, otten
 l’amministrazione ha configurato un processo di questo tipo (Guida dell’amministratore, capitolo 19, «Avvio manuale da
 un record»), lo avviate direttamente nell’elenco dei dati.
 
-1. **Avviare:** nella riga del record l’icona **«Avvia workflow»** (▷). Il dialogo mostra **«Cosa fa questo
-   processo»** e i dati di cui il processo ha bisogno; se ce ne sono diversi, scegliete prima in **«Workflow»**.
+1. **Avviare:** nella riga del record l’icona **«Workflow»** (o il pulsante in fondo ai dettagli), poi **«Avvia workflow»**
+   nel dialogo. Così vedete prima se c’è già qualcosa in corso. Compaiono poi **«Cosa fa questo processo»** e i dati di cui il processo ha bisogno; se ce ne sono diversi, scegliete prima in **«Workflow»**.
    - **Persona:** la scelta con ricerca offre solo le persone attive dell’app che possono vedere questo record. Così non
      nasce un compito che nessuno può aprire.
    - **Elenco di scelta:** dove il processo prevede valori fissi (per esempio «alta» o «normale»), ne scegliete uno.
@@ -1449,14 +1449,14 @@ un record»), lo avviate direttamente nell’elenco dei dati.
 2. **Più record:** selezionate le righe e scegliete **«Avvia workflow»** in alto. Il dialogo indica il numero (al
    massimo 50 alla volta); si crea un’istanza per record. Dove lo stesso workflow è già in corso o un record non vi è
    visibile, SAFT lo salta e lo dice nel messaggio.
-3. **A che punto è?** L’icona **«Workflow»** nella riga (o il pulsante in fondo ai dettagli) apre la panoramica del
-   record:
+3. **A che punto è?** Lo stesso dialogo **«Workflow»** è la panoramica del record; dopo l’avvio il nuovo workflow vi compare
+   subito:
    - **In corso:** workflow, stato con «da …», **Responsabile** (persona o ruolo) con **«Apri attività»** se potete
      vedere il compito, e chi l’ha avviato e quando.
    - **Conclusi:** gli ultimi dieci con il loro **Esito**, per un’approvazione «approvato» o «respinto» con
      l’osservazione.
 
-   In fondo al dialogo **«Avvia workflow»** ne avvia subito un altro.
+   Senza il diritto di avviare, il dialogo mostra solo questo stato.
 4. **Ritirare:** se avete avviato voi il workflow, la sua riga mostra **«Ritira»**. Dopo la conferma viene annullato; i
    compiti aperti decadono, ciò che è già avvenuto resta.
 

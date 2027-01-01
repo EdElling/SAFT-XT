@@ -3460,8 +3460,8 @@ The example **"Zahlung überwachen"** of the music school starts when an invoice
 ### Starting by hand at the record
 
 With `"manual": true` in the trigger (in the form the toggle **"Start by hand on the record"**) a process for a record
-can also be started by hand, where the occasion is: **"Start workflow"** in the row of the data list, in the record's
-**"Workflows"** dialog and as a bulk action for marked records ([User guide 4.23](USER_GUIDE.md#423-workflows-at-the-record)). The dialog shows the
+can also be started by hand, where the occasion is: **"Start workflow"** in the record's **"Workflows"** dialog
+(icon in the row of the data list) and as a bulk action for marked records ([User guide 4.23](USER_GUIDE.md#423-workflows-at-the-record)). The dialog shows the
 summary and the parameters of the process. A typical pattern is "Request approval":
 
 ```json

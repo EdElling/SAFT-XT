@@ -938,7 +938,8 @@ Administration. Ist ein Unterprozess gescheitert, wiederholen Sie den Schritt be
 
 Mit einem Prozess für einen Datensatz, den man von Hand startet: Auslöser „Für einen Datensatz“ mit dem Schalter
 **„Von Hand am Datensatz starten“**, ein Parameter der Art **„Person“** und eine Aufgabe „Freigeben oder ablehnen“ an
-diesen Parameter. In der Datenliste steht dann in der Zeile **„Workflow starten“**; die Person wählen Sie im Dialog.
+diesen Parameter. In der Datenliste öffnen Sie dann in der Zeile **„Workflows“**, wählen **„Workflow starten“** und die
+Person.
 Siehe [Administratorhandbuch, Start von Hand am Datensatz](ADMIN_GUIDE.de.md#start-von-hand-am-datensatz).
 
 ### Warum fehlt eine Person in der Auswahl „Person“?

@@ -29,8 +29,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * „Workflow starten“ am Datensatz (B-272 W1, WORKFLOWS.md §3.2 Nr. 1, ARCHITECTURE Nr. 104): Prozesse der Tabelle mit
- * `trigger.manual`, die die Person starten darf (ProcessPermissions::canStartForRecord()). Eine Aktion in der Zeile, im
- * Dialog „Workflows“ und als Sammelaktion; der Dialog nimmt einen Prozess (bei mehreren zuerst die Wahl), zeigt seine
+ * `trigger.manual`, die die Person starten darf (ProcessPermissions::canStartForRecord()). Eine Aktion im Dialog
+ * „Workflows“ des Datensatzes und als Sammelaktion; der Dialog nimmt einen Prozess (bei mehreren zuerst die Wahl), zeigt seine
  * Zusammenfassung und baut die Parameter aus ParamInputs. Kein Dialog am Regel-Knopf (WORKFLOWS.md §9 Leitplanke 2).
  */
 final class ProcessStartActions
@@ -38,8 +38,8 @@ final class ProcessStartActions
     public const string ICON = 'heroicon-o-play-circle';
 
     /**
-     * Aktionen je Zeile: „Workflow starten“ (wenn erlaubt) und der Dialog „Workflows“ (wenn die Tabelle Prozesse für
-     * einen Datensatz hat). Aus derselben Abfrage wie die Regel-Knöpfe (TableDefinitions), ohne weitere beim Laden.
+     * Aktion je Zeile: nur der Dialog „Workflows“ (wenn die Tabelle Prozesse für einen Datensatz hat); gestartet wird
+     * darin, neben dem, was schon läuft. Aus derselben Abfrage wie die Regel-Knöpfe (TableDefinitions).
      *
      * @return list<Action>
      */
@@ -49,7 +49,7 @@ final class ProcessStartActions
             return [];
         }
 
-        return array_values(array_filter([self::record($table), RecordWorkflows::action($table, 'workflowsRow')]));
+        return [RecordWorkflows::action($table, 'workflowsRow')];
     }
 
     /** @return list<BulkAction> */
@@ -59,7 +59,7 @@ final class ProcessStartActions
     }
 
     /** Aktion für einen Datensatz; null, wenn die Person keinen Prozess der Tabelle von Hand starten darf. */
-    public static function record(CustomTable $table, string $name = 'startWorkflow'): ?Action
+    public static function record(CustomTable $table, string $name): ?Action
     {
         $processes = self::processes($table);
 

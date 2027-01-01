@@ -3602,8 +3602,8 @@ wartet auf ihre Zahlung:
 ### Start von Hand am Datensatz
 
 Mit `"manual": true` im Auslöser (im Formular der Schalter **„Von Hand am Datensatz starten“**) startet ein Prozess
-für einen Datensatz auch von Hand, dort, wo der Anlass ist: **„Workflow starten“** in der Zeile der Datenliste, im
-Dialog **„Workflows“** des Datensatzes und als Sammelaktion für markierte Datensätze
+für einen Datensatz auch von Hand, dort, wo der Anlass ist: **„Workflow starten“** im Dialog **„Workflows“** des
+Datensatzes (Symbol in der Zeile der Datenliste) und als Sammelaktion für markierte Datensätze
 ([Anwenderhandbuch 4.23](USER_GUIDE.de.md#423-workflows-am-datensatz)). Der Dialog zeigt die Zusammenfassung und die
 Parameter des Prozesses. Typisch ist ein Muster wie „Freigabe einholen“:
 

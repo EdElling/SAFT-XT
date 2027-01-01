@@ -194,7 +194,7 @@ return [
         'already_running' => 'Der Lauf „:name“ läuft schon: :open.',
         'not_waiting' => 'Der Lauf wartet nicht auf eine Bestätigung.',
         'not_waiting_time' => 'Die Instanz steht an keinem Wartepunkt auf Zeit.',
-        'record_trigger' => 'Der Prozess „:name“ läuft für einen Datensatz: Er startet beim Speichern, aus einer Regel oder, wenn eingeschaltet, am Datensatz mit „Workflow starten“, nicht hier.',
+        'record_trigger' => 'Der Prozess „:name“ läuft für einen Datensatz: Er startet beim Speichern, aus einer Regel oder, wenn eingeschaltet, am Datensatz unter „Workflows“ mit „Workflow starten“, nicht hier.',
         'param_option' => 'Der Wert für „:name“ ist keiner der Werte der Auswahlliste.',
         'param_person' => 'Für „:name“ ist nur ein aktives Mitglied der App wählbar, das die Datensätze lesen darf.',
         'manual_forbidden' => 'Sie dürfen diesen Workflow hier nicht starten.',

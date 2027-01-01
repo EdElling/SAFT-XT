@@ -903,8 +903,8 @@ process.
 ### How do I have a record approved by a particular person?
 
 With a process for a record that is started by hand: trigger "For a record" with the toggle **"Start by hand on the
-record"**, a parameter of type **"Person"** and a task "Approve or reject" to this parameter. The data list then shows
-**"Start workflow"** in the row; you choose the person in the dialog. See
+record"**, a parameter of type **"Person"** and a task "Approve or reject" to this parameter. In the data list, open
+**"Workflows"** in the row, choose **"Start workflow"** and then the person. See
 [Administrator guide, Starting by hand at the record](ADMIN_GUIDE.md#starting-by-hand-at-the-record).
 
 ### Why is a person missing from the "Person" choice?

@@ -2498,7 +2498,7 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Laden:** `App\Processes\TableDefinitions` (scoped) liest Regeln und Prozesse einer Tabelle in einer Abfrage;
   `RuleRegistry::all()` und `ProcessTriggers::all()` filtern daraus, `flush()` wie bei den Registern
   (`ProcessDefinition::booted()`). `ProcessTriggers::hasRecordProcesses()` entscheidet über den Abschnitt „Workflows“.
-- **Oberfläche:** `App\DynamicData\Ui\ProcessStartActions` (`rowActions()`, `bulkActions()`, Aktion `startWorkflow`,
+- **Oberfläche:** `App\DynamicData\Ui\ProcessStartActions` (`rowActions()`, `bulkActions()`, Aktion `startWorkflowFromList` im Dialog „Workflows“,
   Sammelaktion `startWorkflowBulk`, Parameter je Prozess unter `p<id>`) in `DynamicDataPage` und `DynamicDetailTable`;
   `App\DynamicData\Ui\RecordWorkflows` (`action()`, `rows()`, Aktion `withdrawWorkflow` über
   `ProcessService::cancel()`, View `filament.data.record-workflows`) auch im Detaildialog (`DynamicRecordActions`).

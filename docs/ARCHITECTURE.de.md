@@ -3619,6 +3619,9 @@ durch Nr. n“ markiert.
        `manual`, der Datensatz in `record_table_id`/`record_key`, je Datensatz eine Instanz über denselben Weg wie
        der Start aus dem Speichern). Übersprungen und gezählt wird, wo der Prozess für den Datensatz schon läuft und
        was die startende Person nicht sieht (Zeilenrechte, gelöscht).
+       *Nachtrag* (01.01.2027, Entscheid des Nutzers): In der Zeile steht nur noch „Workflows“; gestartet wird in dessen
+       Dialog. Zwei ähnlich benannte Symbole wirkten doppelt, und im Dialog sieht die Person vor dem Start, was schon
+       läuft. Die Sammelaktion bleibt.
     2. **Recht:** `ProcessPermissions::canStartForRecord()` = Recht `processes.run.<key>` und Leserecht auf die Tabelle
        (aktiv, kein persönlicher Prozess, keine angebundene Tabelle). Kein neues Recht; das Gruppenrecht aus W4 kommt
        an dieser Stelle dazu (Leitplanke 7).

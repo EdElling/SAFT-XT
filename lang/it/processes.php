@@ -194,7 +194,7 @@ return [
         'already_running' => 'L’elaborazione «:name» è già in corso: :open.',
         'not_waiting' => 'L’elaborazione non attende una conferma.',
         'not_waiting_time' => 'L’istanza non si trova in un punto di attesa temporale.',
-        'record_trigger' => 'Il processo «:name» viene eseguito per un record: si avvia al salvataggio, da una regola o, se attivato, sul record con «Avvia workflow», non qui.',
+        'record_trigger' => 'Il processo «:name» viene eseguito per un record: si avvia al salvataggio, da una regola o, se attivato, sul record in «Workflow» con «Avvia workflow», non qui.',
         'param_option' => 'Il valore per «:name» non è tra i valori dell’elenco di scelta.',
         'param_person' => 'Per «:name» si può scegliere solo un membro attivo dell’app che può leggere i record.',
         'manual_forbidden' => 'Non può avviare questo workflow qui.',

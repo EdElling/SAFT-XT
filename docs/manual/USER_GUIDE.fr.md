@@ -1516,8 +1516,9 @@ Certaines procédures commencent sur un enregistrement précis : faire approuver
 un élève. Si l’administration a configuré un tel processus (Guide de l’administrateur, chapitre 19, « Démarrage manuel
 depuis un enregistrement »), vous le démarrez directement dans la liste des données.
 
-1. **Démarrer :** dans la ligne de l’enregistrement, l’icône **« Démarrer un workflow »** (▷). Le dialogue montre
-   **« Ce que fait ce processus »** et les indications dont le processus a besoin ; s’il y en a plusieurs, vous
+1. **Démarrer :** dans la ligne de l’enregistrement, l’icône **« Workflows »** (ou le bouton en bas des détails), puis
+   **« Démarrer un workflow »** dans le dialogue. Vous voyez ainsi d’abord si quelque chose est déjà en cours. Ensuite
+   s’affichent **« Ce que fait ce processus »** et les indications dont le processus a besoin ; s’il y en a plusieurs, vous
    choisissez d’abord sous **« Workflow »**.
    - **Personne :** la sélection avec recherche ne propose que les personnes actives de l’app qui peuvent voir cet
      enregistrement. Ainsi, aucune tâche n’apparaît que personne ne peut ouvrir.
@@ -1528,14 +1529,14 @@ depuis un enregistrement »), vous le démarrez directement dans la liste des do
 2. **Plusieurs enregistrements :** cochez les lignes et choisissez **« Démarrer un workflow »** en haut. Le dialogue
    indique le nombre (au plus 50 à la fois) ; une instance est créée par enregistrement. Là où le même workflow
    s’exécute déjà ou si un enregistrement ne vous est pas visible, SAFT l’ignore et le dit dans le message.
-3. **Où en est-on ?** L’icône **« Workflows »** dans la ligne (ou le bouton en bas des détails) ouvre l’aperçu de
-   l’enregistrement :
+3. **Où en est-on ?** Le même dialogue **« Workflows »** est l’aperçu de l’enregistrement ; après le démarrage, le nouveau
+   workflow y figure aussitôt :
    - **En cours :** workflow, état avec « depuis … », **Responsable** (personne ou rôle) avec **« Ouvrir la tâche »**
      si vous pouvez voir la tâche, et qui l’a démarré et quand.
    - **Terminés :** les dix derniers avec leur **Résultat**, pour une approbation « approuvé » ou « refusé » avec la
      remarque.
 
-   En bas du dialogue, **« Démarrer un workflow »** en démarre aussitôt un autre.
+   Sans le droit de démarrer, le dialogue ne montre que cet état.
 4. **Retirer :** si vous avez démarré le workflow, sa ligne montre **« Retirer »**. Après la confirmation, il est
    annulé ; les tâches ouvertes tombent, ce qui a déjà eu lieu reste.
 

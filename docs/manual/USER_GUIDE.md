@@ -1351,7 +1351,8 @@ Some procedures begin at a particular record: having an invoice approved, gettin
 administration has set up such a process (Administrator guide, chapter 19, "Starting by hand at the record"), you
 start it directly in the data list.
 
-1. **Start:** in the row of the record the icon **"Start workflow"** (▷). The dialog shows **"What this process does"**
+1. **Start:** in the row of the record the icon **"Workflows"** (or the button at the bottom of the details), then **"Start
+   workflow"** in the dialog. This way you see first whether something is already running. Next come **"What this process does"**
    and the details the process needs; if there are several, you first choose under **"Workflow"**.
    - **Person:** the choice with search offers only active people of the app who may see this record. This way no
      task arises that nobody can open.
@@ -1361,13 +1362,13 @@ start it directly in the data list.
 2. **Several records:** mark the rows and choose **"Start workflow"** at the top. The dialog gives the number (at most
    50 at a time); one instance is created per record. Where the same workflow is already running or a record is not
    visible to you, SAFT skips it and says so in the message.
-3. **Where does it stand?** The icon **"Workflows"** in the row (or the button at the bottom of the details) opens the
-   overview of the record:
+3. **Where does it stand?** The same dialog **"Workflows"** is the overview of the record; after the start the new
+   workflow appears in it right away:
    - **Running:** workflow, status with "since …", **Assigned to** (person or role) with **"Open task"** if you may see
      the task, and who started it when.
    - **Finished:** the last ten with their **Result**, for an approval "approved" or "rejected" with the comment.
 
-   At the bottom of the dialog **"Start workflow"** starts another one right away.
+   Without the permission to start, the dialog only shows this state.
 4. **Withdraw:** if you started the workflow, its row shows **"Withdraw"**. After the confirmation it is cancelled;
    open tasks lapse, whatever has already happened remains.
 

@@ -63,7 +63,7 @@ return [
         'summary' => 'So läuft es ab',
         'existing' => 'Für diese Tabelle ist das Muster schon eingeschaltet: :names. Eine weitere Kopie braucht einen anderen Namen.',
         'enabled' => 'Muster eingeschaltet',
-        'enabled_body' => '„:name“ ist freigegeben und lässt sich am Datensatz mit „Workflow starten“ starten.',
+        'enabled_body' => '„:name“ ist freigegeben und lässt sich am Datensatz unter „Workflows“ mit „Workflow starten“ starten.',
         'draft' => 'Als Entwurf angelegt',
         'draft_body' => '„:name“ ist noch nicht freigegeben.',
         'draft_problem' => '„:name“ ist als Entwurf angelegt, die Freigabe ging nicht: :problem',

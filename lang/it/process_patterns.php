@@ -63,7 +63,7 @@ return [
         'summary' => 'Svolgimento',
         'existing' => 'Il modello è già attivo per questa tabella: :names. Un’altra copia richiede un altro nome.',
         'enabled' => 'Modello attivato',
-        'enabled_body' => '«:name» è approvato e si avvia su un record con «Avvia workflow».',
+        'enabled_body' => '«:name» è approvato e si avvia su un record in «Workflow» con «Avvia workflow».',
         'draft' => 'Creato come bozza',
         'draft_body' => '«:name» non è ancora approvato.',
         'draft_problem' => '«:name» è stato creato come bozza; l’approvazione non è riuscita: :problem',

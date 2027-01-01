@@ -194,7 +194,7 @@ return [
         'already_running' => 'Le traitement « :name » est déjà en cours : :open.',
         'not_waiting' => 'Le traitement n’attend pas de confirmation.',
         'not_waiting_time' => 'L’instance ne se trouve pas à un point d’attente temporel.',
-        'record_trigger' => 'Le processus « :name » s’exécute pour un enregistrement : il démarre à l’enregistrement, depuis une règle ou, si activé, sur l’enregistrement avec « Démarrer un workflow », pas ici.',
+        'record_trigger' => 'Le processus « :name » s’exécute pour un enregistrement : il démarre à l’enregistrement, depuis une règle ou, si activé, sur l’enregistrement sous « Workflows » avec « Démarrer un workflow », pas ici.',
         'param_option' => 'La valeur de « :name » ne fait pas partie de la liste de choix.',
         'param_person' => 'Pour « :name », seul un membre actif de l’app autorisé à lire les enregistrements peut être choisi.',
         'manual_forbidden' => 'Vous ne pouvez pas démarrer ce workflow ici.',

@@ -117,8 +117,8 @@ einmal, von der Verwaltung der App. „Ad hoc“ ist der Anlass, nicht der Ablau
 *Stand 16.12.2026 (B-272/W1, EdElling/SAFT-XT-planung#288, ARCHITECTURE Nr. 104).* Umgesetzt sind die Punkte 1 bis 3
 aus 3.2 und die Obergrenze aus 3.3, Punkt 4 (mitgelieferte Muster) folgt mit W2:
 
-- **Start von Hand:** `trigger.manual: true` am Prozess für einen Datensatz; „Workflow starten“ in der Zeile, im
-  Dialog „Workflows“ und als Sammelaktion, mit Zusammenfassung und den Parametern aus `ParamInputs`. Ohne `events`
+- **Start von Hand:** `trigger.manual: true` am Prozess für einen Datensatz; „Workflow starten“ im Dialog „Workflows“
+  des Datensatzes (bis 01.01.2027 auch in der Zeile, Nachtrag zu Nr. 104) und als Sammelaktion, mit Zusammenfassung und den Parametern aus `ParamInputs`. Ohne `events`
   startet der Prozess nur von Hand oder über eine Regel. Je Datensatz eine Instanz; wo der Prozess schon läuft oder
   der Datensatz für die startende Person nicht sichtbar ist, wird übersprungen und gezählt. Höchstens 50 Datensätze
   je Klick (`config/processes.php`).

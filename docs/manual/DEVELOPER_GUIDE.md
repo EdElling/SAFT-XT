@@ -2459,7 +2459,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `RuleRegistry::all()` and `ProcessTriggers::all()` filter from it, `flush()` as for the registries
   (`ProcessDefinition::booted()`). `ProcessTriggers::hasRecordProcesses()` decides on the "Workflows" section.
 - **User interface:** `App\DynamicData\Ui\ProcessStartActions` (`rowActions()`, `bulkActions()`, action
-  `startWorkflow`, bulk action `startWorkflowBulk`, parameters per process under `p<id>`) in `DynamicDataPage` and
+  `startWorkflowFromList` in the "Workflows" dialog, bulk action `startWorkflowBulk`, parameters per process under `p<id>`) in `DynamicDataPage` and
   `DynamicDetailTable`; `App\DynamicData\Ui\RecordWorkflows` (`action()`, `rows()`, action `withdrawWorkflow` via
   `ProcessService::cancel()`, view `filament.data.record-workflows`) also in the details dialog
   (`DynamicRecordActions`). `ParamInputs::fields($specs, $appId, $table, $keys)` renders person (searchable) and choice

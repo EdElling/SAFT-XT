@@ -64,6 +64,9 @@ class ProcessFlowsTest extends DuskTestCase
 
     private const string MODAL = 'mountedActionSchema0.';
 
+    /** Dialog im Dialog („Workflow starten“ unter „Workflows“). */
+    private const string NESTED = 'mountedActionSchema1.';
+
     private User $admin;
 
     private int $invoice;
@@ -723,7 +726,7 @@ class ProcessFlowsTest extends DuskTestCase
     }
 
     /**
-     * PRZ-49/PRZ-50 (B-272 W1): „Workflow starten“ in der Zeile mit dem Dialog der Parameter (Person, Auswahlliste);
+     * PRZ-49/PRZ-50 (B-272 W1): „Workflow starten“ im Dialog „Workflows“ der Zeile mit dem Dialog der Parameter (Person, Auswahlliste);
      * die gewählte Person bekommt die Aufgabe, der Abschnitt „Workflows“ zeigt die Instanz, „Zurückziehen“ bricht ab.
      */
     public function test_a_workflow_starts_by_hand_at_the_record_and_is_withdrawn_in_the_workflows_dialog(): void
@@ -733,20 +736,22 @@ class ProcessFlowsTest extends DuskTestCase
         $role->givePermissionTo(DataPermissions::name('rechnungen', 'view'));
         $leader = $this->activeUser(self::LEADER)->assignRole($role);
         $leader->update(['name' => 'Lea Leitung']);
-        $prefix = self::MODAL.'p'.$definition->id.'.';
+        $prefix = self::NESTED.'p'.$definition->id.'.';
 
         $this->browse(function (Browser $browser) use ($prefix): void {
             $this->login($browser, self::ADMIN)->visit('/admin/data/rechnungen')->waitForText('R-1', 15);
-            $this->rowAction($browser, 'R-1', 'Workflow starten')
+            $this->rowAction($browser, 'R-1', 'Workflows')
+                ->waitForText('Für diesen Datensatz gibt es noch keine Workflows.', 15)
+                ->pause(600);
+            $this->clickVisibleButton($browser, 'Workflow starten')
                 ->waitForText('Was dieser Prozess tut', 15)
                 ->assertSee('Läuft für einen Datensatz in „Rechnungen“')
                 ->assertSee('Auswahl: hoch, normal');
             $this->pickOption($browser, $prefix.'pruefer', 'Lea Leitung');
             $browser->select('select[id="'.$prefix.'prioritaet"]', 'hoch');
             $this->clickVisibleButton($browser, 'Starten')
-                ->waitForText('„Freigabe einholen“ gestartet', 15);
-
-            $this->rowAction($browser, 'R-1', 'Workflows')
+                ->waitForText('„Freigabe einholen“ gestartet', 15)
+                // Zurück in der Übersicht, der neue Workflow steht gleich darin.
                 ->waitFor('[data-record-workflows] [data-workflow]', 15)
                 ->assertSeeIn('[data-record-workflows]', 'Laufend')
                 ->assertSeeIn('[data-record-workflows]', 'Lea Leitung')
@@ -777,7 +782,7 @@ class ProcessFlowsTest extends DuskTestCase
             $this->login($browser, self::ADMIN)->visit('/admin/data/rechnungen')->waitForText('R-2', 15);
             $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-record-checkbox')][@value='{$this->invoice}'])[1]")->pause(300)
                 ->clickAtXPath("(//input[contains(@class, 'fi-ta-record-checkbox')][@value='{$second}'])[1]")->pause(300);
-            // Die Sammelaktion ist ein Knopf mit Text; die Zeilen haben „Workflow starten“ nur als Symbol.
+            // Die Sammelaktion ist ein Knopf mit Text; die Zeilen haben nur „Workflows“.
             $browser->driver->executeScript("[...document.querySelectorAll('button')].find(b => b.offsetParent !== null && b.textContent.trim() === 'Workflow starten').click();");
             $browser->waitForText('Für 2 markierte Datensätze, je Datensatz einer (höchstens 50).', 15);
             $this->pickOption($browser, $prefix.'pruefer', $this->admin->name);
@@ -848,9 +853,10 @@ class ProcessFlowsTest extends DuskTestCase
                 ->waitForText('Muster eingeschaltet', 15);
 
             $browser->visit('/admin/data/rechnungen')->waitForText('R-1', 15);
-            $this->rowAction($browser, 'R-1', 'Workflow starten')
+            $this->rowAction($browser, 'R-1', 'Workflows')->waitFor('[data-record-workflows]', 15)->pause(600);
+            $this->clickVisibleButton($browser, 'Workflow starten')
                 ->waitForText('Was dieser Prozess tut', 15)
-                ->type('[id="'.self::MODAL.'p'.ProcessDefinition::query()->where('key', 'acknowledge_rechnungen')->value('id').'.note"]', 'Bitte ansehen')
+                ->type('[id="'.self::NESTED.'p'.ProcessDefinition::query()->where('key', 'acknowledge_rechnungen')->value('id').'.note"]', 'Bitte ansehen')
                 ->pause(300);
             $this->clickVisibleButton($browser, 'Starten')
                 ->waitForText('„Zur Kenntnis mit Bestätigung“ gestartet', 15);

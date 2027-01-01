@@ -7,6 +7,7 @@ namespace Tests\Feature\Processes;
 use App\Commands\FieldRuleException;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\Ui\ProcessStartActions;
 use App\DynamicData\Ui\RecordWorkflows;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\DynamicDataPage;
@@ -244,18 +245,25 @@ class ManualRecordStartTest extends ProcessTestCase
         $definition = $this->process();
         $reviewer = $this->member(self::dataRights('view'));
         $record = DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($this->invoices['R-2']);
+        $row = ['name' => 'workflowsRow', 'context' => ['table' => true, 'recordKey' => (string) $record->getKey()]];
 
         Livewire::test(DynamicDataPage::class, ['table' => 'rechnungen'])
-            ->assertTableActionVisible('startWorkflow', $record)
-            ->callTableAction('startWorkflow', $record, ['p'.$definition->id => ['pruefer' => $reviewer->id, 'prioritaet' => 'hoch']])
-            ->assertHasNoTableActionErrors();
+            // Die Zeile hat nur „Workflows“; gestartet wird im Dialog.
+            ->assertTableActionDoesNotExist('startWorkflow')
+            ->mountAction([$row, ['name' => 'startWorkflowFromList']])
+            ->set("mountedActions.1.data.p{$definition->id}.pruefer", $reviewer->id)
+            ->set("mountedActions.1.data.p{$definition->id}.prioritaet", 'hoch')
+            ->call('callMountedAction')
+            ->assertHasNoErrors();
 
         $instance = ProcessInstance::query()->where('record_key', (string) $this->invoices['R-2'])->sole();
         $this->assertSame([ProcessInstance::MANUAL, $this->admin->id], [$instance->origin, $instance->user_id]);
 
-        // Ohne Recht keine Aktion.
+        // Ohne Recht zeigt der Dialog den Stand, aber keinen Start.
         $this->actingAs($this->member(self::dataRights('view')));
-        Livewire::test(DynamicDataPage::class, ['table' => 'rechnungen'])->assertTableActionDoesNotExist('startWorkflow')->assertTableActionVisible('workflowsRow', $record);
+        Livewire::test(DynamicDataPage::class, ['table' => 'rechnungen'])
+            ->assertTableActionVisible('workflowsRow', $record);
+        $this->assertNull(ProcessStartActions::record($this->table(), 'startWorkflowFromList'));
     }
 
     public function test_the_block_editor_fills_from_the_json_and_offers_the_person_parameter_as_assignee(): void
