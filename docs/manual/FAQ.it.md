@@ -343,8 +343,8 @@ utente, sezione 4.10). Se un documento deve davvero sparire, chiedete a qualcuno
 
 ### Come trovo i record in cui un campo è vuoto?
 
-Aprite il filtro della tabella. Per i campi di testo, numerici e data scegliete **solo vuoti** (oppure **solo
-compilati**) accanto all’immissione; per elenchi di selezione, collegamenti e sì/no la voce **«(vuoto)»** nell’elenco.
+Aprite il filtro della tabella. Per i campi di testo scegliete **solo vuoti** (oppure **solo compilati**) accanto
+all’immissione, per i campi numerici e data il confronto **è vuoto** (oppure **non è vuoto**); per elenchi di selezione, collegamenti e sì/no la voce **«(vuoto)»** nell’elenco.
 Sopra la tabella compare un’etichetta come «Numero fattura: vuoto». Con l’elenco filtrato proseguite: esportare, oppure
 selezionare tutto e modificare insieme. I campi obbligatori non hanno questa scelta perché non sono mai vuoti. Vedi
 [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
@@ -362,7 +362,9 @@ calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
 
 Per periodi a partire da oggi non serve una formula: il filtro di un campo data offre **«fino a oggi»**, **«da oggi»**,
 **«settimana prossima»**, **«prossimi N giorni»** e altri. Valgono di nuovo a ogni esecuzione; «tutte le lezioni della
-settimana successiva» è quindi il filtro *settimana prossima* sulla data della lezione.
+settimana successiva» è quindi il filtro *settimana prossima* sulla data della lezione. Il filtro della vista dati offre
+gli stessi confronti; per un elenco veloce lì basta spesso *fino a oggi* sulla scadenza. Vedi
+[Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
 
 ### Come calcolo la durata dalla prima all’ultima lezione?
 

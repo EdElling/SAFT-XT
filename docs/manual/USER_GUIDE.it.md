@@ -239,18 +239,23 @@ Nel menu aprite una tabella sotto **Dati**, ad es. **Clienti**.
 1. **Ricerca**: cerca nei campi configurati come «ricercabili».
 2. **Filtri**: per ogni colonna esiste un filtro adatto:
    - testo: «contiene …»
-   - numero e data: «da … a …»
+   - numero e data: un confronto e la relativa immissione. Predefinito è **«tra»** con *da* e *a*, estremi compresi; un
+     lato può restare vuoto. Ci sono anche *uguale a*, *maggiore di*, *almeno*, *minore di* e *al massimo*, per i numeri
+     anche *diverso da* (che comprende i valori vuoti).
+   - data, inoltre con periodi a partire da oggi: *oggi*, *fino a oggi*, *da oggi*, *questa settimana*, *settimana
+     scorsa/prossima* (da lunedì a domenica), mese, anno, *ultimi/prossimi N giorni*. Valgono di nuovo a ogni apertura,
+     anche se SAFT ha memorizzato il filtro. Per data e ora conta sempre l’intera giornata.
    - sì/no, elenchi di selezione e collegamenti: scelta da un elenco
    - utenti: scelta fra tutti gli utenti, più **«(io)»** per la persona connessa – anche per **Creato da** e **Modificato da**. Un utente eliminato appare come «utente eliminato (#5)».
-   - **Vuoto o compilato:** per testo, numeri e date la scelta *tutti · solo vuoti · solo compilati* accanto
-     all’immissione; per elenchi di selezione e collegamenti le voci «(vuoto)» e «(compilato)» in cima all’elenco, per
+   - **Vuoto o compilato:** per il testo la scelta *tutti · solo vuoti · solo compilati* accanto all’immissione,
+     per numeri e date i confronti *è vuoto* e *non è vuoto*; per elenchi di selezione e collegamenti le voci «(vuoto)» e «(compilato)» in cima all’elenco, per
      sì/no «(vuoto)». Così trovate ad es. le fatture senza numero. Un campo senza valore è vuoto, per il testo anche
      un testo vuoto; `0` vale come compilato. I campi obbligatori non sono mai vuoti e non hanno questa scelta.
    - «Record eliminati»: solo per gli utenti con diritto di eliminazione
 
    La finestra dei filtri mostra i campi su due colonne, con l’etichetta a sinistra dell’immissione; alla fine si
    trova, chiusa, la sezione **Creazione e modifica**. Ogni filtro impostato compare come etichetta sopra la tabella
-   (ad es. «Numero: vuoto») e lì si può rimuovere singolarmente.
+   (ad es. «Numero: vuoto» o un confronto) e lì si può rimuovere singolarmente.
 
 3. **Ordinare**: un clic sull’intestazione di una colonna ordina in modo crescente o decrescente. Ogni colonna è
    ordinabile. Gli elenchi di selezione vengono ordinati secondo il valore salvato, non secondo l’etichetta mostrata.

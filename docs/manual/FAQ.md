@@ -336,8 +336,8 @@ really has to go, ask someone with the delete permission.
 
 ### How do I find records in which a field is empty?
 
-Open the filter of the table. For text, number and date fields choose **empty only** (or **filled only**) next to the
-input; for selection lists, relations and Yes/No choose the entry **"(empty)"** in the list. A chip such as "Invoice
+Open the filter of the table. For text fields choose **empty only** (or **filled only**) next to the input, for number
+and date fields the comparison **is empty** (or **is not empty**); for selection lists, relations and Yes/No choose the entry **"(empty)"** in the list. A chip such as "Invoice
 number: empty" appears above the table. You can keep working with the filtered list: export it, or select all and
 change them together. Required fields do not have the choice because they are never empty. See
 [User guide 4.1](USER_GUIDE.md#41-the-table-view).
@@ -354,7 +354,8 @@ See [user guide 4.9](USER_GUIDE.md#49-reports) and [Computed fields](ADMIN_GUIDE
 
 For periods from today you need no formula: the filter of a date field offers **“until today”**, **“from today”**,
 **“next week”**, **“next N days”** and more. They apply anew on every run; “all lessons of the following week” is
-therefore the filter *next week* on the date of the lesson.
+therefore the filter *next week* on the date of the lesson. The filter of the data view has the same comparisons; for a
+quick list, *until today* on the due date is often enough there. See [User guide 4.1](USER_GUIDE.md#41-the-table-view).
 
 ### How do I calculate the time from the first to the last lesson?
 

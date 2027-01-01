@@ -167,6 +167,40 @@ class ListTest extends DuskTestCase
         });
     }
 
+    /** LIS-27: Operator wählen, Eingaben wechseln ohne unsichtbaren Rest, Kärtchen (B-208). */
+    public function test_number_and_date_filters_compare_with_an_operator(): void
+    {
+        $this->seedOrders();
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/auftraege')->waitForText('A-1', 15);
+
+            $this->applyFilters($browser, static function (Browser $b): void {
+                // Erst ein Bereich, der nichts träfe; der Wechsel des Operators verwirft ihn.
+                $b->type('input[id="tableFiltersForm.menge.from"]', '5000')
+                    ->select('select[id="tableFiltersForm.menge.content"]', 'gt')
+                    ->waitFor('input[id="tableFiltersForm.menge.value"]', 15)
+                    ->assertMissing('input[id="tableFiltersForm.menge.from"]')
+                    ->type('input[id="tableFiltersForm.menge.value"]', '9');
+            });
+            $browser->waitUntilMissingText('A-3', 15)->assertSee('Menge grösser als „9“');
+            $this->assertEqualsCanonicalizing(['A-1', 'A-2'], $this->firstColumn($browser));
+
+            $this->applyFilters($browser, static function (Browser $b): void {
+                $b->select('select[id="tableFiltersForm.datum.content"]', 'gte')
+                    ->waitFor('input[id="tableFiltersForm.datum.value"]', 15)
+                    ->keys('input[id="tableFiltersForm.datum.value"]', '20012026');
+            });
+            $browser->waitUntilMissingText('A-2', 15)->assertSee('Datum mindestens „20.01.2026“');
+            $this->assertSame(['A-1'], $this->firstColumn($browser));
+
+            // Kärtchen der Menge entfernen: Das Datum bleibt.
+            $browser->clickAtXPath("//*[contains(@class, 'fi-ta-filter-indicators')]//*[contains(., 'Menge grösser als')]//button")
+                ->waitForText('A-3', 15);
+            $this->assertEqualsCanonicalizing(['A-1', 'A-3'], $this->firstColumn($browser));
+        });
+    }
+
     /** LIS-04 */
     public function test_search_ignores_case_handles_umlauts_and_uses_only_searchable_fields(): void
     {

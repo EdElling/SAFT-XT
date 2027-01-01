@@ -12,8 +12,6 @@ use App\DynamicData\Schema\FieldType;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomTable;
 use App\Reports\Dialects\QueryDialect;
-use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
@@ -314,6 +312,12 @@ final class ReportQuery
         $kind = DefinitionResolver::kind($field);
         $dateTime = $field->type() === FieldType::DateTime;
 
+        if ($kind === 'number' && ! in_array($op, DefinitionResolver::ANY_OPERATORS, true)) {
+            Comparison::number($query, $column, $op, $value, $field->type() === FieldType::Integer);
+
+            return;
+        }
+
         match ($op) {
             'is_empty' => $query->where(fn (Builder $q) => $kind === 'text' ? $q->whereNull($column)->orWhere($column, '') : $q->whereNull($column)),
             'not_empty' => $kind === 'text' ? $query->whereNotNull($column)->where($column, '<>', '') : $query->whereNotNull($column),
@@ -327,7 +331,7 @@ final class ReportQuery
             'neq' => $query->where(fn (Builder $q) => $q->where($column, '<>', $this->value($kind, $value))->orWhereNull($column)),
             default => $kind === 'date'
                 ? $this->dateFilter($query, $column, $op, $value, $dateTime)
-                : $this->compare($query, $column, $op, $value, $kind),
+                : $query->where($column, self::OPERATORS[$op], $this->value($kind, $value)),
         };
     }
 
@@ -335,7 +339,6 @@ final class ReportQuery
     private function expressionFilter(Builder $query, string $sql, string $op, mixed $value, ?bool $dateTime = null): void
     {
         $expression = DB::raw($sql);
-        $number = static fn (mixed $v): int|float => is_numeric($v) ? $v + 0 : 0;
 
         if ($dateTime !== null && ! in_array($op, ['is_empty', 'not_empty'], true)) {
             $this->dateFilter($query, $expression, $op, $value, $dateTime);
@@ -346,57 +349,14 @@ final class ReportQuery
         match ($op) {
             'is_empty' => $query->whereNull($expression),
             'not_empty' => $query->whereNotNull($expression),
-            'between' => $query->whereBetween($expression, array_map($number, array_values((array) $value))),
-            // Wie bei Zahlenfeldern: „ungleich“ schliesst leere Werte ein.
-            'neq' => $query->where(fn (Builder $q) => $q->where($expression, '<>', $number($value))->orWhereNull($expression)),
-            default => $query->where($expression, self::OPERATORS[$op], $number($value)),
+            default => Comparison::number($query, $expression, $op, $value),
         };
     }
 
-    private function compare(Builder $query, string $column, string $op, mixed $value, string $kind): void
-    {
-        match ($op) {
-            'between' => $query->whereBetween($column, array_map(fn (mixed $v): mixed => $this->value($kind, $v), array_values((array) $value))),
-            default => $query->where($column, self::OPERATORS[$op], $this->value($kind, $value)),
-        };
-    }
-
-    /**
-     * Datumsfilter als halboffene Bereiche [von, bis), damit „gleich 01.03.“ bei Datum und Uhrzeit
-     * den ganzen Tag trifft.
-     */
+    /** Datumsfilter als halboffener Bereich [von, bis), siehe Comparison::period(). */
     private function dateFilter(Builder $query, string|Expression $column, string $op, mixed $value, bool $dateTime): void
     {
-        $today = CarbonImmutable::today();
-        $day = fn (mixed $v): CarbonImmutable => CarbonImmutable::parse((string) $v)->startOfDay();
-
-        [$from, $until] = match ($op) {
-            'eq' => [$day($value), $day($value)->addDay()],
-            'gt' => [$day($value)->addDay(), null],
-            'gte' => [$day($value), null],
-            'lt' => [null, $day($value)],
-            'lte' => [null, $day($value)->addDay()],
-            'between' => [$day(array_values((array) $value)[0]), $day(array_values((array) $value)[1])->addDay()],
-            'today' => [$today, $today->addDay()],
-            // Bis bzw. ab heute (B-167): bei jeder Ausführung neu, heute eingeschlossen.
-            'until_today' => [null, $today->addDay()],
-            'from_today' => [$today, null],
-            // Wochen von Montag bis Sonntag (B-167).
-            'this_week' => [$today->startOfWeek(CarbonInterface::MONDAY), $today->startOfWeek(CarbonInterface::MONDAY)->addWeek()],
-            'last_week' => [$today->startOfWeek(CarbonInterface::MONDAY)->subWeek(), $today->startOfWeek(CarbonInterface::MONDAY)],
-            'next_week' => [$today->startOfWeek(CarbonInterface::MONDAY)->addWeek(), $today->startOfWeek(CarbonInterface::MONDAY)->addWeeks(2)],
-            'this_month' => [$today->startOfMonth(), $today->startOfMonth()->addMonth()],
-            'next_month' => [$today->startOfMonth()->addMonth(), $today->startOfMonth()->addMonths(2)],
-            'last_month' => [$today->startOfMonth()->subMonth(), $today->startOfMonth()],
-            'this_year' => [$today->startOfYear(), $today->startOfYear()->addYear()],
-            'last_year' => [$today->startOfYear()->subYear(), $today->startOfYear()],
-            'next_year' => [$today->startOfYear()->addYear(), $today->startOfYear()->addYears(2)],
-            'last_days' => [$today->subDays((int) $value - 1), $today->addDay()],
-            // Gegenstück zu last_days: heute und die folgenden N − 1 Tage.
-            'next_days' => [$today, $today->addDays((int) $value)],
-            default => [null, null],
-        };
-
+        [$from, $until] = Comparison::period($op, $value);
         $format = $dateTime ? 'Y-m-d H:i:s' : 'Y-m-d';
 
         if ($from !== null) {

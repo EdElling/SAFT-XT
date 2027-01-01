@@ -232,18 +232,23 @@ In the menu under **Data**, open a table, e.g. **Customers**.
 1. **Search** searches the fields that are set up as "searchable".
 2. **Filter**: there is a suitable filter for every column:
    - Text: "… contains"
-   - Number and date: "… from" and "… until"
+   - Number and date: a comparison and its input. The default is **"between"** with *from* and *until*, both included;
+     one side may stay empty. There are also *equals*, *greater than*, *at least*, *less than* and *at most*, for numbers
+     also *does not equal* (which includes empty values).
+   - Date also with periods from today: *today*, *until today*, *from today*, *this/last/next week* (Monday to Sunday),
+     *month*, *year*, *last/next N days*. They apply anew each time you open the table, even if SAFT has remembered the
+     filter. For date and time the whole day always counts.
    - Yes/No, selection lists and relations: choice from a list
    - Users: choice from all users, plus **"(me)"** for the signed-in person – also for **Created by** and **Changed by**. A deleted user appears as "deleted user (#5)".
-   - **Empty or filled:** for text, number and date the choice *all · empty only · filled only* next to the input;
-     for selection lists and relations the entries "(empty)" and "(filled)" at the top of the list, for Yes/No
+   - **Empty or filled:** for text the choice *all · empty only · filled only* next to the input, for number and
+     date the comparisons *is empty* and *is not empty*; for selection lists and relations the entries "(empty)" and "(filled)" at the top of the list, for Yes/No
      "(empty)". This finds, for example, invoices without a number. A field without a value is empty, for text also
      an empty text; `0` counts as filled. Required fields are never empty and do not have the choice.
    - "Deleted records": only for users with delete permission
 
    The filter dialog shows the fields in two columns, with the label to the left of the input; at the end there is
    the collapsed section **Created and changed**. Every filter you set appears as a chip above the table (e.g.
-   "Number: empty") and can be removed there individually.
+   "Number: empty" or "Quantity greater than “10”") and can be removed there individually.
 
 3. **Sort**: clicking a column header sorts in ascending or descending order. Every column can be sorted.
    Selection lists are sorted by the stored value, not by the displayed label. Empty values come last, both ascending

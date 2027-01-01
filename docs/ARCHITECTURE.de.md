@@ -4204,3 +4204,24 @@ durch Nr. n“ markiert.
      *Folge:* `App\Processes\Diagram\FlowDiagram`, `InstanceProgress`, Livewire-Baustein `ProcessFlowDiagram` (fragt alle
      3 Sekunden nach, solange etwas läuft). Keine Migration, kein neues Recht, keine neue `.env`-Variable, keine neue
      Abhängigkeit, keine neue Lesestelle auf Datensätze, Plugin-API unverändert.
+
+121. **Ein Vergleich hat überall dieselbe Bedeutung: Datenansicht und Auswertungen filtern über `Comparison`** (01.01.2027,
+     B-208, EdElling/SAFT-XT-planung#156; Nachtrag zu Nr. 42 und 73). Entschieden (Go und GUI-Abnahme 01.01.2027) und
+     umgesetzt:
+     1. **Eine Stelle:** `App\Reports\Comparison` legt fest, was ein Operator auf Zahlen und Datumswerten trifft und wie er
+        als Satz heisst. `ReportQuery`, `ReportDescriber` und der Filter der Datenansicht (`ComparisonFilter`) rufen sie
+        auf. Die Operatoren stehen in `DefinitionResolver::OPERATORS`, die Begriffe in `reports.operators`.
+     2. **„ungleich“ zählt leere Werte mit**, bei Datum gibt es den Operator nicht. Datum und Uhrzeit vergleichen ganze
+        Tage, Zeiträume ab heute gelten bei jeder Abfrage neu, auch in einem gespeicherten Filter.
+     3. **Ganzzahlspalten bekommen nur Ganzzahlen.** Brüche und zu grosse Werte werden vorher gleichwertig umgeformt
+        („grösser als 2,5“ wird „ab 3“, „gleich 2,5“ trifft nichts). PostgreSQL lehnte sie sonst mit einem Fehler ab, auch
+        in Auswertungen.
+     4. **Vorgabe ist „zwischen“ ohne eigenen Zustand:** Der Operator steht im Schlüssel `content`, in dem vorher nur
+        „leer/gefüllt“ lag; ohne Angabe gelten `from` und `until`. Gespeicherte Filter von vorher gelten unverändert.
+     5. **Unbekanntes schränkt nicht ein:** Der Zustand kommt aus Sitzung, Datenbank oder Browser. Ein ungültiger Operator
+        oder Wert wird übergangen, statt die Liste mit einem Fehler zu sperren; das Kärtchen zeigt, was wirkt.
+     *Warum:* Zwei Umsetzungen desselben Begriffs liefen auseinander; der Fehler mit Brüchen war in der Datenansicht
+     behoben und in den Auswertungen nicht (CONFIG_PERSPECTIVE §8 Nr. 5, ein Mechanismus).
+     *Folge:* Die Datenansicht filtert Datumswerte weiter mit `whereDate`, weil sie auch angebundene Datenbanken abfragt;
+     der Zeitraum selbst kommt aus `Comparison::period()`. Keine Migration, kein neues Recht, keine neue
+     `.env`-Variable, keine neue Lesestelle, Plugin-API unverändert.

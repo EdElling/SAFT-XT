@@ -251,11 +251,17 @@ Dans le menu, ouvrez une table sous **Données**, p. ex. **Clients**.
 1. **Recherche** : parcourt les champs configurés comme « recherchables ».
 2. **Filtres** : chaque colonne dispose d’un filtre adapté :
    - texte : « contient … »
-   - nombre et date : « de … à … »
+   - nombre et date : une comparaison et sa saisie. Par défaut **« entre »** avec *du* et *au*, bornes comprises ; un
+     côté peut rester vide. Il y a aussi *égal à*, *supérieur à*, *au moins*, *inférieur à* et *au plus*, pour les nombres
+     également *différent de* (qui inclut les valeurs vides).
+   - date, en plus avec des périodes à partir d’aujourd’hui : *aujourd’hui*, *jusqu’à aujourd’hui*, *à partir
+     d’aujourd’hui*, *cette semaine*, *la semaine dernière/prochaine* (du lundi au dimanche), le mois, l’année, *N
+     derniers/prochains jours*. Elles s’appliquent à nouveau à chaque ouverture, même si SAFT a mémorisé le filtre. Pour
+     la date avec heure, c’est toujours la journée entière qui compte.
    - oui/non, listes de sélection et liaisons : choix dans une liste
    - utilisateurs : choix parmi tous les utilisateurs, plus **« (moi) »** pour la personne connectée – aussi pour **Créé par** et **Modifié par**. Un utilisateur supprimé apparaît comme « utilisateur supprimé (#5) ».
-   - **Vide ou rempli :** pour le texte, les nombres et les dates, le choix *tous · vides uniquement · remplis
-     uniquement* à côté de la saisie ; pour les listes de sélection et les liaisons, les entrées « (vide) » et
+   - **Vide ou rempli :** pour le texte, le choix *tous · vides uniquement · remplis uniquement* à côté de la
+     saisie, pour les nombres et les dates les comparaisons *est vide* et *n’est pas vide* ; pour les listes de sélection et les liaisons, les entrées « (vide) » et
      « (rempli) » en tête de liste, pour oui/non « (vide) ». Vous trouvez ainsi p. ex. les factures sans numéro. Un
      champ sans valeur est vide, pour le texte aussi un texte vide ; `0` compte comme rempli. Les champs obligatoires
      ne sont jamais vides et n’ont pas ce choix.
@@ -263,7 +269,7 @@ Dans le menu, ouvrez une table sous **Données**, p. ex. **Clients**.
 
    La boîte de dialogue des filtres présente les champs sur deux colonnes, le libellé à gauche de la saisie ; à la fin
    se trouve, repliée, la section **Création et modification**. Chaque filtre défini apparaît comme une étiquette
-   au-dessus du tableau (p. ex. « Numéro : vide ») et peut y être retiré séparément.
+   au-dessus du tableau (p. ex. « Numéro : vide » ou une comparaison) et peut y être retiré séparément.
 
 3. **Trier** : un clic sur un en-tête de colonne trie par ordre croissant ou décroissant. Toutes les colonnes peuvent
    être triées. Les listes de sélection sont triées selon la valeur enregistrée, non selon le libellé affiché. Les

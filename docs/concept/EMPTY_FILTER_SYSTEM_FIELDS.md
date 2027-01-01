@@ -1,6 +1,6 @@
 # Konzept: Filter „leer/gefüllt“ in der Datenansicht und Systemspalten in Auswertungen
 
-Stand: 28.11.2026 · Status: **entschieden (§3, §4: Empfehlungen angenommen 28.11.2026) und umgesetzt 28.11.2026 (§6), Release 0.10.0 offen** · Backlog: B-158 (Filter leer bzw. gefüllt),
+Stand: 01.01.2027 (Zahl und Datum: Auswahl „Inhalt“ durch Vergleichsoperatoren ersetzt, B-208, ARCHITECTURE Nr. 121) · Status: **entschieden (§3, §4: Empfehlungen angenommen 28.11.2026) und umgesetzt 28.11.2026 (§6), Release 0.10.0 offen** · Backlog: B-158 (Filter leer bzw. gefüllt),
 B-183 (Systemspalten in Auswertungen) · Bezug: B-159 (8dccfd5), BULK_EDIT.md §14 (vorübergehende Ansicht),
 AI_AGENTS.md V5 und §12, ARCHITECTURE Nr. 1, 3, 24, 25
 

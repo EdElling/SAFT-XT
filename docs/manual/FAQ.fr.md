@@ -354,8 +354,8 @@ le droit de suppression.
 
 ### Comment trouver les enregistrements dont un champ est vide ?
 
-Ouvrez le filtre de la table. Pour les champs texte, nombre et date, choisissez **vides uniquement** (ou **remplis
-uniquement**) à côté de la saisie ; pour les listes de sélection, les liaisons et oui/non, l’entrée **« (vide) »** dans
+Ouvrez le filtre de la table. Pour les champs texte, choisissez **vides uniquement** (ou **remplis uniquement**) à
+côté de la saisie, pour les champs nombre et date la comparaison **est vide** (ou **n’est pas vide**) ; pour les listes de sélection, les liaisons et oui/non, l’entrée **« (vide) »** dans
 la liste. Une étiquette telle que « Numéro de facture : vide » apparaît au-dessus du tableau. Vous continuez avec la
 liste filtrée : exporter, ou tout sélectionner et modifier ensemble. Les champs obligatoires n’ont pas ce choix, car
 ils ne sont jamais vides. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
@@ -375,7 +375,9 @@ calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 Pour des périodes à partir d’aujourd’hui, aucune formule n’est nécessaire : le filtre d’un champ date propose
 **« jusqu’à aujourd’hui »**, **« à partir d’aujourd’hui »**, **« la semaine prochaine »**, **« N prochains jours »** et
 d’autres. Ils s’appliquent à nouveau à chaque exécution ; « toutes les leçons de la semaine suivante » est donc le
-filtre *la semaine prochaine* sur la date de la leçon.
+filtre *la semaine prochaine* sur la date de la leçon. Le filtre de la vue des données offre les mêmes comparaisons ;
+pour une liste rapide, *jusqu’à aujourd’hui* sur l’échéance y suffit souvent. Voir
+[Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
 
 ### Comment calculer la durée de la première à la dernière leçon ?
 

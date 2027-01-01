@@ -4052,3 +4052,24 @@ no. n".
      *Consequence:* `App\Processes\Diagram\FlowDiagram`, `InstanceProgress`, Livewire component `ProcessFlowDiagram` (polls
      every 3 seconds while something is running). No migration, no new permission, no new `.env` variable, no new
      dependency, no new read site on records, plugin API unchanged.
+
+121. **A comparison means the same everywhere: data view and reports filter through `Comparison`** (1 January 2027, B-208,
+     EdElling/SAFT-XT-planung#156; addendum to no. 42 and 73). Decided (go and interface acceptance on 1 January 2027) and
+     implemented:
+     1. **One place:** `App\Reports\Comparison` defines what an operator matches on numbers and dates and how it reads as a
+        sentence. `ReportQuery`, `ReportDescriber` and the filter of the data view (`ComparisonFilter`) call it. The
+        operators are in `DefinitionResolver::OPERATORS`, the terms in `reports.operators`.
+     2. **“Does not equal” includes empty values**; dates do not have this operator. Date and time compare whole days,
+        periods from today apply anew with every query, also in a saved filter.
+     3. **Integer columns only receive integers.** Fractions and values out of range are converted to an equivalent
+        condition first (“greater than 2.5” becomes “from 3”, “equals 2.5” matches nothing). Otherwise PostgreSQL rejected
+        them with an error, in reports as well.
+     4. **The default is “between” without a state of its own:** the operator is stored in the key `content`, which
+        previously held only “empty/filled”; without it, `from` and `until` apply. Filters saved earlier apply unchanged.
+     5. **Unknown input does not restrict:** the state comes from session, database or browser. An invalid operator or value
+        is skipped instead of blocking the list with an error; the chip shows what is in effect.
+     *Why:* Two implementations of the same term drifted apart; the error with fractions was fixed in the data view but not
+     in reports (CONFIG_PERSPECTIVE §8 no. 5, one mechanism).
+     *Consequence:* The data view still filters dates with `whereDate`, because it also queries connected databases; the
+     period itself comes from `Comparison::period()`. No migration, no new permission, no new `.env` variable, no new read
+     site, plugin API unchanged.

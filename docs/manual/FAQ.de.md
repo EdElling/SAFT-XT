@@ -346,8 +346,8 @@ Dokument verschickt wurde. Ein korrigiertes Dokument erstellen Sie einfach neu �
 
 ### Wie finde ich Datensätze, bei denen ein Feld leer ist?
 
-Öffnen Sie den Filter der Tabelle. Bei Text-, Zahlen- und Datumsfeldern wählen Sie neben der Eingabe **nur leere**
-(oder **nur gefüllte**); bei Auswahllisten, Verknüpfungen und Ja/Nein den Eintrag **„(leer)“** in der Liste. Über der
+Öffnen Sie den Filter der Tabelle. Bei Textfeldern wählen Sie neben der Eingabe **nur leere** (oder **nur
+gefüllte**), bei Zahlen- und Datumsfeldern den Vergleich **ist leer** (oder **ist nicht leer**); bei Auswahllisten, Verknüpfungen und Ja/Nein den Eintrag **„(leer)“** in der Liste. Über der
 Tabelle erscheint ein Kärtchen wie „Rechnungsnummer: leer“. Mit der gefilterten Liste arbeiten Sie weiter: exportieren
 oder alle auswählen und gemeinsam ändern. Pflichtfelder haben die Auswahl nicht, weil sie nie leer sind. Siehe
 [Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
@@ -365,7 +365,9 @@ Sie Dauern zwischen zwei Feldern, z. B. `days_between(beginn, ende) + 1`. Siehe 
 
 Für Zeiträume ab heute brauchen Sie keine Formel: Der Filter eines Datumsfelds kennt **„bis heute“**, **„ab heute“**,
 **„nächste Woche“**, **„nächste N Tage“** und weitere. Sie gelten bei jeder Ausführung neu; „alle Lektionen der
-folgenden Woche“ ist also der Filter *nächste Woche* auf das Datum der Lektion.
+folgenden Woche“ ist also der Filter *nächste Woche* auf das Datum der Lektion. Dieselben Vergleiche hat der Filter der
+Datenansicht; dort genügt für eine schnelle Liste oft schon *bis heute* auf dem Termin. Siehe
+[Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
 
 ### Wie berechne ich die Dauer von der ersten bis zur letzten Lektion?
 

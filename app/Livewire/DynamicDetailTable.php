@@ -25,6 +25,7 @@ use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\TrashedFilter;
@@ -157,7 +158,9 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
             ->columns($builder->columns($child, null, [$fk], toggleable: true))
             ->reorderableColumns()
             ->filters([...$builder->filters($child, [$fk]), TrashedFilter::make()->visible(! $external && DataAccess::current($child, 'delete'))])
-            ->filtersFormColumns(3)
+            // Zwei Spalten in der Breite von bisher drei: von/bis mit Datum braucht den Platz (B-208).
+            ->filtersFormColumns(2)
+            ->filtersFormWidth(Width::FourExtraLarge)
             ->defaultSort($sort)
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultPaginationPageOption(10)

@@ -242,18 +242,23 @@ einer anderen App, wechselt SAFT von selbst dorthin. Mit Zugang zu nur einer App
 1. **Suche** – durchsucht die Felder, die als „durchsuchbar“ eingerichtet sind.
 2. **Filter** – für jede Spalte gibt es einen passenden Filter:
    - Text: „enthält …“
-   - Zahl und Datum: „von … bis …“
+   - Zahl und Datum: ein Vergleich und die Eingabe dazu. Vorgabe ist **„zwischen“** mit *von* und *bis*, beide
+     eingeschlossen; eine Seite darf leer bleiben. Weiter gibt es *gleich*, *grösser als*, *mindestens*, *kleiner als* und
+     *höchstens*, bei Zahlen auch *ungleich* (zählt leere Werte mit).
+   - Datum zusätzlich mit Zeiträumen ab heute: *heute*, *bis heute*, *ab heute*, *diese/letzte/nächste Woche* (Montag bis
+     Sonntag), *Monat*, *Jahr*, *letzte/nächste N Tage*. Sie gelten bei jedem Öffnen neu, auch wenn SAFT sich den
+     Filter gemerkt hat. Bei Datum und Uhrzeit zählt immer der ganze Tag.
    - Ja/Nein, Auswahllisten und Verknüpfungen: Auswahl aus einer Liste
    - Benutzer: Auswahl aus allen Benutzern, dazu **„(ich)“** für die angemeldete Person – auch bei **Angelegt von** und **Geändert von**. Ein gelöschter Benutzer erscheint als „gelöschter Benutzer (#5)“.
-   - **Leer oder gefüllt:** bei Text, Zahl und Datum die Auswahl *alle · nur leere · nur gefüllte* neben der Eingabe;
-     bei Auswahllisten und Verknüpfungen die Einträge „(leer)“ und „(gefüllt)“ zuoberst in der Liste, bei Ja/Nein
+   - **Leer oder gefüllt:** bei Text die Auswahl *alle · nur leere · nur gefüllte* neben der Eingabe, bei Zahl und
+     Datum die Vergleiche *ist leer* und *ist nicht leer*; bei Auswahllisten und Verknüpfungen die Einträge „(leer)“ und „(gefüllt)“ zuoberst in der Liste, bei Ja/Nein
      „(leer)“. So finden Sie z. B. Rechnungen ohne Nummer. Leer ist ein Feld ohne Wert, bei Text auch ein leerer
      Text; `0` gilt als gefüllt. Pflichtfelder sind nie leer und haben die Auswahl nicht.
    - „Gelöschte Datensätze“: nur für Benutzer mit Löschrecht
 
    Der Filterdialog zeigt die Felder in zwei Spalten, die Bezeichnung links neben der Eingabe; am Ende steht
    eingeklappt der Abschnitt **Angelegt und geändert**. Jeder gesetzte Filter erscheint als Kärtchen über der Tabelle
-   (z. B. „Nummer: leer“) und lässt sich dort einzeln entfernen.
+   (z. B. „Nummer: leer“ oder „Menge grösser als „10““) und lässt sich dort einzeln entfernen.
 
 3. **Sortieren** – Klick auf einen Spaltenkopf sortiert auf- bzw. absteigend. Jede Spalte ist sortierbar.
    Auswahllisten sortieren nach dem gespeicherten Wert, nicht nach der angezeigten Bezeichnung. Leere Werte stehen

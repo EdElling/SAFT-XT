@@ -8,7 +8,6 @@ use App\DynamicData\Schema\FieldType;
 use App\DynamicData\UserNames;
 use App\Support\AppLocale;
 use App\Support\Translations;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Number;
 
 /**
@@ -126,11 +125,7 @@ final class ReportDescriber
         $number = static fn (mixed $v): string => is_numeric($v) ? Number::format($v + 0, locale: AppLocale::numberLocale()) : (string) $v;
         $values = array_values((array) $value);
 
-        return match ($op) {
-            'between' => __('reports.describe.between', ['field' => $label, 'from' => $number($values[0] ?? null), 'to' => $number($values[1] ?? null)]),
-            'is_empty', 'not_empty' => __('reports.describe.state', ['field' => $label, 'op' => __('reports.operators.'.$op)]),
-            default => __('reports.describe.compare', ['field' => $label, 'op' => __('reports.operators.'.$op), 'value' => $number($value)]),
-        };
+        return Comparison::sentence($label, $op, in_array($op, DefinitionResolver::NO_VALUE_OPERATORS, true) ? [] : array_map($number, $values));
     }
 
     private function filter(ResolvedField $field, string $op, mixed $value): string
@@ -138,11 +133,12 @@ final class ReportDescriber
         $values = array_values((array) $value);
 
         return match ($op) {
-            'between' => __('reports.describe.between', ['field' => $field->label, 'from' => $this->value($field, $values[0] ?? null), 'to' => $this->value($field, $values[1] ?? null)]),
             'in' => __('reports.describe.in', ['field' => $field->label, 'values' => $this->join(array_map(fn (mixed $v): string => $this->value($field, $v), $values), 'or')]),
-            'is_empty', 'not_empty', 'is_true', 'is_false', 'is_me', 'today', 'until_today', 'from_today', 'this_week', 'last_week', 'next_week', 'this_month', 'last_month', 'next_month', 'this_year', 'last_year', 'next_year' => __('reports.describe.state', ['field' => $field->label, 'op' => __('reports.operators.'.$op)]),
-            'last_days', 'next_days' => __('reports.describe.'.$op, ['field' => $field->label, 'days' => (int) $value]),
-            default => __('reports.describe.compare', ['field' => $field->label, 'op' => __('reports.operators.'.$op), 'value' => $this->value($field, $value)]),
+            default => Comparison::sentence($field->label, $op, match (true) {
+                in_array($op, DefinitionResolver::NO_VALUE_OPERATORS, true) => [],
+                in_array($op, DefinitionResolver::DAYS_OPERATORS, true) => [(string) (int) $value],
+                default => array_map(fn (mixed $v): string => $this->value($field, $v), $values),
+            }),
         };
     }
 
@@ -150,9 +146,7 @@ final class ReportDescriber
     private function value(ResolvedField $field, mixed $value): string
     {
         $text = $field->isPerson() ? (string) app(UserNames::class)->name($value) : match ($field->type()) {
-            FieldType::Date, FieldType::DateTime => filled($value) ? CarbonImmutable::parse((string) $value)->isoFormat('L') : '',
-            FieldType::Integer, FieldType::Decimal => ! is_numeric($value) ? (string) $value
-                : (! $field->field->groupsDigits() ? (string) ($value + 0) : Number::format($value + 0, locale: AppLocale::numberLocale())),
+            FieldType::Date, FieldType::DateTime, FieldType::Integer, FieldType::Decimal => Comparison::text($field->field, $value),
             FieldType::Select => $this->option($field, (string) $value),
             default => (string) $value,
         };

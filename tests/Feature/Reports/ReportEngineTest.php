@@ -257,6 +257,27 @@ class ReportEngineTest extends DynamicDataTestCase
         $this->assertSame(['B-1', 'B-2'], $this->numbers('k', 'starts_with', 'acme'), 'Groß-/Kleinschreibung egal.');
     }
 
+    /** B-208: PostgreSQL lehnt Brüche und zu grosse Werte für eine Ganzzahlspalte ab; die Auswertung rechnet sie vorher um. */
+    public function test_integer_filters_accept_fractions_and_out_of_range_values(): void
+    {
+        $quantities = function (string $op, mixed $value): array {
+            $result = $this->report([
+                'base' => $this->table('positionen'),
+                'fields' => [$this->ref('m', 'positionen.menge')],
+                'filters' => [['field' => 'm', 'op' => $op, 'value' => $value]],
+                'sort' => [['key' => 'm', 'dir' => 'asc']],
+            ]);
+
+            return array_column($result->rows, 'm');
+        };
+
+        $this->assertSame([3, 5], $quantities('gt', '2.5'));
+        $this->assertSame([2, 3], $quantities('between', ['1.5', '3.5']));
+        $this->assertSame([2], $quantities('in', ['2', '2.5']));
+        $this->assertSame([], $quantities('eq', '2.5'));
+        $this->assertSame([1, 2, 3, 5], $quantities('lte', '999999999999999999999999999999'));
+    }
+
     public function test_aggregates_boolean_filter_and_deleted_parent(): void
     {
         $definition = fn (array $filters = []) => [

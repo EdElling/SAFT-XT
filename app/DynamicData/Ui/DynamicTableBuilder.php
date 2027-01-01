@@ -17,7 +17,6 @@ use App\Models\DynamicRecord;
 use App\Reports\Dialects\QueryDialectResolver;
 use App\Support\Translations;
 use Closure;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\FusedGroup;
@@ -255,26 +254,8 @@ final class DynamicTableBuilder
                             filled($data['value'] ?? null) ? Indicator::make($field->label.': '.$data['value'])->removeField('value') : null,
                             EmptyFilter::indicator($field, $data),
                         ]))),
-                    FieldType::Integer, FieldType::Decimal => Filter::make($field->name)
-                        ->schema([FusedGroup::make([
-                            TextInput::make('from')->label(__('data.filters.from', ['field' => $field->label]))->numeric()->prefix(__('data.filters.from_short')),
-                            TextInput::make('until')->label(__('data.filters.until', ['field' => $field->label]))->numeric()->prefix(__('data.filters.until_short')),
-                            ...($empty ? [EmptyFilter::select($field)->columnSpanFull()] : []),
-                        ])->label($field->label)->columns(2)])
-                        ->query(fn (Builder $query, array $data): Builder => EmptyFilter::content($query, $field, $data)
-                            ->when(is_numeric($data['from'] ?? null), fn (Builder $q): Builder => $q->where($field->name, '>=', $field->valueType() === FieldType::Integer ? $this->integerBound($data['from'], lower: true) : $data['from']))
-                            ->when(is_numeric($data['until'] ?? null), fn (Builder $q): Builder => $q->where($field->name, '<=', $field->valueType() === FieldType::Integer ? $this->integerBound($data['until'], lower: false) : $data['until'])))
-                        ->indicateUsing(fn (array $data): array => array_values(array_filter([EmptyFilter::indicator($field, $data)]))),
-                    FieldType::Date, FieldType::DateTime => Filter::make($field->name)
-                        ->schema([FusedGroup::make([
-                            DatePicker::make('from')->label(__('data.filters.from', ['field' => $field->label]))->prefix(__('data.filters.from_short')),
-                            DatePicker::make('until')->label(__('data.filters.until', ['field' => $field->label]))->prefix(__('data.filters.until_short')),
-                            ...($empty ? [EmptyFilter::select($field)->columnSpanFull()] : []),
-                        ])->label($field->label)->columns(2)])
-                        ->query(fn (Builder $query, array $data): Builder => EmptyFilter::content($query, $field, $data)
-                            ->when($data['from'] ?? null, fn (Builder $q, string $d): Builder => $q->whereDate($field->name, '>=', $d))
-                            ->when($data['until'] ?? null, fn (Builder $q, string $d): Builder => $q->whereDate($field->name, '<=', $d)))
-                        ->indicateUsing(fn (array $data): array => array_values(array_filter([EmptyFilter::indicator($field, $data)]))),
+                    // Zahlen und Datumswerte mit Vergleichsoperator wie in den Auswertungen (B-208).
+                    FieldType::Integer, FieldType::Decimal, FieldType::Date, FieldType::DateTime => ComparisonFilter::make($field, $empty),
                     // valueType(): berechnete Felder sind Zahlen oder Datumswerte (B-167), Nummernkreise Text – hier nie selbst.
                     FieldType::Computed, FieldType::Number => null,
                 };
@@ -284,18 +265,11 @@ final class DynamicTableBuilder
             }
         }
 
-        // B-159: Zeitraum für angelegt/geändert am, Person für angelegt/geändert von (B-158: auch ohne Person).
+        // B-159: Vergleich (B-208) für angelegt/geändert am, Person für angelegt/geändert von (B-158: auch ohne Person).
         foreach (SystemFields::for($table) as $field) {
             $filters[] = (SystemFields::isPerson($field)
                 ? $this->entriesFilter($field, static fn (): array => EmptyFilter::withMe(app(UserNames::class)->all()))->searchable()
-                : Filter::make($field->name)
-                    ->schema([FusedGroup::make([
-                        DatePicker::make('from')->label(__('data.filters.from', ['field' => $field->label]))->prefix(__('data.filters.from_short')),
-                        DatePicker::make('until')->label(__('data.filters.until', ['field' => $field->label]))->prefix(__('data.filters.until_short')),
-                    ])->label($field->label)->columns(2)])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, string $d): Builder => $q->whereDate($q->getModel()->qualifyColumn($field->name), '>=', $d))
-                        ->when($data['until'] ?? null, fn (Builder $q, string $d): Builder => $q->whereDate($q->getModel()->qualifyColumn($field->name), '<=', $d)))
+                : ComparisonFilter::make($field, false)
             )->label($field->label);
         }
 
@@ -343,27 +317,6 @@ final class DynamicTableBuilder
                 $field,
                 array_key_exists('values', $data) ? (array) $data['values'] : [$data['value'] ?? null],
             ));
-    }
-
-    /**
-     * Filtergrenze für eine Ganzzahlspalte: Die Datenbank lehnt Brüche und zu große Werte ab,
-     * daher auf die nächste passende Ganzzahl runden und auf den Spaltenbereich begrenzen.
-     */
-    private function integerBound(int|float|string $value, bool $lower): int
-    {
-        $exact = filter_var($value, FILTER_VALIDATE_INT);
-
-        if ($exact !== false) {
-            return $exact;
-        }
-
-        $number = (float) $value;
-
-        return match (true) {
-            $number >= (float) PHP_INT_MAX => PHP_INT_MAX,
-            $number <= (float) PHP_INT_MIN => PHP_INT_MIN,
-            default => (int) ($lower ? ceil($number) : floor($number)),
-        };
     }
 
     private function column(CustomField $field): Column
