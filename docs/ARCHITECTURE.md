@@ -1634,6 +1634,9 @@ no. n".
     values. *Consequence:* New read site in `ProcessScope` with `scope: person` and `system`. No migration, plugin API
     unchanged at 1.19.
 
+    *Addendum B-259* (1 January 2027, no. 119): If a person acts, they also need the *view* permission for every table
+    of the path. Until now SAFT only checked row access, which does not filter without the table permission.
+
 64. **Only `Bell` writes to the bell, own links as a path** (7 December 2026, B-221, EdElling/SAFT-XT-planung#174).
     Notifications in the bell are stored only by `App\Support\Bell::send()`: immediately, without a queue worker, and
     every action link that points to the own address (host from `APP_URL` or the current request) is stored without
@@ -2172,7 +2175,7 @@ no. n".
     4. **Reading via relations in runs** (rest of question 28): `relation.field` in values, conditions and
        placeholders of runs for everyone is read by the `Recalculator` without row access; the table is part of the
        declared effect as `record.search`. Personal runs, assistant proposals and the post-filter of a selection
-       reject it (`processes.errors.master_fields`) until a separate issue decides it for them.
+       rejected it at first; no. 119 (B-259) decides it for them.
     5. **Undo** (question 27): Changes by rules inherit `run` of the triggering write and carry `rule` (definition, key,
        version) in the log. `ProcessUndo` and `BulkUndo` take these follow-ups along (`UndoLog::ruleFollowUps()`),
        before their own entries; the undo itself runs without rules. "Undo" in a record's history (B-173) is an
@@ -3992,3 +3995,34 @@ no. n".
      *Consequence:* `Validity`, `ValidityColumn`, `OneOffPruner`, `ProcessPruneTask`, migration 173 (only the system task). No
      new permission, no new `.env` variable, plugin API unchanged. The first run after an update also covers existing
      instances (sysadmin guide). Follow-up issue: undoing subprocesses of a one-time process (B-312, #316).
+
+119. **Personal and one-time flows read fields of the master record with the person's rights, the post-filter of a
+     selection reads like its pre-filter** (1 January 2027, B-259, EdElling/SAFT-XT-planung#238, FORMULA_SPEC §16, §17;
+     settles no. 79 item 4, addendum to no. 45, 52 and 63). Decided (go on 1 January 2027) and implemented:
+     1. **Table permission:** If a person acts (personal run, one-time execution, assistant proposal), `link.field` only
+        reads tables they may *view*. Otherwise SAFT rejects the formula (`processes.errors.link_table`). The same
+        applies to every table in `param(x).link.field`.
+     2. **Invisible master record per hit:** In values, `if`, placeholders and recipients the hit fails
+        (`processes.link_record`), and `on_error` decides as for any error. This deliberately differs from the bulk edit
+        (no. 45, empty there). An empty link stays empty, the recycle bin counts.
+     3. **In a selection it counts as empty**, in the post-filter as in the pre-filter: no hit, no error.
+     4. **Post-filter without a person:** Runs for everyone and rules read the master record without row access. The
+        validator derives `record.search` of the table, also in `record.update_where`, `record.create_each` and for the
+        children of a rule. Summaries over children stay blocked for persons (B-210); the validator now reports them on
+        saving.
+     5. **When it is checked:** in the editor and on saving, on start, proposal and approval, by schedule with the owner's
+        rights, and on every read. The acting person is passed to the validator explicitly (`actor`); without one, such
+        as for usages and renaming, it only checks the structure.
+     6. **Assistant:** The linked table counts towards `reads`. If it is personal, its threshold applies (no. 62). The
+        model sees the formula, codes and counts, no values.
+     7. **Formula editor:** In personal runs it only offers master records of visible tables. The addition “follows its
+        changes” now only appears for calculated fields, because every other place reads the value once.
+     *Why:* Treating something the person merely cannot see as “empty” would clear a field or take the wrong branch; in a
+     selection it only matches less. Until now the post-filter read with the rights of whoever was logged in, in rules
+     too: the same rule matched different records depending on who saved.
+     *Consequence:* Runs and rules already approved whose post-filter reads a master record need `record.search` in the
+     effect and a new approval. `ProcessScope` (`actor`, `sees()`, `assertSees()`), `BulkFormula::masters()` with
+     `asPerson` and one read site each for `person` and `system`. No entry in `SaftMinimum`: such a post-filter cannot be
+     recognised from the structure alone; an older version reports it as a check note when installing. No migration, no
+     new permission, no new `.env` variable, plugin API unchanged. Open: derive reading of child tables in summaries as
+     an effect (B-313, #317).

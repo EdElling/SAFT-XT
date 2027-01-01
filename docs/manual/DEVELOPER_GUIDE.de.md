@@ -1555,8 +1555,10 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
 - **`ProcessValidator::validate($dokument, $appId)`** prüft gegen das Datenmodell der App und liefert
   `ProcessValidation` mit Fehlern und Warnungen je Pfad (`steps[2].do[0].values.mahnstufe`). Die Auswahl prüft der
   `SelectionAnalyzer` (Kontext Auswahl), Werte und Bedingungen `ProcessExpressions` (Kontext Prozess, FORMULA_SPEC
-  §17): `param(name)` und `@name.feld` sind feste Teile, Felder des Treffers Feldwerte; `verknüpfung.feld`, `user()`
-  und `has_role()` sind abgelehnt. Die Wirkung leitet der Prüfer aus den Blöcken ab und vergleicht sie mit `effect`.
+  §17): `param(name)` und `@name.feld` sind feste Teile, Felder des Treffers Feldwerte; `user()`
+  und `has_role()` sind abgelehnt. `verknüpfung.feld` liest ein Ablauf für alle mit der deklarierten Wirkung, ein
+  persönlicher oder einmaliger mit den Rechten der Person (ARCHITECTURE Nr. 119): Geben Sie dem Prüfer dann mit `actor`
+  die handelnde Person mit, ohne sie prüft er nur den Aufbau. Die Wirkung leitet der Prüfer aus den Blöcken ab und vergleicht sie mit `effect`.
   `ProcessScope::bind()` markiert den Wert eines Parameters `record` mit seiner Tabelle (`ProcessScope::RECORD_MARK`);
   nur so nimmt `RowFilterAnalyzer` im Kontext Auswahl `id = param(x)` an (B-229, Nachtrag zu ARCHITECTURE Nr. 63), und
   `RowFilterCompiler` vergleicht dann die Schlüsselspalte (`keyColumn()`). Wer `withParam()` für einen solchen

@@ -119,7 +119,7 @@ final class ProcessService
      */
     private function openAdHoc(User $user, int $appId, array $document, array $params, string $origin, ?AssistantSession $session = null, ?ProcessInstance $head = null): ProcessInstance
     {
-        $validation = $this->validator->validate($document, $appId, proposal: true, once: $origin !== ProcessInstance::ASSISTANT);
+        $validation = $this->validator->validate($document, $appId, proposal: true, once: $origin !== ProcessInstance::ASSISTANT, actor: $user);
 
         if (! $validation->ok()) {
             throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
@@ -308,11 +308,17 @@ final class ProcessService
      * *Dokumente: versenden* und die Rechte zum Export, Import oder Start einer Arbeit wie von Hand. Datensätze prüft der
      * Befehl beim Schreiben selbst.
      *
-     * @throws AuthorizationException
+     * @throws AuthorizationException|BusinessRuleException
      */
     private function assertProposalRights(ProcessInstance $instance, User $user): void
     {
-        $validation = $this->validator->validate($instance->document(), (int) $instance->app_id, proposal: true, once: ! $instance->fromAssistant());
+        $validation = $this->validator->validate($instance->document(), (int) $instance->app_id, proposal: true, once: ! $instance->fromAssistant(), actor: $user);
+
+        // Seit dem Vorschlag kann ein Leserecht weggefallen sein (B-259, Nr. 119).
+        if (! $validation->ok()) {
+            throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
+        }
+
         $entries = array_values(array_filter($validation->derivedEffect()->toArray(), static fn (array $entry): bool => in_array($entry['command'], self::PROPOSAL_RIGHTS, true)));
         $missing = $this->approval->missingRights($user, DeclaredEffect::fromArray($entries), (int) $instance->app_id, $instance->document());
 
@@ -662,7 +668,7 @@ final class ProcessService
 
         // Persönlicher Lauf (Nr. 51): keine Freigabe, aber bei jedem Start gültig nach den Regeln für persönliche Läufe.
         if ($definition->isPersonal()) {
-            $validation = $this->validator->validate($version->document(), $definition->app_id, personal: true);
+            $validation = $this->validator->validate($version->document(), $definition->app_id, personal: true, actor: $definition->owner);
 
             if (! $validation->ok()) {
                 throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');

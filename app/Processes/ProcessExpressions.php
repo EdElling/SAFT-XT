@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\DynamicData\Bulk\BulkChange;
+use App\DynamicData\Bulk\BulkFormula;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
@@ -15,6 +16,7 @@ use App\DynamicData\Formula\Recalculator;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Selection\Selection;
 use App\DynamicData\Selection\SelectionAnalyzer;
+use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -33,11 +35,12 @@ use DateTimeInterface;
  * Felder eines Parameters „Datensatz“ (param(x).feld, auch über Verknüpfungen, B-234) sind feste Teile wie param(x);
  * nur in Vorgaben von Parametern gibt es sie nicht.
  *
- * Felder des Haupt-Datensatzes des Treffers (verknüpfung.feld, B-142 P2.2, Nr. 79) gibt es in Läufen für alle: Sie lesen
- * mit der deklarierten Wirkung ohne Zeilenrechte über den Recalculator (wie Regeln und berechnete Felder); der Prüfer
- * leitet ihre Tabellen als Lesen ab. In persönlichen Läufen und Vorschlägen des Assistenten ($scope->asPerson) bleiben
- * sie abgelehnt, bis sie mit den Zeilenrechten der Person lesen (wie Nr. 45). In Auswahlen gelten die Pfade der
- * Auswahlsprache (Nr. 52).
+ * Felder des Haupt-Datensatzes des Treffers (verknüpfung.feld, B-142 P2.2, Nr. 79): Der Prüfer leitet ihre Tabellen als
+ * Lesen ab. Ein Lauf für alle liest sie mit der deklarierten Wirkung ohne Zeilenrechte über den Recalculator (wie Regeln
+ * und berechnete Felder). Handelt eine Person ($scope->asPerson, B-259, Nr. 119), muss sie die Tabelle sehen dürfen, und
+ * ein Haupt-Datensatz, den ihre Zeilenrechte ausblenden, lässt den Treffer scheitern, wie bei param(x).feld. Als leer
+ * gälte er sonst als Wert: Das Zielfeld würde geleert, `if` nähme den falschen Zweig. In Auswahlen gilt er als leer, im
+ * Vor- wie im Nachfilter (Nr. 52).
  */
 final class ProcessExpressions
 {
@@ -54,19 +57,24 @@ final class ProcessExpressions
     ) {}
 
     /**
-     * Auswahl eines Laufs: ohne Person (deklarierte Wirkung), feste Teile eingesetzt.
+     * Auswahl eines Laufs, feste Teile eingesetzt: mit den Rechten der handelnden Person ($scope->asPerson) oder ohne
+     * Person (deklarierte Wirkung). Beim Prüfen muss nicht die Person angemeldet sein, die handelt: Dann gelten die Rechte
+     * von $scope->sees().
      *
      * @throws FormulaException
      */
-    public function selection(CustomTable $table, string $where, ProcessScope $scope, CarbonImmutable $moment, bool $asPerson = false): Selection
+    public function selection(CustomTable $table, string $where, ProcessScope $scope, CarbonImmutable $moment): Selection
     {
         self::references()->formula($where, $table, $scope);
-        $selection = $this->selections->analyze($table, $where, $asPerson, $moment, $scope->bind(...));
+        $selection = $this->selections->analyze($table, $where, $scope->asPerson && ! $scope->placeholders, $moment, $scope->bind(...));
 
-        // Im Nachfilter einer Auswahl bleiben Felder des Haupt-Datensatzes abgelehnt; Pfade übersetzt die Auswahlsprache.
-        foreach ($selection->post as $ast) {
-            foreach (FormulaAnalyzer::masters($ast) as $master) {
-                throw FormulaException::general(__('processes.errors.master_fields', ['path' => $master['relation'].'.'.$master['field']]));
+        if ($scope->asPerson && $scope->placeholders) {
+            SelectionAnalyzer::assertForPerson($selection);
+
+            foreach ($this->selections->readTables($selection) as $other) {
+                if (! $scope->sees($other)) {
+                    throw FormulaException::general(__('data.selection.errors.hidden_table', ['table' => $other->label]));
+                }
             }
         }
 
@@ -118,7 +126,7 @@ final class ProcessExpressions
             return true;
         }
 
-        return $this->evaluator->evaluateCondition($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
+        return $this->evaluator->evaluateCondition($ast, $this->fields($hit, $ast, $scope), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
     }
 
     /**
@@ -135,7 +143,7 @@ final class ProcessExpressions
             ['ast' => $ast, 'type' => $result] = $this->compile($expression, $hitTable, $scope, $moment);
             FormulaAnalyzer::assertResult($result, $type);
 
-            return $scope->placeholders ? null : BulkChange::formulaValue($target, $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey())));
+            return $scope->placeholders ? null : BulkChange::formulaValue($target, $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast, $scope), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey())));
         }
 
         return $this->simple($expression, $hitTable, $scope, $hit);
@@ -162,7 +170,7 @@ final class ProcessExpressions
         ['ast' => $ast, 'type' => $result] = $this->compile($formula, null, $scope, $moment);
         FormulaAnalyzer::assertResult($result, $type);
 
-        return $scope->placeholders ? null : $this->evaluator->evaluateStrict($ast, $this->fields(null, $ast));
+        return $scope->placeholders ? null : $this->evaluator->evaluateStrict($ast, $this->fields(null, $ast, $scope));
     }
 
     /**
@@ -191,7 +199,7 @@ final class ProcessExpressions
             return null;
         }
 
-        return $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
+        return $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast, $scope), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
     }
 
     /**
@@ -214,7 +222,7 @@ final class ProcessExpressions
         }
 
         // Der Auswerter liefert Datum und Datum mit Zeit als Text.
-        $value = $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
+        $value = $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast, $scope), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
 
         return $value !== null && $value !== '' ? CarbonImmutable::parse($value, (string) config('app.timezone')) : null;
     }
@@ -310,7 +318,7 @@ final class ProcessExpressions
             return $scope->placeholders ? null : $scope->value($node);
         }
 
-        // Feld des Haupt-Datensatzes (B-142 P2.2): Text, Auswahl, Verknüpfung oder Benutzer, nur in Läufen für alle.
+        // Feld des Haupt-Datensatzes (B-142 P2.2): Text, Auswahl, Verknüpfung oder Benutzer.
         if (isset($node['path']) && count((array) $node['path']) === 2 && $hitTable !== null) {
             [$relation, $field] = array_map('strval', (array) $node['path']);
             $master = $this->master($hitTable, $relation, $field, $scope, $pos);
@@ -319,7 +327,7 @@ final class ProcessExpressions
                 return null;
             }
 
-            $value = $this->recalculator->reader($hit, ['p' => ['ast' => ['master' => $relation, 'master_field' => $field, 'master_table' => $master->name]]])($relation.'.'.$field);
+            $value = $this->fields($hit, ['master' => $relation, 'master_field' => $field, 'master_table' => $master->name], $scope)($relation.'.'.$field);
 
             return $value instanceof DateTimeInterface ? $value->format('Y-m-d H:i:s') : $value;
         }
@@ -405,17 +413,26 @@ final class ProcessExpressions
         $bound = Printer::print($scope->bind($this->parser->parse($formula)));
         $key = ($hitTable === null ? '' : $hitTable->name).'|'.$moment->format('Y-m-d H:i:s').'|'.$bound;
 
-        if (isset($this->compiled[$key])) {
-            return $this->compiled[$key];
-        }
+        // Gemerkt wird nur die Übersetzung: Lesen und Rechte hängen am Lauf und an der Person, nicht an der Formel.
+        $compiled = $this->compiled[$key] ??= $this->translate($bound, $hitTable, $moment);
+        $this->masters($compiled['ast'], $scope);
 
+        return $compiled;
+    }
+
+    /**
+     * @return array{ast: array<string, mixed>, type: string}
+     *
+     * @throws FormulaException
+     */
+    private function translate(string $bound, ?CustomTable $hitTable, CarbonImmutable $moment): array
+    {
         $fields = $hitTable === null ? [] : $hitTable->fields->keyBy('name')->all();
         $compiled = $this->analyzer->compile($bound, $fields, '', $hitTable?->name, allowToday: true);
-        $this->masters($compiled['ast'], $scope);
         $today = $moment->toDateString();
         $now = $moment->format('Y-m-d H:i:s');
 
-        return $this->compiled[$key] = ['ast' => Printer::map($compiled['ast'], static fn (array $node): array => match ($node['call'] ?? null) {
+        return ['ast' => Printer::map($compiled['ast'], static fn (array $node): array => match ($node['call'] ?? null) {
             'today' => ['str' => $today, 'type' => FormulaAnalyzer::DATE],
             'now' => ['str' => $now, 'type' => FormulaAnalyzer::DATETIME],
             default => $node,
@@ -436,25 +453,21 @@ final class ProcessExpressions
     private function masters(array $ast, ProcessScope $scope): void
     {
         foreach (FormulaAnalyzer::masters($ast) as $master) {
-            if ($scope->asPerson) {
-                throw FormulaException::general(__('processes.errors.master_fields', ['path' => $master['relation'].'.'.$master['field']]));
-            }
-
             $scope->noteRead((string) $master['table']);
+
+            if (($table = $this->lookup->byName((string) $master['table'])) !== null) {
+                $scope->assertSees($table, $master['relation'], $master['relation'].'.'.$master['field']);
+            }
         }
     }
 
     /**
-     * Tabelle hinter einer Verknüpfung des Treffers, die das Feld hat; nur in Läufen für alle.
+     * Tabelle hinter einer Verknüpfung des Treffers, die das Feld hat.
      *
      * @throws FormulaException
      */
     private function master(CustomTable $table, string $relation, string $field, ProcessScope $scope, int $pos): CustomTable
     {
-        if ($scope->asPerson) {
-            throw FormulaException::at($pos, __('processes.errors.master_fields', ['path' => $relation.'.'.$field]));
-        }
-
         $link = $table->fields->first(static fn (CustomField $f): bool => $f->name === $relation && $f->is_active && $f->valueType() === FieldType::Relation);
         $target = $link === null ? null : $this->lookup->byName((string) ($link->optionsArray()['table'] ?? ''));
 
@@ -463,22 +476,47 @@ final class ProcessExpressions
         }
 
         $scope->noteRead($target->name);
+        $scope->assertSees($target, $relation, $relation.'.'.$field, $pos);
 
         return $target;
     }
 
     /**
-     * Felder des Treffers; mit Haupt-Datensätzen im Baum liest der Recalculator diese ohne Zeilenrechte (Lauf für alle).
+     * Felder des Treffers. Haupt-Datensätze im Baum liest in einem Lauf für alle der Recalculator ohne Zeilenrechte; handelt
+     * eine Person, liest BulkFormula sie in ihrem Namen, und ein nicht sichtbarer lässt den Treffer scheitern (Nr. 119).
      *
      * @param  array<string, mixed>  $ast
      * @return Closure(string): mixed
      */
-    private function fields(?DynamicRecord $hit, array $ast): Closure
+    private function fields(?DynamicRecord $hit, array $ast, ProcessScope $scope): Closure
     {
-        if ($hit !== null && FormulaAnalyzer::masters($ast) !== []) {
+        $tables = $hit === null ? [] : array_column(FormulaAnalyzer::masters($ast), 'table', 'relation');
+
+        if ($hit === null || $tables === []) {
+            return static fn (string $name): mixed => $hit?->getAttribute($name);
+        }
+
+        if (! $scope->asPerson) {
             return $this->recalculator->reader($hit, ['p' => ['ast' => $ast]]);
         }
 
-        return static fn (string $name): mixed => $hit?->getAttribute($name);
+        $masters = [];
+
+        return static function (string $name) use ($hit, $tables, &$masters): mixed {
+            if (! str_contains($name, '.')) {
+                return $hit->getAttribute($name);
+            }
+
+            [$relation, $field] = explode('.', $name, 2);
+            $key = $hit->getAttribute($relation);
+
+            if ($key === null || $key === '') {
+                return null;
+            }
+
+            $masters[$relation] ??= BulkFormula::masters([$relation => $tables[$relation]], [$hit])[$tables[$relation]][(string) $key] ?? null;
+
+            return ($masters[$relation] ?? throw new BusinessRuleException(__('processes.errors.link_record', ['path' => $name]), 'processes.link_record'))->getAttribute($field);
+        };
     }
 }

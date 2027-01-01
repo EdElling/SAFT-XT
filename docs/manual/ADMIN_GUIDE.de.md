@@ -2714,10 +2714,18 @@ Person, wenn ihr kein Treffer verborgen war: Die Dokumente sind mit den Rechten 
 enthalten, die sie nicht sieht.
 
 Felder eines verknüpften Datensatzes (`verknüpfung.feld`, etwa `kunde.gebuehr` oder `{{kunde.name}}`) lesen Läufe
-für alle ohne die Zeilenrechte der Person; die verknüpfte Tabelle gehört mit `record.search` in die Wirkung. In
-persönlichen Läufen, Vorschlägen des Assistenten und im Nachfilter einer Auswahl sind sie noch nicht möglich, ebenso
-`user()` und `has_role()` in Läufen. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder ohne Wert schreiben Sie darum
-`isblank(feld) or …` in der Auswahl und `coalesce(feld, 0)` in Werten.
+für alle ohne die Zeilenrechte der Person; die verknüpfte Tabelle gehört mit `record.search` in die Wirkung, auch wenn
+nur die Auswahl sie liest. Persönliche Läufe, einmalige Ausführungen und Vorschläge des Assistenten lesen sie **mit den
+Rechten der Person**: Darf sie die verknüpfte Tabelle nicht sehen, ist die Formel ungültig. Blenden ihre Zeilenrechte
+den verknüpften Datensatz aus, scheitert dieser Treffer mit „Ein verknüpfter Datensatz ist nicht sichtbar oder
+gelöscht“; in der Auswahl gilt das Feld als leer. Eine leere Verknüpfung ist kein Fehler, der Wert ist dann leer.
+
+Hat ein Lauf oder eine Regel aus einer früheren Version in der Auswahl ein Feld eines verknüpften Datensatzes und fehlt
+dessen Tabelle in der Wirkung, zeigt das Prüfergebnis das. Ergänzen Sie `record.search` und geben Sie die neue Version
+frei.
+
+`user()` und `has_role()` sind in Läufen nicht möglich. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue
+Felder ohne Wert schreiben Sie darum `isblank(feld) or …` in der Auswahl und `coalesce(feld, 0)` in Werten.
 
 ### Formular „Ablauf“
 

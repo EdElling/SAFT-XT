@@ -991,6 +991,10 @@ approval.
   `limits.max_records` (at most so many changed records) and sends notifications only to the person who started it
   (`"to": { "starter": true }`). A valid version applies at once; an invalid one is saved, but the previous one stays in
   force.
+- **Fields of linked records:** In formulas and texts you read them as `link.field`, e.g. `customer.name`. The formula
+  editor only offers tables you may view. If a linked record is hidden from you, the run skips that hit as an error (or
+  stops, depending on **“On an error”**). The log on the run's page names it with “A linked record is not visible or has been
+  deleted”.
 - **Own reports:** Under “First”, a personal run creates with **“Create report”** a copy of a report as your own,
   unshared report, for example “My invoices {{param(month)}}” every month. **“Change report”** and **“Delete report”**
   only affect your own, unshared reports. Sharing and menu entries exist only in runs for everyone.

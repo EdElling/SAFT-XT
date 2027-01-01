@@ -2782,9 +2782,19 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
 
 Les traitements pour tous lisent les champs d’un enregistrement lié (`liaison.champ`, p. ex. `kunde.gebuehr` ou
 `{{kunde.name}}`) sans les droits sur les lignes de la personne ; la table liée figure dans l’effet avec
-`record.search`. Dans les traitements personnels, les propositions de l’assistant et le post-filtre d’une sélection,
-ils ne sont pas encore possibles, pas plus que `user()` et `has_role()` dans les traitements. Les comparaisons avec un champ vide ne sont pas remplies ; pour de nouveaux champs sans valeur, écrivez
-`isblank(champ) or …` dans la sélection et `coalesce(champ, 0)` dans les valeurs.
+`record.search`, même si seule la sélection la lit. Les traitements personnels, les exécutions uniques et les
+propositions de l’assistant les lisent **avec les droits de la personne** : si elle ne peut pas voir la table liée, la
+formule n’est pas valable. Si ses droits sur les lignes masquent l’enregistrement lié, ce résultat échoue avec
+« Un enregistrement lié n’est pas visible ou a été supprimé » ; dans la sélection, le champ est considéré comme vide. Une liaison vide n’est pas une erreur, la valeur est
+alors vide.
+
+Si la sélection d’un traitement ou d’une règle d’une version antérieure utilise un champ d’un enregistrement lié et que
+sa table manque dans l’effet, le résultat du contrôle l’indique. Ajoutez `record.search` et approuvez la nouvelle
+version.
+
+`user()` et `has_role()` ne sont pas possibles dans les traitements. Les comparaisons avec un champ vide ne sont pas
+remplies ; pour de nouveaux champs sans valeur, écrivez `isblank(champ) or …` dans la sélection et `coalesce(champ, 0)`
+dans les valeurs.
 
 ### Ensembles et documents
 

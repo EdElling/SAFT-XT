@@ -67,7 +67,7 @@ final class ProcessFormAssistant extends LoopFormAssistant
         $definition = RunProposal::draft($session);
         $personal = (bool) (((array) $session->context)['personal'] ?? false);
         $appId = (int) $session->app_id;
-        $errors = count($this->proposal->formCheck($definition, $appId, $personal)->errors);
+        $errors = count($this->proposal->formCheck($definition, $appId, $personal, $session->user)->errors);
         $lines = [$errors === 0 ? __('processes.ui.form_assistant.lines.valid') : trans_choice('processes.ui.form_assistant.lines.errors', $errors, ['count' => $errors])];
         $select = collect((array) ($definition['steps'] ?? []))->first(static fn (mixed $b): bool => is_array($b) && ($b['block'] ?? null) === ProcessFormat::SELECT);
 

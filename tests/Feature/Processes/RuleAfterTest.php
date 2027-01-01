@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Processes;
 
+use App\DynamicData\DataPermissions;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
 use App\Mail\ProcessMail;
 use App\Models\DynamicRecord;
+use App\Models\ProcessVersion;
+use App\Models\RowRestriction;
 use App\Models\RuleRun;
 use App\Processes\ProcessValidator;
 use App\Work\Types\UndoWork;
@@ -145,6 +149,32 @@ final class RuleAfterTest extends RuleTestCase
                 ['id' => 'kinder', 'block' => 'command', 'command' => 'record.update', 'children' => 'anmeldungen', 'where' => "status = 'neu'", 'values' => ['bemerkung' => 'titel']],
             ], phase: 'after'),
         ]);
+
+        $this->writer()->update($this->record('kurse', $this->course), ['titel' => 'Laute']);
+
+        $this->assertSame('Laute', $this->record('anmeldungen', $anna->id)->bemerkung);
+        $this->assertNull($this->record('anmeldungen', $ben->id)->bemerkung);
+    }
+
+    /** Der Nachfilter liest mit der freigegebenen Wirkung: dieselben Kinder, gleich wer speichert (Nr. 119). */
+    public function test_children_filtered_by_a_master_field_do_not_depend_on_who_saves(): void
+    {
+        $this->service()->createTable(['name' => 'lehrer', 'label' => 'Lehrer'], [['name' => 'name', 'label' => 'Name', 'type' => 'string']]);
+        $this->service()->addField($this->rulesTable(), ['name' => 'lehrer', 'label' => 'Lehrer', 'type' => 'relation', 'options' => ['table' => 'lehrer', 'display_field' => 'name']]);
+        $teacher = $this->writer()->create($this->rulesTable('lehrer'), ['name' => 'Muster']);
+        $anna = $this->enrol(['lehrer' => $teacher->id]);
+        $ben = $this->enrol(['name' => 'Ben']);
+        $definition = $this->defineRule([
+            ...$this->rule('titel', ['table' => 'kurse', 'events' => ['updated'], 'fields' => ['titel']], [
+                ['id' => 'kinder', 'block' => 'command', 'command' => 'record.update', 'children' => 'anmeldungen', 'where' => "contains(lehrer.name, 'muster')", 'values' => ['bemerkung' => 'titel']],
+            ], phase: 'after'),
+        ]);
+        $this->assertContains(['command' => 'record.search', 'table' => 'lehrer'], ProcessVersion::query()->where('process_definition_id', $definition->id)->sole()->definition['effect']);
+
+        $person = $this->person([DataPermissions::name('kurse', 'view'), DataPermissions::name('kurse', 'update'), DataPermissions::name('lehrer', 'view')], 'Kursbüro');
+        RowRestriction::query()->create(['role_id' => $person->roles()->sole()->id, 'custom_table_id' => $this->rulesTable('lehrer')->id,
+            'view_filter' => app(RowFilterAnalyzer::class)->compile("name <> 'Muster'", $this->rulesTable('lehrer'))]);
+        $this->actingAs($person);
 
         $this->writer()->update($this->record('kurse', $this->course), ['titel' => 'Laute']);
 

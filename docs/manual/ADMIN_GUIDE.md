@@ -2567,11 +2567,17 @@ does in business terms. An example, the dunning run of the music school (shorten
   which a waiting or paused instance expires.
 
 Fields of a linked record (`link.field`, such as `kunde.gebuehr` or `{{kunde.name}}`) are read by runs for everyone
-without the person's row access; the linked table belongs in the effect with `record.search`. In personal runs,
-assistant proposals and the post-filter of a selection they are not yet possible, nor are `user()` and `has_role()` in
-runs. Comparisons with an
-empty field are not met; for new fields without a value write `isblank(field) or …` in the selection and
-`coalesce(field, 0)` in values.
+without the person's row access; the linked table belongs in the effect with `record.search`, even if only the
+selection reads it. Personal runs, one-time executions and assistant proposals read them **with the person's rights**:
+if they may not view the linked table, the formula is invalid. If their row permissions hide the linked record, that hit
+fails with “A linked record is not visible or has been deleted”; in the selection the field counts as empty. An empty
+link is not an error, the value is then empty.
+
+If a run or rule from an earlier version uses a field of a linked record in its selection and that table is missing from
+the effect, the check result shows it. Add `record.search` and approve the new version.
+
+`user()` and `has_role()` are not possible in runs. Comparisons with an empty field are not met; for new fields without a
+value write `isblank(field) or …` in the selection and `coalesce(field, 0)` in values.
 
 ### Sets and documents
 

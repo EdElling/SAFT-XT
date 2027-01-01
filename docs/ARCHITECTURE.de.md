@@ -1697,6 +1697,9 @@ durch Nr. n“ markiert.
     *Folge:* Neue Lesestelle in `ProcessScope` mit `scope: person` und `system`. Keine Migration, Plugin-API unverändert
     1.19.
 
+    *Nachtrag B-259* (01.01.2027, Nr. 119): Handelt eine Person, braucht sie für jede Tabelle des Pfads auch das Recht
+    *sehen*. Bisher prüfte SAFT nur die Zeilenrechte, und die filtern ohne Tabellenrecht nicht.
+
 64. **In die Glocke schreibt nur `Bell`, eigene Links als Pfad** (07.12.2026, B-221, EdElling/SAFT-XT-planung#174).
     Meldungen in der Glocke speichert allein `App\Support\Bell::send()`: sofort, ohne Queue-Worker, und jeder Link
     einer Aktion, der auf die eigene Adresse zeigt (Host aus `APP_URL` bzw. der laufenden Anfrage), wird ohne Schema
@@ -2253,7 +2256,7 @@ durch Nr. n“ markiert.
     4. **Lesen über Verknüpfungen in Läufen** (Rest von Frage 28): `verknüpfung.feld` in Werten, Bedingungen und
        Platzhaltern von Läufen für alle liest der `Recalculator` ohne Zeilenrecht; die Tabelle steht als
        `record.search` in der deklarierten Wirkung. Persönliche Läufe, Vorschläge des Assistenten und der Nachfilter
-       einer Auswahl lehnen das ab (`processes.errors.master_fields`), bis ein eigenes Issue es für sie entscheidet.
+       einer Auswahl lehnten das zunächst ab; entschieden ist es für sie mit Nr. 119 (B-259).
     5. **Rücknahme** (Frage 27): Änderungen durch Regeln erben `run` des auslösenden Schreibvorgangs und tragen im
        Protokoll `rule` (Definition, Schlüssel, Version). `ProcessUndo` und `BulkUndo` nehmen diese Folgen mit
        (`UndoLog::ruleFollowUps()`), vor den eigenen Einträgen; die Rücknahme selbst läuft ohne Regeln. „Rückgängig“
@@ -4143,3 +4146,34 @@ durch Nr. n“ markiert.
      *Folge:* `Validity`, `ValidityColumn`, `OneOffPruner`, `ProcessPruneTask`, Migration 173 (nur die Systemaufgabe). Kein
      neues Recht, keine neue `.env`-Variable, Plugin-API unverändert. Der erste Lauf nach einem Update erfasst auch den
      Bestand (Sysadmin-Handbuch). Folge-Issue: Unterprozesse eines einmaligen Prozesses zurücknehmen (B-312, #316).
+
+119. **Felder des Haupt-Datensatzes lesen persönliche und einmalige Abläufe mit den Rechten der Person, der Nachfilter
+     einer Auswahl wie ihr Vorfilter** (01.01.2027, B-259, EdElling/SAFT-XT-planung#238, FORMULA_SPEC §16, §17; löst
+     Nr. 79 Punkt 4 ein, Nachtrag zu Nr. 45, 52 und 63). Entschieden (Go 01.01.2027) und umgesetzt:
+     1. **Tabellenrecht:** Handelt eine Person (persönlicher Lauf, einmalige Ausführung, Vorschlag des Assistenten), liest
+        `verknüpfung.feld` nur Tabellen, die sie *sehen* darf. Sonst lehnt SAFT die Formel ab
+        (`processes.errors.link_table`). Dasselbe gilt für jede Tabelle in `param(x).verknüpfung.feld`.
+     2. **Nicht sichtbarer Haupt-Datensatz je Treffer:** In Werten, `if`, Platzhaltern und Empfängern scheitert der
+        Treffer (`processes.link_record`), und `on_error` entscheidet wie bei jedem Fehler. Das weicht bewusst von der
+        Sammeländerung ab (Nr. 45, dort leer). Eine leere Verknüpfung bleibt leer, der Papierkorb zählt mit.
+     3. **In einer Auswahl gilt er als leer**, im Nachfilter wie im Vorfilter: kein Treffer, kein Fehler.
+     4. **Nachfilter ohne Person:** Läufe für alle und Regeln lesen den Haupt-Datensatz ohne Zeilenrechte. Der Prüfer
+        leitet `record.search` der Tabelle ab, auch in `record.update_where`, `record.create_each` und bei Kindern einer
+        Regel. Zusammenfassungen über Kinder bleiben für Personen gesperrt (B-210); der Prüfer meldet sie schon beim
+        Speichern.
+     5. **Wann geprüft wird:** im Editor und beim Speichern, bei Start, Vorschlag und Freigabe, nach Zeitplan mit den
+        Rechten der Eigentümerin und bei jedem Lesen. Die handelnde Person geht ausdrücklich an den Prüfer
+        (`actor`); ohne sie, etwa bei Nutzungen und beim Umbenennen, prüft er nur den Aufbau.
+     6. **Assistent:** Die verknüpfte Tabelle zählt zu `reads`. Ist sie personenbezogen, gilt ihre Schwelle (Nr. 62). Das
+        Modell sieht Formel, Codes und Anzahlen, keine Werte.
+     7. **Formeleditor:** Er bietet in persönlichen Läufen nur Haupt-Datensätze sichtbarer Tabellen an. Der Zusatz „folgt
+        dessen Änderungen“ steht nur noch bei berechneten Feldern, weil alle übrigen Stellen den Wert einmal lesen.
+     *Warum:* Ein Wert „leer“ für etwas, das die Person nur nicht sieht, würde ein Feld leeren oder den falschen Zweig
+     nehmen; in einer Auswahl trifft er dagegen nur weniger. Der Nachfilter las bisher mit den Rechten der gerade
+     angemeldeten Person, auch in Regeln: Dieselbe Regel traf je nach speichernder Person andere Datensätze.
+     *Folge:* Bereits freigegebene Läufe und Regeln, deren Nachfilter einen Haupt-Datensatz liest, brauchen
+     `record.search` in der Wirkung und eine neue Freigabe. `ProcessScope` (`actor`, `sees()`, `assertSees()`),
+     `BulkFormula::masters()` mit `asPerson` und je einer Lesestelle `person` und `system`. Kein Eintrag in
+     `SaftMinimum`: Am Aufbau allein ist ein solcher Nachfilter nicht zu erkennen; eine ältere Version meldet ihn beim
+     Einspielen als Prüfhinweis. Keine Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API unverändert.
+     Offen: Lesen von Kind-Tabellen in Zusammenfassungen als Wirkung ableiten (B-313, #317).

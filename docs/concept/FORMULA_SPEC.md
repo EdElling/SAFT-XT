@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 12.12.2026 (KI-Hilfe im Formeleditor „Formel aus Worten“ und „Formel erklären“, Anleitung fürs Modell aus dem Formelkontext, B-267, ARCHITECTURE Nr. 85, Abschnitt 1; kein neuer Funktionsumfang); 12.12.2026 (Formeleditor im Formular „Ablauf“ der Läufe, B-261, ARCHITECTURE Nr. 84, Abschnitt 17; kein neuer Funktionsumfang); 11.12.2026 (Kontext Regel gebaut: `changed`, `old`, `isblank`, `user`, `has_role` als feste Werte, B-142 P2.1, ARCHITECTURE Nr. 78, Abschnitte 2, 11 und 18); 11.12.2026 (`me('tabelle')[.feld]` und `has_role('Name')` im Kontext Zeilenrecht gebaut, B-020 Z4, ARCHITECTURE Nr. 77, Abschnitte 2, 11 und 13; Konformitätsfälle mit eigenem Datensatz `me.…` und Rollen `roles`); 09.12.2026 (Feld eines Parameters „Datensatz“ `param(x).feld`, auch über Verknüpfungen, leerer Text `''` im Vergleich ist leer, B-234, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 5, 16 und 17); 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 01.01.2027 (`verknüpfung.feld` in persönlichen und einmaligen Abläufen und im Nachfilter einer Auswahl, B-259, ARCHITECTURE Nr. 119, Abschnitte 16 und 17); 12.12.2026 (KI-Hilfe im Formeleditor „Formel aus Worten“ und „Formel erklären“, Anleitung fürs Modell aus dem Formelkontext, B-267, ARCHITECTURE Nr. 85, Abschnitt 1; kein neuer Funktionsumfang); 12.12.2026 (Formeleditor im Formular „Ablauf“ der Läufe, B-261, ARCHITECTURE Nr. 84, Abschnitt 17; kein neuer Funktionsumfang); 11.12.2026 (Kontext Regel gebaut: `changed`, `old`, `isblank`, `user`, `has_role` als feste Werte, B-142 P2.1, ARCHITECTURE Nr. 78, Abschnitte 2, 11 und 18); 11.12.2026 (`me('tabelle')[.feld]` und `has_role('Name')` im Kontext Zeilenrecht gebaut, B-020 Z4, ARCHITECTURE Nr. 77, Abschnitte 2, 11 und 13; Konformitätsfälle mit eigenem Datensatz `me.…` und Rollen `roles`); 09.12.2026 (Feld eines Parameters „Datensatz“ `param(x).feld`, auch über Verknüpfungen, leerer Text `''` im Vergleich ist leer, B-234, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 5, 16 und 17); 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -396,7 +396,8 @@ Auswertungen bleibt der Vergleich genau.
 (Tabellenrecht), sonst ist die Auswahl ungültig. Ein nicht sichtbarer Haupt-Datensatz liest sich im Nachfilter als
 leer (wie Abschnitt 15, Sammeländerung). Aggregate über Kind-Datensätze sind für Personen gesperrt, bis sie mit
 Zeilenrecht lesen (B-210). Bei Definitionen für alle liest die Bedingung ohne Zeilenrechte der auslösenden Person, nur
-auf den deklarierten Tabellen (ARCHITECTURE Nr. 49, ab P2).
+auf den deklarierten Tabellen (ARCHITECTURE Nr. 49). Das gilt für Vor- und Nachfilter; auch die Haupt-Datensätze des
+Nachfilters gehören mit `record.search` in die Wirkung (B-259, Nr. 119).
 
 **Zählen:** Ganz übersetzbar zählt eine Abfrage. Mit Nachfilter zählt `SelectionQuery::count()` genau, solange der
 Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, sonst „höchstens n“. Ein Lauf zählt in seiner Arbeit genau
@@ -438,7 +439,8 @@ den Befehl geht, meldet der Prüfer `id` als Fehler. **Feld eines Parameters `re
 kein Dateifeld; `param(x).id` ist `param(x)`. `ProcessScope` liest jeden Datensatz entlang des Pfads einmal je Lauf:
 handelt eine Person (Vorschlag, persönlicher Lauf), mit ihren Zeilenrechten, sonst ohne sie; der Prüfer leitet dann das
 Lesen jeder gelesenen Tabelle ab (Nr. 49). Eine leere Verknüpfung unterwegs ergibt leer; ein nicht sichtbarer oder
-gelöschter Datensatz ist ein Fehler, der den Pfad wie geschrieben nennt (`processes.errors.param_path_record`). Ein
+gelöschter Datensatz ist ein Fehler, der den Pfad wie geschrieben nennt (`processes.errors.param_path_record`), ebenso
+eine Tabelle, die die handelnde Person nicht sehen darf (`processes.errors.link_table`). Ein
 Punkt nach einer anderen Funktion ist ein Lesefehler. `today()` und `now()` sind der **Zeitpunkt der Instanz** (Start), für alle Schritte und Treffer
 gleich, auch wenn die Verarbeitung über Mitternacht läuft.
 
@@ -467,10 +469,17 @@ Datensatzes (Platzhalter beim Prüfen: `1`). Das `where` von `record.update_wher
 das von `record.create_each` eine Auswahl auf der Kind-Tabelle, beide mit festen Teilen; `values` von
 `record.create_each` rechnen mit den Feldern des Kinds, `then` setzt einfache Werte am Kind.
 
-**Nicht im Kontext Prozess** (Stand P1a.2): Felder des Haupt-Datensatzes `verknüpfung.feld` (sie läsen nach Abschnitt
-15 mit dem Zeilenrecht einer Person, ein Lauf handelt mit deklarierter Wirkung; abgelehnt mit „Felder des
-Haupt-Datensatzes … sind in Prozessen noch nicht möglich“), `user()` und `has_role()` (mit Z4 bzw. P2). Ausser in der
-Auswahl gibt es auch `isblank()`, `exists()` und Pfade nicht, wie im Feldkontext.
+**Felder des Haupt-Datensatzes** (`verknüpfung.feld`, Nr. 79 und 119): überall, wo Felder des Treffers stehen, auch in
+Platzhaltern und bei Empfängern. Ein Ablauf für alle liest sie mit der deklarierten Wirkung ohne Zeilenrechte. Handelt
+eine Person (persönlicher Lauf, einmalige Ausführung, Vorschlag), gilt:
+
+- Sie muss die verknüpfte Tabelle sehen dürfen, sonst ist die Formel ungültig.
+- Blenden ihre Zeilenrechte den Haupt-Datensatz aus oder gibt es ihn nicht mehr, scheitert der Treffer
+  (`processes.link_record`). In der Auswahl gilt er als leer (Abschnitt 16).
+- Eine leere Verknüpfung ergibt leer, Haupt-Datensätze im Papierkorb liefern ihre Werte (Abschnitt 15).
+
+**Nicht im Kontext Prozess:** `user()` und `has_role()`. Ausser in der Auswahl gibt es auch `isblank()`, `exists()` und
+Pfade über mehr als eine Verknüpfung nicht, wie im Feldkontext.
 
 **Klartext:** Die Zusammenfassung eines Laufs (`ProcessSummary`) zeigt feste Werte, Parameter mit ihrer Bezeichnung
 und `today()` in Worten und die Auswahl als „nach einer Bedingung“ mit der genauen Formel eingeklappt. Bedingungen und

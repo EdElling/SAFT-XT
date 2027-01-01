@@ -146,6 +146,21 @@ class ProcessParamPathTest extends ProcessTestCase
         $this->assertSame([['Bern', 0], ['Bern', 0]], [$this->row('B-1'), $this->row('B-3')]);
     }
 
+    /** Ohne Recht *sehen* filtern die Zeilenrechte nicht; das Tabellenrecht muss die Lesestelle selbst prüfen (Nr. 119). */
+    public function test_the_acting_person_must_be_allowed_to_see_every_table_along_the_path(): void
+    {
+        $user = $this->owner();
+        $user->roles()->sole()->revokePermissionTo(DataPermissions::name('kontakte', 'view'));
+        $user = User::query()->findOrFail($user->id);
+
+        // Nur der Schlüssel der Verknüpfung: Die Kontaktperson wird nicht gelesen.
+        $this->assertSame(['B-1', 'B-3'], $this->hits($this->propose($user, $this->document('kontaktperson = param(schueler).rechnung_an'), 'Meier')));
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage(__('processes.errors.link_table', ['link' => 'param(schueler).rechnung_an', 'path' => 'param(schueler).rechnung_an.name']));
+        $this->propose($user, $this->document('notiz = param(schueler).rechnung_an.name'), 'Meier');
+    }
+
     public function test_a_run_for_everyone_reads_the_path_without_row_access_on_declared_tables_only(): void
     {
         $document = [...$this->document('kontaktperson = param(schueler).rechnung_an', do: [
@@ -203,7 +218,7 @@ class ProcessParamPathTest extends ProcessTestCase
         $this->actingAs($this->owner());
         $scope = (new ProcessScope(asPerson: true))->withParam('schueler', 'record', $this->keys['Meier'], 'schueler');
 
-        $selection = app(ProcessExpressions::class)->selection($this->named('belege'), 'stufe * 2 > 1 or notiz = param(schueler).rechnung_an.name', $scope, CarbonImmutable::now(), true);
+        $selection = app(ProcessExpressions::class)->selection($this->named('belege'), 'stufe * 2 > 1 or notiz = param(schueler).rechnung_an.name', $scope, CarbonImmutable::now());
 
         $this->assertSame('stufe * 2 > 1 or notiz = param(schueler).rechnung_an.name', $selection->notes[0]['term']);
     }

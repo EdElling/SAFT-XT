@@ -177,7 +177,8 @@ final readonly class FormulaContext
                 ->all();
 
             if ($fields !== []) {
-                $groups[] = ['label' => __('tables.formula.picker_master', ['relation' => (string) $relation->label, 'name' => $relation->name, 'table' => (string) $master->label]), 'items' => $fields];
+                // Nur ein berechnetes Feld wird nachgeführt; überall sonst gilt der Wert im Augenblick des Lesens.
+                $groups[] = ['label' => __($kind === FormulaContextKind::Field ? 'tables.formula.picker_master_follows' : 'tables.formula.picker_master', ['relation' => (string) $relation->label, 'name' => $relation->name, 'table' => (string) $master->label]), 'items' => $fields];
             }
         }
 

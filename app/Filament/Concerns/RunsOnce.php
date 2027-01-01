@@ -122,7 +122,7 @@ trait RunsOnce
         }
 
         $once = OneOffDocument::from($decoded['document'], Translations::clean($this->data['name'] ?? null, 120), Translations::clean($this->data['description'] ?? null, 2000));
-        $errors = app(ProcessValidator::class)->validate($once->document, $appId, proposal: true, once: true)->errors;
+        $errors = app(ProcessValidator::class)->validate($once->document, $appId, proposal: true, once: true, actor: auth()->user() instanceof User ? auth()->user() : null)->errors;
 
         return [
             'app' => $appId,

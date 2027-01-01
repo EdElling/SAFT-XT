@@ -102,8 +102,9 @@ final class SelectionAnalyzer
     }
 
     /**
-     * Tabellen, die der Vorfilter ausser der Grundtabelle liest (Ziele von Pfaden, Kind-Tabellen in exists()): für die
-     * deklarierte Wirkung eines Laufs (Nr. 49), die das Lesen jeder Tabelle nennen muss.
+     * Tabellen, die die Auswahl ausser der Grundtabelle liest: im Vorfilter Ziele von Pfaden und Kind-Tabellen in
+     * exists(), im Nachfilter Felder des Haupt-Datensatzes (B-259, Nr. 119). Für die deklarierte Wirkung eines Laufs
+     * (Nr. 49), die das Lesen jeder Tabelle nennen muss. Zusammenfassungen im Nachfilter fehlen noch (B-313).
      *
      * @return list<CustomTable>
      */
@@ -122,12 +123,37 @@ final class SelectionAnalyzer
             }
         }
 
+        foreach ($selection->post as $ast) {
+            foreach (FormulaAnalyzer::masters($ast) as $master) {
+                $other = $this->lookup->byName($master['table']);
+
+                if ($other !== null && $other->id !== $selection->table->id) {
+                    $found[$other->id] = $other;
+                }
+            }
+        }
+
         return array_values($found);
     }
 
     /**
-     * Alle Tabellen ausser der Grundtabelle, aus denen die Auswahl liest: Vorfilter (readTables()) und Nachfilter
-     * (Felder des Haupt-Datensatzes, Zusammenfassungen über Kind-Datensätze). Für den Projektor (Nr. 62): Berührt die
+     * Was im Namen einer Person nicht geht, auch ohne sie zu kennen (Prüfung einer Definition): Zusammenfassungen über
+     * Kind-Datensätze im Nachfilter (B-210).
+     *
+     * @throws FormulaException
+     */
+    public static function assertForPerson(Selection $selection): void
+    {
+        foreach ($selection->post as $ast) {
+            if (FormulaAnalyzer::aggregates($ast) !== []) {
+                throw FormulaException::general(__('data.selection.errors.aggregate_person', ['term' => Printer::print($ast)]));
+            }
+        }
+    }
+
+    /**
+     * Alle Tabellen ausser der Grundtabelle, aus denen die Auswahl liest: readTables() und dazu Zusammenfassungen über
+     * Kind-Datensätze im Nachfilter. Für den Projektor (Nr. 62): Berührt die
      * Bedingung eine personenbezogene Tabelle, gilt die Schwelle auch für die Anzahl der Grundtabelle.
      *
      * @return list<CustomTable>
@@ -141,10 +167,8 @@ final class SelectionAnalyzer
         }
 
         foreach ($selection->post as $ast) {
-            $names = [...array_column(FormulaAnalyzer::masters($ast), 'table'), ...array_column(FormulaAnalyzer::aggregates($ast), 'table')];
-
-            foreach ($names as $name) {
-                $other = $this->lookup->byName((string) $name);
+            foreach (FormulaAnalyzer::aggregates($ast) as $aggregate) {
+                $other = $this->lookup->byName($aggregate['table']);
 
                 if ($other !== null && $other->id !== $selection->table->id) {
                     $found[$other->id] = $other;

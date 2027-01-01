@@ -2690,10 +2690,18 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
   impostazioni dell’app (predefinito 24 ore) dopo il quale un’istanza in attesa o sospesa scade.
 
 Le elaborazioni per tutti leggono i campi di un record collegato (`collegamento.campo`, p. es. `kunde.gebuehr` o
-`{{kunde.name}}`) senza i diritti sulle righe della persona; la tabella collegata va nell’effetto con `record.search`.
-Nelle elaborazioni personali, nelle proposte dell’assistente e nel post-filtro di una selezione non sono ancora
-possibili, così come `user()` e `has_role()` nelle elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per nuovi campi senza valore scrivete
-`isblank(campo) or …` nella selezione e `coalesce(campo, 0)` nei valori.
+`{{kunde.name}}`) senza i diritti sulle righe della persona; la tabella collegata va nell’effetto con `record.search`,
+anche se la legge solo la selezione. Le elaborazioni personali, le esecuzioni singole e le proposte dell’assistente li
+leggono **con i diritti della persona**: se non può vedere la tabella collegata, la formula non è valida. Se i suoi
+diritti sulle righe nascondono il record collegato, quel risultato fallisce con «Un record collegato non è visibile o è stato eliminato»; nella selezione il campo vale
+come vuoto. Un collegamento vuoto non è un errore, il valore è allora vuoto.
+
+Se la selezione di un’elaborazione o di una regola di una versione precedente usa un campo di un record collegato e la
+sua tabella manca nell’effetto, il risultato del controllo lo indica. Aggiungete `record.search` e approvate la nuova
+versione.
+
+`user()` e `has_role()` non sono possibili nelle elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per
+nuovi campi senza valore scrivete `isblank(campo) or …` nella selezione e `coalesce(campo, 0)` nei valori.
 
 ### Insiemi e documenti
 

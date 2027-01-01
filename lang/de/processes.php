@@ -178,7 +178,8 @@ return [
         'unknown_variable_field' => 'Das Feld „:field“ gibt es in „:table“ (Variable „:name“) nicht.',
         'no_hit' => 'Das Feld „:field“ gibt es nur in den Schritten je Treffer.',
         'simple_value' => 'Hier ist nur ein einfacher Wert möglich: \'Text\', Zahl, Feld, id, param(name), param(name).feld oder @name.feld.',
-        'master_fields' => 'Felder des Haupt-Datensatzes („:path“) gibt es nur in Läufen für alle, noch nicht in persönlichen Läufen, einmaligen Ausführungen und im Nachfilter einer Auswahl.',
+        'link_table' => 'Die Tabelle hinter „:link“ dürfen Sie nicht sehen („:path“).',
+        'link_record' => 'Der Datensatz zu „:path“ ist nicht sichtbar oder gelöscht.',
         'limit_reached' => [
             'records' => 'Grenze erreicht: höchstens :limit geschriebene Datensätze.',
             'notifications' => 'Grenze erreicht: höchstens :limit Mitteilungen.',
@@ -409,6 +410,7 @@ return [
         'commands_mail_no_address' => 'Keine gültige E-Mail-Adresse.',
         'processes_hit_missing' => 'Den Datensatz gibt es nicht mehr.',
         'processes_hit_changed' => 'Der Datensatz wurde seit der Vorschau geändert.',
+        'processes_link_record' => 'Ein verknüpfter Datensatz ist nicht sichtbar oder gelöscht.',
         'processes_limit_reached' => 'Grenze erreicht.',
         'processes_preview_scheduled' => 'Vorschau übersprungen (nach Zeitplan, ohne Bestätigung).',
         'processes_preview_expired' => 'Vorschau nicht rechtzeitig bestätigt, Lauf abgebrochen.',

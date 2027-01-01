@@ -474,7 +474,7 @@ final class ProcessRunner
         $personal = $instance->actsAsPerson();
 
         try {
-            $selection = $where === '' ? null : $this->expressions->selection($table, $where, $scope, $moment, $personal);
+            $selection = $where === '' ? null : $this->expressions->selection($table, $where, $scope, $moment);
             // Deklarierte Wirkung: die ganze Grundtabelle; persönlich: was die Eigentümerin sieht. SelectionQuery ebenso.
             $query = $selection === null ? $this->records($table, $personal) : $this->selections->query($selection);
         } catch (FormulaException $e) {
@@ -1155,7 +1155,7 @@ final class ProcessRunner
         $selection = null;
 
         if ($where !== '') {
-            $selection = $this->expressions->selection($children, $where, $scope, $context->moment, $personal);
+            $selection = $this->expressions->selection($children, $where, $scope, $context->moment);
             $query = $this->selections->constrain($query, $selection);
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataAccess;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Printer;
@@ -13,8 +14,10 @@ use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\User;
 use ArrayObject;
 use DateTimeInterface;
+use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * Parameter und Variablen einer Instanz (PROCESSES.md §6.3, FORMULA_SPEC Abschnitt 17): `param(name)` und
@@ -27,7 +30,8 @@ use DateTimeInterface;
  * Felder eines Parameters „Datensatz“ (`param(schueler).rechnung_an`, auch über Verknüpfungen, B-234, Nachtrag zu
  * Nr. 63): einmal gelesen und wie jeder feste Teil eingesetzt. Gelesen wird mit den Zeilenrechten der handelnden Person
  * ($asPerson: Vorschlag, persönlicher Lauf), sonst ohne sie auf den Tabellen, die der Prüfer als Lesen ableitet
- * (readTables(), deklarierte Wirkung, Nr. 49). Endet der Pfad auf einer Verknüpfung, wird nur ihr Schlüssel eingesetzt,
+ * (readTables(), deklarierte Wirkung, Nr. 49). Eine Tabelle, die die Person nicht sehen darf, lehnt assertSees() ab
+ * (B-259, Nr. 119): Ohne Tabellenrecht filtern die Zeilenrechte nicht. Endet der Pfad auf einer Verknüpfung, wird nur ihr Schlüssel eingesetzt,
  * markiert mit der Zieltabelle (RECORD_MARK).
  */
 final class ProcessScope
@@ -69,9 +73,11 @@ final class ProcessScope
 
     /**
      * @param  bool  $placeholders  für den Prüfer: Werte sind Platzhalter ihres Typs
-     * @param  bool  $asPerson  Felder von Parameter-Datensätzen mit den Zeilenrechten der angemeldeten Person lesen
+     * @param  bool  $asPerson  Felder von Parameter- und Haupt-Datensätzen mit den Rechten der handelnden Person lesen
+     * @param  User|null  $actor  mit $placeholders: Person, deren Recht *sehen* der Prüfer verlangt; ohne sie prüft er nur
+     *                            den Aufbau (Nutzungen, Umbenennen). Beim Ausführen ist es die angemeldete Person.
      */
-    public function __construct(public readonly bool $placeholders = false, public readonly bool $asPerson = false)
+    public function __construct(public readonly bool $placeholders = false, public readonly bool $asPerson = false, private readonly ?User $actor = null)
     {
         $this->reads = new ArrayObject;
         $this->records = new ArrayObject;
@@ -240,6 +246,36 @@ final class ProcessScope
     public function noteRead(string $table): void
     {
         $this->reads[$table] = true;
+    }
+
+    /** Darf die handelnde Person die Tabelle sehen? Ja, wo keine Person handelt (Lauf für alle, Prüfung des Aufbaus). */
+    public function sees(CustomTable $table): bool
+    {
+        if (! $this->asPerson || ($this->placeholders && $this->actor === null)) {
+            return true;
+        }
+
+        return $this->placeholders ? DataAccess::allows($this->actor, $table, 'view') : DataAccess::current($table, 'view');
+    }
+
+    /**
+     * Verlangt das Recht *sehen* auf die Tabelle hinter einer Verknüpfung (B-259, Nr. 119): beim Prüfen ein Fehler der
+     * Formel, beim Ausführen ein fehlendes Recht.
+     *
+     * @param  string  $link  Verknüpfung wie geschrieben, z. B. `kunde` oder `param(schueler).rechnung_an`
+     * @param  string  $path  ganzer Pfad, z. B. `kunde.name`
+     *
+     * @throws FormulaException|AuthorizationException
+     */
+    public function assertSees(CustomTable $table, string $link, string $path, int $pos = 1): void
+    {
+        if ($this->sees($table)) {
+            return;
+        }
+
+        $message = (string) __('processes.errors.link_table', ['link' => $link, 'path' => $path]);
+
+        throw $this->placeholders ? FormulaException::at($pos, $message) : new AuthorizationException($message);
     }
 
     /** Tabelle einer Variablen (Datensatz oder Menge), sonst null. */
@@ -454,7 +490,7 @@ final class ProcessScope
         $type = $target !== null ? ProcessFormat::KEY : (FormulaAnalyzer::targetOf($valueType) ?? ProcessFormat::TEXT);
 
         if ($this->placeholders) {
-            $this->reads[$table->name] = true;
+            $this->pathRecord($table, $key, $label, $pos);
 
             return [$type, self::PLACEHOLDERS[$type], $target?->name];
         }
@@ -490,10 +526,12 @@ final class ProcessScope
      * Datensatz eines Glieds, einmal je Lauf gelesen; null bei leerem Schlüssel und im Prüfer.
      *
      * @throws FormulaException wenn die handelnde Person ihn nicht sieht oder es ihn nicht mehr gibt
+     * @throws AuthorizationException wenn sie beim Ausführen die Tabelle nicht sehen darf
      */
     private function pathRecord(CustomTable $table, int|string|null $key, string $label, int $pos): ?DynamicRecord
     {
         $this->reads[$table->name] = true;
+        $this->assertSees($table, (string) preg_replace('/\.[^.]*$/', '', $label), $label, $pos);
 
         if ($this->placeholders || $key === null) {
             return null;

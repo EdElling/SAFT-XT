@@ -256,6 +256,42 @@ class DataAssistantRunTest extends DynamicDataTestCase
         $this->assertSame('fewer than 5', $this->toolResult(4)['hits']);
     }
 
+    /** Ein Feld des Haupt-Datensatzes liest dessen Tabelle: Ist sie personenbezogen, gilt ihre Schwelle (Nr. 62, 119). */
+    public function test_a_master_field_of_a_personal_table_brings_its_threshold(): void
+    {
+        $this->service()->addField($this->table('rechnungen'), ['name' => 'schueler', 'label' => 'Schüler', 'type' => 'relation', 'options' => ['table' => 'schueler', 'display_field' => 'nachname']]);
+        $invoice = DynamicRecord::forTable($this->table('rechnungen'))->newQuery()->where('nummer', 'R-1')->firstOrFail();
+        $pupil = DynamicRecord::forTable($this->table('schueler'))->newQuery()->where('nachname', 'Meier')->firstOrFail();
+        app(RecordWriter::class)->update($invoice, ['schueler' => $pupil->id]);
+        $user = $this->person(['data.rechnungen.view', 'data.rechnungen.update', 'data.schueler.view']);
+        $this->fake
+            ->tool('draft_select', ['name' => 'Mahnen', 'table' => 'rechnungen', 'where' => "status = 'offen' and contains(schueler.nachname, 'meier')"])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'mahnen', 'block' => ['block' => 'command', 'command' => 'record.update', 'values' => ['mahnstufe' => '1']]])
+            ->tool('draft_check')
+            ->text('Geprüft.');
+
+        $this->ask($user, 'Mahne die offenen Rechnungen von Meier');
+
+        $this->assertSame('fewer than 5', $this->toolResult(1)['count']['count']);
+        $this->assertSame('fewer than 5', $this->toolResult(3)['hits']);
+    }
+
+    public function test_a_master_field_only_in_a_value_brings_the_threshold_too(): void
+    {
+        $this->service()->addField($this->table('rechnungen'), ['name' => 'schueler', 'label' => 'Schüler', 'type' => 'relation', 'options' => ['table' => 'schueler', 'display_field' => 'nachname']]);
+        $user = $this->person(['data.rechnungen.view', 'data.rechnungen.update', 'data.schueler.view']);
+        $this->fake
+            ->tool('draft_select', ['name' => 'Mahnen', 'table' => 'rechnungen', 'where' => "status = 'offen'"])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'mahnen', 'block' => ['block' => 'command', 'command' => 'record.update', 'values' => ['nummer' => 'schueler.nachname']]])
+            ->tool('draft_check')
+            ->text('Geprüft.');
+
+        $this->ask($user, 'Schreibe den Nachnamen in die Nummer');
+
+        $this->assertSame(2, $this->toolResult(1)['count']['count']);
+        $this->assertSame('fewer than 5', $this->toolResult(3)['hits']);
+    }
+
     public function test_status_pause_and_a_follow_up_step_go_by_the_card_id(): void
     {
         $user = $this->person();

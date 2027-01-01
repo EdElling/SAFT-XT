@@ -13,6 +13,7 @@ use App\Commands\Card;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
 use App\Models\ProcessInstance;
+use App\Models\User;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
 use App\Processes\ProcessValidation;
@@ -81,10 +82,10 @@ final readonly class RunProposal implements ProposalType
     {
         // Formular-Assistent (B-233): geprüft wie auf der Seite; Assistent · Daten: als Vorschlag (Nr. 65).
         if ($context->mode === AgentMode::Design) {
-            return $this->formCheck($definition, (int) $context->appId, $context->personal());
+            return $this->formCheck($definition, (int) $context->appId, $context->personal(), $context->user);
         }
 
-        return $this->validator->validate($definition, (int) $context->appId, proposal: true);
+        return $this->validator->validate($definition, (int) $context->appId, proposal: true, actor: $context->user);
     }
 
     public function card(array $definition, AgentContext $context): Card
@@ -401,9 +402,9 @@ final readonly class RunProposal implements ProposalType
     }
 
     /** Prüfung im Formular-Assistenten: wie die Seite den Lauf prüft (persönlich bzw. für alle mit abgeleiteter Wirkung). */
-    public function formCheck(array $definition, int $appId, bool $personal): ProcessValidation
+    public function formCheck(array $definition, int $appId, bool $personal, ?User $actor = null): ProcessValidation
     {
-        return $this->validator->validate($this->formDocument($definition, $appId, $personal), $appId, $personal);
+        return $this->validator->validate($this->formDocument($definition, $appId, $personal), $appId, $personal, actor: $actor);
     }
 
     /**

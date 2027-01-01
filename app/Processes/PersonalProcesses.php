@@ -72,7 +72,7 @@ final readonly class PersonalProcesses
             return false;
         }
 
-        $validation = $this->validator->validate($latest->document(), $definition->app_id, personal: true);
+        $validation = $this->validator->validate($latest->document(), $definition->app_id, personal: true, actor: $user);
 
         if (! $validation->ok()) {
             return false;
@@ -226,7 +226,7 @@ final readonly class PersonalProcesses
             if ($personal) {
                 $latest = $copy->latestVersion();
 
-                if ($latest instanceof ProcessVersion && $this->validator->validate($latest->document(), $copy->app_id, personal: true)->ok()) {
+                if ($latest instanceof ProcessVersion && $this->validator->validate($latest->document(), $copy->app_id, personal: true, actor: $user)->ok()) {
                     $copy->update(['current_version' => $latest->version]);
                 }
             }

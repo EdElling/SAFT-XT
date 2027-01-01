@@ -19,7 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
  * vorgefilterten Menge. Eine Auswahl ohne Person (Selection::$asPerson = false, Läufe mit deklarierter Wirkung, Nr. 49)
  * liest die Grundtabelle ohne Zeilenrechte. Sonst liest sie im Namen der angemeldeten Person – die Grundtabelle über den Zeilen-Scope
  * (RowAccessScope), Pfade und exists() über den Filter je Alias im RowFilterCompiler, Felder des Haupt-Datensatzes im Nachfilter
- * wie die Sammeländerung (ein nicht sichtbarer gilt als leer).
+ * wie die Sammeländerung (ein nicht sichtbarer gilt als leer). Ohne Person liest auch der Nachfilter die Haupt-Datensätze
+ * ohne Zeilenrechte (B-259, Nr. 119).
  */
 final class SelectionQuery
 {
@@ -74,7 +75,7 @@ final class SelectionQuery
     {
         foreach ($selection->post as $ast) {
             $tables = array_column(FormulaAnalyzer::masters($ast), 'table', 'relation');
-            $field = static function (string $name) use ($record, $tables, &$masters): mixed {
+            $field = static function (string $name) use ($selection, $record, $tables, &$masters): mixed {
                 if (! str_contains($name, '.')) {
                     return $record->getAttribute($name);
                 }
@@ -88,7 +89,7 @@ final class SelectionQuery
                 }
 
                 if (! isset($masters[$table]) || ! array_key_exists((string) $key, $masters[$table])) {
-                    $masters[$table][(string) $key] = BulkFormula::masters([$relation => $table], [$record])[$table][(string) $key] ?? null;
+                    $masters[$table][(string) $key] = BulkFormula::masters([$relation => $table], [$record], $selection->asPerson)[$table][(string) $key] ?? null;
                 }
 
                 return ($masters[$table][(string) $key] ?? null)?->getAttribute($column);

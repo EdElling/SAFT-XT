@@ -3272,6 +3272,43 @@
     "class": "php"
   },
   {
+    "formula": "contains(m.t, 'ABC')",
+    "fields": {
+      "m.t": "xabcx"
+    },
+    "expected": "1",
+    "note": "Textfunktion auf dem Haupt-Datensatz im Nachfilter (B-259)",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "a > 1 and m.a * 2 <> 4",
+    "fields": {
+      "a": "2"
+    },
+    "expected": "0",
+    "note": "leere Verknüpfung: auch <> ist nicht erfüllt, gemischt (B-259)",
+    "contexts": [
+      "select"
+    ],
+    "class": "mixed"
+  },
+  {
+    "formula": "m.s = 'OFFEN' or m.a * 2 > 100",
+    "fields": {
+      "m.s": "offen",
+      "m.a": "1"
+    },
+    "expected": "1",
+    "note": "Auswahlwert des Haupt-Datensatzes ohne Gross-/Kleinschreibung im Nachfilter (B-259)",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
     "formula": "s = 'OFFEN'",
     "fields": {
       "s": "offen"

@@ -178,7 +178,8 @@ return [
         'unknown_variable_field' => 'There is no field “:field” in “:table” (variable “:name”).',
         'no_hit' => 'The field “:field” is only available in the steps per hit.',
         'simple_value' => 'Only a simple value is possible here: \'text\', number, field, id, param(name), param(name).field or @name.field.',
-        'master_fields' => 'Fields of the parent record (“:path”) are only available in runs for everyone, not yet in personal runs, one-time executions or the post-filter of a selection.',
+        'link_table' => 'You may not see the table behind “:link” (“:path”).',
+        'link_record' => 'The record for “:path” is not visible or has been deleted.',
         'limit_reached' => [
             'records' => 'Limit reached: at most :limit written records.',
             'notifications' => 'Limit reached: at most :limit notifications.',
@@ -409,6 +410,7 @@ return [
         'commands_mail_no_address' => 'No valid email address.',
         'processes_hit_missing' => 'The record no longer exists.',
         'processes_hit_changed' => 'The record was changed after the preview.',
+        'processes_link_record' => 'A linked record is not visible or has been deleted.',
         'processes_limit_reached' => 'Limit reached.',
         'processes_preview_scheduled' => 'Preview skipped (by schedule, without confirmation).',
         'processes_preview_expired' => 'Preview not confirmed in time, run cancelled.',

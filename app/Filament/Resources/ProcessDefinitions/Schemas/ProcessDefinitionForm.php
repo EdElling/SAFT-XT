@@ -12,6 +12,7 @@ use App\Filament\Support\ProcessGroupSelect;
 use App\Filament\Support\StartRolesField;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
+use App\Models\User;
 use App\Processes\DeclaredEffect;
 use App\Processes\EffectTargets;
 use App\Processes\Forms\RunDocumentForm;
@@ -117,7 +118,7 @@ class ProcessDefinitionForm
                         }),
                 ]),
             Section::make(__('processes.ui.sections.check'))->schema([
-                View::make('filament.processes.check')->viewData(static fn (Get $get, mixed $livewire, ?ProcessDefinition $record): array => self::check($get('document'), $record === null ? $get('app_id') : $record->app_id, self::isPersonal($livewire, $record))),
+                View::make('filament.processes.check')->viewData(static fn (Get $get, mixed $livewire, ?ProcessDefinition $record): array => self::check($get('document'), $record === null ? $get('app_id') : $record->app_id, self::isPersonal($livewire, $record), self::actor($record))),
             ]),
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => self::summary($get('document'), $get('description'))]),
@@ -162,6 +163,14 @@ class ProcessDefinitionForm
     public static function isPersonal(mixed $livewire, ?ProcessDefinition $record): bool
     {
         return $record !== null ? $record->isPersonal() : ($livewire instanceof CreateProcessDefinition && $livewire->personal);
+    }
+
+    /** Person, deren Rechte die Prüfung eines persönlichen Laufs verlangt: die Eigentümerin, beim Anlegen die angemeldete. */
+    private static function actor(?ProcessDefinition $record): ?User
+    {
+        $user = auth()->user();
+
+        return $record !== null ? $record->owner : ($user instanceof User ? $user : null);
     }
 
     private static function permission(mixed $livewire, ?ProcessDefinition $record): string
@@ -214,7 +223,7 @@ class ProcessDefinitionForm
      *
      * @return array{json: string|null, errors: list<array{path: string, code: string, message: string}>, warnings: list<array{path: string, code: string, message: string}>, app: bool}
      */
-    public static function check(mixed $json, mixed $appId, bool $personal = false): array
+    public static function check(mixed $json, mixed $appId, bool $personal = false, ?User $actor = null): array
     {
         $decoded = self::decode($json);
 
@@ -222,7 +231,7 @@ class ProcessDefinitionForm
             return ['json' => $decoded['error'], 'errors' => [], 'warnings' => [], 'app' => is_numeric($appId)];
         }
 
-        $validation = app(ProcessValidator::class)->validate($decoded['document'], (int) $appId, $personal);
+        $validation = app(ProcessValidator::class)->validate($decoded['document'], (int) $appId, $personal, actor: $actor);
 
         return ['json' => null, 'errors' => $validation->errors, 'warnings' => $validation->warnings, 'app' => true];
     }

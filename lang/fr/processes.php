@@ -178,7 +178,8 @@ return [
         'unknown_variable_field' => 'Le champ « :field » n’existe pas dans « :table » (variable « :name »).',
         'no_hit' => 'Le champ « :field » n’est disponible que dans les étapes par résultat.',
         'simple_value' => 'Seule une valeur simple est possible ici : \'texte\', nombre, champ, id, param(nom), param(nom).champ ou @nom.champ.',
-        'master_fields' => 'Les champs de l’enregistrement principal (« :path ») ne sont possibles que dans les traitements pour tous, pas encore dans les traitements personnels, les exécutions uniques ni le filtre ultérieur d’une sélection.',
+        'link_table' => 'Vous ne pouvez pas voir la table derrière « :link » (« :path »).',
+        'link_record' => 'L’enregistrement de « :path » n’est pas visible ou a été supprimé.',
         'limit_reached' => [
             'records' => 'Limite atteinte : au plus :limit enregistrements écrits.',
             'notifications' => 'Limite atteinte : au plus :limit notifications.',
@@ -409,6 +410,7 @@ return [
         'commands_mail_no_address' => 'Aucune adresse e-mail valide.',
         'processes_hit_missing' => 'L’enregistrement n’existe plus.',
         'processes_hit_changed' => 'L’enregistrement a été modifié après l’aperçu.',
+        'processes_link_record' => 'Un enregistrement lié n’est pas visible ou a été supprimé.',
         'processes_limit_reached' => 'Limite atteinte.',
         'processes_preview_scheduled' => 'Aperçu ignoré (selon le planning, sans confirmation).',
         'processes_preview_expired' => 'Aperçu non confirmé à temps, traitement annulé.',

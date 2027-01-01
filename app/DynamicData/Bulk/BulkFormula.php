@@ -117,13 +117,14 @@ final class BulkFormula
 
     /**
      * Haupt-Datensätze der Datensätze, eine Abfrage je Verknüpfung: im Namen der Person (Zeilenrecht *sehen*), mit
-     * Papierkorb wie bei berechneten Feldern. Nicht sichtbare oder fehlende stehen als null darin.
+     * Papierkorb wie bei berechneten Feldern. Nicht sichtbare oder fehlende stehen als null darin. Ohne $asPerson
+     * (Nachfilter einer Auswahl mit deklarierter Wirkung, B-259) ohne Zeilenrechte.
      *
      * @param  array<string, string>  $relations  Verknüpfungsfeld => Tabelle des Haupt-Datensatzes
      * @param  iterable<DynamicRecord>  $records
      * @return array<string, array<string, DynamicRecord|null>> Tabelle => Schlüssel => Haupt-Datensatz
      */
-    public static function masters(array $relations, iterable $records): array
+    public static function masters(array $relations, iterable $records, bool $asPerson = true): array
     {
         $found = [];
 
@@ -143,12 +144,14 @@ final class BulkFormula
             }
 
             try {
-                $model = DynamicRecord::forTableName($table);
+                $query = $asPerson
+                    ? DynamicRecord::forTableName($table)->newQuery()
+                    : DynamicRecord::forTableName($table)->newQuery()->withoutRowAccess();
             } catch (ModelNotFoundException) {
                 continue;
             }
 
-            $rows = $model->newQuery()->withTrashed()->whereIn($model->getKeyName(), array_values($keys))->get()
+            $rows = $query->withTrashed()->whereIn($query->getModel()->getKeyName(), array_values($keys))->get()
                 ->keyBy(static fn (DynamicRecord $r): string => (string) $r->getKey());
 
             foreach (array_keys($keys) as $key) {

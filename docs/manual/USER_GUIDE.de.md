@@ -1052,6 +1052,10 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
   braucht eine **Grenze** `limits.max_records` (höchstens so viele geänderte Datensätze) und sendet Mitteilungen nur an
   die startende Person (`"to": { "starter": true }`). Eine gültige Fassung gilt sofort; eine ungültige wird gespeichert,
   es gilt aber weiter die vorige.
+- **Felder verknüpfter Datensätze:** In Formeln und Texten lesen Sie sie als `verknüpfung.feld`, z. B. `kunde.name`. Der
+  Formeleditor bietet nur Tabellen an, die Sie sehen dürfen. Ist ein verknüpfter Datensatz für Sie ausgeblendet,
+  überspringt der Lauf diesen Treffer als Fehler (oder hält an, je nach **„Bei einem Fehler“**). Das Protokoll auf der
+  Seite des Laufs nennt ihn mit „Ein verknüpfter Datensatz ist nicht sichtbar oder gelöscht“.
 - **Eigene Auswertungen:** Unter „Zuerst“ legt ein persönlicher Lauf mit **„Auswertung anlegen“** eine Kopie einer
   Auswertung als Ihre eigene, nicht geteilte Auswertung an, etwa jeden Monat „Meine Rechnungen {{param(monat)}}“.
   **„Auswertung ändern“** und **„Auswertung löschen“** treffen nur Ihre eigenen, nicht geteilten Auswertungen.

@@ -1110,6 +1110,10 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
   traitement personnel a besoin d’une **limite** `limits.max_records` (au plus tant d’enregistrements modifiés) et
   n’envoie des messages qu’à la personne qui l’a lancé (`"to": { "starter": true }`). Une version valide s’applique
   aussitôt ; une version invalide est enregistrée, mais la précédente reste en vigueur.
+- **Champs d’enregistrements liés :** dans les formules et les textes, vous les lisez avec `liaison.champ`, p. ex.
+  `client.nom`. L’éditeur de formules ne propose que les tables que vous pouvez voir. Si un enregistrement lié vous est
+  masqué, le traitement saute ce résultat comme erreur (ou s’arrête, selon **« En cas d’erreur »**). Le journal sur la page du
+  traitement l’indique par « Un enregistrement lié n’est pas visible ou a été supprimé ».
 - **Rapports propres :** sous « D’abord », un traitement personnel crée avec **« Créer un rapport »** une copie d’un
   rapport comme votre propre rapport non partagé, par exemple chaque mois « Mes factures {{param(mois)}} ».
   **« Modifier un rapport »** et **« Supprimer un rapport »** ne touchent que vos propres rapports non partagés. Le

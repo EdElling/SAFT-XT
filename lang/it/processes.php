@@ -178,7 +178,8 @@ return [
         'unknown_variable_field' => 'Il campo «:field» non esiste in «:table» (variabile «:name»).',
         'no_hit' => 'Il campo «:field» è disponibile solo nei passi per risultato.',
         'simple_value' => 'Qui è possibile solo un valore semplice: \'testo\', numero, campo, id, param(nome), param(nome).campo o @nome.campo.',
-        'master_fields' => 'I campi del record principale («:path») sono possibili solo nelle elaborazioni per tutti, non ancora in quelle personali, nelle esecuzioni uniche né nel filtro successivo di una selezione.',
+        'link_table' => 'Non può vedere la tabella dietro «:link» («:path»).',
+        'link_record' => 'Il record di «:path» non è visibile o è stato eliminato.',
         'limit_reached' => [
             'records' => 'Limite raggiunto: al massimo :limit record scritti.',
             'notifications' => 'Limite raggiunto: al massimo :limit notifiche.',
@@ -409,6 +410,7 @@ return [
         'commands_mail_no_address' => 'Nessun indirizzo e-mail valido.',
         'processes_hit_missing' => 'Il record non esiste più.',
         'processes_hit_changed' => 'Il record è stato modificato dopo l’anteprima.',
+        'processes_link_record' => 'Un record collegato non è visibile o è stato eliminato.',
         'processes_limit_reached' => 'Limite raggiunto.',
         'processes_preview_scheduled' => 'Anteprima saltata (secondo la pianificazione, senza conferma).',
         'processes_preview_expired' => 'Anteprima non confermata in tempo, elaborazione annullata.',

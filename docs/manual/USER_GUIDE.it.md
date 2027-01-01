@@ -1049,6 +1049,10 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
   personale richiede un **limite** `limits.max_records` (al massimo tanti record modificati) e invia messaggi solo alla
   persona che l’ha avviata (`"to": { "starter": true }`). Una versione valida vale subito; una non valida viene salvata,
   ma resta in vigore la precedente.
+- **Campi di record collegati:** nelle formule e nei testi li leggete con `collegamento.campo`, ad es. `cliente.nome`.
+  L’editor di formule propone solo le tabelle che potete vedere. Se un record collegato vi è nascosto, l’elaborazione
+  salta quel risultato come errore (o si ferma, secondo **«In caso di errore»**). Il protocollo sulla pagina dell’elaborazione lo
+  indica con «Un record collegato non è visibile o è stato eliminato».
 - **Report propri:** sotto «Prima», un’elaborazione personale crea con **«Creare un report»** una copia di un report
   come vostro report proprio, non condiviso, per esempio ogni mese «Le mie fatture {{param(mese)}}». **«Modificare
   un report»** e **«Eliminare un report»** toccano solo i vostri report propri e non condivisi. La condivisione e le

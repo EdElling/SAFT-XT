@@ -24,6 +24,7 @@ use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\Report;
 use App\Models\Role;
+use App\Models\User;
 use App\Navigation\SystemMenus;
 use App\Processes\Forms\PartValues;
 use App\Processes\References\ProcessReferences;
@@ -119,6 +120,9 @@ final class ProcessValidator
     /** Vorschlag, den eine Person aus dem Editor einmal ausführt (B-275), nicht der Assistent. */
     private bool $once = false;
 
+    /** Person, als die ein persönlicher Lauf oder Vorschlag handelt (B-259); null: nur der Aufbau wird geprüft. */
+    private ?User $actor = null;
+
     /**
      * Steht der Befehl, den command() gerade prüft, an einer Stelle, an der die Instanz auf eine Arbeit warten kann
      * (B-142 P4.3, Nr. 93)? In einem Lauf direkt in den Schritten ausserhalb von foreach und if, in einem Prozess
@@ -139,14 +143,18 @@ final class ProcessValidator
      *                          `effect` und `limits` (die Grenzen setzt SAFT bei der Freigabe)
      * @param  bool  $once  mit $proposal: Eine Person führt den Stand ihres Editors einmal aus (B-275, Nr. 117). Gleiche
      *                      Grenzen, aber jede Parameterart, weil sie die Werte selbst eingibt.
+     * @param  User|null  $actor  bei $personal und $proposal: die Person, als die gehandelt wird. Sie muss jede Tabelle sehen
+     *                            dürfen, aus der Formeln über eine Verknüpfung lesen (B-259, Nr. 119). Ohne sie prüft
+     *                            SAFT nur den Aufbau (Nutzungen, Umbenennen, Einsicht durch die Verwaltung).
      */
-    public function validate(array $document, int $appId, bool $personal = false, bool $proposal = false, bool $once = false): ProcessValidation
+    public function validate(array $document, int $appId, bool $personal = false, bool $proposal = false, bool $once = false, ?User $actor = null): ProcessValidation
     {
         $personal = $personal || $proposal;
         $this->result = new ProcessValidation;
         $this->personal = $personal;
         $this->proposal = $proposal;
         $this->once = $proposal && $once;
+        $this->actor = $personal ? $actor : null;
         $this->appId = $appId;
         $this->moment = CarbonImmutable::now();
         $this->ids = [];
@@ -204,7 +212,7 @@ final class ProcessValidator
 
         $this->schedule($document['schedule'] ?? []);
 
-        $scope = new ProcessScope(placeholders: true, asPerson: $personal);
+        $scope = new ProcessScope(placeholders: true, asPerson: $personal, actor: $this->actor);
         $this->params($document['params'] ?? [], $scope);
         $this->limits($document['limits'] ?? []);
 
@@ -288,7 +296,7 @@ final class ProcessValidator
                 $this->error('schedule', 'process_schedule', []);
             }
 
-            $scope = new ProcessScope(placeholders: true, asPerson: $this->proposal);
+            $scope = new ProcessScope(placeholders: true, asPerson: $this->proposal, actor: $this->actor);
             $this->params($document['params'] ?? [], $scope);
 
             // Startet der Prozess sich selbst, fragt niemand nach Parametern: Pflichtparameter brauchen eine Vorgabe.

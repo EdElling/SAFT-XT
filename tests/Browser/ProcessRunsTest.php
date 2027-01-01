@@ -1457,6 +1457,82 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertSame(0, ProcessInstance::query()->count());
     }
 
+    /**
+     * LAU-52: Ein persönlicher Lauf liest Felder des Haupt-Datensatzes mit den Rechten der Person (B-259, Nr. 119):
+     * Auswahlhilfe, gescheiterter Treffer bei ausgeblendetem Kunden, Ablehnung ohne Recht auf die Tabelle.
+     */
+    public function test_a_personal_run_reads_the_master_record_with_the_rights_of_the_person(): void
+    {
+        [$owner, $definition] = $this->personalWithCustomer();
+        $role = $owner->roles()->firstOrFail();
+
+        $this->browse(function (Browser $browser) use ($owner, $definition, $role): void {
+            $url = '/admin/process-definitions/'.$definition->uuid.'/edit';
+            $this->login($browser, self::OWNER)->visit($url)->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section');
+            $this->expandSection($browser, 'data-run-form-part="each"')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Datensatz ändern: mahnstufe', 15)
+                ->script("document.querySelectorAll('[data-run-form-part=\"each\"] .fi-collapsed [class*=item-header]:not([class*=item-header-])').forEach(e => e.click());");
+            $browser->pause(800);
+            $this->clickVisibleButton($browser, 'Editor');
+            $browser->waitFor('textarea[data-formula-editor-input]', 15)->clear('textarea[data-formula-editor-input]');
+            $this->insertFormulaBlock($browser, 'über „Kunde“', 'Erste Mahnstufe (kunde.mahnstufe_start)');
+            $browser->assertInputValue('textarea[data-formula-editor-input]', 'kunde.mahnstufe_start')
+                ->waitForTextIn('[data-formula-check]', 'Die Formel ist gültig.', 15)
+                ->assertDontSee('folgt dessen Änderungen');
+
+            // Die Zeilenrechte blenden den Kunden von R-1 aus: nur dieser Treffer scheitert.
+            RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $this->named('kunden')->id,
+                'view_filter' => app(RowFilterAnalyzer::class)->compile("firma <> 'Muster AG'", $this->named('kunden'))]);
+            $this->actingAs($owner);
+            $instance = $this->drive(app(ProcessService::class)->start($definition, [], $owner));
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitForText('1 verarbeitet, 1 mit Fehler', 20)
+                ->waitForText('Ein verknüpfter Datensatz ist nicht sichtbar oder gelöscht.', 15);
+
+            $role->revokePermissionTo(DataPermissions::name('kunden', 'view'));
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+            $message = 'Die Tabelle hinter „kunde“ dürfen Sie nicht sehen („kunde.mahnstufe_start“).';
+            $browser->visit($url)->waitForText($message, 20);
+            $this->clickVisibleButton($browser, 'Einmal ausführen')
+                ->waitFor('[data-summary-problem]', 15)
+                ->assertSeeIn('[data-summary-problem]', $message)
+                ->assertDontSee('Probelauf starten');
+        });
+
+        $this->assertSame([0, 3], [(int) $this->value('R-1', 'mahnstufe'), (int) $this->value('R-2', 'mahnstufe')]);
+    }
+
+    /** @return array{User, ProcessDefinition} Persönlicher Lauf, der die erste Mahnstufe des Kunden von R-1 und R-2 liest */
+    private function personalWithCustomer(): array
+    {
+        $schema = app(DynamicSchemaService::class);
+        $schema->createTable(['name' => 'kunden', 'label' => 'Kunden'], [
+            ['name' => 'firma', 'label' => 'Firma', 'type' => 'string'],
+            ['name' => 'mahnstufe_start', 'label' => 'Erste Mahnstufe', 'type' => 'integer'],
+        ]);
+        $schema->addField($this->table(), ['name' => 'kunde', 'label' => 'Kunde', 'type' => 'relation', 'options' => ['table' => 'kunden', 'display_field' => 'firma']]);
+        $writer = app(RecordWriter::class);
+
+        foreach (['R-1' => 'Muster AG', 'R-2' => 'Weber AG'] as $nummer => $firma) {
+            $customer = $writer->create($this->named('kunden'), ['firma' => $firma, 'mahnstufe_start' => 2]);
+            $writer->update(DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($this->invoices[$nummer]), ['kunde' => $customer->id]);
+        }
+
+        $owner = $this->owner();
+        $this->grant($owner, [DataPermissions::name('kunden', 'view')]);
+        $document = ['format' => 'saft-process/1', 'kind' => 'run', 'key' => 'mahnen', 'trigger' => ['on' => 'manual'], 'limits' => ['max_records' => 100], 'steps' => [
+            ['id' => 'auswahl', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'treffer', 'where' => "nummer = 'R-1' or nummer = 'R-2'"],
+            ['id' => 'je_treffer', 'block' => 'foreach', 'in' => '@treffer', 'do' => [
+                ['id' => 'setzen', 'block' => 'command', 'command' => 'record.update', 'values' => ['mahnstufe' => 'kunde.mahnstufe_start + 1']],
+            ]],
+        ]];
+        $definition = app(PersonalProcesses::class)->create($owner, (int) $this->table()->app_id, ['de' => 'Mahnen'], null, $document);
+        $definition->update(['is_active' => true]);
+
+        return [$owner, $definition->refresh()];
+    }
+
     /** LAU-34: Ein neuer Schritt im Formular steht im JSON, die Wirkung leitet SAFT ab. */
     public function test_a_step_added_in_the_form_gets_its_effect_derived(): void
     {

@@ -1528,8 +1528,10 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
 - **`ProcessValidator::validate($document, $appId)`** checks against the app's data model and returns
   `ProcessValidation` with errors and warnings per path (`steps[2].do[0].values.mahnstufe`). The `SelectionAnalyzer`
   checks the selection (selection context), `ProcessExpressions` values and conditions (process context, FORMULA_SPEC
-  §17): `param(name)` and `@name.field` are fixed parts, fields of the hit are field values; `link.field`, `user()` and
-  `has_role()` are rejected. The validator derives the effect from the blocks and compares it with `effect`.
+  §17): `param(name)` and `@name.field` are fixed parts, fields of the hit are field values; `user()` and
+  `has_role()` are rejected. A flow for everyone reads `link.field` with the declared effect, a personal or one-time one
+  with the person's rights (ARCHITECTURE no. 119): pass the acting person to the validator as `actor`, without one it only
+  checks the structure. The validator derives the effect from the blocks and compares it with `effect`.
   `ProcessScope::bind()` marks the value of a `record` parameter with its table (`ProcessScope::RECORD_MARK`); only
   then does `RowFilterAnalyzer` accept `id = param(x)` in the selection context (B-229, addendum to ARCHITECTURE
   no. 63), and `RowFilterCompiler` then compares the key column (`keyColumn()`). Whoever calls `withParam()` for such a

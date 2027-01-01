@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
+use App\DynamicData\DataAccess;
 use App\DynamicData\Formula\FormulaContext;
 use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\Formula\FormulaException;
 use App\Filament\Support\ProcessBlocks\BlockTables;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\User;
 use App\Processes\Forms\CreatePart;
 use App\Processes\Forms\ExportStartPart;
 use App\Processes\Forms\ImportStartPart;
@@ -39,7 +41,7 @@ final class RunFormulaContexts
         return new FormulaContext(
             FormulaContextKind::Selection,
             __('processes.ui.run_form.subject_where', ['table' => (string) $table->label]),
-            [...FormulaContext::tableGroups($table, FormulaContextKind::Selection, ''), self::paramGroup($run)],
+            [...FormulaContext::tableGroups($table, FormulaContextKind::Selection, '', masterAllowed: self::visibleMasters($personal)), self::paramGroup($run)],
             self::check(__('processes.ui.run_form.where_help'), static function (string $formula) use ($table, $run, $personal): void {
                 app(ProcessExpressions::class)->selection($table, $formula, self::scope($run, $table->app_id, $personal), CarbonImmutable::now());
             }),
@@ -102,7 +104,8 @@ final class RunFormulaContexts
      */
     public static function scope(array $run, ?int $appId, bool $personal): ProcessScope
     {
-        $scope = new ProcessScope(placeholders: true, asPerson: $personal);
+        $user = auth()->user();
+        $scope = new ProcessScope(placeholders: true, asPerson: $personal, actor: $personal && $user instanceof User ? $user : null);
 
         foreach (self::params($run) as $param) {
             $scope->withParam($param['name'], $param['type'], null, $param['table']);
@@ -268,7 +271,7 @@ final class RunFormulaContexts
     }
 
     /**
-     * Felder des Treffers (Haupt-Datensätze nur in Läufen für alle, FORMULA_SPEC Abschnitt 17), Parameter, Variablen.
+     * Felder des Treffers und seiner Haupt-Datensätze (FORMULA_SPEC Abschnitt 17), Parameter, Variablen.
      *
      * @param  array<string, mixed>  $run
      * @return list<array<string, mixed>>
@@ -282,7 +285,7 @@ final class RunFormulaContexts
         }
 
         return [
-            ...FormulaContext::tableGroups($hit, FormulaContextKind::BulkChange, '', masterAllowed: $personal ? static fn (): bool => false : null),
+            ...FormulaContext::tableGroups($hit, FormulaContextKind::BulkChange, '', masterAllowed: self::visibleMasters($personal)),
             self::paramGroup($run),
             ['label' => __('processes.ui.run_form.group_variables'), 'items' => $variables],
         ];
@@ -307,6 +310,17 @@ final class RunFormulaContexts
                 return ['state' => 'error', 'message' => $e->getMessage()];
             }
         };
+    }
+
+    /**
+     * Haupt-Datensätze, deren Felder der Editor anbietet: in einem persönlichen Lauf nur aus Tabellen, die die Person sehen
+     * darf (B-259, Nr. 119); in einem Lauf für alle jede.
+     *
+     * @return (Closure(CustomTable, CustomField): bool)|null
+     */
+    private static function visibleMasters(bool $personal): ?Closure
+    {
+        return $personal ? static fn (CustomTable $master): bool => DataAccess::current($master, 'view') : null;
     }
 
     private static function isName(mixed $name): bool
