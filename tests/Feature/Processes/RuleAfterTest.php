@@ -169,7 +169,8 @@ final class RuleAfterTest extends RuleTestCase
                 ['id' => 'kinder', 'block' => 'command', 'command' => 'record.update', 'children' => 'anmeldungen', 'where' => "contains(lehrer.name, 'muster')", 'values' => ['bemerkung' => 'titel']],
             ], phase: 'after'),
         ]);
-        $this->assertContains(['command' => 'record.search', 'table' => 'lehrer'], ProcessVersion::query()->where('process_definition_id', $definition->id)->sole()->definition['effect']);
+        // Gleich statt identisch: MySQL speichert die Schlüssel in JSON in eigener Reihenfolge.
+        $this->assertContainsEquals(['command' => 'record.search', 'table' => 'lehrer'], ProcessVersion::query()->where('process_definition_id', $definition->id)->sole()->definition['effect']);
 
         $person = $this->person([DataPermissions::name('kurse', 'view'), DataPermissions::name('kurse', 'update'), DataPermissions::name('lehrer', 'view')], 'Kursbüro');
         RowRestriction::query()->create(['role_id' => $person->roles()->sole()->id, 'custom_table_id' => $this->rulesTable('lehrer')->id,
