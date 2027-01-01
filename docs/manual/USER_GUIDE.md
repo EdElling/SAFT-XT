@@ -956,6 +956,12 @@ for longer, or start it again afterwards.
 You start the run with the permission **“Start run: <name>”**. It works with the rights the administration fixed when
 approving it, not with yours: a dunning run can set the reminder level even if you may not otherwise edit invoices.
 
+**Flow diagram:** Above the protocol, the **“Flow diagram”** shows all steps of the run or process in their order and where the
+instance stands. The current step is outlined and names the state, e.g. “Waiting”; steps before it say “Done”, steps after
+it “Still open”. A step with “Error” is red, a branch not taken is pale (“Not executed”). Under “Per hit” there are
+counts, e.g. “4 done · 1 deselected”; a condition inside shows no state. A repetition names the pass, and its steps show
+the state of that pass. While something is running, the diagram updates itself.
+
 **Protocol in plain text:** The protocol describes each step in words, like the run's summary, e.g. “Selects records
 …”, “Hit finished” or “Deselected, not processed”, with the record as a link and the command. **“Hide internal
 entries”** (on by default) hides the closing lines per hit; the filter “Status” shows e.g. only the errors.

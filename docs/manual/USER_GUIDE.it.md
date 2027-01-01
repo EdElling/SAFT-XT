@@ -1013,6 +1013,13 @@ Avviate l’elaborazione con il diritto **«Avviare l’elaborazione: <nome>»**
 dall’amministrazione all’approvazione, non con i vostri: i solleciti possono impostare il livello di sollecito anche se
 altrimenti non potete modificare le fatture.
 
+**Schema dello svolgimento:** Sopra il protocollo, lo **«Schema dello svolgimento»** mostra tutti i passaggi
+dell’elaborazione o del processo nel loro ordine e a che punto è l’istanza. Il passaggio attuale è contornato e indica lo
+stato, ad es. «In attesa»; prima di esso si legge «Completato», dopo «Ancora aperto». Un passaggio con «Errore» è rosso, un
+ramo non seguito è sbiadito («Non eseguito»). Sotto «Per risultato» ci sono dei numeri, ad es. «completati: 4 ·
+deselezionati: 1»; una condizione al suo interno non mostra alcuno stato. Una ripetizione indica la passata, e i suoi
+passaggi mostrano lo stato di quella passata. Finché qualcosa è in corso, lo schema si aggiorna da solo.
+
 **Protocollo in chiaro:** Il protocollo descrive ogni passo a parole, come il riepilogo dell’elaborazione, ad es.
 «Seleziona record …», «Risultato concluso» o «Deselezionato, non elaborato», con il record come link e il comando.
 **«Nascondi le voci interne»** (attivo per impostazione predefinita) nasconde le righe di chiusura per risultato; il

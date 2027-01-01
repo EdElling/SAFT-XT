@@ -2686,6 +2686,11 @@ task its entries and its deadline, a subprocess its record and its parameters. T
 same sentences under “What this run does”, there without the sentence about the start. Rules read as one sentence
 “When … then …”, also with values in plain text (“set “Registration date” to today”).
 
+The section **“Flow diagram”** below it shows the same sentences as a picture, when viewing and editing runs and
+processes: the steps one below the other, “Yes” and “No” side by side, whatever repeats or runs for each hit in a frame. It
+is collapsed and, while editing, follows the state in the editor. Nothing can be changed in the diagram. On the page of an
+instance it also shows the state of each step, always with the version the instance was started with.
+
 ### Versions and approval
 
 Saving creates a **new version** only if the JSON changed; name and description do not change the version. A run

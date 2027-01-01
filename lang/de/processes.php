@@ -460,6 +460,28 @@ return [
         'formula' => 'Eine Formel liess sich nicht rechnen.',
         'database' => 'Die Datenbank hat die Änderung abgelehnt (z. B. doppelter Wert).',
     ],
+    // Ablaufbild (B-287, Nr. 120).
+    'diagram' => [
+        'title' => 'Ablaufbild',
+        'help' => 'Die Schritte in ihrer Reihenfolge, abgeleitet aus der Definition.',
+        'yes' => 'Ja',
+        'no' => 'Nein',
+        'continue' => 'weiter',
+        'done' => 'Erledigt',
+        'failed' => 'Fehler',
+        'skipped' => 'Übersprungen',
+        'stopped' => 'Hier beendet',
+        'open' => 'Noch offen',
+        'not_run' => 'Nicht ausgeführt',
+        'pass' => 'Durchgang :number',
+        'hits' => '{0} keine Treffer|{1} 1 Treffer|[2,*] :count Treffer',
+        'count_done' => ':count erledigt',
+        'count_failed' => ':count mit Fehler',
+        'count_skipped' => ':count übersprungen',
+        'count_deselected' => ':count abgewählt',
+        'empty' => 'Noch keine Schritte',
+        'end' => 'Ende',
+    ],
     /** Zusammenfassung in Sätzen (ProcessSummary, PROCESSES.md §12). */
     'summary' => [
         // B-142 P5.3b: fehlende Angaben, Bedingungen als „Genaue Bedingung“.

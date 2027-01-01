@@ -1611,6 +1611,12 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   in allen vier Sprachen. `Card::preview()` und `Card::instance()` sind die Karten eines Laufs; `Card::url()` führt auf die
   Instanzseite bzw. mit `?process=<uuid>` auf die Datenansicht. Diese Ansicht filtert `ProcessHitsFilter` auf die
   eingefrorenen Treffer, mit den Zeilenrechten der Person; sie wird nicht gespeichert.
+- **Ablaufbild (B-287, ARCHITECTURE Nr. 120):** `ProcessSummary::tree($dokument)` liefert den Blockbaum mit denselben
+  Sätzen; `lines()` entsteht aus demselben Baum. `FlowDiagram::forDocument()` bzw. `::forInstance()` ergänzt Symbole und
+  den Stand aus `InstanceProgress` (Protokoll und Position). Ein neuer Block mit eigenen Schritten braucht seine Zweige in
+  `ProcessSummary::nodes()` und ein Symbol in `FlowDiagram::ICONS`; `FlowDiagramTest` vergleicht Bild und
+  Zusammenfassung in allen Sprachen, nehmen Sie ihn dort in `everyBlock()` auf. Ansicht: `filament.processes.diagram`,
+  auf der Instanzseite im Livewire-Baustein `ProcessFlowDiagram`.
 - **Oberfläche:** Resource `ProcessDefinitions` (JSON mit Prüfergebnis, Zusammenfassung, Wirkung, Freigeben,
   Instanzen), `StartProcessAction`, Resource `ProcessInstances` mit dem Livewire-Baustein `ProcessInstanceMonitor`
   (Vorschau, Bestätigen, Abbrechen, Fortsetzen) und `ProcessStepsTable`; Menü `automation.runs` (Migration 123).

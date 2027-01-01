@@ -53,7 +53,7 @@ final class ProcessSummary
             $lines[] = ['depth' => 0, 'text' => __('processes.summary.params', ['params' => implode(', ', array_map($this->param(...), $params))]), 'path' => 'params'];
         }
 
-        $this->blocks((array) ($document['steps'] ?? []), 0, $recordTable, $lines, 'steps');
+        self::flatten($this->nodes((array) ($document['steps'] ?? []), $recordTable, 'steps'), 0, $lines);
 
         // Nach Zeitplan ohne Bestätigung (B-142 P1b.1); der Zeitplan selbst steht nicht im Dokument.
         if ((((array) ($document['schedule'] ?? []))['preview'] ?? null) === ProcessFormat::PREVIEW_SKIP) {
@@ -147,79 +147,124 @@ final class ProcessSummary
     }
 
     /**
-     * @param  array<mixed>  $blocks
-     * @param  list<array{depth: int, text: string, detail?: string, path?: string}>  $lines
-     * @param  string  $path  Stelle der Liste im Dokument
+     * Blockbaum mit denselben Sätzen wie lines(), für das Ablaufbild (B-287, ARCHITECTURE Nr. 120): zuerst der Auslöser,
+     * dann je Block ein Knoten mit seinen Zweigen.
+     *
+     * @param  array<string, mixed>  $document
+     * @return array{trigger: array{text: string, detail?: string}, nodes: list<array<string, mixed>>}
      */
-    private function blocks(array $blocks, int $depth, ?string $hitTable, array &$lines, string $path): void
+    public function tree(array $document): array
     {
+        $this->text->useParams(array_values(array_filter((array) ($document['params'] ?? []), 'is_array')));
+        $trigger = SummaryText::contractLines([$this->trigger($document)])[0];
+        unset($trigger['depth']);
+
+        return [
+            'trigger' => $trigger,
+            'nodes' => self::contract($this->nodes((array) ($document['steps'] ?? []), self::recordTable($document), 'steps')),
+        ];
+    }
+
+    /**
+     * Ein Knoten je lesbarem Block. Ein Zweig hat eine Überschrift, wenn die Zusammenfassung dafür einen eigenen Satz hat
+     * („Sonst:“, „Nach Ablauf der Frist:“); ohne Schritte ist er nur dieser Satz.
+     *
+     * @param  array<mixed>  $blocks
+     * @param  string  $path  Stelle der Liste im Dokument
+     * @return list<array<string, mixed>>
+     */
+    private function nodes(array $blocks, ?string $hitTable, string $path): array
+    {
+        $nodes = [];
+
         foreach ($blocks as $i => $block) {
-            if (! is_array($block)) {
+            if (! is_array($block) || ($text = $this->sentence($block, $hitTable)) === null) {
                 continue;
             }
 
             $at = "{$path}[{$i}]";
-            $text = $this->sentence($block, $hitTable);
+            $type = (string) $block['block'];
 
-            if ($text === null) {
-                continue;
-            }
-
-            $detail = self::detail($block);
-            $lines[] = $detail === null
-                ? ['depth' => $depth, 'text' => $text, 'path' => $at]
-                : ['depth' => $depth, 'text' => $text, 'detail' => $detail, 'path' => $at];
-
-            if (($block['block'] ?? null) === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
+            if ($type === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
                 $hitTable = $block['table'];
             }
 
-            if (($block['block'] ?? null) === ProcessFormat::FOREACH) {
-                $this->blocks((array) ($block['do'] ?? []), $depth + 1, $hitTable, $lines, "{$at}.do");
+            $branch = fn (string $key, ?string $label = null): array => ['key' => $key, 'label' => $label,
+                'nodes' => $this->nodes((array) ($block[$key] ?? []), $hitTable, "{$at}.{$key}")];
+            $filled = static fn (string $key): bool => is_array($block[$key] ?? null) && $block[$key] !== [];
+            $note = static fn (string $key, string $label): array => ['key' => $key, 'label' => $label, 'nodes' => []];
+            $max = is_int($block['max'] ?? null) ? $block['max'] : ProcessFormat::REPEAT_MAX;
+
+            $branches = match (true) {
+                $type === ProcessFormat::FOREACH => [$branch('do')],
+                $type === ProcessFormat::IF => [$branch('then'), ...($filled('else') ? [$branch('else', (string) __('processes.summary.else'))] : [])],
+                // Wiederholung (B-142 P3.4a): die Schritte, danach was bei erreichter Höchstzahl geschieht.
+                $type === ProcessFormat::REPEAT => [$branch('steps'), $filled('on_max')
+                    ? $branch('on_max', trans_choice('processes.summary.on_max', $max, ['max' => $max]))
+                    : $note('on_max', trans_choice('processes.summary.repeat_fails', $max, ['max' => $max]))],
+                // Frist einer Aufgabe (B-142 P3.3) bzw. eines Wartepunkts auf einen Datensatz (P3.2): was dann geschieht.
+                $type === ProcessFormat::HUMAN && isset($block['timeout']), $type === ProcessFormat::WAIT && isset($block['when']) => match (true) {
+                    $filled('on_timeout') => [$branch('on_timeout', (string) __('processes.summary.on_timeout'))],
+                    $type === ProcessFormat::HUMAN => [$note('on_timeout', (string) __('processes.summary.human_reminder'))],
+                    isset($block['timeout']) => [$note('on_timeout', (string) __('processes.summary.timeout_fails'))],
+                    default => [],
+                },
+                default => [],
+            };
+
+            $nodes[] = [
+                'path' => $at,
+                'id' => is_string($block['id'] ?? null) ? $block['id'] : null,
+                'block' => $type,
+                'command' => is_string($block['command'] ?? null) ? $block['command'] : null,
+                'text' => $text,
+                'detail' => self::detail($block),
+                'branches' => $branches,
+            ];
+        }
+
+        return $nodes;
+    }
+
+    /**
+     * Knoten als eingerückte Zeilen: Überschriften der Zweige stehen auf der Höhe ihres Blocks, die Schritte darunter.
+     *
+     * @param  list<array<string, mixed>>  $nodes
+     * @param  list<array{depth: int, text: string, detail?: string, path?: string}>  $lines
+     */
+    private static function flatten(array $nodes, int $depth, array &$lines): void
+    {
+        foreach ($nodes as $node) {
+            $line = ['depth' => $depth, 'text' => (string) $node['text']];
+
+            if ($node['detail'] !== null) {
+                $line['detail'] = (string) $node['detail'];
             }
 
-            // Aufgabe für Menschen (B-142 P3.3): bei Fristablauf der Zweig, ohne Zweig eine Erinnerung.
-            if (($block['block'] ?? null) === ProcessFormat::HUMAN && isset($block['timeout'])) {
-                if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
-                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.on_timeout')];
-                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines, "{$at}.on_timeout");
-                } else {
-                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.human_reminder')];
+            $lines[] = [...$line, 'path' => (string) $node['path']];
+
+            foreach ($node['branches'] as $branch) {
+                if ($branch['label'] !== null) {
+                    $lines[] = ['depth' => $depth, 'text' => (string) $branch['label']];
                 }
-            }
 
-            // Frist eines Wartepunkts auf einen Datensatz (B-142 P3.2): was dann geschieht, eingerückt darunter.
-            if (($block['block'] ?? null) === ProcessFormat::WAIT && isset($block['when'])) {
-                if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
-                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.on_timeout')];
-                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines, "{$at}.on_timeout");
-                } elseif (isset($block['timeout'])) {
-                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.timeout_fails')];
-                }
-            }
-
-            // Wiederholung (B-142 P3.4a): die Schritte eingerückt, danach was bei erreichter Höchstzahl geschieht.
-            if (($block['block'] ?? null) === ProcessFormat::REPEAT) {
-                $this->blocks((array) ($block['steps'] ?? []), $depth + 1, $hitTable, $lines, "{$at}.steps");
-                $max = is_int($block['max'] ?? null) ? $block['max'] : ProcessFormat::REPEAT_MAX;
-
-                if (is_array($block['on_max'] ?? null) && $block['on_max'] !== []) {
-                    $lines[] = ['depth' => $depth, 'text' => trans_choice('processes.summary.on_max', $max, ['max' => $max])];
-                    $this->blocks($block['on_max'], $depth + 1, $hitTable, $lines, "{$at}.on_max");
-                } else {
-                    $lines[] = ['depth' => $depth, 'text' => trans_choice('processes.summary.repeat_fails', $max, ['max' => $max])];
-                }
-            }
-
-            if (($block['block'] ?? null) === ProcessFormat::IF) {
-                $this->blocks((array) ($block['then'] ?? []), $depth + 1, $hitTable, $lines, "{$at}.then");
-
-                if (is_array($block['else'] ?? null) && $block['else'] !== []) {
-                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.else')];
-                    $this->blocks($block['else'], $depth + 1, $hitTable, $lines, "{$at}.else");
-                }
+                self::flatten($branch['nodes'], $depth + 1, $lines);
             }
         }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $nodes
+     * @return list<array<string, mixed>>
+     */
+    private static function contract(array $nodes): array
+    {
+        $text = static fn (?string $value): ?string => $value === null ? null : SummaryText::contractLines([['depth' => 0, 'text' => $value]])[0]['text'];
+
+        return array_map(static fn (array $node): array => [...$node, 'text' => $text($node['text']), 'branches' => array_map(
+            static fn (array $branch): array => [...$branch, 'label' => $text($branch['label']), 'nodes' => self::contract($branch['nodes'])],
+            $node['branches'],
+        )], $nodes);
     }
 
     /**

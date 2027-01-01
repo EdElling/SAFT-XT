@@ -4026,3 +4026,26 @@ no. n".
      recognised from the structure alone; an older version reports it as a check note when installing. No migration, no
      new permission, no new `.env` variable, plugin API unchanged. Open: derive reading of child tables in summaries as
      an effect (B-313, #317).
+
+120. **The flow diagram is the summary as a picture, its state comes from log and position** (1 January 2027, B-287,
+     EdElling/SAFT-XT-planung#286, WORKFLOWS §5; addendum to no. 99 and 107). Decided (go and interface acceptance on
+     1 January 2027) and implemented:
+     1. **One wording:** `ProcessSummary::tree()` returns the block tree with sentences; the lines of the summary are built
+        from the same tree. The diagram has no sentences of its own, only labels such as “Yes”, “No” and states.
+     2. **HTML and CSS from the server**, no mermaid, no JavaScript. The tree without jumps needs no layout engine, and the
+        sentences stay readable, wrap, and are accessible to screen readers.
+     3. **Where:** viewing and editing runs and processes, collapsed below the summary, following the editor while editing;
+        on the instance page open above the log. Not in the start dialog, in proposals and for rules: the sentences are
+        enough there. A proposal not yet approved has not run anything and shows no diagram.
+     4. **State per step:** the last line of the log, in a repetition only that of the last pass; errors of earlier attempts
+        no longer count. The position names the current step. The log names the failed one, because the position then points
+        to the start of the piece that was rolled back.
+     5. **For each hit** there are counts instead of a state, counted by hits, not by lines. A single failed hit turns the
+        loop red, even if the run is “Done”. An `if` inside does not log and stays without a state.
+     6. **Version and rights:** An instance shows the definition it runs with. Whoever may see the instance sees the diagram;
+        it names no records.
+     *Why:* A second wording would drift apart as soon as a block is added. Extra log lines just for the diagram would
+     enlarge every run; what the log does not say therefore stays visibly without a state.
+     *Consequence:* `App\Processes\Diagram\FlowDiagram`, `InstanceProgress`, Livewire component `ProcessFlowDiagram` (polls
+     every 3 seconds while something is running). No migration, no new permission, no new `.env` variable, no new
+     dependency, no new read site on records, plugin API unchanged.

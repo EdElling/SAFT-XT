@@ -1583,6 +1583,12 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
   languages. `Card::preview()` and `Card::instance()` are the cards of a run; `Card::url()` leads to the instance page
   or, with `?process=<uuid>`, to the data view. `ProcessHitsFilter` filters this view to the frozen hits, with the
   person's row access; it is not saved.
+- **Flow diagram (B-287, ARCHITECTURE no. 120):** `ProcessSummary::tree($document)` returns the block tree with the same
+  sentences; `lines()` is built from the same tree. `FlowDiagram::forDocument()` and `::forInstance()` add icons and the
+  state from `InstanceProgress` (log and position). A new block with steps of its own needs its branches in
+  `ProcessSummary::nodes()` and an icon in `FlowDiagram::ICONS`; `FlowDiagramTest` compares diagram and summary in all
+  languages, add the block to `everyBlock()` there. View: `filament.processes.diagram`, on the instance page in the
+  Livewire component `ProcessFlowDiagram`.
 - **Interface:** resource `ProcessDefinitions` (JSON with check result, summary, effect, approve, instances),
   `StartProcessAction`, resource `ProcessInstances` with the Livewire component `ProcessInstanceMonitor` (preview,
   confirm, cancel, resume) and `ProcessStepsTable`; menu `automation.runs` (migration 123).

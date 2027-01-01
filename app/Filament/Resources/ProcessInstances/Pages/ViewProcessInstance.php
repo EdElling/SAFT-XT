@@ -11,6 +11,7 @@ use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\ProcessInstances\Actions\SaveForMeAction;
 use App\Filament\Resources\ProcessInstances\Actions\UndoProcessAction;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Livewire\ProcessFlowDiagram;
 use App\Livewire\ProcessInstanceMonitor;
 use App\Livewire\ProcessStepsTable;
 use App\Models\ProcessDefinition;
@@ -106,6 +107,13 @@ class ViewProcessInstance extends ViewRecord
     {
         return $schema->columns(1)->components([
             Livewire::make(ProcessInstanceMonitor::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-monitor-'.$record->id),
+            // Ablaufbild mit Position (B-287); ein noch nicht freigegebener Vorschlag hat nichts durchlaufen.
+            Section::make(__('processes.diagram.title'))->collapsible()
+                ->extraAttributes(['data-flow-section' => true])
+                ->visible(fn (ProcessInstance $record): bool => ! $record->isAdHoc() || $record->approved_at !== null)
+                ->schema([
+                    Livewire::make(ProcessFlowDiagram::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-diagram-'.$record->id),
+                ]),
             Section::make(__('processes.ui.sections.protocol'))->schema([
                 Livewire::make(ProcessStepsTable::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-steps-'.$record->id),
             ]),

@@ -14,6 +14,7 @@ use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Models\User;
 use App\Processes\DeclaredEffect;
+use App\Processes\Diagram\FlowDiagram;
 use App\Processes\EffectTargets;
 use App\Processes\Forms\RunDocumentForm;
 use App\Processes\ProcessFormat;
@@ -123,6 +124,11 @@ class ProcessDefinitionForm
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => self::summary($get('document'), $get('description'))]),
             ]),
+            Section::make(__('processes.diagram.title'))->description(__('processes.diagram.help'))->collapsible()->collapsed()
+                ->extraAttributes(['data-flow-section' => true])
+                ->schema([
+                    View::make('filament.processes.diagram')->viewData(static fn (Get $get): array => ['diagram' => self::diagram($get('document'))]),
+                ]),
             Section::make(__('processes.ui.sections.effect'))
                 // Ein persönlicher Lauf handelt mit den Rechten seiner Eigentümerin, ohne Deklaration.
                 ->hidden(static fn (mixed $livewire, ?ProcessDefinition $record): bool => self::isPersonal($livewire, $record))
@@ -247,6 +253,16 @@ class ProcessDefinitionForm
         $description = is_array($description) || is_string($description) ? Translations::pick($description) : null;
 
         return $document === null ? [] : app(ProcessSummary::class)->lines($document, $description);
+    }
+
+    /**
+     * Ablaufbild zum Stand im Editor (B-287); leer, solange das JSON nicht lesbar ist.
+     *
+     * @return array<string, mixed>
+     */
+    public static function diagram(mixed $json): array
+    {
+        return app(FlowDiagram::class)->forDocument(self::decode($json)['document'] ?? []);
     }
 
     /** @return list<array{command: string, table: string|null}> */

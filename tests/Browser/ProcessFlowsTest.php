@@ -52,6 +52,7 @@ use Tests\DuskTestCase;
  * B-273 W3 (Nr. 107): Gruppen, Seite „Automatisierung“ mit Kacheln, Reiter „Handlungsbedarf“, inaktive Kacheln.
  * B-273 W4 (Nr. 108): Startrecht je Gruppe im Formular der Gruppe, Matrix „Wer darf was“, Kachel über das Gruppenrecht.
  * B-298/E1 (Nr. 110): „Zu welchem Datensatz“ an der Aufgabe, Link auf der Seite der Aufgabe.
+ * B-287 (Nr. 120): Ablaufbild auf der Seite des Prozesses und, mit dem Stand je Schritt, auf der Seite der Instanz.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -149,6 +150,38 @@ class ProcessFlowsTest extends DuskTestCase
         });
 
         $this->assertSame(1, $this->level());
+    }
+
+    /** PRZ-85 (B-287, Nr. 120): Ablaufbild des Prozesses; auf der Instanzseite folgt der Stand je Schritt dem Fortsetzen. */
+    public function test_the_flow_diagram_shows_where_the_instance_stands(): void
+    {
+        $set = static fn (string $id, int $level): array => ['id' => $id, 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => (string) $level]];
+        $definition = $this->defineHuman('stufen', 'Stufen setzen', [
+            ['id' => 'pruefen', 'block' => 'if', 'condition' => 'param(rechnung).mahnstufe >= 2', 'then' => [$set('hoch', 3)], 'else' => [$set('tief', 1)]],
+            ['id' => 'warten', 'block' => 'wait', 'for' => ['days' => 3]],
+            $set('danach', 2),
+        ]);
+        $instance = $this->start($definition, $this->admin);
+
+        $this->browse(function (Browser $browser) use ($definition, $instance): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/processes/'.$definition->getRouteKey())
+                ->waitFor('[data-process-summary]', 15);
+            $this->expandSection($browser, 'data-flow-section')
+                ->waitFor('[data-flow-diagram] [data-flow-step="warten"]', 10)
+                ->assertSeeIn('[data-flow-step="warten"]', 'Wartet 3 Tage.')
+                ->assertSeeIn('[data-flow-branch="else"]', 'Nein')
+                ->assertMissing('[data-flow-step][data-state]')
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-diagram] [data-flow-step="warten"][data-state="current"]', 20)
+                ->assertPresent('[data-flow-step="tief"][data-state="done"]')
+                ->assertSeeIn('[data-flow-step="hoch"][data-state="not_run"]', 'Nicht ausgeführt')
+                ->assertSeeIn('[data-flow-step="danach"][data-state="open"]', 'Noch offen');
+            $browser->click('[data-process-wake]')->waitForText('Soll die Wartezeit übersprungen werden?', 10)->pause(600);
+            $this->clickVisibleButton($browser, 'Ja')
+                ->waitFor('[data-flow-step="danach"][data-state="done"]', 30)
+                ->assertSeeIn('[data-flow-end]', 'Ende: Fertig');
+        });
     }
 
     /** PRZ-03: Wer nur starten darf, überspringt nichts; ist die Zeit um, läuft die Instanz beim Öffnen der Seite weiter. */

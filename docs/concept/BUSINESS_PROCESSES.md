@@ -1,6 +1,6 @@
 # Konzept: Vorgänge – Benutzerführung entlang der Geschäftsprozesse in SAFT XT
 
-Stand: 17.12.2026 (Abschnitt 9: dritte Rolle „Schulleitung“ der Musikschule 1.17, B-299) · 16.12.2026 (Abschnitt 9 mit der Musikschule-Demo abgeglichen; daraus Abschnitte 3, 5, 11, 12 und 13
+Stand: 01.01.2027 (Ablaufbild umgesetzt, B-287; Vermerke in Abschnitten 2, 4 und 9) · 17.12.2026 (Abschnitt 9: dritte Rolle „Schulleitung“ der Musikschule 1.17, B-299) · 16.12.2026 (Abschnitt 9 mit der Musikschule-Demo abgeglichen; daraus Abschnitte 3, 5, 11, 12 und 13
 nachgeführt) · 16.12.2026 (erste Fassung, Stand der Diskussion vom 16.12.2026) · Status: **Konzept, nicht eingeplant**.
 Dieses Dokument beschreibt eine Ebene über Tabellen, Ansichten, Regeln, Läufen, Prozessen und Auswertungen: den
 **Vorgang**, der einen Geschäftsprozess als Folge von Stationen zeigt und unerfahrene Personen auf Wunsch Schritt
@@ -68,7 +68,7 @@ mit Verweisen; Pflege von Hand und Vorschlag durch die KI; geführter Durchgang 
 | Auswertungen, Dokumentvorlagen | gebaut | Kontrolle, Beleg |
 | Fachkonzept je App (`AppConcepts`, Nr. 70), App-Handbuch (B-192) | gebaut | Quelle für Vorschlag und Hinweistexte |
 | Masken, besonders Aktionsmaske (MASKS.md Art C) | Perspektive | bessere manuelle Station |
-| Startseite je Rolle (B-279), Zustandsmodell (B-281), Ablaufbild (B-287) | Perspektive | Einstieg, Sicht am Datensatz, Bild |
+| Startseite je Rolle (B-279), Zustandsmodell (B-281), Ablaufbild (B-287, umgesetzt) | Perspektive | Einstieg, Sicht am Datensatz, Bild |
 
 Es fehlt:
 
@@ -145,7 +145,7 @@ voraus (Abschnitt 3).
   trotzdem, was danach geschieht und wer zuständig ist. Zahlen erscheinen nur, wo die Person das Objekt dahinter
   lesen darf.
 - Eine automatische Station verwendet den Kachel-Baustein der Seite „Automatisierung“ und zeigt die
-  Zusammenfassung aus `SummaryText`; später das Ablaufbild (B-287).
+  Zusammenfassung aus `SummaryText`, dazu das Ablaufbild (B-287, umgesetzt, Nr. 120).
 - Die Seite ist selbst ein Baustein: Eine Startseite je Rolle (B-279) kann „meine Stationen“ aus allen Vorgängen
   zeigen, das Dashboard eine Karte „Vorgänge“.
 
@@ -287,7 +287,7 @@ mit Knopf (Nr. 82) oder später einen Übergang des Zustandsmodells.
 
 „Zahlungsaufschub“ ist kein eigener Vorgang: Der Prozess enthält Antrag, Entscheid und Mitteilung schon als
 Aufgaben. Ein Vorgang beschreibt das Innere eines Prozesses nicht nach; die Station zeigt dessen Zusammenfassung
-und später das Ablaufbild (B-287).
+und das Ablaufbild (B-287).
 
 ### 9.4 Semester vorbereiten und Unterricht (periodisch, drei Rollen)
 

@@ -4177,3 +4177,27 @@ durch Nr. n“ markiert.
      `SaftMinimum`: Am Aufbau allein ist ein solcher Nachfilter nicht zu erkennen; eine ältere Version meldet ihn beim
      Einspielen als Prüfhinweis. Keine Migration, kein neues Recht, keine neue `.env`-Variable, Plugin-API unverändert.
      Offen: Lesen von Kind-Tabellen in Zusammenfassungen als Wirkung ableiten (B-313, #317).
+
+120. **Das Ablaufbild ist die Zusammenfassung als Bild, sein Stand kommt aus Protokoll und Position** (01.01.2027, B-287,
+     EdElling/SAFT-XT-planung#286, WORKFLOWS §5; Nachtrag zu Nr. 99 und 107). Entschieden (Go und GUI-Abnahme
+     01.01.2027) und umgesetzt:
+     1. **Ein Wortlaut:** `ProcessSummary::tree()` liefert den Blockbaum mit Sätzen; die Zeilen der Zusammenfassung
+        entstehen aus demselben Baum. Das Bild hat keine eigenen Sätze, nur Beschriftungen wie „Ja“, „Nein“ und Zustände.
+     2. **HTML und CSS vom Server**, kein mermaid, kein JavaScript. Der Baum ohne Sprünge braucht kein Layoutprogramm, und
+        die Sätze bleiben lesbar, umbrechbar und für Vorleseprogramme zugänglich.
+     3. **Wo:** Ansicht und Bearbeiten von Läufen und Prozessen, eingeklappt unter der Zusammenfassung, beim Bearbeiten nach
+        dem Stand im Editor; auf der Instanzseite offen über dem Protokoll. Nicht im Startdialog, in Vorschlägen und bei
+        Regeln: Dort genügen die Sätze. Ein noch nicht freigegebener Vorschlag hat nichts durchlaufen und zeigt kein Bild.
+     4. **Stand je Schritt:** die letzte Zeile des Protokolls, in einer Wiederholung nur die des letzten Durchgangs; Fehler
+        früherer Versuche zählen nicht mehr. Den aktuellen Schritt nennt die Position. Den gescheiterten nennt das
+        Protokoll, weil die Position dann am Anfang des zurückgerollten Stücks steht.
+     5. **Je Treffer** stehen Anzahlen statt eines Zustands, gezählt nach Treffern, nicht nach Zeilen. Ein einziger
+        gescheiterter Treffer färbt die Schleife rot, auch wenn der Lauf „Fertig“ ist. Ein `if` darin protokolliert nicht
+        und bleibt ohne Stand.
+     6. **Version und Rechte:** Eine Instanz zeigt die Definition, mit der sie läuft. Wer die Instanz sehen darf, sieht das
+        Bild; Datensätze nennt es nicht.
+     *Warum:* Ein zweiter Wortlaut liefe auseinander, sobald ein Block dazukommt. Zusätzliche Protokollzeilen nur für das
+     Bild würden jeden Lauf vergrössern; was sie nicht hergeben, bleibt darum offen sichtbar ohne Stand.
+     *Folge:* `App\Processes\Diagram\FlowDiagram`, `InstanceProgress`, Livewire-Baustein `ProcessFlowDiagram` (fragt alle
+     3 Sekunden nach, solange etwas läuft). Keine Migration, kein neues Recht, keine neue `.env`-Variable, keine neue
+     Abhängigkeit, keine neue Lesestelle auf Datensätze, Plugin-API unverändert.

@@ -460,6 +460,28 @@ return [
         'formula' => 'A formula could not be calculated.',
         'database' => 'The database rejected the change (e.g. duplicate value).',
     ],
+    // Ablaufbild (B-287, Nr. 120).
+    'diagram' => [
+        'title' => 'Flow diagram',
+        'help' => 'The steps in their order, derived from the definition.',
+        'yes' => 'Yes',
+        'no' => 'No',
+        'continue' => 'continue',
+        'done' => 'Done',
+        'failed' => 'Error',
+        'skipped' => 'Skipped',
+        'stopped' => 'Ended here',
+        'open' => 'Still open',
+        'not_run' => 'Not executed',
+        'pass' => 'Pass :number',
+        'hits' => '{0} no hits|{1} 1 hit|[2,*] :count hits',
+        'count_done' => ':count done',
+        'count_failed' => ':count with errors',
+        'count_skipped' => ':count skipped',
+        'count_deselected' => ':count deselected',
+        'empty' => 'No steps yet',
+        'end' => 'End',
+    ],
     /** Summary in sentences (ProcessSummary, PROCESSES.md §12). */
     'summary' => [
         // B-142 P5.3b: fehlende Angaben, Bedingungen als „Genaue Bedingung“.

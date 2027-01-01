@@ -2786,6 +2786,11 @@ ihren Titel, eine Aufgabe ihre Angaben und ihre Frist, ein Unterprozess seinen D
 Sätze sieht die startende Person unter „Was dieser Lauf tut“, dort ohne den Satz zum Start. Regeln lesen sich als ein
 Satz „Wenn … dann …“, ebenfalls mit Werten im Klartext („setze „Anmeldedatum“ auf heute“).
 
+Der Abschnitt **„Ablaufbild“** darunter zeigt dieselben Sätze als Bild, in Ansicht und Bearbeiten von Läufen und
+Prozessen: die Schritte untereinander, „Ja“ und „Nein“ nebeneinander, was sich wiederholt oder je Treffer läuft, in einem
+Rahmen. Er ist eingeklappt und folgt beim Bearbeiten dem Stand im Editor. Im Bild lässt sich nichts ändern. Auf der Seite
+einer Instanz zeigt es zusätzlich den Stand je Schritt, immer mit der Version, mit der die Instanz gestartet ist.
+
 ### Versionen und Freigabe
 
 Speichern legt nur dann eine **neue Version** an, wenn sich das JSON geändert hat; Name und Beschreibung ändern keine

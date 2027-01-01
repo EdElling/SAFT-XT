@@ -1071,6 +1071,13 @@ Vous lancez le traitement avec le droit **« Lancer le traitement : <nom> »**. 
 l’administration lors de l’approbation, pas avec les vôtres : une relance peut fixer le niveau de rappel même si vous
 ne pouvez pas modifier les factures autrement.
 
+**Schéma du déroulement :** Au-dessus du protocole, le **« Schéma du déroulement »** montre toutes les étapes du traitement
+ou du processus dans leur ordre et où en est l’instance. L’étape actuelle est encadrée et indique l’état, p. ex.
+« En attente » ; avant elle figure « Terminé », après elle « Encore ouvert ». Une étape avec « Erreur » est rouge, une
+branche non suivie est pâle (« Non exécuté »). Sous « Par résultat », des nombres s’affichent, p. ex. « terminés :
+4 · désélectionnés : 1 » ; une condition à l’intérieur n’indique pas d’état. Une répétition indique le passage, et ses
+étapes montrent l’état de ce passage. Tant que quelque chose s’exécute, le schéma s’actualise de lui-même.
+
 **Protocole en clair :** Le protocole décrit chaque étape en mots, comme le résumé du traitement, p. ex.
 « Sélectionne des enregistrements … », « Résultat terminé » ou « Désélectionné, non traité », avec l’enregistrement en
 lien et la commande. **« Masquer les entrées internes »** (activé par défaut) masque les lignes de clôture par résultat ;

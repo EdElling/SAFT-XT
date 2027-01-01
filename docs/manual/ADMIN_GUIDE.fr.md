@@ -2916,6 +2916,12 @@ lance le traitement voit les mêmes phrases sous « Ce que fait ce traitement »
 règles se lisent comme une seule phrase « Quand … alors … », elles aussi avec les valeurs en clair (« mettre « Date
 d’inscription » à aujourd'hui »).
 
+La section **« Schéma du déroulement »** en dessous montre les mêmes phrases sous forme d’image, à l’affichage et à
+l’édition des traitements et des processus : les étapes les unes sous les autres, « Oui » et « Non » côte à côte, ce qui se
+répète ou s’exécute pour chaque résultat dans un cadre. Elle est repliée et suit, pendant l’édition, l’état de l’éditeur.
+Rien ne se modifie dans le schéma. Sur la page d’une instance, il montre en plus l’état de chaque étape, toujours avec la
+version avec laquelle l’instance a démarré.
+
 ### Versions et approbation
 
 L’enregistrement ne crée une **nouvelle version** que si le JSON a changé ; le nom et la description ne changent pas

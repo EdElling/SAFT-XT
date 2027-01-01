@@ -1014,6 +1014,13 @@ Den Lauf starten Sie mit dem Recht **„Lauf starten: <Name>“**. Er arbeitet m
 der Freigabe festgelegt hat, nicht mit Ihren: Ein Mahnlauf kann die Mahnstufe auch setzen, wenn Sie Rechnungen sonst
 nicht bearbeiten dürfen.
 
+**Ablaufbild:** Über dem Protokoll zeigt das **„Ablaufbild“** alle Schritte des Laufs oder Prozesses in ihrer Reihenfolge
+und wo die Instanz steht. Der aktuelle Schritt ist umrandet und nennt den Zustand, z. B. „Wartet“; davor steht
+„Erledigt“, danach „Noch offen“. Ein Schritt mit „Fehler“ ist rot, ein nicht genommener Zweig blass („Nicht ausgeführt“).
+Bei „Je Treffer“ stehen Anzahlen, z. B. „4 erledigt · 1 abgewählt“; eine Bedingung darin zeigt keinen Stand. Eine
+Wiederholung nennt den Durchgang, und ihre Schritte zeigen den Stand dieses Durchgangs. Solange etwas läuft, aktualisiert
+sich das Bild von selbst.
+
 **Protokoll im Klartext:** Das Protokoll beschreibt jeden Schritt in Worten wie die Zusammenfassung des Laufs, z. B.
 „Wählt Datensätze aus …“, „Treffer abgeschlossen“ oder „Abgewählt, nicht verarbeitet“, mit dem Datensatz als Link und
 dem Befehl. **„Interne Vermerke ausblenden“** (Vorgabe an) blendet die Abschlusszeilen je Treffer aus; der Filter

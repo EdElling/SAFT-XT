@@ -460,6 +460,28 @@ return [
         'formula' => 'Non è stato possibile calcolare una formula.',
         'database' => 'Il database ha rifiutato la modifica (p. es. valore doppio).',
     ],
+    // Ablaufbild (B-287, Nr. 120).
+    'diagram' => [
+        'title' => 'Schema dello svolgimento',
+        'help' => 'I passaggi nel loro ordine, ricavati dalla definizione.',
+        'yes' => 'Sì',
+        'no' => 'No',
+        'continue' => 'continua',
+        'done' => 'Completato',
+        'failed' => 'Errore',
+        'skipped' => 'Saltato',
+        'stopped' => 'Terminato qui',
+        'open' => 'Ancora aperto',
+        'not_run' => 'Non eseguito',
+        'pass' => 'Passata :number',
+        'hits' => '{0} nessun risultato|{1} 1 risultato|[2,*] :count risultati',
+        'count_done' => 'completati: :count',
+        'count_failed' => 'con errore: :count',
+        'count_skipped' => 'saltati: :count',
+        'count_deselected' => 'deselezionati: :count',
+        'empty' => 'Ancora nessun passaggio',
+        'end' => 'Fine',
+    ],
     /** Riassunto in frasi (ProcessSummary, PROCESSES.md §12). */
     'summary' => [
         // B-142 P5.3b: fehlende Angaben, Bedingungen als „Genaue Bedingung“.

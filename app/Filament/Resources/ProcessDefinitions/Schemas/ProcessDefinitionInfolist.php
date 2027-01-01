@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
 use App\Models\ProcessDefinition;
 use App\Models\ScheduledTask;
+use App\Processes\Diagram\FlowDiagram;
 use App\Processes\ProcessSchedule;
 use App\Processes\ProcessSummary;
 use App\Support\AppLocale;
@@ -56,6 +57,11 @@ class ProcessDefinitionInfolist
                     'lines' => app(ProcessSummary::class)->lines($record->currentVersion()?->document() ?? []),
                 ]),
             ]),
+            Section::make(__('processes.diagram.title'))->description(__('processes.diagram.help'))->collapsible()->collapsed()
+                ->extraAttributes(['data-flow-section' => true])
+                ->schema([
+                    View::make('filament.processes.diagram')->viewData(static fn (ProcessDefinition $record): array => ['diagram' => app(FlowDiagram::class)->forDocument($record->currentVersion()?->document() ?? [])]),
+                ]),
             // Persönlicher Lauf: das JSON für die Eigentümerin und für den Support der App (Entscheid 5 zu P1b.1).
             Section::make(__('processes.ui.sections.json'))->collapsed()
                 ->visible(static fn (ProcessDefinition $record): bool => $record->isPersonal())

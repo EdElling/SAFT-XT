@@ -122,6 +122,11 @@ class ProcessForm
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => ProcessDefinitionForm::summary($get('document'), $get('description'))]),
             ]),
+            Section::make(__('processes.diagram.title'))->description(__('processes.diagram.help'))->collapsible()->collapsed()
+                ->extraAttributes(['data-flow-section' => true])
+                ->schema([
+                    View::make('filament.processes.diagram')->viewData(static fn (Get $get): array => ['diagram' => ProcessDefinitionForm::diagram($get('document'))]),
+                ]),
             Section::make(__('processes.ui.sections.effect'))->schema([
                 Text::make(__('processes.flow.effect_help'))->color('gray'),
                 View::make('filament.processes.effect')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => ['entries' => ProcessDefinitionForm::effect($get('document')), 'targets' => ProcessDefinitionForm::effectTargets($get('app_id'), $record)]),

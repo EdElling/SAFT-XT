@@ -2818,6 +2818,12 @@ l’elaborazione vede le stesse frasi sotto «Cosa fa questa elaborazione», sen
 leggono come un’unica frase «Quando … allora …», anch’esse con i valori in chiaro («imposta «Data di iscrizione» a
 oggi»).
 
+La sezione **«Schema dello svolgimento»** sottostante mostra le stesse frasi come immagine, nella visualizzazione e nella
+modifica di elaborazioni e processi: i passaggi uno sotto l’altro, «Sì» e «No» affiancati, ciò che si ripete o si esegue
+per ogni risultato in un riquadro. È chiusa e, durante la modifica, segue lo stato dell’editor. Nello schema non si può
+modificare nulla. Nella pagina di un’istanza mostra inoltre lo stato di ogni passaggio, sempre con la versione con cui
+l’istanza è partita.
+
 ### Versioni e approvazione
 
 Il salvataggio crea una **nuova versione** solo se il JSON è cambiato; nome e descrizione non cambiano la versione.

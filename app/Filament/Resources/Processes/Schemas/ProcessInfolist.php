@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Processes\Schemas;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ApprovalProblemSection;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionInfolist;
 use App\Models\ProcessDefinition;
+use App\Processes\Diagram\FlowDiagram;
 use App\Processes\ProcessSummary;
 use App\Processes\ProcessTriggers;
 use Filament\Infolists\Components\IconEntry;
@@ -44,6 +45,11 @@ class ProcessInfolist
                     'lines' => app(ProcessSummary::class)->lines($record->currentVersion()?->document() ?? []),
                 ]),
             ]),
+            Section::make(__('processes.diagram.title'))->description(__('processes.diagram.help'))->collapsible()->collapsed()
+                ->extraAttributes(['data-flow-section' => true])
+                ->schema([
+                    View::make('filament.processes.diagram')->viewData(static fn (ProcessDefinition $record): array => ['diagram' => app(FlowDiagram::class)->forDocument($record->currentVersion()?->document() ?? [])]),
+                ]),
         ]);
     }
 }
