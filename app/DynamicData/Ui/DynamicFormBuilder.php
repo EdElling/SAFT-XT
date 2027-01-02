@@ -28,7 +28,9 @@ use App\Models\DynamicRecord;
 use App\Models\RecordFile;
 use App\Processes\Rules\RuleRegistry;
 use App\Support\Translations;
+use App\Support\WebAddress;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
@@ -211,6 +213,23 @@ final class DynamicFormBuilder
                     ->maxLength((int) $options['length'])
                     ->when($rules['email'] ?? false, fn (TextInput $c) => $c->email())
                     ->when($rules['url'] ?? false, fn (TextInput $c) => $c->url()),
+                // URL (B-254): dieselbe Prüfung wie im Schreibweg; der Knopf erscheint nur bei einer sicheren Adresse.
+                FieldType::Url => TextInput::make($field->name)
+                    ->maxLength((int) $options['length'])
+                    ->trim()
+                    ->extraInputAttributes(['inputmode' => 'url', 'autocapitalize' => 'off', 'spellcheck' => 'false'])
+                    ->placeholder('https://')
+                    ->live(onBlur: true)
+                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                        if (filled($value) && ($message = WebAddress::message($value)) !== null) {
+                            $fail($message);
+                        }
+                    })
+                    ->suffixAction(Action::make('openUrl')
+                        ->label(__('tables.url.open'))
+                        ->icon('heroicon-m-arrow-top-right-on-square')
+                        ->visible(static fn (TextInput $component): bool => WebAddress::href($component->getState()) !== null)
+                        ->url(static fn (TextInput $component): ?string => WebAddress::href($component->getState()), shouldOpenInNewTab: true)),
                 FieldType::Text => Textarea::make($field->name)->rows(4)->columnSpanFull(),
                 FieldType::Integer => TextInput::make($field->name)->integer(),
                 FieldType::Decimal => TextInput::make($field->name)

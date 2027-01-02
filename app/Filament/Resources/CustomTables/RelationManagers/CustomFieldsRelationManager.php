@@ -12,6 +12,7 @@ use App\DynamicData\RelationDisplay;
 use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Ui\DynamicRecordActions;
+use App\DynamicData\Ui\UrlLink;
 use App\Filament\Resources\CustomTables\Schemas\FieldForm;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Filament\Support\RowIcons;
@@ -298,6 +299,10 @@ class CustomFieldsRelationManager extends RelationManager
 
         return match ($field->type) {
             FieldType::String => __('tables.fields.details_length', ['length' => $o['length'] ?? '?']),
+            FieldType::Url => implode(' · ', array_filter([
+                __('tables.fields.details_length', ['length' => $o['length'] ?? '?']),
+                Translations::pick($o[UrlLink::TEXT_OPTION] ?? null),
+            ])),
             FieldType::Decimal => __('tables.fields.details_decimal', ['precision' => $o['precision'] ?? '?', 'scale' => $o['scale'] ?? '?']),
             FieldType::Select => __('tables.fields.details_options', ['count' => count((array) ($o['options'] ?? []))]),
             FieldType::Relation => RelationDisplay::describe($o),

@@ -37,6 +37,8 @@ final class SaftMinimum
         'automation_groups' => '0.19.0',
         // Formular einer Ansicht mit „nur lesen“ am Menüeintrag (B-265, Nr. 103); älter verlöre „nur lesen“.
         'view_form' => '0.19.0',
+        // Feldtyp URL (B-254, Nr. 123); älter lehnt den unbekannten Typ ab.
+        'url_fields' => '0.20.0',
     ];
 
     /**
@@ -68,6 +70,10 @@ final class SaftMinimum
         if ($fields->contains(static fn (mixed $field): bool => (((array) $field)['type'] ?? null) === FieldType::User->value)
             || collect($roles)->contains(static fn (mixed $role): bool => (((array) $role)['row_access'] ?? []) !== [])) {
             $features[] = 'user_fields';
+        }
+
+        if ($fields->contains(static fn (mixed $field): bool => (((array) $field)['type'] ?? null) === FieldType::Url->value)) {
+            $features[] = 'url_fields';
         }
 
         if (collect($roles)->contains(static fn (mixed $role): bool => collect((array) (((array) $role)['row_access'] ?? []))->contains(

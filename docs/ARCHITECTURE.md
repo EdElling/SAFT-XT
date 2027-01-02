@@ -4093,3 +4093,24 @@ no. n".
      actions on the right are not frozen. The export is unchanged. A default per menu entry is B-314
      (EdElling/SAFT-XT-planung#318). No migration, no new permission, no new `.env` variable, no new read site, plugin API
      unchanged.
+123. **Web addresses are a field type of their own that behaves like text** (2 January 2027, B-254,
+     EdElling/SAFT-XT-planung#231). Decided (go and UI acceptance 2 January 2027) and implemented:
+     1. **Type `url`, stored as text** (500 characters by default). `valueType()` is text as for number sequences; search,
+        filters, sorting, formulas, rules, row permissions and export treat the address like single-line text.
+     2. **One place decides what is a link:** `App\Support\WebAddress`. Only `http` and `https` are allowed; local paths
+        and network drives, other schemes, spaces, control and invisible characters and addresses with credentials are
+        rejected. `RecordChecker` and the form use the same check and the same messages.
+     3. **The output checks every value again.** `UrlLink` builds the link for all displays; a value that was stored past
+        the check appears as text, never as a link.
+     4. **The link text belongs to the field,** as `{language: text}` in `options.link_text` (no. 36). It is display only;
+        search, filters and export use the address.
+     5. **Changing from text** only works if all values of records that are not deleted are safe addresses; otherwise the
+        message gives the number and the records. Copying into a URL field only works from a URL field.
+     *Why:* A switch “show as link” on the text field would have made the display depend on a check that can be switched
+     off. The existing “URL” check of the text field allows more schemes and is too weak for output as a link; it stays
+     unchanged so that stored values remain valid.
+     *Consequence:* In reports the first column that is not an address leads to the record; if there is none, an icon of its
+     own stands in front. App packages with such a field require SAFT 0.20.0 (no. 109). Connected tables are B-315
+     (EdElling/SAFT-XT-planung#319). No migration, no new permission, no new `.env` variable; one new justified read site
+     (check when changing the type). Plugin API unchanged: validation rules from plugins (`FieldRule::TYPES`) are not
+     available for the type.

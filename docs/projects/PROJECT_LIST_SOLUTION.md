@@ -120,7 +120,7 @@ Verknüpfungen auf das Vorhaben: `vorhaben_nr` und `kurztitel`, Trennzeichen Lee
 | `projektnummer` | Projektnummer | Nummernkreis | Muster `P{000}`, Neubeginn nie, vergeben wenn `projekt_nr_vergeben` | Nummer des Projektordners, z. B. P018; nur für Vorhaben mit eigenem Ordner |
 | `teil_von` | Teil von | Verknüpfung → `vorhaben` | Anzeigefelder `projektnummer`, `kurztitel` | Übergeordnetes Vorhaben, wenn dieses ein Teilvorhaben ist (heute P009.1) |
 | `unternummer` | Unternummer | Ganzzahl | ohne Tausendertrennzeichen, min 1 | Nummer des Teilvorhabens unter dem übergeordneten Vorhaben (.1, .3) |
-| `ordner_link` | Link zum Ordner | Text, 500 | URL-Prüfung | Adresse des Projektordners in der Ablage |
+| `ordner_link` | Link zum Ordner | URL, 500 | Linktext «Ordner öffnen» (ab 0.20.0) | Adresse des Projektordners in der Ablage |
 | `typ` | Typ | Verknüpfung → `typ` | Pflicht | Art des Vorhabens; die Erklärung erscheint in der Auswahl |
 | `herkunft` | Herkunft | Auswahlliste | `extern` «von extern», `linie` «Anforderung der Linie» | Woher die Anforderung kommt (heute «Kategorie») |
 | `thema` | Thema / Projekt | Text, 255 | Pflicht, durchsuchbar | Ausführlicher Titel des Vorhabens |
@@ -417,7 +417,7 @@ Zeichen: ✔ mit Bordmitteln von 0.17.0 · ◐ mit Umweg oder teilweise · ⏳ a
 | F-05 | Mehrere OE und Beteiligte | ✔ | `vorhaben_oe`, `beteiligung` |
 | F-06 | Notizen und Schritte als Einträge | ✔ | `eintrag` mit Datum, Verfasser, Erledigt |
 | F-07 | Filtern, sortieren, Volltext; Kennung sichtbar beim Blättern | ✔ | fixierte Spalten ab 0.20.0, je Person im Spaltenmenü (L-09) |
-| F-08 | Link zum Ordner und zu den Ablagen öffnen | ◐ | Link gespeichert und geprüft, in der Liste nicht anklickbar (L-08); Ablagen als Menülinks ✔ |
+| F-08 | Link zum Ordner und zu den Ablagen öffnen | ✔ | Feldtyp URL mit anklickbarem Link ab 0.20.0 (L-08); Ablagen als Menülinks |
 | F-09 | Statuswechsel verschiebt sofort | ✔ | Sichten filtern über die Statusgruppe |
 | F-10 | Änderungen mit Person, Zeit, alt/neu; letzter Stand | ✔ | Verlauf, Änderungsprotokoll, *Geändert am/von*, A-08 |
 | F-11 | Hinweise bei unvollständigen Angaben | ◐ | Prüflisten P-01 bis P-04; kein Hinweis im Formular (L-04) |
@@ -456,7 +456,7 @@ Zeichen: ✔ mit Bordmitteln von 0.17.0 · ◐ mit Umweg oder teilweise · ⏳ a
 | L-05 | Benachrichtigung bei Statuswechsel; Meldung an die Person im Feld *Verantwortlich* | O-14 | `notify` kennt in 0.17.0 nur Startende, Rollen und feste Personen; Regeln P2 mit persönlicher Benachrichtigung (0.18.0) oder Plugin (P-1) | Kern geplant |
 | L-06 | Schreibrecht je Feld | Fachbereich soll nur Nutzen und Aufwand einschätzen | Masken (B-248, zurückgestellt); bis dahin Einschätzung als Notiz oder Variante Ideen | Kern L |
 | L-07 | Arbeitstage mit Feiertagen | Dauer in Arbeitstagen (O-09) | Plugin (P-1): Formelfunktionen eines Plugins erhalten nur Zahlen, darum ein Listener, der `dauer_arbeitstage` beim Speichern aus `start`, `ende` und `pl_feiertag` setzt | S |
-| L-08 | Text mit URL-Prüfung ist in Liste und Details nicht anklickbar | Ordner öffnen (F-08) | klein im Kern (Link darstellen) oder Plugin-Aktion «Ordner öffnen» (P-1) | S |
+| L-08 | Text mit URL-Prüfung ist in Liste und Details nicht anklickbar | Ordner öffnen (F-08) | im Kern umgesetzt (Feldtyp URL, B-254), Release 0.20.0 | – |
 | L-09 | Fixierte Spalten beim waagrechten Blättern | F-07 | im Kern umgesetzt (B-257), Release 0.20.0; je Person, Vorgabe im Menüeintrag zurückgestellt (B-314) | – |
 | L-10 | Zeitstrahl ohne Feiertage, ohne Export als PDF/Bild | A-06 | in Nr. 72 als «später bei Bedarf» vermerkt; Drucken über den Browser | M |
 | L-11 | Liste aus Kind-Datensätzen ohne eigenen Filter | in A-01 nur offene nächste Schritte zeigen | Feld `naechster_schritt` am Vorhaben | – |
@@ -465,7 +465,7 @@ Zeichen: ✔ mit Bordmitteln von 0.17.0 · ◐ mit Umweg oder teilweise · ⏳ a
 | L-14 | Projektordner anlegen (O-08), Abgleich mit der Themenliste (O-07), Anbindung NA/IN-Liste (O-06) | Abgrenzung | Plugin mit Zugriff auf die Ablage; Schnittstelle (P7); Table-Connector | je nach System |
 | L-15 | App-Designer in 0.17.0 ohne Nummernkreis-Bedingung, Vorgaben, Mitkopieren, Tabellenschalter, Handbuch, Läufe | Nacharbeit | Abschnitt 9; Läufe im Gespräch mit P6b.2 (0.18.0) | – |
 
-**Plugin P-1 «Projektliste»** (nur wenn nicht auf 0.18.0 gewartet wird oder für L-07/L-08). Bausteine aus der
+**Plugin P-1 «Projektliste»** (nur wenn nicht auf 0.18.0 gewartet wird oder für L-07). Bausteine aus der
 Plugin-API 1.19:
 
 1. **Listener `RecordSaving` auf `pl_vorhaben`:** setzt `prioritaet = 'hoch'` bei Must-do (R-03), lehnt aktive Vorhaben
@@ -475,9 +475,9 @@ Plugin-API 1.19:
    `verantwortlich` über `Saft::notify()` nach dem Commit (L-05); nach einer neuen Projektnummer die `kennung` der
    Teilvorhaben nachführen.
 3. **Listener `RecordSaving` auf `pl_vorhaben_oe`:** lehnt eine OE ab, die am Vorhaben schon steht (L-03).
-4. **Zeilenaktion `DataAction::RECORD`** «Ordner öffnen» mit `url()` auf `ordner_link` in neuem Tab (L-08).
+4. Entfällt: Die Zeilenaktion «Ordner öffnen» ersetzt der Feldtyp URL ab 0.20.0 (L-08).
 
-Aufwand P-1: klein (zwei bis drei Tage mit Tests und Handbuch). Empfehlung: P-1 nur für L-07 und L-08 bauen, falls
+Aufwand P-1: klein (zwei bis drei Tage mit Tests und Handbuch). Empfehlung: P-1 nur für L-07 bauen, falls
 gebraucht; L-02 bis L-05 löst der Kern (B-203, P2 in 0.18.0) dauerhaft und ohne Plugin.
 
 ## 13. Vorgehen

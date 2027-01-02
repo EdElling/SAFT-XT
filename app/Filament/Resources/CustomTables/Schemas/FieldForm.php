@@ -23,6 +23,7 @@ use App\DynamicData\Rules\SequenceSuggester;
 use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
+use App\DynamicData\Ui\UrlLink;
 use App\DynamicData\Validation\FieldRuleCheck;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Forms\Components\FormulaEditor;
@@ -116,7 +117,18 @@ final class FieldForm
                     ->required()
                     ->live()
                     // Umstellen eines bestehenden Felds auf „Nummernkreis“ (N2): dieselben Vorgaben wie beim Anlegen.
-                    ->afterStateUpdated(static function (Get $get, Set $set, ?string $state): void {
+                    ->afterStateUpdated(static function (Get $get, Set $set, ?string $state, mixed $record): void {
+                        // Neues Feld vom Typ URL (B-254): eigene Vorgabe der Länge, zurück zum Text wieder dessen.
+                        if (! ($record instanceof CustomField && $record->exists)) {
+                            $length = $get('options.length');
+
+                            if ($state === FieldType::Url->value && (blank($length) || (int) $length === 255)) {
+                                $set('options.length', FieldDefinitionNormalizer::URL_LENGTH);
+                            } elseif ($state === FieldType::String->value && (int) $length === FieldDefinitionNormalizer::URL_LENGTH) {
+                                $set('options.length', 255);
+                            }
+                        }
+
                         if ($state === FieldType::Number->value && blank($get('options.'.NumberPattern::PATTERN))) {
                             $set('options.'.NumberPattern::PATTERN, 'R-{YYYY}-{0000}');
                             $set('options.'.NumberPattern::RESET, 'yearly');
@@ -165,7 +177,7 @@ final class FieldForm
         return array_values(array_filter([
             in_array($type, [FieldType::Computed->value, FieldType::Number->value], true) ? null : 'is_required',
             in_array($type, [FieldType::Text->value, FieldType::Boolean->value, FieldType::Computed->value, FieldType::File->value, FieldType::Number->value, FieldType::User->value], true) ? null : 'is_unique',
-            in_array($type, [FieldType::String->value, FieldType::Text->value, FieldType::Select->value, FieldType::Number->value, FieldType::User->value], true) ? 'is_searchable' : null,
+            in_array($type, [FieldType::String->value, FieldType::Url->value, FieldType::Text->value, FieldType::Select->value, FieldType::Number->value, FieldType::User->value], true) ? 'is_searchable' : null,
             // Benutzer-Felder haben immer einen Index und sind nicht sortierbar (Nr. 31).
             in_array($type, [FieldType::Text->value, FieldType::File->value, FieldType::User->value], true) ? null : 'is_sortable',
             'show_in_table',
@@ -298,7 +310,7 @@ final class FieldForm
             ->columnSpanFull()
             ->inlineLabel()
             ->columns(2)
-            ->visible($is(FieldType::String, FieldType::Decimal, FieldType::Select, FieldType::Relation, FieldType::Computed, FieldType::File))
+            ->visible($is(FieldType::String, FieldType::Url, FieldType::Decimal, FieldType::Select, FieldType::Relation, FieldType::Computed, FieldType::File))
             ->schema([
                 // Erste Zeile: beim berechneten Feld das Ergebnis, bei Dezimalzahlen (auch als Ergebnis) die Stellen.
                 Grid::make(3)
@@ -370,7 +382,14 @@ final class FieldForm
                     ->minValue(1)
                     ->maxValue(FieldDefinitionNormalizer::MAX_STRING_LENGTH)
                     ->default(255)
-                    ->visible($is(FieldType::String)),
+                    ->visible($is(FieldType::String, FieldType::Url)),
+                // URL (B-254): fester Linktext je Sprache statt der Adresse.
+                TranslatableInputs::make('options.'.UrlLink::TEXT_OPTION, __('tables.url.link_text'), maxLength: UrlLink::MAX_TEXT_LENGTH, configure: static function ($input, string $locale): void {
+                    if ($locale === AppLocale::default()) {
+                        $input->helperText(__('tables.url.link_text_help'));
+                    }
+                })
+                    ->visible($is(FieldType::Url)),
                 // Tabelle: Wert und Anzeige je Sprache; leere Übersetzungen zeigen grau, was stattdessen erscheint.
                 Repeater::make('options.options')->inlineLabel(false)
                     ->label(__('tables.fields.options'))
@@ -1123,7 +1142,7 @@ final class FieldForm
                 TextInput::make('validation_rules.min')->label(__('tables.fields.min'))->numeric()->visible($is('integer', 'decimal')),
                 TextInput::make('validation_rules.max')->label(__('tables.fields.max'))->numeric()->visible($is('integer', 'decimal')),
                 Toggle::make('validation_rules.email')->inlineLabel(false)->label(__('tables.fields.email'))->visible($is('string')),
-                Toggle::make('validation_rules.url')->inlineLabel(false)->label(__('tables.fields.url'))->visible($is('string')),
+                Toggle::make('validation_rules.url')->inlineLabel(false)->label(__('tables.fields.url'))->helperText(__('tables.url.text_hint'))->visible($is('string')),
                 Select::make('validation_rules.'.FieldRuleCheck::OPTION)
                     ->label(__('tables.fields.plugin_checks'))
                     ->multiple()

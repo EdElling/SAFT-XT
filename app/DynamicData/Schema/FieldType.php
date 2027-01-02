@@ -32,6 +32,8 @@ enum FieldType: string
     // Benutzer (B-020 Z1a, Nr. 40): Benutzer-ID als Ganzzahl mit Index, ohne Fremdschlüssel (users liegt auf der
     // Hauptverbindung); Namen setzt UserNames nach der Abfrage ein.
     case User = 'user';
+    // URL (B-254, Nr. 123): Text, geprüft und als Link angezeigt (WebAddress, UrlLink); verhält sich sonst wie Text.
+    case Url = 'url';
 
     public const int SELECT_LENGTH = 255;
 
@@ -46,7 +48,7 @@ enum FieldType: string
     public function addColumn(Blueprint $table, string $column, array $options): ColumnDefinition
     {
         $definition = match ($this) {
-            self::String => $table->string($column, (int) $options['length']),
+            self::String, self::Url => $table->string($column, (int) $options['length']),
             self::Text => $table->text($column),
             self::Integer => $table->bigInteger($column),
             self::Decimal => $table->decimal($column, (int) $options['precision'], (int) $options['scale']),
@@ -86,7 +88,7 @@ enum FieldType: string
     /**
      * Typ des gespeicherten Werts: berechnete Felder sind Ganz- oder Dezimalzahlen, Datum oder Datum und Uhrzeit (Option
      * „result“, B-167), Nummernkreise
-     * Text, alle anderen sind sie selbst. Anzeige, Filter, Export und Regeln richten sich danach.
+     * und URL Text, alle anderen sind sie selbst. Anzeige, Filter, Export und Regeln richten sich danach.
      *
      * @param  array<string, mixed>  $options
      */
@@ -99,7 +101,7 @@ enum FieldType: string
                 'datetime' => self::DateTime,
                 default => self::Decimal,
             },
-            self::Number => self::String,
+            self::Number, self::Url => self::String,
             default => $this,
         };
     }

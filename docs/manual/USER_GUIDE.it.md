@@ -481,6 +481,10 @@ attuale**:
 - Senza diritto di lettura sulla tabella collegata, il valore non è cliccabile.
 - Se il record collegato è eliminato, la finestra lo indica chiaramente.
 
+**Indirizzi web:** anche i campi di tipo *URL* sono cliccabili in elenchi, dettagli, anteprima e report. Aprono
+l’indirizzo in una nuova scheda; SAFT resta aperto senza modifiche, compresa la riga selezionata. In modifica, il simbolo
+a destra nel campo apre l’indirizzo inserito, finché è valido.
+
 ### 4.6 Regole di controllo all’inserimento
 
 Sotto alcuni campi c’è un **testo d’aiuto** in caratteri piccoli, ad es. «Data del pagamento, non del
@@ -493,7 +497,7 @@ vengono mostrati presso il campo interessato:
 |---|---|
 | Campo obbligatorio | «Il campo Titolo è obbligatorio.» |
 | Lunghezza / intervallo di valori | numero massimo di caratteri, minimo, massimo |
-| E-mail / URL | il formato viene controllato |
+| E-mail / URL | il formato viene controllato; un campo di tipo *URL* accetta solo indirizzi web con `https://` o `http://`, non percorsi verso unità e server |
 | Univoco | «… è già in uso» (i record eliminati non contano) |
 | Elenco di selezione | solo i valori predefiniti |
 | Collegamento | solo record esistenti e non eliminati |
@@ -1527,6 +1531,7 @@ gruppo.
 |---|---|---|
 | Testo (una riga) | Ditta, numero d’articolo | lunghezza massima impostabile; controllo facoltativo di e-mail o URL |
 | Testo (più righe) | Osservazione | |
+| URL (link) | Cartella del progetto, sito web | indirizzo web completo con `https://` o `http://`, controllato al salvataggio; appare come link che si apre in una nuova scheda, a richiesta con un testo fisso (ad es. «Aprire la cartella»). Gli elenchi abbreviano gli indirizzi lunghi, quello intero si trova nel suggerimento e nei dettagli. Ricerca, filtri, ordinamento ed esportazione usano l’indirizzo, non il testo del link |
 | Numero intero | Giacenza, anno | minimo/massimo; disattivare **«Con separatore delle migliaia»** per anni e numeri identificativi («2024» invece di «2’024») – vale per tabelle, dettagli, report ed esportazione. Disattivato automaticamente all’importazione e per le colonne MySQL di tipo `YEAR` con anni |
 | Numero decimale | Prezzo | cifre totali e decimali; minimo/massimo |
 | Sì/No | Attivo | |

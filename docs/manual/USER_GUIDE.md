@@ -460,6 +460,10 @@ click opens a window on the right with all data of the related record, **without
 - Without read permission for the related table, the value cannot be clicked.
 - If the related record has been deleted, the window says so clearly.
 
+**Web addresses:** fields of type *URL* can also be clicked in lists, details, preview and reports. They open the address
+in a new tab; SAFT stays open unchanged, including the selected row. When editing, the icon on the right of the field
+opens the entered address as long as it is valid.
+
 ### 4.6 Validation on input
 
 Below some fields there is a **help text** in small print, e.g. "Date of payment, not of the receipt". It says what
@@ -472,7 +476,7 @@ field concerned:
 |---|---|
 | Required field | "The title field is required." |
 | Length / range | maximum number of characters, minimum, maximum |
-| Email / URL | the format is checked |
+| Email / URL | the format is checked; a field of type *URL* only accepts web addresses with `https://` or `http://`, no paths to drives or servers |
 | Unique | "… has already been taken" (deleted records do not count) |
 | Selection list | only the predefined values |
 | Relation | only existing, non-deleted records |
@@ -1433,6 +1437,7 @@ if your role may start the run or process or the whole group.
 |---|---|---|
 | Text (single line) | Company, item number | maximum length adjustable; optional email or URL check |
 | Text (multi-line) | Note | |
+| URL (link) | Project folder, website | complete web address with `https://` or `http://`, checked when saving; shown as a link that opens in a new tab, optionally with a fixed link text (e.g. "Open folder"). Lists shorten long addresses, the whole one is in the tooltip and in the details. Search, filters, sorting and export use the address, not the link text |
 | Integer | Stock, year | minimum/maximum; switch off **"With thousands separator"** for years and numbers ("2024" instead of "2,024") – applies to tables, details, reports and export. Automatically off on import and for MySQL columns of type `YEAR` for year values |
 | Decimal | Price | total digits and decimal places; minimum/maximum |
 | Yes/No | Active | |

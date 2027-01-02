@@ -19,6 +19,22 @@ return [
         'computed' => 'Calcolato',
         'number' => 'Intervallo di numerazione',
         'user' => 'Utente',
+        'url' => 'URL (link)',
+    ],
+    'url' => [
+        'open' => 'Aprire l’indirizzo',
+        'open_record' => 'Aprire il record',
+        'link_text' => 'Testo del link',
+        'link_text_help' => 'Appare al posto dell’indirizzo, ad es. «Aprire la cartella». Vuoto: l’indirizzo. Ricerca, filtri ed esportazione usano sempre l’indirizzo.',
+        'text_hint' => 'Per un link cliccabile scegliere il tipo «URL (link)».',
+        'errors' => [
+            'local' => 'Un browser non apre percorsi verso unità e server (file://, \\\\server, C:\\). Inserire un indirizzo web con https:// oppure salvare il percorso in un campo di testo.',
+            'scheme' => 'L’indirizzo deve iniziare con https:// o http://.',
+            'spaces' => 'L’indirizzo contiene spazi. Copiare il link invece di digitarlo, oppure scrivere gli spazi come %20.',
+            'credentials' => 'L’indirizzo contiene credenziali (prima del segno @). Inserirlo senza nome utente e password.',
+            'invalid' => 'Indirizzo web non valido.',
+            'existing' => '{1} «:name»: 1 valore non è un indirizzo web valido (record :ids) – correggerlo prima.|[2,*] «:name»: :count valori non sono indirizzi web validi (record :ids) – correggerli prima.',
+        ],
     ],
     'form' => [
         'table' => 'Tabella',

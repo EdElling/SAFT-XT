@@ -170,7 +170,10 @@ class TableDesignerTest extends DuskTestCase
                 $b->waitForText('Mit der anlegenden Person vorbelegen', 15)->click($this->input('options.prefill_me'))->pause(300);
             });
 
-            $this->assertSame(13, $table->fields()->count());
+            // URL (B-254): Vorgaben genügen (500 Zeichen, kein Linktext).
+            $this->addField($browser, 'Webseite', FieldType::Url->value);
+
+            $this->assertSame(14, $table->fields()->count());
             $this->assertEqualsCanonicalizing(
                 array_map(static fn (FieldType $type): string => $type->value, FieldType::cases()),
                 $table->fields()->get()->map(static fn (CustomField $f): string => $f->type->value)->unique()->values()->all(),
@@ -186,6 +189,29 @@ class TableDesignerTest extends DuskTestCase
             $this->assertSame((int) User::query()->where('email', self::ADMIN)->value('id'), (int) DynamicRecord::forTableName('alle_typen')->newQuery()->value('betreuer'));
             $this->assertSame('R-'.now()->format('Y').'-0001', DynamicRecord::forTableName('alle_typen')->newQuery()->value('beleg_nr'));
             $this->assertSame('14.00', DynamicRecord::forTableName('alle_typen')->newQuery()->value('doppelt'));
+        });
+    }
+
+    /** TDE-47: Feld vom Typ URL (B-254) – Länge 500, Linktext, Hinweis am Textfeld, unsichere Werte sperren das Umstellen. */
+    public function test_url_field_gets_its_length_and_a_link_text(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $this->openDesigner($browser, $this->kunden);
+            $this->openNewField($browser);
+            $this->typeLabel($browser, 'Ordner');
+            $browser->select($this->input('type'), FieldType::String->value)
+                ->waitForText('Für einen anklickbaren Link den Typ „URL (Link)“ wählen.', 15)
+                ->select($this->input('type'), FieldType::Url->value)
+                ->waitFor($this->input('options.link_text.de'), 15)
+                ->waitUsing(15, 100, fn (): bool => $browser->value($this->input('options.length')) === '500')
+                ->assertDontSee('Für einen anklickbaren Link')
+                ->type($this->input('options.link_text.de'), 'Ordner öffnen');
+            $this->clickVisibleButton($browser, 'Erstellen')->waitUntilMissing($this->input('label.de'), 15)
+                ->waitForText('max. 500 Zeichen · Ordner öffnen', 15);
+
+            $field = $this->kunden->fields()->where('name', 'ordner')->sole();
+            $this->assertSame(FieldType::Url, $field->type);
+            $this->assertEquals(['length' => 500, 'link_text' => ['de' => 'Ordner öffnen']], $field->optionsArray());
         });
     }
 

@@ -60,8 +60,10 @@ final class TableAssistant
         (attachments such as photos, contracts or documents: file_kinds = images, pdf, office, text or any; max_mb =
         maximum size per file, 1-200, usually 10; max_files = 1-50, 1 for a single photo or contract), user (a SAFT
         user account, e.g. the person responsible for an order or the account of a teacher; not for "created by" or
-        "changed by", which SAFT records itself, and not for people without an account such as customers).
-        Flags: required, unique (not for text, boolean, file and user), searchable (string, text, select, user),
+        "changed by", which SAFT records itself, and not for people without an account such as customers), url (a web
+        address starting with http:// or https://, shown as a link that opens in a new tab, e.g. a website or the link to
+        a project folder; length 1-10000, default 500; not for network paths like \\server\share, use string for these).
+        Flags: required, unique (not for text, boolean, file and user), searchable (string, url, text, select, user),
         sortable (an index for fields often filtered or sorted; not for text, file and user). Use 0 for length/precision/scale/max_mb/max_files
         and "" for relation_table when they do not apply, empty lists for choices/relation_display/file_kinds when they do
         not apply.
@@ -106,7 +108,7 @@ final class TableAssistant
 
         Field rules (only when the user asks for limits or formats) go into "rules" as short text, separated by ";":
         min=<number> and max=<number> (integer, decimal), min_length=<n> and max_length=<n> (string, text), email and url
-        (string only), e.g. "min=1; max=3" for "quantity at most 3". Empty "" for no rules. Rules that compare two fields
+        (string only; for a web address prefer the type url, which needs no rule), e.g. "min=1; max=3" for "quantity at most 3". Empty "" for no rules. Rules that compare two fields
         or a field with a fixed value for the whole table (e.g. "end not before start") are table rules: they can only be
         added to an existing table (Adjust with AI) – when creating, leave them out.
         TXT;

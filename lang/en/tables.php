@@ -19,6 +19,22 @@ return [
         'computed' => 'Computed',
         'number' => 'Number sequence',
         'user' => 'User',
+        'url' => 'URL (link)',
+    ],
+    'url' => [
+        'open' => 'Open address',
+        'open_record' => 'Open record',
+        'link_text' => 'Link text',
+        'link_text_help' => 'Shown instead of the address, e.g. “Open folder”. Empty: the address. Search, filters and export always use the address.',
+        'text_hint' => 'For a clickable link choose the type “URL (link)”.',
+        'errors' => [
+            'local' => 'A browser does not open paths to drives and servers (file://, \\\\server, C:\\). Please enter a web address with https:// or store the path in a text field.',
+            'scheme' => 'The address must start with https:// or http://.',
+            'spaces' => 'The address contains spaces. Please copy the link instead of typing it, or write spaces as %20.',
+            'credentials' => 'The address contains credentials (before the @ sign). Please enter it without user name and password.',
+            'invalid' => 'Not a valid web address.',
+            'existing' => '{1} “:name”: 1 value is not a valid web address (record :ids) – please correct it first.|[2,*] “:name”: :count values are not valid web addresses (records :ids) – please correct them first.',
+        ],
     ],
     'form' => [
         'table' => 'Table',

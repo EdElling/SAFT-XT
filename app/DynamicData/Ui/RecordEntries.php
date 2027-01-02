@@ -32,7 +32,12 @@ final class RecordEntries
                 'value' => DynamicValueFormatter::display($f, $record),
                 'numeric' => in_array($f->valueType(), [FieldType::Integer, FieldType::Decimal], true),
                 // Dateien mit Vorschau und Links (alle, nicht nur drei wie in der Liste).
-                'html' => $f->type === FieldType::File ? DynamicTableBuilder::fileSummary($record->getAttribute($f->name), limit: null) : null,
+                'html' => match ($f->type) {
+                    FieldType::File => DynamicTableBuilder::fileSummary($record->getAttribute($f->name), limit: null),
+                    // Ganze Adresse, auch ohne Tooltip lesbar (Smartphone); unsichere Werte bleiben Text.
+                    FieldType::Url => UrlLink::html($f, $record->getAttribute($f->name), limit: null)?->toHtml(),
+                    default => null,
+                },
             ])
             ->values()
             ->all(), maxBlocks: $maxBlocks);

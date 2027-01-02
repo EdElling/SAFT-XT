@@ -19,6 +19,22 @@ return [
         'computed' => 'Calculé',
         'number' => 'Plage de numéros',
         'user' => 'Utilisateur',
+        'url' => 'URL (lien)',
+    ],
+    'url' => [
+        'open' => 'Ouvrir l’adresse',
+        'open_record' => 'Ouvrir l’enregistrement',
+        'link_text' => 'Texte du lien',
+        'link_text_help' => 'Affiché à la place de l’adresse, p. ex. « Ouvrir le dossier ». Vide : l’adresse. La recherche, les filtres et l’export utilisent toujours l’adresse.',
+        'text_hint' => 'Pour un lien cliquable, choisir le type « URL (lien) ».',
+        'errors' => [
+            'local' => 'Un navigateur n’ouvre pas les chemins vers des lecteurs ou des serveurs (file://, \\\\serveur, C:\\). Veuillez saisir une adresse web avec https:// ou enregistrer le chemin dans un champ de texte.',
+            'scheme' => 'L’adresse doit commencer par https:// ou http://.',
+            'spaces' => 'L’adresse contient des espaces. Veuillez copier le lien au lieu de le saisir, ou écrire les espaces sous la forme %20.',
+            'credentials' => 'L’adresse contient des données d’accès (avant le signe @). Veuillez la saisir sans nom d’utilisateur ni mot de passe.',
+            'invalid' => 'Adresse web non valide.',
+            'existing' => '{1} « :name » : 1 valeur n’est pas une adresse web valide (enregistrement :ids) – veuillez d’abord la corriger.|[2,*] « :name » : :count valeurs ne sont pas des adresses web valides (enregistrements :ids) – veuillez d’abord les corriger.',
+        ],
     ],
     'form' => [
         'table' => 'Table',

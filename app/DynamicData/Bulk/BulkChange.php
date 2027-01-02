@@ -179,7 +179,7 @@ final class BulkChange
     /** Ersetzen: nur Text (Auswahl hat den gespeicherten Wert, Verknüpfung einen Schlüssel). */
     public static function canReplace(CustomField $field): bool
     {
-        return in_array($field->type, [FieldType::String, FieldType::Text], true);
+        return in_array($field->type, [FieldType::String, FieldType::Url, FieldType::Text], true);
     }
 
     /** Formel: die Formelsprache liefert Zahlen und Datumswerte (B-167), also Ganzzahl, Dezimalzahl, Ja/Nein und Datum. */

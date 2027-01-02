@@ -515,17 +515,18 @@ je Feldname („Menge: Wert ist kleiner als 0.“). Eine Möglichkeit, die Regel
 Plugin Werte schreiben, die die Regeln verbieten, sind die Regeln im Table-Designer anzupassen. Unbekannte und
 berechnete Felder werden abgewiesen.
 
-**Werte:** Verknüpfungen erwarten den Schlüssel des verknüpften Datensatzes, Auswahllisten den gespeicherten Wert
-(nicht die Bezeichnung), Datum und Zeit einen Text wie `2026-11-15` bzw. `2026-11-15 10:30:00` oder ein Datumsobjekt.
-Berechnete Felder, fortlaufende Nummern und „Übernehmen aus“ setzt SAFT selbst; alle Änderungen landen im
-Änderungsprotokoll. **Benutzer-Felder** (Typ `user`, B-020) erwarten die Benutzer-ID als Ganzzahl (`$user->id`); in der
-Datenbank ist das eine Spalte `bigint` mit Index, ohne Fremdschlüssel, weil `users` auf der Hauptverbindung liegt und
-die Daten in `app_data`. Ist am Feld „Mit der anlegenden Person vorbelegen“ (Option `prefill_me`) eingeschaltet und das
-Feld beim Anlegen leer, setzt der Schreibweg (`WritePhases`, nach „Übernehmen aus“, vor `RecordSaving`) die
-angemeldete Person ein – auch bei `create()` aus einem Plugin; ohne angemeldete Person bleibt es leer. Wer Typen mit
-`match` auswertet, braucht einen Zweig für `'user'`; die Plugin-API ändert sich dadurch nicht. `create()` und
-`update()` prüfen einen geänderten Wert: Es muss ein vorhandener Benutzer sein, sonst gibt es einen Prüffehler. Die
-Rolle der App wird nicht verlangt, und ein unveränderter Wert eines inzwischen gelöschten Benutzers bleibt gültig.
+**Werte:** Felder vom Typ URL erwarten eine vollständige Adresse mit `https://` oder `http://`, Verknüpfungen den
+Schlüssel des verknüpften Datensatzes, Auswahllisten den gespeicherten Wert (nicht die Bezeichnung), Datum und Zeit
+einen Text wie `2026-11-15` bzw. `2026-11-15 10:30:00` oder ein Datumsobjekt. Berechnete Felder, fortlaufende Nummern
+und „Übernehmen aus“ setzt SAFT selbst; alle Änderungen landen im Änderungsprotokoll. **Benutzer-Felder** (Typ `user`,
+B-020) erwarten die Benutzer-ID als Ganzzahl (`$user->id`); in der Datenbank ist das eine Spalte `bigint` mit Index,
+ohne Fremdschlüssel, weil `users` auf der Hauptverbindung liegt und die Daten in `app_data`. Ist am Feld „Mit der
+anlegenden Person vorbelegen“ (Option `prefill_me`) eingeschaltet und das Feld beim Anlegen leer, setzt der Schreibweg
+(`WritePhases`, nach „Übernehmen aus“, vor `RecordSaving`) die angemeldete Person ein – auch bei `create()` aus einem
+Plugin; ohne angemeldete Person bleibt es leer. Wer Typen mit `match` auswertet, braucht einen Zweig für `'user'`; die
+Plugin-API ändert sich dadurch nicht. `create()` und `update()` prüfen einen geänderten Wert: Es muss ein vorhandener
+Benutzer sein, sonst gibt es einen Prüffehler. Die Rolle der App wird nicht verlangt, und ein unveränderter Wert eines
+inzwischen gelöschten Benutzers bleibt gültig.
 
 **Angebundene Tabellen** (Table-Connector) sind über die Schnittstelle nur lesbar.
 

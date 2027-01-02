@@ -487,7 +487,7 @@ You can switch it off at any time. For connected tables the same switch is in th
 | Label / column name | Display name and technical name. **Renaming keeps the data.** |
 | Description | Optional, per language, at most 500 characters: what the field means in the business when the label alone does not say it (e.g. "Date of payment, not of the receipt", the unit, the meaning of a status). It is shown in the form as help text below the field and goes to the AI assistants (help, tables, reports, app designer), to the developer context and into the app definition. Without records it is the only source from which an assistant maps a business term to the right field. |
 | Type | see [User guide, Appendix A](USER_GUIDE.md#appendix-a--field-types) |
-| Type settings | Length (text), digits (decimal), values (selection list), related table, display fields and separator (relation), file kinds, maximum size and number (file, see below) |
+| Type settings | Length (text, URL), link text (URL, see below), digits (decimal), values (selection list), related table, display fields and separator (relation), file kinds, maximum size and number (file, see below) |
 | Validation | Minimum/maximum length, minimum/maximum, email, URL; **Further checks** from plugins, e.g. AHV number or IBAN (only shown when a plugin offers validation rules for the field type; they apply when entering data, when importing and through the interface, empty values are not checked). If the plugin is later missing or resting, the check is skipped and shown as “not available” on the field |
 | Required | must be filled in; always shown in lists |
 | Unique | may only occur once (deleted records do not count) |
@@ -498,6 +498,14 @@ You can switch it off at any time. For connected tables the same switch is in th
 | Searchable | is included in the search |
 | Create index | speeds up sorting and filtering in large tables |
 | Show in table / Show in form | Default for lists and forms |
+
+**Web addresses (type URL):** The field only accepts complete addresses with `https://` or `http://` (500 characters by
+default) and shows them in lists, details, preview and reports as a link that opens in a new tab. With **Link text** a
+fixed text replaces the address, entered per language, e.g. "Open folder"; search, filters and export always use the
+address. Paths to drives and servers (`file://`, `\\server`, `C:\`), which a browser does not open, other kinds of
+addresses, spaces and addresses with a user name or password are rejected. The same check applies to imports, bulk edit
+and plugins. If the database contains another value all the same, it is shown as text, never as a link. The **URL**
+check of a text field only checks the format and shows no link; change such a field to the type *URL* for that.
 
 **Display fields of a relation:** Instead of the stored number, a relation shows fields of the related record – one
 or several, in the chosen order and joined with a **separator** (space, comma, dash, dot or slash), e.g. first and
@@ -673,6 +681,7 @@ supplied pattern into a workflow for this table (see [Supplied patterns](#suppli
 | Rename a field | at any time, data is kept; SAFT updates rules, runs and processes (see [Used in](#used-in)) |
 | Change the type | at any time if lossless (e.g. integer → decimal, text → multi-line text, date → date and time); multi-line → single-line text if all values fit the length; otherwise only if the column is empty |
 | Change the type to or from number sequence | from text, multi-line text, integer and choice also with values, if they are unique; back to text always; otherwise only if no record has a value in the field (including the recycle bin); see [Number sequences](#number-sequences) |
+| Change the type to URL | from text, if all values are complete web addresses and fit the length; otherwise the message gives the number and the first records affected. Only records that are not deleted are checked. Back to text always, if the length is sufficient |
 | Change the type to or from user | never, not even with an empty column; create a new field instead |
 | Text length | increase at any time, reduce only if all existing values fit the new length (otherwise the message says how many are too long) |
 | Switch on "Unique" | only if the existing data contains no duplicates |

@@ -19,6 +19,22 @@ return [
         'computed' => 'Berechnet',
         'number' => 'Nummernkreis',
         'user' => 'Benutzer',
+        'url' => 'URL (Link)',
+    ],
+    'url' => [
+        'open' => 'Adresse öffnen',
+        'open_record' => 'Datensatz öffnen',
+        'link_text' => 'Linktext',
+        'link_text_help' => 'Erscheint statt der Adresse, z. B. „Ordner öffnen“. Leer: die Adresse. Gesucht, gefiltert und exportiert wird immer die Adresse.',
+        'text_hint' => 'Für einen anklickbaren Link den Typ „URL (Link)“ wählen.',
+        'errors' => [
+            'local' => 'Pfade auf Laufwerke und Server (file://, \\\\server, C:\\) öffnet ein Browser nicht. Bitte eine Webadresse mit https:// angeben oder den Pfad in einem Textfeld speichern.',
+            'scheme' => 'Die Adresse muss mit https:// oder http:// beginnen.',
+            'spaces' => 'Die Adresse enthält Leerzeichen. Bitte den Link kopieren statt abtippen oder Leerzeichen als %20 schreiben.',
+            'credentials' => 'Die Adresse enthält Zugangsdaten (vor dem Zeichen @). Bitte ohne Benutzername und Passwort angeben.',
+            'invalid' => 'Keine gültige Webadresse.',
+            'existing' => '{1} „:name“: 1 Wert ist keine gültige Webadresse (Datensatz :ids) – bitte zuerst korrigieren.|[2,*] „:name“: :count Werte sind keine gültigen Webadressen (Datensätze :ids) – bitte zuerst korrigieren.',
+        ],
     ],
     'form' => [
         'table' => 'Tabelle',

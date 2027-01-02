@@ -43,6 +43,7 @@
    - [How do I show the values of a child table in one column per record?](#how-do-i-show-the-values-of-a-child-table-in-one-column-per-record)
 - [Fields and files](#fields-and-files)
    - [I cannot change a column to another type.](#i-cannot-change-a-column-to-another-type)
+   - [A folder path or an address is rejected.](#a-folder-path-or-an-address-is-rejected)
    - [A file cannot be uploaded.](#a-file-cannot-be-uploaded)
    - [A table is missing from the choice for a relation.](#a-table-is-missing-from-the-choice-for-a-relation)
    - [I cannot remove a document from a file field.](#i-cannot-remove-a-document-from-a-file-field)
@@ -319,6 +320,13 @@ table as the base table for that. See [User guide 4.9](USER_GUIDE.md#49-reports)
 
 The change would alter existing data. It is only possible with an empty column or for lossless type changes (see
 [Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer)).
+
+### A folder path or an address is rejected.
+
+A field of type *URL* only accepts complete web addresses that start with `https://` or `http://`. For security reasons a
+browser does not open paths such as `\\server\projects` or `C:\Projects`. If the folder is in SharePoint or a similar
+storage, copy the link there. If there is only the path, store it in a text field and open it in the file explorer. See
+[User guide, Appendix A](USER_GUIDE.md#appendix-a--field-types).
 
 ### A file cannot be uploaded.
 

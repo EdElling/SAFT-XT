@@ -43,6 +43,7 @@
    - [Comment afficher les valeurs d’une table enfant dans une colonne par enregistrement ?](#comment-afficher-les-valeurs-dune-table-enfant-dans-une-colonne-par-enregistrement-)
 - [Champs et fichiers](#champs-et-fichiers)
    - [Je ne peux pas changer le type d’une colonne.](#je-ne-peux-pas-changer-le-type-dune-colonne)
+   - [Un chemin de dossier ou une adresse est refusé.](#un-chemin-de-dossier-ou-une-adresse-est-refusé)
    - [Un fichier ne se téléverse pas.](#un-fichier-ne-se-téléverse-pas)
    - [Une table manque dans le choix d’une liaison.](#une-table-manque-dans-le-choix-dune-liaison)
    - [Je ne peux pas retirer un document d’un champ de fichiers.](#je-ne-peux-pas-retirer-un-document-dun-champ-de-fichiers)
@@ -335,6 +336,13 @@ d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports).
 
 Le changement modifierait des données existantes. Il n’est possible que si la colonne est vide ou si le changement de
 type se fait sans perte (voir [Guide d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables)).
+
+### Un chemin de dossier ou une adresse est refusé.
+
+Un champ de type *URL* n’accepte que des adresses web complètes commençant par `https://` ou `http://`. Pour des raisons de
+sécurité, un navigateur n’ouvre pas les chemins comme `\\serveur\projets` ou `C:\Projets`. Si le dossier se trouve dans
+SharePoint ou un stockage semblable, copiez-y le lien. S’il n’existe que le chemin, enregistrez-le dans un champ de texte et
+ouvrez-le dans l’explorateur de fichiers. Voir [Guide utilisateur, annexe A](USER_GUIDE.fr.md#annexe-a--types-de-champs).
 
 ### Un fichier ne se téléverse pas.
 

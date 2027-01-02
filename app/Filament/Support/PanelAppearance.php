@@ -172,6 +172,13 @@ final class PanelAppearance
             .'.dark .saft-file-thumb{border-color:var(--gray-700)}'
             .'.saft-file-link{display:inline-flex;align-items:center;gap:.25rem;color:var(--primary-600)}.dark .saft-file-link{color:var(--primary-400)}'
             .'.saft-file-link:hover{text-decoration:underline}.saft-file-icon{width:1rem;height:1rem;flex-shrink:0}'
+            // URL (B-254): Link in Details und Auswertungen; in Listen höchstens so breit, dass fixierte Spalten Platz lassen.
+            .'.saft-url-link{color:var(--primary-600);text-decoration:underline;text-underline-offset:2px}.dark .saft-url-link{color:var(--primary-400)}'
+            .'.saft-url-cell{max-width:min(24rem,50vw)}.saft-url-cell .fi-ta-text-item{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+            .'.fi-ta-col-has-column-url:is(:hover,:focus-visible) .saft-url-cell{text-decoration:underline}'
+            // Lange Adressen ohne Trennstelle brechen im Tooltip um, statt aus dem Kasten und der Seite zu laufen.
+            .'.tippy-content{overflow-wrap:anywhere}'
+            .'.saft-url-record{display:inline-block;width:1rem;height:1rem;vertical-align:-.15em;color:var(--gray-500)}'
             .'.saft-app-switcher{display:inline-flex;align-items:center;gap:.5rem;padding:.375rem .625rem;border-radius:.5rem;font-size:.875rem;font-weight:600;color:var(--gray-700);border:1px solid var(--gray-200);background:#fff;max-width:24rem}'
             .'.dark .saft-app-switcher{color:var(--gray-200);border-color:var(--gray-700);background:var(--gray-900)}'
             .'.saft-app-switcher:hover{background:var(--gray-50)}.dark .saft-app-switcher:hover{background:var(--gray-800)}'

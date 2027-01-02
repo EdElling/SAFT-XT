@@ -30,6 +30,7 @@ use App\DynamicData\Rules\TableRuleNormalizer;
 use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
+use App\DynamicData\Ui\UrlLink;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\Database\DatabaseErrorClassifier;
 use App\Exceptions\Database\DatabaseErrorType;
@@ -44,6 +45,7 @@ use App\Plugins\PluginDependencies;
 use App\Processes\ProcessUsages;
 use App\Support\AppLocale;
 use App\Support\Translations;
+use App\Support\WebAddress;
 use App\Work\Types\RecomputeWork;
 use App\Work\WorkService;
 use Closure;
@@ -332,6 +334,14 @@ final class DynamicSchemaService
             if (is_array($before)) {
                 $new['options']['options'][$index]['label'] = Translations::merge($before, (array) $option['label']);
             }
+        }
+
+        // Linktext eines Felds vom Typ URL (B-254): dieselbe Regel.
+        $linkText = $field->optionsArray()[UrlLink::TEXT_OPTION] ?? null;
+
+        if ($new['type'] === FieldType::Url && is_array($linkText)
+            && ($merged = Translations::merge($linkText, (array) ($new['options'][UrlLink::TEXT_OPTION] ?? []))) !== []) {
+            $new['options'][UrlLink::TEXT_OPTION] = $merged;
         }
 
         return $new;
@@ -1264,6 +1274,11 @@ final class DynamicSchemaService
             default => false,
         };
 
+        // Umstellen auf URL (B-254): nur, wenn alle vorhandenen Werte sichere Adressen sind.
+        if ($safe !== false && $new['type'] === FieldType::Url && $field->type !== FieldType::Url) {
+            $this->assertWebAddresses($table, $field->name);
+        }
+
         if ($safe === null) {
             return 'none';
         }
@@ -1281,7 +1296,27 @@ final class DynamicSchemaService
             $this->fail(trans_choice('tables.errors.too_long', $count, ['name' => $field->name, 'count' => $count, 'length' => (int) $opt['length'], 'longest' => $longest]));
         }
 
-        $this->fail(__('tables.errors.type_change', ['name' => $field->name, 'from' => $from->label(), 'to' => $to->label()]));
+        $this->fail(__('tables.errors.type_change', ['name' => $field->name, 'from' => $from->label(), 'to' => $new['type'] === FieldType::Url ? FieldType::Url->label() : $to->label()]));
+    }
+
+    /** Nicht gelöschte Datensätze mit ungültiger Adresse: Meldung mit Anzahl und den ersten IDs. */
+    private function assertWebAddresses(CustomTable $table, string $column): void
+    {
+        $count = 0;
+        $ids = [];
+
+        foreach ($this->namespace->connection()->table($this->namespace->qualify($table->name))->whereNull('deleted_at')->whereNotNull($column)->select(['id', $column])->lazyById(1000) as $row) {
+            $value = (string) $row->{$column};
+
+            if ($value !== '' && WebAddress::href($value) === null) {
+                $count++;
+                $ids = count($ids) < 5 ? [...$ids, '#'.$row->id] : $ids;
+            }
+        }
+
+        if ($count > 0) {
+            $this->fail(trans_choice('tables.url.errors.existing', $count, ['name' => $column, 'count' => $count, 'ids' => implode(', ', $ids).($count > count($ids) ? ' …' : '')]));
+        }
     }
 
     /**
@@ -1391,7 +1426,7 @@ final class DynamicSchemaService
     {
         $max = $this->namespace->dialect()->maxIndexedStringLength();
 
-        if ($max !== null && $attributes['type'] === FieldType::String && ($attributes['is_unique'] || $attributes['is_sortable'])
+        if ($max !== null && in_array($attributes['type'], [FieldType::String, FieldType::Url], true) && ($attributes['is_unique'] || $attributes['is_sortable'])
             && (int) $attributes['options']['length'] > $max) {
             $this->fail(__('tables.errors.index_length', ['name' => $attributes['name'], 'max' => $max]));
         }

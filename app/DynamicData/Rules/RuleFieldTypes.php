@@ -40,7 +40,7 @@ final class RuleFieldTypes
             FieldType::Computed => self::group($type->valueType($options)),
             FieldType::Integer, FieldType::Decimal => self::NUMBER,
             FieldType::Date, FieldType::DateTime => self::DATE,
-            FieldType::String, FieldType::Select => self::TEXT,
+            FieldType::String, FieldType::Url, FieldType::Select => self::TEXT,
             FieldType::Boolean => self::BOOLEAN,
             default => null,
         };

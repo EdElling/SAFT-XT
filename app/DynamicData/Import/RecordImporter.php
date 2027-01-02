@@ -313,7 +313,7 @@ final class RecordImporter
         $options = $field->optionsArray();
 
         return match ($field->type) {
-            FieldType::String, FieldType::Text => $text,
+            FieldType::String, FieldType::Url, FieldType::Text => $text,
             FieldType::Integer => $this->integer($raw, $text),
             FieldType::Decimal => $this->decimal($raw, $text),
             FieldType::Boolean => $this->boolean($raw, $text),

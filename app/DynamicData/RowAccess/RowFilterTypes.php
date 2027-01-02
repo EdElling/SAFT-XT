@@ -76,7 +76,7 @@ final class RowFilterTypes
             FieldType::Boolean => self::BOOLEAN,
             FieldType::Relation => self::RELATION,
             FieldType::User => self::PERSON,
-            FieldType::String, FieldType::Number => self::TEXT,
+            FieldType::String, FieldType::Number, FieldType::Url => self::TEXT,
             FieldType::File => $computed ? self::FILE : null,
             default => null,
         };

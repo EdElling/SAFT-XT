@@ -503,16 +503,17 @@ table's rules. Violations throw an `Illuminate\Validation\ValidationException` w
 deliberately no way to bypass the rules: if a plugin must write values the rules forbid, adapt the rules in the table
 designer. Unknown and computed fields are rejected.
 
-**Values:** relations expect the key of the linked record, select lists the stored value (not the label), date and time
-a text such as `2026-11-15` or `2026-11-15 10:30:00` or a date object. SAFT sets computed fields, sequences and “copy
-from” itself; all changes go to the activity log. **User fields** (type `user`, B-020) expect the user ID as an integer (`$user->id`); in
-the database this is a `bigint` column with an index and no foreign key, because `users` lives on the main connection
-and the data in `app_data`. If “Prefill with the creating user” (option `prefill_me`) is on and the field is empty on
-create, the write path (`WritePhases`, after “copy from”, before `RecordSaving`) fills in the signed-in person – also
-for `create()` from a plugin; without a signed-in person it stays empty. Code that evaluates types with `match` needs a
-branch for `'user'`; the plugin API does not change. `create()` and `update()` check a changed value: it must be an
-existing user, otherwise there is a validation error. The role in the app is not required, and an unchanged value of a
-user deleted in the meantime stays valid.
+**Values:** fields of type URL expect a complete address with `https://` or `http://`, relations the key of the linked
+record, select lists the stored value (not the label), date and time a text such as `2026-11-15` or `2026-11-15
+10:30:00` or a date object. SAFT sets computed fields, sequences and “copy from” itself; all changes go to the activity
+log. **User fields** (type `user`, B-020) expect the user ID as an integer (`$user->id`); in the database this is a
+`bigint` column with an index and no foreign key, because `users` lives on the main connection and the data in
+`app_data`. If “Prefill with the creating user” (option `prefill_me`) is on and the field is empty on create, the write
+path (`WritePhases`, after “copy from”, before `RecordSaving`) fills in the signed-in person – also for `create()` from
+a plugin; without a signed-in person it stays empty. Code that evaluates types with `match` needs a branch for
+`'user'`; the plugin API does not change. `create()` and `update()` check a changed value: it must be an existing user,
+otherwise there is a validation error. The role in the app is not required, and an unchanged value of a user deleted in
+the meantime stays valid.
 
 **Connected tables** (table connector) are read-only through the interface.
 

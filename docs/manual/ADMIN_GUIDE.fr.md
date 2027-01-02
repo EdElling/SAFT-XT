@@ -531,7 +531,7 @@ tout moment. Pour les tables connectées, le même interrupteur se trouve dans l
 | Libellé / nom de colonne | affichage ou nom technique. **Renommer conserve les données.** |
 | Description | Facultative, par langue, 500 caractères au plus : ce que le champ signifie pour le métier lorsque le libellé seul ne le dit pas (p. ex. « Date du paiement, pas du justificatif », l’unité, la signification d’un statut). Elle s’affiche dans le formulaire comme texte d’aide sous le champ et est transmise aux assistants IA (aide, tables, rapports, concepteur d’apps), au contexte de développement et à la définition d’app. Sans enregistrements, c’est la seule source qui permet à un assistant d’attribuer un terme métier au bon champ. |
 | Type | voir [Guide utilisateur, annexe A](USER_GUIDE.fr.md#annexe-a--types-de-champs) |
-| Réglages du type | longueur (texte), chiffres (nombre décimal), valeurs (liste de sélection), table cible, champs affichés et séparateur (liaison), types de fichiers, taille maximale et nombre (fichier, voir ci-dessous) |
+| Réglages du type | longueur (texte, URL), texte du lien (URL, voir ci-dessous), chiffres (nombre décimal), valeurs (liste de sélection), table cible, champs affichés et séparateur (liaison), types de fichiers, taille maximale et nombre (fichier, voir ci-dessous) |
 | Validation | longueur min./max., minimum/maximum, e-mail, URL ; **Contrôles supplémentaires** issus de plugins, p. ex. numéro AVS ou IBAN (affiché seulement si un plugin propose des règles pour le type de champ ; ils s’appliquent à la saisie, à l’importation et via l’interface, les valeurs vides ne sont pas contrôlées). Si le plugin manque ensuite ou est en veille, le contrôle est ignoré et indiqué « non disponible » sur le champ |
 | Valeur proposée à la création (nombre entier) | **Proposer le numéro suivant (valeur maximale + 1) :** dans la boîte « Nouvel enregistrement » figure la plus grande valeur existante + 1, qui reste modifiable ; si le champ reste vide, SAFT définit la valeur à l’enregistrement. Avec **Compter par** (une liaison, p. ex. *Commande*), le comptage se fait par enregistrement maître : sous une commande avec deux lignes, 3 est proposé ; dans la liste, la proposition apparaît dès que la commande est choisie. Les enregistrements supprimés ne comptent pas. |
 | Valeur proposée à la création (date, date et heure) | **Préremplir avec la date du jour** ou **Préremplir avec la date et l’heure actuelles :** dans la boîte de dialogue « Nouvel enregistrement », le champ affiche à l’ouverture la date (ou la date et l’heure à la minute) actuelle et reste modifiable. Lors de la modification, de l’import et via l’interface, SAFT ne remplit rien. Pas en même temps que « Reprendre de ». |
@@ -542,6 +542,16 @@ tout moment. Pour les tables connectées, le même interrupteur se trouve dans l
 | Consultable par la recherche | pris en compte par la recherche |
 | Créer un index | accélère le tri et le filtrage des grandes tables |
 | Afficher dans la table / dans le formulaire | présélection pour les listes et les formulaires |
+
+**Adresses web (type URL) :** le champ n’accepte que des adresses complètes avec `https://` ou `http://` (500
+caractères par défaut) et les affiche dans les listes, les détails, l’aperçu et les rapports comme un lien qui s’ouvre
+dans un nouvel onglet. Avec **Texte du lien**, un texte fixe remplace l’adresse, à saisir par langue, p. ex. « Ouvrir
+le dossier » ; la recherche, les filtres et l’export utilisent toujours l’adresse. Sont refusés les chemins vers des
+lecteurs et des serveurs (`file://`, `\\serveur`, `C:\`), qu’un navigateur n’ouvre pas, les autres types d’adresses,
+les espaces et les adresses contenant un nom d’utilisateur ou un mot de passe. Le même contrôle vaut à l’import, dans
+la modification groupée et pour les plugins. Si la base de données contient malgré tout une autre valeur, elle
+s’affiche comme texte, jamais comme lien. Le contrôle **URL** d’un champ texte ne vérifie que le format et n’affiche
+pas de lien ; passez pour cela le champ au type *URL*.
 
 **Champs affichés d’une liaison :** au lieu du numéro enregistré, une liaison affiche des champs de l’enregistrement
 lié – un ou plusieurs, dans l’ordre choisi et reliés par un **séparateur** (espace, virgule, tiret, point ou barre
@@ -735,6 +745,7 @@ deuxième endroit du menu ; le troisième fait d’un modèle fourni un workflow
 | Renommer un champ | à tout moment, les données sont conservées ; SAFT met à jour les règles, traitements et processus (voir [Utilisée dans](#utilisée-dans)) |
 | Changer le type | sans perte à tout moment (p. ex. nombre entier → nombre décimal, texte → texte sur plusieurs lignes, date → date et heure) ; texte sur plusieurs lignes → sur une ligne si toutes les valeurs tiennent dans la longueur ; sinon uniquement si la colonne est vide |
 | Changer le type vers ou depuis une plage de numéros | depuis texte, texte multiligne, nombre entier et choix même avec des valeurs, si elles sont uniques ; retour au texte toujours ; sinon uniquement si aucun enregistrement n’a de valeur dans le champ (corbeille comprise) ; voir [Plages de numéros](#plages-de-numéros) |
+| Changer le type vers URL | depuis texte, si toutes les valeurs sont des adresses web complètes et tiennent dans la longueur ; sinon le message indique leur nombre et les premiers enregistrements concernés. Seuls les enregistrements non supprimés sont contrôlés. Retour au texte toujours, si la longueur suffit |
 | Changer le type vers ou depuis utilisateur | jamais, même avec une colonne vide ; créez un nouveau champ |
 | Longueur du texte | augmenter à tout moment, réduire uniquement si toutes les valeurs existantes tiennent dans la nouvelle longueur (sinon le message indique combien sont trop longues) |
 | Activer « Unique » | uniquement si les données existantes ne contiennent pas de doublons |

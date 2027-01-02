@@ -87,7 +87,7 @@ final class RestorePlan
                     'intra' => $target !== null && isset($restored[$target]),
                     'number' => $field->type === FieldType::Number,
                     'unique' => (bool) $field->is_unique,
-                    'length' => $field->type === FieldType::String ? (int) ($field->optionsArray()['length'] ?? 255) : null,
+                    'length' => in_array($field->type, [FieldType::String, FieldType::Url], true) ? (int) ($field->optionsArray()['length'] ?? 255) : null,
                 ];
 
                 if ($field->name !== $column['name']) {
@@ -171,7 +171,7 @@ final class RestorePlan
             FieldType::Date->value => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1,
             FieldType::DateTime->value => is_string($value) && strtotime(str_replace('T', ' ', $value)) !== false,
             FieldType::File->value => is_array($value) || (is_string($value) && is_array(json_decode($value, true))),
-            FieldType::String->value => is_scalar($value) && mb_strlen((string) $value) <= (int) ($column['length'] ?? 255),
+            FieldType::String->value, FieldType::Url->value => is_scalar($value) && mb_strlen((string) $value) <= (int) ($column['length'] ?? 255),
             default => is_scalar($value),
         };
     }

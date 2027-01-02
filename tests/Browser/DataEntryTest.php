@@ -511,4 +511,32 @@ class DataEntryTest extends DuskTestCase
         DynamicRecord::forget('kurse');
         $this->assertSame((int) $lea->id, (int) DynamicRecord::forTableName('kurse')->newQuery()->where('titel', 'Klavier')->value('lehrperson'));
     }
+
+    /** EIN-25: Webadresse erfassen (B-254) – Pfad und fremdes Schema abgewiesen, Symbol zum Öffnen nur bei gültiger Adresse. */
+    public function test_web_address_is_checked_and_can_be_opened_from_the_form(): void
+    {
+        $table = app(DynamicSchemaService::class)->createTable(['name' => 'vorhaben', 'label' => 'Vorhaben'], [
+            ['name' => 'titel', 'label' => 'Titel', 'type' => 'string'],
+            ['name' => 'ordner', 'label' => 'Ordner', 'type' => 'url'],
+        ]);
+
+        $this->browse(function (Browser $browser) use ($table): void {
+            $open = '.fi-modal-window a[href^="https://intranet.example"]';
+            $this->login($browser, 'admin@example.com')->visit('/admin/data/vorhaben')->waitForText('Neuer Datensatz', 15);
+            $this->clickVisibleButton($browser, 'Neuer Datensatz')->waitFor($this->input('ordner'), 15)
+                ->type($this->input('titel'), 'Umbau')
+                ->type($this->input('ordner'), '\\\\server\\projekte');
+            $this->submit($browser)->waitForText('Pfade auf Laufwerke und Server', 15)->assertMissing($open);
+
+            $browser->clear($this->input('ordner'))->type($this->input('ordner'), 'javascript:alert(1)');
+            $this->submit($browser)->waitForText('Die Adresse muss mit https:// oder http:// beginnen.', 15)->assertMissing($open);
+            $this->assertSame(0, DynamicRecord::forTable($table)->newQuery()->count());
+
+            $browser->clear($this->input('ordner'))->type($this->input('ordner'), 'https://intranet.example/projekte')
+                ->keys($this->input('ordner'), '{tab}')
+                ->waitFor($open, 15);
+            $this->submit($browser)->waitUntilMissing($this->input('ordner'), 15);
+            $this->assertSame('https://intranet.example/projekte', DynamicRecord::forTable($table)->newQuery()->value('ordner'));
+        });
+    }
 }

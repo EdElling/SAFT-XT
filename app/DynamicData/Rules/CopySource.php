@@ -48,8 +48,9 @@ final class CopySource
             FieldType::Integer, FieldType::Decimal => in_array($source, [FieldType::Integer, FieldType::Decimal], true),
             FieldType::Date, FieldType::DateTime => in_array($source, [FieldType::Date, FieldType::DateTime], true),
             FieldType::Boolean => $source === FieldType::Boolean,
-            FieldType::String => in_array($source, [FieldType::String, FieldType::Select], true),
-            FieldType::Text => in_array($source, [FieldType::String, FieldType::Select, FieldType::Text], true),
+            FieldType::String => in_array($source, [FieldType::String, FieldType::Url, FieldType::Select], true),
+            FieldType::Text => in_array($source, [FieldType::String, FieldType::Url, FieldType::Select, FieldType::Text], true),
+            FieldType::Url => $source === FieldType::Url,
             FieldType::Select => $source === FieldType::Select,
             // Benutzer nur aus einem Benutzer-Feld (z. B. Auftrag ← Kunde → Verantwortlich), nie aus einer Zahl.
             FieldType::User => $source === FieldType::User,

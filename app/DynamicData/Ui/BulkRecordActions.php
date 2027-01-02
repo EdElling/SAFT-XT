@@ -283,7 +283,7 @@ final class BulkRecordActions
             $isOn = static fn (Get $get): bool => (bool) $get('on');
             $op = static fn (Get $get): string => (string) ($get('op') ?? $ops[0]);
             $shows = static fn (string $which): \Closure => static fn (Get $get): bool => $isOn($get) && $op($get) === $which;
-            $text = in_array($field->type, [FieldType::String, FieldType::Text, FieldType::Integer, FieldType::Decimal], true);
+            $text = in_array($field->type, [FieldType::String, FieldType::Url, FieldType::Text, FieldType::Integer, FieldType::Decimal], true);
 
             $rows[] = Group::make([
                 Checkbox::make('on')->label($field->label)->live(),

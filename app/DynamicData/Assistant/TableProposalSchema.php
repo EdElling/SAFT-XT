@@ -21,7 +21,7 @@ final class TableProposalSchema
      * Felder mit Ergebnis Datum bzw. Datum und Uhrzeit (B-206) sind aus demselben Grund zwei weitere Werte des Typs
      * statt einer Eigenschaft „result“ (COMPUTED_RESULTS).
      */
-    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'select', 'relation', 'file', 'computed', 'number', 'user', 'computed_date', 'computed_datetime'];
+    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'select', 'relation', 'file', 'computed', 'number', 'user', 'url', 'computed_date', 'computed_datetime'];
 
     /** Typ im Vorschlag => Ergebnisart eines berechneten Felds (B-206); im Formular sind beide der Typ „computed“. */
     public const array COMPUTED_RESULTS = ['computed_date' => 'date', 'computed_datetime' => 'datetime'];
@@ -99,6 +99,8 @@ final class TableProposalSchema
 
         $options = match ($type) {
             'string' => ['length' => is_int($field['length'] ?? null) && $field['length'] > 0 ? $field['length'] : 255],
+            // URL (B-254) ohne Linktext: keine weitere Eigenschaft wegen der Grenze der Grammatik.
+            'url' => ['length' => is_int($field['length'] ?? null) && $field['length'] > 0 ? $field['length'] : FieldDefinitionNormalizer::URL_LENGTH],
             // Genauigkeit 0 = Vorgabe 12,2; mit Genauigkeit gilt die angegebene Zahl der Nachkommastellen (auch 0).
             'decimal' => is_int($field['precision'] ?? null) && $field['precision'] > 0
                 ? ['precision' => $field['precision'], 'scale' => is_int($field['scale'] ?? null) ? $field['scale'] : 2]

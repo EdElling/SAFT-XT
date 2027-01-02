@@ -43,6 +43,7 @@
    - [Come mostro i valori di una tabella figlia in una colonna per record?](#come-mostro-i-valori-di-una-tabella-figlia-in-una-colonna-per-record)
 - [Campi e file](#campi-e-file)
    - [Non riesco a cambiare il tipo di una colonna.](#non-riesco-a-cambiare-il-tipo-di-una-colonna)
+   - [Un percorso di cartella o un indirizzo viene rifiutato.](#un-percorso-di-cartella-o-un-indirizzo-viene-rifiutato)
    - [Un file non si riesce a caricare.](#un-file-non-si-riesce-a-caricare)
    - [In un collegamento manca una tabella nella scelta.](#in-un-collegamento-manca-una-tabella-nella-scelta)
    - [Non riesco a rimuovere un documento da un campo file.](#non-riesco-a-rimuovere-un-documento-da-un-campo-file)
@@ -325,6 +326,13 @@ questi valori non è possibile; per farlo scelga la tabella figlia come tabella 
 
 Il cambio modificherebbe dati esistenti. È possibile solo con la colonna vuota o per cambi di tipo senza perdita di
 dati (vedere [Guida all’amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle)).
+
+### Un percorso di cartella o un indirizzo viene rifiutato.
+
+Un campo di tipo *URL* accetta solo indirizzi web completi che iniziano con `https://` o `http://`. Per motivi di sicurezza un
+browser non apre percorsi come `\\server\progetti` o `C:\Progetti`. Se la cartella si trova in SharePoint o in un archivio
+simile, copiate lì il link. Se esiste solo il percorso, salvatelo in un campo di testo e apritelo in Esplora file. Vedere
+[Guida utente, allegato A](USER_GUIDE.it.md#allegato-a--tipi-di-campo).
 
 ### Un file non si riesce a caricare.
 

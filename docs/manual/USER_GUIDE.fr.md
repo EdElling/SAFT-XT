@@ -508,6 +508,10 @@ page actuelle** :
 - Sans droit de lecture sur la table liée, la valeur n’est pas cliquable.
 - Si l’enregistrement lié est supprimé, la fenêtre l’indique clairement.
 
+**Adresses web :** les champs de type *URL* sont eux aussi cliquables dans les listes, les détails, l’aperçu et les
+rapports. Ils ouvrent l’adresse dans un nouvel onglet ; SAFT reste ouvert sans changement, ligne sélectionnée comprise.
+Lors de la modification, le symbole à droite dans le champ ouvre l’adresse saisie, tant qu’elle est valide.
+
 ### 4.6 Règles de contrôle à la saisie
 
 Sous certains champs figure un **texte d’aide** en petits caractères, p. ex. « Date du paiement, pas du
@@ -520,7 +524,7 @@ sont affichées au champ concerné :
 |---|---|
 | Champ obligatoire | « Le champ Titre est obligatoire. » |
 | Longueur / plage de valeurs | nombre maximal de caractères, minimum, maximum |
-| E-mail / URL | le format est contrôlé |
+| E-mail / URL | le format est contrôlé ; un champ de type *URL* n’accepte que des adresses web avec `https://` ou `http://`, pas de chemins vers des lecteurs ou des serveurs |
 | Unique | « … est déjà utilisé » (les enregistrements supprimés ne comptent pas) |
 | Liste de sélection | uniquement les valeurs prédéfinies |
 | Liaison | uniquement des enregistrements existants et non supprimés |
@@ -1613,6 +1617,7 @@ tout le groupe.
 |---|---|---|
 | Texte (une ligne) | Entreprise, numéro d’article | longueur maximale réglable ; contrôle facultatif d’e-mail ou d’URL |
 | Texte (plusieurs lignes) | Remarque | |
+| URL (lien) | Dossier de projet, site web | adresse web complète avec `https://` ou `http://`, contrôlée à l’enregistrement ; s’affiche comme un lien qui s’ouvre dans un nouvel onglet, au besoin avec un texte fixe (p. ex. « Ouvrir le dossier »). Les listes abrègent les longues adresses, l’adresse entière figure dans l’infobulle et dans les détails. La recherche, les filtres, le tri et l’export utilisent l’adresse, pas le texte du lien |
 | Nombre entier | Stock, année | minimum/maximum ; désactiver **« Avec séparateur de milliers »** pour les années et les numéros (« 2024 » au lieu de « 2 024 ») – vaut pour les tableaux, les détails, les rapports et l’export. Désactivé automatiquement à l’import et pour les colonnes MySQL de type `YEAR` contenant des années |
 | Nombre décimal | Prix | nombre total de chiffres et décimales ; minimum/maximum |
 | Oui/Non | Actif | |

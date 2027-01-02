@@ -16,6 +16,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\User;
 use App\Processes\Rules\RuleRegistry;
+use App\Support\WebAddress;
 
 /**
  * Prüfungen eines Datensatzes einer Designer-Tabelle wie beim Erfassen – ausserhalb eines Formulars (Datenimport,
@@ -142,6 +143,10 @@ final class RecordChecker
 
             if (($rules['url'] ?? false) && filter_var($value, FILTER_VALIDATE_URL) === false) {
                 $problems[] = [$field, __('import.records.not_url')];
+            }
+
+            if ($field->type === FieldType::Url && ($message = WebAddress::message($value)) !== null) {
+                $problems[] = [$field, $message];
             }
 
             foreach (app(FieldRuleCheck::class)->messages($field, $value) as $message) {

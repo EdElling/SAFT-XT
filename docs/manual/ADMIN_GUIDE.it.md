@@ -512,7 +512,7 @@ interruttore si trova nel modulo del collegamento.
 | Etichetta / nome della colonna | visualizzazione o nome tecnico. **Rinominare conserva i dati.** |
 | Descrizione | Facoltativa, per lingua, al massimo 500 caratteri: che cosa significa il campo per l’attività quando l’etichetta da sola non lo dice (ad es. «Data del pagamento, non del giustificativo», l’unità, il significato di uno stato). Appare nel modulo come testo d’aiuto sotto il campo e viene trasmessa agli assistenti IA (aiuto, tabelle, report, designer di app), al contesto di sviluppo e alla definizione dell’app. Senza record è l’unica fonte da cui un assistente attribuisce un termine specialistico al campo giusto. |
 | Tipo | vedere [Guida utente, allegato A](USER_GUIDE.it.md#allegato-a--tipi-di-campo) |
-| Impostazioni del tipo | lunghezza (testo), cifre (numero decimale), valori (elenco di selezione), tabella di destinazione, campi visualizzati e separatore (collegamento), tipi di file, dimensione massima e numero (file, vedi sotto) |
+| Impostazioni del tipo | lunghezza (testo, URL), testo del link (URL, vedi sotto), cifre (numero decimale), valori (elenco di selezione), tabella di destinazione, campi visualizzati e separatore (collegamento), tipi di file, dimensione massima e numero (file, vedi sotto) |
 | Validazione | lunghezza min./max., minimo/massimo, e-mail, URL; **Ulteriori verifiche** dei plugin, p. es. numero AVS o IBAN (compare solo se un plugin offre regole per il tipo di campo; valgono nell’inserimento, nell’importazione e tramite l’interfaccia, i valori vuoti non vengono verificati). Se in seguito il plugin manca o è sospeso, la verifica viene ignorata e indicata come «non disponibile» sul campo |
 | Valore proposto alla creazione (numero intero) | **Proponi il numero successivo (valore massimo + 1):** nella finestra «Nuovo record» compare il valore più alto esistente + 1, che resta modificabile; se il campo resta vuoto, SAFT imposta il valore al salvataggio. Con **Conta per** (un collegamento, ad es. *Ordine*) si conta per record master: sotto un ordine con due righe viene proposto 3; nell’elenco la proposta compare appena l’ordine è scelto. I record eliminati non contano. |
 | Valore proposto alla creazione (data, data e ora) | **Precompilare con la data odierna** o **Precompilare con data e ora attuali:** nella finestra «Nuovo record» il campo mostra all’apertura la data (o data e ora al minuto) attuale e resta modificabile. In modifica, importazione e tramite l’interfaccia SAFT non imposta nulla. Non insieme a «Riprendi da». |
@@ -523,6 +523,15 @@ interruttore si trova nel modulo del collegamento.
 | Ricercabile | viene considerato dalla ricerca |
 | Crea indice | accelera ordinamento e filtri nelle tabelle grandi |
 | Mostra nella tabella / nel modulo | preimpostazione per elenchi e moduli |
+
+**Indirizzi web (tipo URL):** il campo accetta solo indirizzi completi con `https://` o `http://` (500 caratteri come
+valore predefinito) e li mostra in elenchi, dettagli, anteprima e report come link che si apre in una nuova scheda. Con
+**Testo del link** un testo fisso sostituisce l’indirizzo, da inserire per lingua, ad es. «Aprire la cartella»;
+ricerca, filtri ed esportazione usano sempre l’indirizzo. Vengono rifiutati i percorsi verso unità e server (`file://`,
+`\\server`, `C:\`), che un browser non apre, altri tipi di indirizzi, gli spazi e gli indirizzi con nome utente o
+password. Lo stesso controllo vale nell’importazione, nella modifica multipla e per i plugin. Se nella banca dati si
+trova comunque un altro valore, appare come testo, mai come link. La verifica **URL** di un campo di testo controlla
+solo il formato e non mostra alcun link; per questo impostate il campo sul tipo *URL*.
 
 **Campi visualizzati di un collegamento:** invece del numero salvato, un collegamento mostra campi del record
 collegato – uno o più, nell’ordine scelto e uniti da un **separatore** (spazio, virgola, trattino, punto o barra), ad
@@ -709,6 +718,7 @@ terzo trasforma un modello fornito in un workflow per questa tabella (vedi [Mode
 | Rinominare un campo | in qualsiasi momento, i dati restano; SAFT aggiorna regole, elaborazioni e processi (vedi [Usata in](#usata-in)) |
 | Cambiare il tipo | senza perdita di dati in qualsiasi momento (ad es. numero intero → numero decimale, testo → testo su più righe, data → data e ora); testo su più righe → su una riga se tutti i valori stanno nella lunghezza; altrimenti solo se la colonna è vuota |
 | Cambiare il tipo verso o da intervallo di numerazione | da testo, testo su più righe, numero intero e scelta anche con valori, se sono univoci; ritorno a testo sempre; altrimenti solo se nessun record ha un valore nel campo (cestino compreso); vedere [Intervalli di numerazione](#intervalli-di-numerazione) |
+| Cambiare il tipo in URL | da testo, se tutti i valori sono indirizzi web completi e stanno nella lunghezza; altrimenti il messaggio indica quanti non lo sono e i primi record interessati. Vengono controllati solo i record non eliminati. Ritorno a testo sempre, se la lunghezza basta |
 | Cambiare il tipo verso o da utente | mai, nemmeno con la colonna vuota; create un nuovo campo |
 | Lunghezza del testo | aumentare in qualsiasi momento, ridurre solo se tutti i valori esistenti stanno nella nuova lunghezza (altrimenti il messaggio indica quanti sono troppo lunghi) |
 | Attivare «Univoco» | solo se i dati esistenti non contengono duplicati |

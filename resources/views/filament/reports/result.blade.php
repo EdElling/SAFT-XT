@@ -254,7 +254,7 @@
                         @foreach ($cross->rows as $row)
                             <tr>
                                 @foreach ($cross->rowColumns as $i => $column)
-                                    <td>{{ $formatter->format($row['keys'][$i], $column) }}</td>
+                                    <td>{{ $column->link($row['keys'][$i]) ?? $formatter->format($row['keys'][$i], $column) }}</td>
                                 @endforeach
                                 @foreach ($cross->columnValues as $value)
                                     @foreach ($cross->measures as $measure)
@@ -270,6 +270,8 @@
                 <p class="note">{{ __('reports.ui.columns_truncated', ['max' => config('reports.max_crosstab_columns')]) }}</p>
             @endif
         @else
+            {{-- Der Link zum Datensatz steht in der ersten Spalte ohne Adresse (B-254); gibt es keine, als Symbol vor der ersten. --}}
+            @php($recordColumn = collect($result->columns)->search(fn ($column): bool => ! $column->isUrl()))
             <div class="saft-report-scroll">
                 <table data-report-table>
                     <thead>
@@ -296,7 +298,16 @@
                             @php($url = $links[$rowIndex] ?? null)
                             <tr @if ($url) data-record-link x-data x-on:click="if (! $event.target.closest('a, button')) window.location.href = @js($url)" @endif>
                                 @foreach ($result->columns as $columnIndex => $column)
-                                    <td @class(['num' => $column->isNumeric()])>@if ($url && $columnIndex === 0)<a href="{{ $url }}" class="record-link">{{ $formatter->format($row[$column->key], $column) ?: '…' }}</a>@else{{ $formatter->format($row[$column->key], $column) }}@endif</td>
+                                    <td @class(['num' => $column->isNumeric()])>
+                                        @if ($url && $columnIndex === $recordColumn)
+                                            <a href="{{ $url }}" class="record-link">{{ $formatter->format($row[$column->key], $column) ?: '…' }}</a>
+                                        @else
+                                            @if ($url && $recordColumn === false && $columnIndex === 0)
+                                                <a href="{{ $url }}" class="record-link" title="{{ __('tables.url.open_record') }}" aria-label="{{ __('tables.url.open_record') }}">{{ svg('heroicon-m-document-text', 'saft-url-record') }}</a>
+                                            @endif
+                                            {{ $column->link($row[$column->key]) ?? $formatter->format($row[$column->key], $column) }}
+                                        @endif
+                                    </td>
                                 @endforeach
                             </tr>
                         @endforeach

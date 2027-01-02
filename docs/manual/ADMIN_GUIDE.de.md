@@ -509,7 +509,7 @@ können Sie ihn jederzeit. Bei angebundenen Tabellen steht derselbe Schalter im 
 | Bezeichnung / Spaltenname | Anzeige bzw. technischer Name. **Umbenennen behält die Daten.** |
 | Beschreibung | Optional, je Sprache, höchstens 500 Zeichen: was das Feld fachlich bedeutet, wenn die Bezeichnung allein es nicht sagt (z. B. „Datum der Zahlung, nicht des Belegs“, die Einheit, die Bedeutung eines Status). Sie steht im Formular als Hilfetext unter dem Feld und geht an die KI-Assistenten (Hilfe, Tabellen, Auswertungen, App-Designer), in den Entwickler-Kontext und in die App-Definition. Ohne Datensätze ist sie die einzige Quelle, aus der ein Assistent einen Fachbegriff dem richtigen Feld zuordnet. |
 | Typ | siehe [Anwenderhandbuch, Anhang A](USER_GUIDE.de.md#anhang-a--feldtypen) |
-| Typ-Einstellungen | Länge (Text), Stellen (Dezimalzahl), Werte (Auswahlliste), Zieltabelle, Anzeigefelder und Trennzeichen (Verknüpfung), Dateiarten, Höchstgrösse und Anzahl (Datei, siehe unten) |
+| Typ-Einstellungen | Länge (Text, URL), Linktext (URL, siehe unten), Stellen (Dezimalzahl), Werte (Auswahlliste), Zieltabelle, Anzeigefelder und Trennzeichen (Verknüpfung), Dateiarten, Höchstgrösse und Anzahl (Datei, siehe unten) |
 | Validierung | Mindest-/Höchstlänge, Minimum/Maximum, E-Mail, URL; **Weitere Prüfungen** aus Plugins, z. B. AHV-Nummer oder IBAN (erscheint nur, wenn ein Plugin Prüfregeln für den Feldtyp anbietet; sie gelten bei der Erfassung, beim Import und über die Schnittstelle, leere Werte werden nicht geprüft). Fehlt das Plugin später oder ruht es, wird die Prüfung übersprungen und beim Feld als „nicht verfügbar“ angezeigt |
 | Vorgabe beim Anlegen (Ganzzahl) | **Fortlaufend vorschlagen:** Im Dialog „Neuer Datensatz“ steht der höchste vorhandene Wert + 1 und bleibt änderbar; bleibt das Feld leer, setzt SAFT den Wert beim Speichern. Mit **Zählen je** (eine Verknüpfung, z. B. *Bestellung*) wird je Master-Datensatz gezählt: unter einer Bestellung mit zwei Positionen wird 3 vorgeschlagen; in der Liste erscheint der Vorschlag, sobald die Bestellung gewählt ist. Gelöschte Datensätze zählen nicht. |
 | Vorgabe beim Anlegen (Datum, Datum und Zeit) | **Mit dem heutigen Datum vorbelegen** bzw. **Mit aktuellem Datum und Uhrzeit vorbelegen:** Im Dialog „Neuer Datensatz“ steht beim Öffnen das aktuelle Datum (bzw. Datum und Uhrzeit auf die Minute) und bleibt änderbar. Beim Bearbeiten, beim Import und über die Schnittstelle setzt SAFT nichts. Nicht zusammen mit „Übernehmen aus“. |
@@ -520,6 +520,15 @@ können Sie ihn jederzeit. Bei angebundenen Tabellen steht derselbe Schalter im 
 | Durchsuchbar | wird von der Suche berücksichtigt |
 | Index anlegen | beschleunigt Sortieren und Filtern bei grossen Tabellen |
 | In Tabelle / Im Formular anzeigen | Voreinstellung für Listen und Formulare |
+
+**Webadressen (Typ URL):** Das Feld nimmt nur vollständige Adressen mit `https://` oder `http://` an (Vorgabe 500
+Zeichen) und zeigt sie in Listen, Details, Vorschau und Auswertungen als Link, der in einem neuen Tab öffnet. Mit
+**Linktext** steht statt der Adresse ein fester Text, je Sprache eingebbar, z. B. „Ordner öffnen“; gesucht, gefiltert
+und exportiert wird immer die Adresse. Abgewiesen werden Pfade auf Laufwerke und Server (`file://`, `\\server`, `C:\`),
+die ein Browser nicht öffnet, andere Arten von Adressen, Leerzeichen und Adressen mit Benutzername oder Passwort.
+Dieselbe Prüfung gilt beim Import, in der Sammeländerung und für Plugins. Steht in der Datenbank trotzdem ein anderer
+Wert, erscheint er als Text, nie als Link. Die Prüfung **URL** eines Textfelds prüft nur das Format und zeigt keinen
+Link; stellen Sie ein solches Feld dafür auf den Typ *URL* um.
 
 **Anzeigefelder einer Verknüpfung:** Statt der gespeicherten Nummer zeigt eine Verknüpfung Felder des verknüpften
 Datensatzes – eines oder mehrere, in der gewählten Reihenfolge und mit einem **Trennzeichen** (Leerzeichen, Komma,
@@ -705,6 +714,7 @@ erscheinen soll; die dritte macht aus einem mitgelieferten Muster einen Workflow
 | Feld umbenennen | jederzeit, Daten bleiben erhalten; Regeln, Läufe und Prozesse führt SAFT nach (siehe [Verwendet in](#verwendet-in)) |
 | Typ ändern | verlustfrei jederzeit (z. B. Ganzzahl → Dezimalzahl, Text → mehrzeiliger Text, Datum → Datum und Uhrzeit); mehrzeiliger → einzeiliger Text, wenn alle Werte in die Länge passen; sonst nur, wenn die Spalte leer ist |
 | Typ ändern zu oder von Nummernkreis | von Text, mehrzeiligem Text, Ganzzahl und Auswahl auch mit Werten, wenn sie eindeutig sind; zurück zu Text immer; sonst nur, wenn das Feld in keinem Datensatz einen Wert hat (auch nicht im Papierkorb); siehe [Nummernkreise](#nummernkreise) |
+| Typ ändern zu URL | von Text, wenn alle Werte vollständige Webadressen sind und in die Länge passen; sonst nennt die Meldung die Anzahl und die ersten betroffenen Datensätze. Geprüft werden nur nicht gelöschte Datensätze. Zurück zu Text immer, wenn die Länge reicht |
 | Typ ändern zu oder von Benutzer | nie, auch nicht bei leerer Spalte; legen Sie ein neues Feld an |
 | Textlänge | vergrössern jederzeit, verkleinern nur, wenn alle vorhandenen Werte in die neue Länge passen (sonst nennt die Meldung, wie viele zu lang sind) |
 | „Eindeutig“ einschalten | nur, wenn die vorhandenen Daten keine Duplikate enthalten |

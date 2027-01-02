@@ -309,7 +309,7 @@ final class ImportAnalyzer
     private function checkRowSize(array $columns): void
     {
         $bytes = array_sum(array_map(fn (ImportColumn $c): int => match ($c->type) {
-            FieldType::String => $c->options['length'] * 4 + 2,
+            FieldType::String, FieldType::Url => $c->options['length'] * 4 + 2,
             FieldType::Decimal => intdiv($c->options['precision'], 2) + 2,
             FieldType::Text => 12,
             FieldType::Boolean => 1,

@@ -748,6 +748,52 @@ class ListTest extends DuskTestCase
         });
     }
 
+    /** LIS-29: Webadressen als Link (B-254) – neuer Tab ohne Zeilenwahl, Linktext, Tooltip, unsicherer Altwert nur als Text. */
+    public function test_web_addresses_open_in_a_new_tab_and_unsafe_values_stay_text(): void
+    {
+        $table = app(DynamicSchemaService::class)->createTable(['name' => 'vorhaben', 'label' => 'Vorhaben'], [
+            ['name' => 'titel', 'label' => 'Titel', 'type' => 'string'],
+            ['name' => 'seite', 'label' => 'Seite', 'type' => 'url'],
+            ['name' => 'ordner', 'label' => 'Ordner', 'type' => 'url', 'options' => ['length' => 500, 'link_text' => ['de' => 'Ordner öffnen']]],
+        ]);
+        // Ziel ist die Anwendung selbst, der Test braucht kein Netz.
+        $target = rtrim((string) config('app.url'), '/').'/up?'.str_repeat('lang', 30);
+        DynamicRecord::forTable($table)->create(['titel' => 'Umbau', 'seite' => $target, 'ordner' => $target]);
+        $old = DynamicRecord::forTable($table)->create(['titel' => 'Altwert']);
+        $old->getConnection()->table($old->getTable())->where('id', $old->getKey())->update(['seite' => 'javascript:alert(1)', 'ordner' => 'javascript:alert(1)']);
+
+        $this->browse(function (Browser $browser) use ($target): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/vorhaben')->waitForText('Umbau', 15)
+                ->assertSee('Ordner öffnen')
+                ->assertSee('javascript:alert(1)');
+            $this->assertSame([], $browser->driver->findElements(WebDriverBy::cssSelector('a[href^="javascript:alert"]')));
+
+            $this->clickRow($browser, 'Altwert')->waitUsing(15, 100, fn (): bool => str_contains(implode('|', $this->selectedRows($browser)), 'Altwert'));
+
+            $link = WebDriverBy::xpath("//tr[contains(., 'Umbau')]//a[contains(., 'Ordner öffnen')]");
+            $this->assertSame($target, $browser->driver->findElement($link)->getAttribute('href'));
+            $browser->driver->action()->moveToElement($browser->driver->findElement(WebDriverBy::xpath("//tr[contains(., 'Umbau')]//a[contains(., 'Ordner öffnen')]//*[contains(@class, 'fi-ta-text-item')]")))->perform();
+            $browser->waitForTextIn('.tippy-content', $target, 10);
+            [$fits] = $browser->script("const box = document.querySelector('.tippy-content'); return box.scrollWidth <= box.clientWidth;");
+            $this->assertTrue($fits, 'Die Adresse läuft aus dem Tooltip');
+
+            $browser->driver->findElement($link)->click();
+            $browser->waitUsing(15, 100, static fn (): bool => count($browser->driver->getWindowHandles()) === 2);
+            [$first, $second] = $browser->driver->getWindowHandles();
+            $browser->driver->switchTo()->window($second);
+
+            try {
+                $browser->waitUsing(15, 100, static fn (): bool => $browser->driver->getCurrentURL() === $target);
+                $this->assertTrue($browser->driver->executeScript('return window.opener === null'));
+            } finally {
+                $browser->driver->close();
+                $browser->driver->switchTo()->window($first);
+            }
+
+            $this->assertStringContainsString('Altwert', implode('|', $this->selectedRows($browser)));
+        });
+    }
+
     /**
      * Um wie viele Pixel die ersten drei Spalten wandern, wenn die Tabelle um 300 Pixel scrollt (0 = fixiert).
      *

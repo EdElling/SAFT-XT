@@ -201,7 +201,7 @@ final readonly class TestDataAssistant
                     'description' => $f->getTranslation('description', $locale) ?: null,
                     'required' => $f->is_required ?: null,
                     'unique' => $f->is_unique ?: null,
-                    'max_length' => $rules['max_length'] ?? ($f->type === FieldType::String ? ($options['length'] ?? 255) : null),
+                    'max_length' => $rules['max_length'] ?? (in_array($f->type, [FieldType::String, FieldType::Url], true) ? ($options['length'] ?? 255) : null),
                     'min_length' => $rules['min_length'] ?? null,
                     'min' => $rules['min'] ?? null,
                     'max' => $rules['max'] ?? null,

@@ -43,6 +43,7 @@
    - [Wie zeige ich je Datensatz die Werte einer Kind-Tabelle in einer Spalte?](#wie-zeige-ich-je-datensatz-die-werte-einer-kind-tabelle-in-einer-spalte)
 - [Felder und Dateien](#felder-und-dateien)
    - [Ich kann eine Spalte nicht auf einen anderen Typ umstellen.](#ich-kann-eine-spalte-nicht-auf-einen-anderen-typ-umstellen)
+   - [Ein Ordnerpfad oder eine Adresse wird abgewiesen.](#ein-ordnerpfad-oder-eine-adresse-wird-abgewiesen)
    - [Eine Datei lässt sich nicht hochladen.](#eine-datei-lässt-sich-nicht-hochladen)
    - [Bei einer Verknüpfung fehlt eine Tabelle in der Auswahl.](#bei-einer-verknüpfung-fehlt-eine-tabelle-in-der-auswahl)
    - [Ich kann ein Dokument nicht aus einem Dateifeld entfernen.](#ich-kann-ein-dokument-nicht-aus-einem-dateifeld-entfernen)
@@ -328,6 +329,13 @@ gruppieren geht nicht; dafür die Kind-Tabelle als Grundtabelle wählen. Siehe [
 
 Die Umstellung würde vorhandene Daten verändern. Sie ist nur bei leerer Spalte oder für verlustfreie Typwechsel
 möglich (siehe [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer)).
+
+### Ein Ordnerpfad oder eine Adresse wird abgewiesen.
+
+Ein Feld vom Typ *URL* nimmt nur vollständige Webadressen an, die mit `https://` oder `http://` beginnen. Pfade wie
+`\\server\projekte` oder `C:\Projekte` öffnet ein Browser aus Sicherheitsgründen nicht. Liegt der Ordner in SharePoint oder
+einer ähnlichen Ablage, kopieren Sie dort den Link. Gibt es nur den Pfad, speichern Sie ihn in einem Textfeld und öffnen ihn
+im Datei-Explorer. Siehe [Anwenderhandbuch, Anhang A](USER_GUIDE.de.md#anhang-a--feldtypen).
 
 ### Eine Datei lässt sich nicht hochladen.
 

@@ -454,7 +454,7 @@ final class ChangePlanner
 
         $column = $model?->fields->firstWhere('name', (string) $local['name']);
 
-        if ($column instanceof CustomField && in_array($to, [FieldType::String->value, FieldType::Decimal->value, FieldType::Number->value], true) && ! self::same($options, $target)) {
+        if ($column instanceof CustomField && in_array($to, [FieldType::String->value, FieldType::Url->value, FieldType::Decimal->value, FieldType::Number->value], true) && ! self::same($options, $target)) {
             $problem = $this->service->fieldChangeProblem($column, ['options' => $target]);
 
             if ($problem !== null) {

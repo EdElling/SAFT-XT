@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Import;
 
+use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\DynamicData\Schema\FieldType;
 use DateTimeInterface;
 
@@ -41,8 +42,9 @@ final readonly class ImportColumn
             FieldType::Date => [FieldType::Date, FieldType::DateTime, FieldType::String, FieldType::Text],
             FieldType::DateTime => [FieldType::DateTime, FieldType::String, FieldType::Text],
             FieldType::Boolean => [FieldType::Boolean, FieldType::String, FieldType::Text],
-            FieldType::String => [FieldType::String, FieldType::Text],
-            default => [FieldType::Text],
+            FieldType::String => [FieldType::String, FieldType::Url, FieldType::Text],
+            // Lange Adressen erkennt die Analyse als mehrzeiligen Text.
+            default => [FieldType::Text, FieldType::Url],
         };
     }
 
@@ -56,6 +58,7 @@ final readonly class ImportColumn
         $options = match (true) {
             $type === $this->type => $this->options,
             $type === FieldType::String => ['length' => 255],
+            $type === FieldType::Url => ['length' => FieldDefinitionNormalizer::URL_LENGTH],
             $type === FieldType::Decimal => ['precision' => ImportValueParser::MAX_INTEGER_DIGITS + 2, 'scale' => 2],
             default => [],
         };
@@ -127,7 +130,7 @@ final readonly class ImportColumn
             'type' => $this->type->value,
             'options' => $this->options,
             'is_required' => false,
-            'is_searchable' => in_array($this->type, [FieldType::String, FieldType::Text], true),
+            'is_searchable' => in_array($this->type, [FieldType::String, FieldType::Url, FieldType::Text], true),
             'is_sortable' => $sortable && $this->type !== FieldType::Text,
         ];
     }

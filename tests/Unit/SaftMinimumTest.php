@@ -49,6 +49,7 @@ class SaftMinimumTest extends TestCase
             'Datensatz einer Aufgabe' => [$human(['kind' => 'approve', 'record' => 'param(r)']), 'task_record', '0.19.0'],
             'Datensatz eines To-dos' => [$automation(['steps' => [['id' => 't', 'block' => 'command', 'command' => 'task.create', 'record' => '@neu']]]), 'task_record', '0.19.0'],
             'Gruppen' => [['automation_groups' => [['key' => 'g']]], 'automation_groups', '0.19.0'],
+            'URL-Feld' => [['tables' => [['fields' => [['type' => 'url']]]]], 'url_fields', '0.20.0'],
             'Formular einer Ansicht' => [['menus' => [['target' => ['type' => 'data', 'table' => 't', 'columns' => [], 'form' => ['t.f'], 'read_only' => []]]]], 'view_form', '0.19.0'],
         ];
     }

@@ -4245,3 +4245,24 @@ durch Nr. n“ markiert.
      die Zeilenaktionen rechts werden nicht fixiert. Der Export bleibt unverändert. Eine Vorgabe je Menüeintrag ist B-314
      (EdElling/SAFT-XT-planung#318). Keine Migration, kein neues Recht, keine neue `.env`-Variable, keine neue Lesestelle,
      Plugin-API unverändert.
+123. **Webadressen sind ein eigener Feldtyp, der sich wie Text verhält** (02.01.2027, B-254,
+     EdElling/SAFT-XT-planung#231). Entschieden (Go und GUI-Abnahme 02.01.2027) und umgesetzt:
+     1. **Typ `url`, gespeichert als Text** (Vorgabe 500 Zeichen). `valueType()` ist Text wie beim Nummernkreis; Suche,
+        Filter, Sortierung, Formeln, Regeln, Zeilenrechte und Export behandeln die Adresse wie einzeiligen Text.
+     2. **Eine Stelle entscheidet, was ein Link ist:** `App\Support\WebAddress`. Erlaubt sind nur `http` und `https`;
+        abgewiesen werden lokale Pfade und Netzlaufwerke, andere Schemata, Leer-, Steuer- und unsichtbare Zeichen und
+        Adressen mit Zugangsdaten. `RecordChecker` und Formular benutzen dieselbe Prüfung und dieselben Meldungen.
+     3. **Die Ausgabe prüft jeden Wert erneut.** `UrlLink` baut den Link für alle Anzeigen; ein Wert, der an der Prüfung
+        vorbei gespeichert wurde, erscheint als Text, nie als Link.
+     4. **Der Linktext gehört zum Feld,** als `{sprache: text}` in `options.link_text` (Nr. 36). Er ist nur Anzeige; gesucht,
+        gefiltert und exportiert wird die Adresse.
+     5. **Umstellen von Text** nur, wenn alle Werte nicht gelöschter Datensätze sichere Adressen sind; sonst nennt die
+        Meldung Anzahl und Datensätze. Übernehmen in ein URL-Feld geht nur aus einem URL-Feld.
+     *Warum:* Ein Schalter „als Link anzeigen“ am Textfeld hätte die Anzeige von einer abschaltbaren Prüfung abhängig
+     gemacht. Die vorhandene Prüfung „URL“ am Textfeld lässt mehr Schemata zu und ist für die Ausgabe als Link zu schwach;
+     sie bleibt unverändert, damit gespeicherte Werte gültig bleiben.
+     *Folge:* In Auswertungen führt die erste Spalte, die keine Adresse ist, zum Datensatz; gibt es keine, steht ein
+     eigenes Symbol davor. App-Pakete mit einem solchen Feld verlangen SAFT 0.20.0 (Nr. 109). Angebundene Tabellen sind
+     B-315 (EdElling/SAFT-XT-planung#319). Keine Migration, kein neues Recht, keine neue `.env`-Variable; eine neue
+     begründete Lesestelle (Prüfung beim Umstellen). Plugin-API unverändert: Prüfregeln aus Plugins
+     (`FieldRule::TYPES`) gibt es für den Typ nicht.

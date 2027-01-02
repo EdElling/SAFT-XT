@@ -256,8 +256,8 @@ final class DynamicTableBuilder
                         ]))),
                     // Zahlen und Datumswerte mit Vergleichsoperator wie in den Auswertungen (B-208).
                     FieldType::Integer, FieldType::Decimal, FieldType::Date, FieldType::DateTime => ComparisonFilter::make($field, $empty),
-                    // valueType(): berechnete Felder sind Zahlen oder Datumswerte (B-167), Nummernkreise Text – hier nie selbst.
-                    FieldType::Computed, FieldType::Number => null,
+                    // valueType(): berechnete Felder sind Zahlen oder Datumswerte (B-167), Nummernkreise und URL Text – hier nie selbst.
+                    FieldType::Computed, FieldType::Number, FieldType::Url => null,
                 };
 
             if ($filter !== null) {
@@ -323,7 +323,7 @@ final class DynamicTableBuilder
     {
         $options = $field->optionsArray();
 
-        $column = match ($field->valueType()) {
+        $column = $field->type === FieldType::Url ? self::urlColumn($field) : match ($field->valueType()) {
             FieldType::Boolean => IconColumn::make($field->name)->boolean(),
             // Zahlen rechtsbündig (auch berechnete Felder, deren Ergebnis eine Zahl ist).
             FieldType::Integer, FieldType::Decimal => TextColumn::make($field->name)
@@ -389,6 +389,23 @@ final class DynamicTableBuilder
         }
 
         return $column;
+    }
+
+    /**
+     * URL (B-254): die Zelle ist der Link (neuer Tab, kein Auswählen der Zeile). Ohne sichere Adresse bleibt sie eine
+     * gewöhnliche Zelle mit dem Wert als Text. Die Closures heissen bewusst $record: mit $state baute Filament den Link
+     * in die Auswahl-Schaltfläche der Zeile.
+     */
+    private static function urlColumn(CustomField $field): TextColumn
+    {
+        $href = static fn (DynamicRecord $record): ?string => UrlLink::href($field, $record->getAttribute($field->name));
+
+        return TextColumn::make($field->name)
+            ->formatStateUsing(static fn (mixed $state): string => UrlLink::text($field, (string) $state))
+            ->url($href, shouldOpenInNewTab: true)
+            ->color(static fn (DynamicRecord $record): ?string => $href($record) === null ? null : 'primary')
+            ->tooltip(static fn (DynamicRecord $record): ?string => UrlLink::tooltip($field, $record->getAttribute($field->name)))
+            ->extraAttributes(['class' => 'saft-url-cell']);
     }
 
     /** Bilder an der Endung erkennen (die Liste fragt record_files nicht je Zeile ab). */

@@ -489,6 +489,10 @@ die aktuelle Seite zu verlassen**:
 - Ohne Leserecht auf die verknüpfte Tabelle ist der Wert nicht anklickbar.
 - Ist der verknüpfte Datensatz gelöscht, wird das im Fenster deutlich angezeigt.
 
+**Webadressen:** Felder vom Typ *URL* sind in Listen, Details, Vorschau und Auswertungen ebenfalls anklickbar. Sie öffnen
+die Adresse in einem neuen Tab; SAFT bleibt unverändert offen, auch die ausgewählte Zeile. Beim Bearbeiten öffnet das
+Symbol rechts im Feld die eingegebene Adresse, solange sie gültig ist.
+
 ### 4.6 Prüfregeln bei der Eingabe
 
 Unter manchen Feldern steht ein **Hilfetext** in kleiner Schrift, z. B. „Datum der Zahlung, nicht des Belegs“. Er
@@ -501,7 +505,7 @@ jeweiligen Feld angezeigt:
 |---|---|
 | Pflichtfeld | „Titel muss ausgefüllt werden.“ |
 | Länge / Wertebereich | maximale Zeichenzahl, Minimum, Maximum |
-| E-Mail / URL | Format wird geprüft |
+| E-Mail / URL | Format wird geprüft; ein Feld vom Typ *URL* nimmt nur Webadressen mit `https://` oder `http://` an, keine Pfade auf Laufwerke und Server |
 | Eindeutig | „… ist bereits vergeben“ (gelöschte Datensätze zählen nicht) |
 | Auswahlliste | nur die vorgegebenen Werte |
 | Verknüpfung | nur vorhandene, nicht gelöschte Datensätze |
@@ -1527,6 +1531,7 @@ Kachel sehen Sie, wenn Ihre Rolle den Lauf oder Prozess starten darf oder die ga
 |---|---|---|
 | Text (einzeilig) | Firma, Artikelnummer | maximale Länge einstellbar; optional E-Mail- oder URL-Prüfung |
 | Text (mehrzeilig) | Bemerkung | |
+| URL (Link) | Projektordner in der Ablage, Webseite | vollständige Webadresse mit `https://` oder `http://`, beim Speichern geprüft; erscheint als Link, der in einem neuen Tab öffnet, auf Wunsch mit festem Linktext (z. B. „Ordner öffnen“). Listen kürzen lange Adressen, die ganze steht im Tooltip und in den Details. Gesucht, gefiltert, sortiert und exportiert wird die Adresse, nicht der Linktext |
 | Ganzzahl | Lagerbestand, Jahr | Minimum/Maximum; **„Mit Tausendertrennzeichen“** abschalten für Jahre und Nummern („2024“ statt „2.024“) – wirkt in Tabellen, Details, Auswertungen und Export. Beim Import und bei MySQL-Spalten vom Typ `YEAR` für Jahreszahlen automatisch aus |
 | Dezimalzahl | Preis | Stellen gesamt und Nachkommastellen; Minimum/Maximum |
 | Ja/Nein | Aktiv | |

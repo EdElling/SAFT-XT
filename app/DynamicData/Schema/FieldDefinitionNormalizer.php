@@ -16,6 +16,7 @@ use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Rules\NowDefault;
 use App\DynamicData\Rules\SequenceSuggester;
+use App\DynamicData\Ui\UrlLink;
 use App\DynamicData\Validation\FieldRuleCheck;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
@@ -41,6 +42,9 @@ final class FieldDefinitionNormalizer
     public const array COMPUTED_RESULTS = ['decimal', 'integer', 'date', 'datetime'];
 
     public const int MAX_SELECT_OPTIONS = 500;
+
+    /** Vorgabe der Länge eines Felds vom Typ URL (B-254). */
+    public const int URL_LENGTH = 500;
 
     /** Feldbeschreibung (B-172): steht als Hilfetext unter dem Feld, darum kurz. */
     public const int MAX_DESCRIPTION_LENGTH = 500;
@@ -86,7 +90,7 @@ final class FieldDefinitionNormalizer
             // Benutzer-Felder (B-020 Z1a): nie eindeutig; Index immer (needsIndex), sortiert wird nicht (Namen aus einer
             // anderen Datenbank, Nr. 31); gesucht wird über die Namen.
             'is_unique' => $type === FieldType::Number || ((bool) ($data['is_unique'] ?? false) && ! in_array($type, [FieldType::Text, FieldType::Boolean, FieldType::Computed, FieldType::File, FieldType::User], true)),
-            'is_searchable' => (bool) ($data['is_searchable'] ?? false) && in_array($type, [FieldType::String, FieldType::Text, FieldType::Select, FieldType::Number, FieldType::User], true),
+            'is_searchable' => (bool) ($data['is_searchable'] ?? false) && in_array($type, [FieldType::String, FieldType::Url, FieldType::Text, FieldType::Select, FieldType::Number, FieldType::User], true),
             'is_sortable' => (bool) ($data['is_sortable'] ?? false) && ! in_array($type, [FieldType::Text, FieldType::File, FieldType::User], true),
             'show_in_table' => (bool) ($data['show_in_table'] ?? true),
             'show_in_form' => (bool) ($data['show_in_form'] ?? true),
@@ -103,6 +107,7 @@ final class FieldDefinitionNormalizer
     {
         $typed = match ($type) {
             FieldType::String => ['length' => $this->int($options['length'] ?? 255, 1, self::MAX_STRING_LENGTH, __('tables.fields.length'))],
+            FieldType::Url => $this->urlOptions($options),
             FieldType::Decimal => $this->decimalOptions($options),
             FieldType::Select => ['options' => $this->selectOptions((array) ($options['options'] ?? []))],
             FieldType::Relation => $this->relationOptions($options, $owner),
@@ -392,6 +397,22 @@ final class FieldDefinitionNormalizer
         ];
     }
 
+    /**
+     * URL (B-254): Länge und, nur wenn angegeben, ein fester Linktext je Sprache.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private function urlOptions(array $options): array
+    {
+        $text = Translations::clean($options[UrlLink::TEXT_OPTION] ?? null, UrlLink::MAX_TEXT_LENGTH);
+
+        return [
+            'length' => $this->int($options['length'] ?? self::URL_LENGTH, 1, self::MAX_STRING_LENGTH, __('tables.fields.length')),
+            ...(Translations::isEmpty($text) ? [] : [UrlLink::TEXT_OPTION => $text]),
+        ];
+    }
+
     private function decimalOptions(array $options): array
     {
         $precision = $this->int($options['precision'] ?? 12, 1, 38, __('tables.fields.precision'));
@@ -494,6 +515,12 @@ final class FieldDefinitionNormalizer
     private function rules(FieldType $type, array $rules): array
     {
         $allowed = self::RULE_KEYS[$type->value] ?? [];
+
+        // Text mit URL-Prüfung → URL: die Prüfung steckt im Typ.
+        if ($type === FieldType::Url) {
+            unset($rules['url']);
+        }
+
         $unknown = array_diff(array_keys(array_filter($rules, static fn (mixed $v): bool => $v !== null && $v !== '' && $v !== false && $v !== [])), $allowed);
 
         if ($unknown !== []) {
