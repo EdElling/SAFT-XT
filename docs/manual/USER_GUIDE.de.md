@@ -303,6 +303,13 @@ sich genauso.
 > „Zurücksetzen“ stellt die Vorgabe wieder her. Spalten-Symbol und Reihenfolge gibt es auch in den Detailtabellen der
 > Master-Detail-Ansicht, das Spalten-Symbol zudem in den Listen der Administration.
 >
+> **Spalten fixieren:** Mit **„Fixieren bis Spalte“** unten im Spaltenmenü bleiben die ersten ein bis drei Spalten beim
+> waagrechten Scrollen stehen, zum Beispiel Nummer und Bezeichnung. Wählen Sie die letzte Spalte, die stehen bleiben
+> soll, und bestätigen Sie mit „Spalten anwenden“. Gezählt wird von links; ändern Sie später die Reihenfolge, stehen
+> die neuen ersten Spalten fest. Auch diese Wahl gilt nur für Sie, je Tabelle und Menüeintrag und je Detailtabelle. Damit
+> genug Platz zum Scrollen bleibt, belegen fixierte Spalten höchstens etwa 60 % der Breite, auf dem Smartphone
+> bleibt höchstens eine stehen. In einem breiteren Fenster gilt wieder Ihre ganze Wahl. Der Export ändert sich nicht.
+>
 > **Angelegt und geändert:** Am Ende des Spaltenmenüs stehen in jeder Tabelle die Spalten **Angelegt am**,
 > **Geändert am**, **Angelegt von** und **Geändert von** – zunächst ausgeblendet. Nach den beiden Daten lässt sich
 > sortieren, die Personen erscheinen mit Namen (nicht sortierbar). Im Filter wählen Sie dafür einen Zeitraum bzw. eine
@@ -315,8 +322,8 @@ sich genauso.
 **Filter, Suche, Sortierung und Zeilen pro Seite** merkt sich SAFT in den Datenansichten ebenfalls **dauerhaft für
 Sie persönlich** – je Tabelle und Menüeintrag, auch nach dem Abmelden. Öffnen Sie also eine Tabelle wieder, sehen
 Sie sie so, wie Sie sie verlassen haben. Weicht die Ansicht von der Vorgabe ab, erscheint über der Tabelle der Knopf
-**Ansicht zurücksetzen**: Er stellt Filter, Suche, Sortierung, Zeilen pro Seite und Spaltenauswahl wieder auf die
-Vorgabe. In den Listen der Administration gelten Filter, Suche und Sortierung nur bis zum Abmelden. **Zahlen** stehen
+**Ansicht zurücksetzen**: Er stellt Filter, Suche, Sortierung, Zeilen pro Seite, Spaltenauswahl und fixierte Spalten
+wieder auf die Vorgabe. In den Listen der Administration gelten Filter, Suche und Sortierung nur bis zum Abmelden. **Zahlen** stehen
 in allen Tabellen rechtsbündig.
 
 **Link mit Auswahl:** Ein Link kann eine Tabelle mit einer Bedingung öffnen, z. B. aus einer Nachricht oder später

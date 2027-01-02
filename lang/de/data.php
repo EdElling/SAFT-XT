@@ -184,7 +184,12 @@ return [
         'read_only_hint' => 'In dieser Ansicht nur lesbar',
     ],
     'reset_view' => 'Ansicht zurücksetzen',
-    'reset_view_help' => 'Filter, Suche, Sortierung, Zeilen pro Seite und Spaltenauswahl auf die Vorgabe zurücksetzen. Sonst bleiben sie für Sie gespeichert, auch nach dem Abmelden.',
+    'reset_view_help' => 'Filter, Suche, Sortierung, Zeilen pro Seite, Spaltenauswahl und fixierte Spalten auf die Vorgabe zurücksetzen. Sonst bleiben sie für Sie gespeichert, auch nach dem Abmelden.',
+    // Spaltenmenü: fixierte Spalten (B-257).
+    'pin_columns' => [
+        'label' => 'Fixieren bis Spalte',
+        'none' => 'keine',
+    ],
     'bulk' => [
         'action' => 'Ändern …',
         'heading' => 'Ausgewählte Datensätze ändern',

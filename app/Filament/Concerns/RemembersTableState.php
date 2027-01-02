@@ -156,10 +156,10 @@ trait RemembersTableState
         session()->put($this->rememberedHashKey(), $hash);
     }
 
-    /** Weicht die Ansicht von der Vorgabe ab (Filter, Suche, Sortierung, Zeilen pro Seite oder Spalten)? */
+    /** Weicht die Ansicht von der Vorgabe ab (Filter, Suche, Sortierung, Zeilen pro Seite, Spalten oder fixierte Spalten)? */
     public function hasRememberedTableState(): bool
     {
-        return $this->currentRememberedState() !== [] || $this->hasToggledTableColumns();
+        return $this->currentRememberedState() !== [] || $this->hasToggledTableColumns() || $this->pinnedTableColumns() > 0;
     }
 
     /** Sind umschaltbare Spalten anders ein- oder ausgeblendet als vorgegeben (Spaltenauswahl)? */
@@ -191,8 +191,8 @@ trait RemembersTableState
     }
 
     /**
-     * Knopf „Ansicht zurücksetzen“: Filter, Suche, Sortierung, Zeilen pro Seite und Spaltenauswahl auf die Vorgabe;
-     * die gespeicherten Stände werden gelöscht.
+     * Knopf „Ansicht zurücksetzen“: Filter, Suche, Sortierung, Zeilen pro Seite, Spaltenauswahl und fixierte Spalten auf
+     * die Vorgabe; die gespeicherten Stände werden gelöscht.
      */
     protected function resetTableViewAction(): Action
     {

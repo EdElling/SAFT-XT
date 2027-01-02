@@ -184,7 +184,12 @@ return [
         'read_only_hint' => 'Read-only in this view',
     ],
     'reset_view' => 'Reset view',
-    'reset_view_help' => 'Reset filters, search, sorting, rows per page and column selection to the default. Otherwise they stay saved for you, even after signing out.',
+    'reset_view_help' => 'Reset filters, search, sorting, rows per page, column selection and frozen columns to the default. Otherwise they stay saved for you, even after signing out.',
+    // Spaltenmenü: fixierte Spalten (B-257).
+    'pin_columns' => [
+        'label' => 'Freeze up to column',
+        'none' => 'none',
+    ],
     'bulk' => [
         'action' => 'Change …',
         'heading' => 'Change selected records',

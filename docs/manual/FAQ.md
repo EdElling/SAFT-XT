@@ -37,6 +37,7 @@
    - [How do I pass on a specific view to someone?](#how-do-i-pass-on-a-specific-view-to-someone)
    - [Checkboxes for selecting are missing in a list.](#checkboxes-for-selecting-are-missing-in-a-list)
    - [When and by whom was a record created?](#when-and-by-whom-was-a-record-created)
+   - [Why do fewer columns stay in place than I froze?](#why-do-fewer-columns-stay-in-place-than-i-froze)
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
    - [Records are missing from the timeline of a report.](#records-are-missing-from-the-timeline-of-a-report)
    - [How do I show the values of a child table in one column per record?](#how-do-i-show-the-values-of-a-child-table-in-one-column-per-record)
@@ -276,6 +277,13 @@ Checkboxes for selecting several records only appear if there is a bulk action y
 In the column menu (columns icon next to the filter), show the columns **Created at**, **Created by**, **Changed at**
 and **Changed by**; they are at the end of the list. You can sort by the dates and choose a period in the filter,
 and filter by people. Who changed what exactly is shown in a record's **history**. See
+[User guide 4.1](USER_GUIDE.md#41-the-table-view).
+
+### Why do fewer columns stay in place than I froze?
+
+Frozen columns take up at most about 60% of the width, so that there is room for scrolling next to them; on a smartphone
+at most one stays in place. Whatever does not fit scrolls along. Your choice remains saved and applies in full again in a
+wider window. It helps to drag narrow columns to the front in the column menu. See
 [User guide 4.1](USER_GUIDE.md#41-the-table-view).
 
 ### How do I undo a single change?

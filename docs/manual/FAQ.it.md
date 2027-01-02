@@ -37,6 +37,7 @@
    - [Come posso inviare a qualcuno una vista precisa?](#come-posso-inviare-a-qualcuno-una-vista-precisa)
    - [In un elenco mancano le caselle di spunta per selezionare.](#in-un-elenco-mancano-le-caselle-di-spunta-per-selezionare)
    - [Quando e da chi è stato creato un record?](#quando-e-da-chi-è-stato-creato-un-record)
+   - [Perché restano ferme meno colonne di quante ne ho bloccate?](#perché-restano-ferme-meno-colonne-di-quante-ne-ho-bloccate)
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
    - [Nella cronologia di un report mancano dei record.](#nella-cronologia-di-un-report-mancano-dei-record)
    - [Come mostro i valori di una tabella figlia in una colonna per record?](#come-mostro-i-valori-di-una-tabella-figlia-in-una-colonna-per-record)
@@ -282,6 +283,13 @@ Nel menu delle colonne (icona delle colonne accanto al filtro) mostrate le colon
 **Modificato il** e **Modificato da**; si trovano alla fine dell’elenco. Potete ordinare per le date, scegliere un
 periodo nel filtro e filtrare per persona. Chi ha modificato cosa esattamente lo mostra la **cronologia** di un record.
 Vedi [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
+
+### Perché restano ferme meno colonne di quante ne ho bloccate?
+
+Le colonne bloccate occupano al massimo circa il 60 % della larghezza, perché accanto resti spazio per lo scorrimento;
+sullo smartphone ne resta ferma al massimo una. Ciò che non ci sta scorre insieme al resto. La vostra scelta resta salvata
+e vale di nuovo per intero in una finestra più larga. Aiuta trascinare le colonne strette all’inizio nel menu delle
+colonne. Vedi [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
 
 ### Come annullo una singola modifica?
 

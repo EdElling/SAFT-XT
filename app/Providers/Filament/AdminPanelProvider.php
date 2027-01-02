@@ -101,6 +101,8 @@ class AdminPanelProvider extends PanelProvider
             })
             // Vorschau von Bildern und PDF aus Dateifeldern (B-021).
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.file-preview')->render())
+            // Fixierte Spalten der Datenansichten (B-257).
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.tables.pinned-columns-script')->render())
             // Warnung vor dem Abmelden nach Inaktivität (B-162), nur angemeldet und mit Leerlauf-Grenze.
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => auth()->check() && app(IdleTimeout::class)->limitMinutes() !== null ? view('filament.idle-timeout')->render() : '')
             // Zwei Knöpfe (B-051 A1a, getrennt seit P6a.2a): „?“ für den Hilfe-Assistenten, nur wenn eingerichtet, eingeschaltet

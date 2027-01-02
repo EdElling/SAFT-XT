@@ -318,6 +318,14 @@ maître-détail se comportent de la même manière.
 > « Réinitialiser » rétablit la présélection. L’icône des colonnes et l’ordre existent aussi dans les tables de détail de
 > la vue maître-détail, l’icône des colonnes également dans les listes de l’administration.
 >
+> **Figer des colonnes :** avec **« Figer jusqu’à la colonne »** en bas du menu des colonnes, les une à trois premières
+> colonnes restent en place lors du défilement horizontal, par exemple le numéro et la désignation. Choisissez la
+> dernière colonne qui doit rester en place et confirmez avec « Appliquer les colonnes ». Le compte se fait depuis la
+> gauche ; si vous modifiez l’ordre par la suite, ce sont les nouvelles premières colonnes qui sont figées. Ce choix ne
+> vaut lui aussi que pour vous, par table et entrée de menu et par table de détail. Pour laisser assez de place au
+> défilement, les colonnes figées occupent au plus environ 60 % de la largeur ; sur smartphone, une seule au maximum
+> reste en place. Dans une fenêtre plus large, votre choix complet s’applique de nouveau. L’exportation ne change pas.
+>
 > **Créé et modifié :** à la fin du menu des colonnes, chaque table propose les colonnes **Créé le**, **Modifié le**,
 > **Créé par** et **Modifié par** – masquées au départ. On peut trier selon les deux dates ; les personnes
 > apparaissent avec leur nom (non triable). Dans le filtre, vous choisissez pour elles une période ou une personne.
@@ -331,7 +339,7 @@ SAFT mémorise aussi les **filtres, la recherche, le tri et les lignes par page*
 et pour vous personnellement** – par table et entrée de menu, même après la déconnexion. Lorsque vous rouvrez une
 table, vous la retrouvez telle que vous l’avez quittée. Si la vue diffère de la valeur par défaut, le bouton
 **Réinitialiser la vue** apparaît au-dessus de la table : il rétablit les filtres, la recherche, le tri, les lignes par
-page et le choix des colonnes par défaut. Dans les listes de l’administration, filtres, recherche et tri ne valent que
+page, le choix des colonnes et les colonnes figées par défaut. Dans les listes de l’administration, filtres, recherche et tri ne valent que
 jusqu’à la déconnexion. Les **nombres** sont alignés à droite dans tous les tableaux.
 
 **Lien avec une sélection :** un lien peut ouvrir une table avec une condition, p. ex. depuis un message ou plus

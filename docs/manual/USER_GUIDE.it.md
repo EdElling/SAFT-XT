@@ -300,6 +300,14 @@ master-detail si comportano allo stesso modo.
 > «Reimposta» ripristina la preimpostazione. Icona delle colonne e ordine esistono anche nelle tabelle di dettaglio della
 > vista master-detail, l’icona delle colonne anche negli elenchi dell’amministrazione.
 >
+> **Bloccare le colonne:** con **«Blocca fino alla colonna»** in fondo al menu delle colonne, le prime colonne (da una a
+> tre) restano ferme durante lo scorrimento orizzontale, ad esempio numero e denominazione. Scegliete l’ultima colonna
+> che deve restare ferma e confermate con «Applica colonne». Si conta da sinistra; se in seguito cambiate l’ordine,
+> restano ferme le nuove prime colonne. Anche questa scelta vale solo per voi, per tabella e voce di menu e per tabella
+> di dettaglio. Per lasciare spazio allo scorrimento, le colonne bloccate occupano al massimo circa il 60 % della
+> larghezza; sullo smartphone ne resta ferma al massimo una. In una finestra più larga vale di nuovo la vostra scelta
+> completa. L’esportazione non cambia.
+>
 > **Creato e modificato:** alla fine del menu delle colonne ogni tabella offre le colonne **Creato il**, **Modificato
 > il**, **Creato da** e **Modificato da** – inizialmente nascoste. Si può ordinare per le due date; le persone compaiono
 > con il nome (non ordinabile). Nel filtro scegliete per esse un periodo o una persona. Le tabelle collegate non hanno
@@ -312,7 +320,7 @@ master-detail si comportano allo stesso modo.
 SAFT memorizza anche **filtri, ricerca, ordinamento e righe per pagina** delle viste dati **in modo permanente e
 personale** – per tabella e voce di menu, anche dopo la disconnessione. Riaprendo una tabella la ritrovate come l’avete
 lasciata. Se la vista differisce dal predefinito, sopra la tabella compare il pulsante **Reimposta vista**: riporta
-filtri, ricerca, ordinamento, righe per pagina e scelta delle colonne ai valori predefiniti. Negli elenchi
+filtri, ricerca, ordinamento, righe per pagina, scelta delle colonne e colonne bloccate ai valori predefiniti. Negli elenchi
 dell’amministrazione filtri, ricerca e ordinamento valgono solo fino alla disconnessione. I **numeri** sono allineati a
 destra in tutte le tabelle.
 

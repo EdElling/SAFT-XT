@@ -37,6 +37,7 @@
    - [Wie gebe ich jemandem eine bestimmte Ansicht weiter?](#wie-gebe-ich-jemandem-eine-bestimmte-ansicht-weiter)
    - [In einer Liste fehlen die Häkchen zum Auswählen.](#in-einer-liste-fehlen-die-häkchen-zum-auswählen)
    - [Wann und von wem wurde ein Datensatz angelegt?](#wann-und-von-wem-wurde-ein-datensatz-angelegt)
+   - [Warum bleiben weniger Spalten stehen, als ich fixiert habe?](#warum-bleiben-weniger-spalten-stehen-als-ich-fixiert-habe)
    - [Wie mache ich eine einzelne Änderung rückgängig?](#wie-mache-ich-eine-einzelne-änderung-rückgängig)
    - [Im Zeitstrahl einer Auswertung fehlen Datensätze.](#im-zeitstrahl-einer-auswertung-fehlen-datensätze)
    - [Wie zeige ich je Datensatz die Werte einer Kind-Tabelle in einer Spalte?](#wie-zeige-ich-je-datensatz-die-werte-einer-kind-tabelle-in-einer-spalte)
@@ -284,6 +285,13 @@ Blenden Sie im Spaltenmenü (Spalten-Symbol rechts neben dem Filter) die Spalten
 **Geändert am** und **Geändert von** ein; sie stehen am Ende der Liste. Nach den Daten können Sie sortieren und im
 Filter einen Zeitraum wählen, nach Personen filtern. Wer was genau geändert hat, zeigt der **Verlauf** eines
 Datensatzes. Siehe [Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
+
+### Warum bleiben weniger Spalten stehen, als ich fixiert habe?
+
+Fixierte Spalten belegen höchstens etwa 60 % der Breite, damit daneben Platz zum Scrollen bleibt; auf dem Smartphone
+bleibt höchstens eine stehen. Was nicht hineinpasst, scrollt mit. Ihre Wahl bleibt gespeichert und gilt in einem breiteren
+Fenster wieder ganz. Abhilfe schafft, schmale Spalten im Spaltenmenü nach vorn zu ziehen. Siehe
+[Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
 
 ### Wie mache ich eine einzelne Änderung rückgängig?
 

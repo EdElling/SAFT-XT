@@ -217,6 +217,7 @@ final class PanelAppearance
             // Hervorhebung der ausgewählten Zeile in der Master-Detail-Kaskade (Filament-Farbvariablen, Dark Mode).
             .'.saft-row-selected > td{background-color:color-mix(in oklab,var(--saft-highlight) 14%,transparent)!important}'
             .'.saft-row-selected > td:first-child{box-shadow:inset 3px 0 0 var(--saft-highlight)}'
+            .self::pinnedColumnStyles()
             // Verlauf eines Datensatzes: Zeitpunkt, Person und Änderung einer Zeile oben ausgerichtet (B-174).
             .'.saft-history td{vertical-align:top}'
             // Filterdialog der Datenansicht: 86 rem (B-158). Filaments Breite des Dropdowns ist !important in der Ebene
@@ -263,6 +264,44 @@ final class PanelAppearance
             .self::highContrastStyles('html.saft-hc')
             .'@media (prefers-contrast:more){'.self::highContrastStyles('html.saft-hc-auto').'}'
             .'</style>';
+    }
+
+    /**
+     * Fixierte Spalten (B-257, PinsTableColumns). Anzahl und Abstände setzt das Skript am Scrollbereich. Die Zellen decken
+     * mit der Grundfarbe der Tabelle; darüber liegen als Farbverläufe die Tönung der Zeile (Hover, markiert) und die der
+     * ausgewählten Zeile, beide wie bei den übrigen Zellen halbdurchsichtig.
+     */
+    private static function pinnedColumnStyles(): string
+    {
+        $css = '.saft-pin-choice{display:grid;gap:1rem;width:100%}'
+            .'.saft-pin-label{display:grid;gap:.375rem;font-size:.875rem;font-weight:500}'
+            .'.fi-ta-content-ctn[data-saft-pins]{isolation:isolate;scroll-padding-inline-start:var(--saft-pin-width)}'
+            .'.fi-ta-content-ctn[data-saft-pins] .fi-ta-table>thead,.fi-ta-content-ctn[data-saft-pins] .fi-ta-row.fi-selected{--saft-pin-row:var(--gray-50)}'
+            .'.dark .fi-ta-content-ctn[data-saft-pins] .fi-ta-table>thead,.dark .fi-ta-content-ctn[data-saft-pins] .fi-ta-row.fi-selected{--saft-pin-row:rgb(255 255 255 / .05)}'
+            // Wie Filament nur, wo es ein Zeigegerät gibt; sonst wäre die Zeile nur im fixierten Teil getönt.
+            .'@media (hover:hover){.fi-ta-content-ctn[data-saft-pins] .fi-ta-row.fi-clickable:hover{--saft-pin-row:var(--gray-50)}'
+            .'.dark .fi-ta-content-ctn[data-saft-pins] .fi-ta-row.fi-clickable:hover{--saft-pin-row:rgb(255 255 255 / .05)}}'
+            .'.fi-ta-content-ctn[data-saft-pins] .saft-row-selected{--saft-pin-selected:color-mix(in oklab,var(--saft-highlight) 14%,transparent)}';
+
+        foreach ([1, 2, 3, 4] as $count) {
+            $area = ".fi-ta-content-ctn[data-saft-pins=\"{$count}\"]";
+            $cells = "{$area} .fi-ta-table>*>tr>:nth-child(-n+{$count})";
+            $last = "{$area}.saft-scrolled .fi-ta-table>*>tr>:nth-child({$count})::after";
+            $css .= "{$cells}{position:sticky;z-index:1;background-color:#fff!important;"
+                .'background-image:linear-gradient(var(--saft-pin-selected,transparent),var(--saft-pin-selected,transparent)),'
+                .'linear-gradient(var(--saft-pin-row,transparent),var(--saft-pin-row,transparent))}'
+                .".dark {$cells}{background-color:var(--gray-900)!important}"
+                ."{$last}{content:'';position:absolute;inset-block:0;inset-inline-end:0;width:1px;background:var(--gray-300);"
+                .'box-shadow:2px 0 4px rgb(0 0 0 / .18);pointer-events:none}'
+                .".dark {$last}{background:var(--gray-600);box-shadow:2px 0 5px rgb(0 0 0 / .6)}"
+                ."{$area} .fi-ta-table>*>tr>:nth-child({$count}){inset-inline-start:".($count === 1 ? '0' : "var(--saft-pin-{$count})").'}';
+
+            for ($number = 1; $number < $count; $number++) {
+                $css .= "{$area} .fi-ta-table>*>tr>:nth-child({$number}){inset-inline-start:".($number === 1 ? '0' : "var(--saft-pin-{$number})").'}';
+            }
+        }
+
+        return $css;
     }
 
     private static function highContrastStyles(string $scope): string

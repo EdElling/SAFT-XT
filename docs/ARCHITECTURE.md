@@ -4073,3 +4073,23 @@ no. n".
      *Consequence:* The data view still filters dates with `whereDate`, because it also queries connected databases; the
      period itself comes from `Comparison::period()`. No migration, no new permission, no new `.env` variable, no new read
      site, plugin API unchanged.
+122. **Frozen columns are a personal count, offsets are measured by the browser** (2 January 2027, B-257,
+     EdElling/SAFT-XT-planung#234). Decided (go and UI acceptance 2 January 2027) and implemented:
+     1. **A count (0 to 3) is stored, not a column name:** the visible columns are counted from the left. The number is not
+        a reference to a field; renaming, deleting and reordering need no follow-up. The checkbox column is frozen along
+        with them and does not count.
+     2. **Same entry as column selection and order:** key `_pinned` in `user_table_columns.columns`, per person, table and
+        menu entry. “Reset” in the column menu and “Reset view” set it to 0.
+     3. **The server only outputs the count** (`data-saft-pinned`, trait `PinsTableColumns`). A script measures the header
+        cells and sets the offsets as CSS variables; the cells stay in place with `position: sticky` in the existing
+        scroll area. Column widths depend on the content and are not known on the server.
+     4. **Limits only affect the display:** at most 60% of the visible width, below 768 pixels at most one column. The
+        stored count remains.
+     5. **Keyboard focus is never covered:** if a focused cell lies behind the frozen columns, the script moves the scroll
+        area, but only with visible focus, so that nothing shifts when clicking.
+     *Why:* Filament has no frozen columns. A second, fixed table next to the first would have had to duplicate row
+     heights, selection and reading order.
+     *Consequence:* Applies to the data view and detail tables, not to the administration lists and not to reports; row
+     actions on the right are not frozen. The export is unchanged. A default per menu entry is B-314
+     (EdElling/SAFT-XT-planung#318). No migration, no new permission, no new `.env` variable, no new read site, plugin API
+     unchanged.

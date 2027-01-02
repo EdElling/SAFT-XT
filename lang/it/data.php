@@ -184,7 +184,12 @@ return [
         'read_only_hint' => 'In sola lettura in questa vista',
     ],
     'reset_view' => 'Reimposta vista',
-    'reset_view_help' => 'Riportare filtri, ricerca, ordinamento, righe per pagina e scelta delle colonne ai valori predefiniti. Altrimenti restano salvati per voi, anche dopo la disconnessione.',
+    'reset_view_help' => 'Riportare filtri, ricerca, ordinamento, righe per pagina, scelta delle colonne e colonne bloccate ai valori predefiniti. Altrimenti restano salvati per voi, anche dopo la disconnessione.',
+    // Spaltenmenü: fixierte Spalten (B-257).
+    'pin_columns' => [
+        'label' => 'Blocca fino alla colonna',
+        'none' => 'nessuna',
+    ],
     'bulk' => [
         'action' => 'Modifica …',
         'heading' => 'Modifica i record selezionati',

@@ -16,6 +16,7 @@ use App\DynamicData\Ui\KeylessRow;
 use App\DynamicData\Ui\ProcessStartActions;
 use App\DynamicData\Ui\RuleButtonActions;
 use App\Filament\Concerns\HandlesStaleRecords;
+use App\Filament\Concerns\PinsTableColumns;
 use App\Filament\Concerns\RemembersTableColumns;
 use App\Filament\Pages\DynamicDataPage;
 use App\Models\DynamicRecord;
@@ -47,7 +48,9 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
     use HandlesStaleRecords;
     use InteractsWithActions;
     use InteractsWithSchemas;
-    use InteractsWithTable, RemembersTableColumns {
+    use InteractsWithTable, PinsTableColumns, RemembersTableColumns {
+        InteractsWithTable::resetTableColumnManager as private filamentResetTableColumnManager;
+        PinsTableColumns::resetTableColumnManager insteadof InteractsWithTable;
         getTableRecordKey as private filamentTableRecordKey;
         resolveTableRecord as private filamentResolveTableRecord;
         RemembersTableColumns::loadTableColumnsFromSession insteadof InteractsWithTable;
@@ -137,7 +140,7 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
         $selectable = $child->hasSingleKey();
         $sort = $child->keyColumn() ?? $builder->tableFields($child, null, [$fk])[0]->name ?? $fk;
 
-        return $table
+        return $this->withPinnedColumns($table
             // Eigene Sitzungsschlüssel je Detailbeziehung (alle Detailtabellen teilen diese Klasse).
             ->identifier('detail.'.$field->id)
             ->heading($field->label())
@@ -192,7 +195,7 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
                 // Workflow starten für die markierten Datensätze (B-272 W1).
                 ...ProcessStartActions::bulkActions($child),
             ])
-            ->emptyStateHeading(__('data.empty_details'));
+            ->emptyStateHeading(__('data.empty_details')));
     }
 
     /** Bis ein nicht aktiver Reiter sichtbar wird und nachlädt (B-151). */

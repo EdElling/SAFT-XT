@@ -4225,3 +4225,23 @@ durch Nr. n“ markiert.
      *Folge:* Die Datenansicht filtert Datumswerte weiter mit `whereDate`, weil sie auch angebundene Datenbanken abfragt;
      der Zeitraum selbst kommt aus `Comparison::period()`. Keine Migration, kein neues Recht, keine neue
      `.env`-Variable, keine neue Lesestelle, Plugin-API unverändert.
+122. **Fixierte Spalten sind eine persönliche Anzahl, Abstände misst der Browser** (02.01.2027, B-257,
+     EdElling/SAFT-XT-planung#234). Entschieden (Go und GUI-Abnahme 02.01.2027) und umgesetzt:
+     1. **Gespeichert wird eine Anzahl (0 bis 3), kein Spaltenname:** Gezählt werden die sichtbaren Spalten von links. Die
+        Zahl ist kein Verweis auf ein Feld; Umbenennen, Löschen und Umsortieren brauchen keine Nachführung. Die Spalte
+        mit den Häkchen steht mit fest und zählt nicht.
+     2. **Gleicher Eintrag wie Spaltenauswahl und Reihenfolge:** Schlüssel `_pinned` in `user_table_columns.columns`, je
+        Person, Tabelle und Menüeintrag. „Zurücksetzen“ im Spaltenmenü und „Ansicht zurücksetzen“ setzen auf 0.
+     3. **Der Server gibt nur die Anzahl aus** (`data-saft-pinned`, Trait `PinsTableColumns`). Ein Skript misst die
+        Kopfzellen und setzt die Abstände als CSS-Variablen; stehen bleiben die Zellen mit `position: sticky` im
+        vorhandenen Scrollbereich. Spaltenbreiten hängen vom Inhalt ab und sind auf dem Server nicht bekannt.
+     4. **Grenzen wirken nur auf die Anzeige:** höchstens 60 % der sichtbaren Breite, unter 768 Pixeln höchstens eine
+        Spalte. Die gespeicherte Anzahl bleibt.
+     5. **Tastaturfokus wird nie verdeckt:** Liegt eine fokussierte Zelle hinter den fixierten Spalten, rückt das Skript
+        den Scrollbereich nach, aber nur bei sichtbarem Fokus, damit sich beim Klicken nichts verschiebt.
+     *Warum:* Filament kennt keine fixierten Spalten. Eine zweite, stehende Tabelle daneben hätte Zeilenhöhen, Auswahl und
+     Vorlesereihenfolge doppelt führen müssen.
+     *Folge:* Gilt in Datenansicht und Detailtabellen, nicht in den Listen der Administration und nicht in Auswertungen;
+     die Zeilenaktionen rechts werden nicht fixiert. Der Export bleibt unverändert. Eine Vorgabe je Menüeintrag ist B-314
+     (EdElling/SAFT-XT-planung#318). Keine Migration, kein neues Recht, keine neue `.env`-Variable, keine neue Lesestelle,
+     Plugin-API unverändert.

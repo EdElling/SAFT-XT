@@ -416,7 +416,7 @@ Zeichen: ✔ mit Bordmitteln von 0.17.0 · ◐ mit Umweg oder teilweise · ⏳ a
 | F-04 | Erklärung zu Typ und Status | ◐ | Kurzerklärung in der Auswahl, ausführliche Erklärung in der Vorschau des verknüpften Datensatzes |
 | F-05 | Mehrere OE und Beteiligte | ✔ | `vorhaben_oe`, `beteiligung` |
 | F-06 | Notizen und Schritte als Einträge | ✔ | `eintrag` mit Datum, Verfasser, Erledigt |
-| F-07 | Filtern, sortieren, Volltext; Kennung sichtbar beim Blättern | ◐ | alles ausser fixierten Spalten (L-09) |
+| F-07 | Filtern, sortieren, Volltext; Kennung sichtbar beim Blättern | ✔ | fixierte Spalten ab 0.20.0, je Person im Spaltenmenü (L-09) |
 | F-08 | Link zum Ordner und zu den Ablagen öffnen | ◐ | Link gespeichert und geprüft, in der Liste nicht anklickbar (L-08); Ablagen als Menülinks ✔ |
 | F-09 | Statuswechsel verschiebt sofort | ✔ | Sichten filtern über die Statusgruppe |
 | F-10 | Änderungen mit Person, Zeit, alt/neu; letzter Stand | ✔ | Verlauf, Änderungsprotokoll, *Geändert am/von*, A-08 |
@@ -457,7 +457,7 @@ Zeichen: ✔ mit Bordmitteln von 0.17.0 · ◐ mit Umweg oder teilweise · ⏳ a
 | L-06 | Schreibrecht je Feld | Fachbereich soll nur Nutzen und Aufwand einschätzen | Masken (B-248, zurückgestellt); bis dahin Einschätzung als Notiz oder Variante Ideen | Kern L |
 | L-07 | Arbeitstage mit Feiertagen | Dauer in Arbeitstagen (O-09) | Plugin (P-1): Formelfunktionen eines Plugins erhalten nur Zahlen, darum ein Listener, der `dauer_arbeitstage` beim Speichern aus `start`, `ende` und `pl_feiertag` setzt | S |
 | L-08 | Text mit URL-Prüfung ist in Liste und Details nicht anklickbar | Ordner öffnen (F-08) | klein im Kern (Link darstellen) oder Plugin-Aktion «Ordner öffnen» (P-1) | S |
-| L-09 | Fixierte Spalten beim waagrechten Blättern | F-07 | Kern; bis dahin wenige Standardspalten im Menüeintrag «Vorhaben» | M |
+| L-09 | Fixierte Spalten beim waagrechten Blättern | F-07 | im Kern umgesetzt (B-257), Release 0.20.0; je Person, Vorgabe im Menüeintrag zurückgestellt (B-314) | – |
 | L-10 | Zeitstrahl ohne Feiertage, ohne Export als PDF/Bild | A-06 | in Nr. 72 als «später bei Bedarf» vermerkt; Drucken über den Browser | M |
 | L-11 | Liste aus Kind-Datensätzen ohne eigenen Filter | in A-01 nur offene nächste Schritte zeigen | Feld `naechster_schritt` am Vorhaben | – |
 | L-12 | Gruppenüberschriften in Listen | A-03 «gruppiert» | OE als erste Spalte und erste Sortierstufe | – |

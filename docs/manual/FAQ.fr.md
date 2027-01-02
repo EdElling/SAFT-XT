@@ -37,6 +37,7 @@
    - [Comment transmettre une vue précise à quelqu’un ?](#comment-transmettre-une-vue-précise-à-quelquun-)
    - [Dans une liste, les cases à cocher pour sélectionner manquent.](#dans-une-liste-les-cases-à-cocher-pour-sélectionner-manquent)
    - [Quand et par qui un enregistrement a-t-il été créé ?](#quand-et-par-qui-un-enregistrement-a-t-il-été-créé-)
+   - [Pourquoi moins de colonnes restent-elles en place que je n’en ai figé ?](#pourquoi-moins-de-colonnes-restent-elles-en-place-que-je-nen-ai-figé-)
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
    - [Des enregistrements manquent dans la frise chronologique d’un rapport.](#des-enregistrements-manquent-dans-la-frise-chronologique-dun-rapport)
    - [Comment afficher les valeurs d’une table enfant dans une colonne par enregistrement ?](#comment-afficher-les-valeurs-dune-table-enfant-dans-une-colonne-par-enregistrement-)
@@ -290,6 +291,13 @@ Dans le menu des colonnes (icône des colonnes à côté du filtre), affichez le
 **Modifié le** et **Modifié par** ; elles se trouvent à la fin de la liste. Vous pouvez trier selon les dates, choisir
 une période dans le filtre et filtrer par personne. Qui a modifié quoi exactement figure dans l’**historique** d’un
 enregistrement. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
+
+### Pourquoi moins de colonnes restent-elles en place que je n’en ai figé ?
+
+Les colonnes figées occupent au plus environ 60 % de la largeur, afin qu’il reste de la place pour le défilement ; sur
+smartphone, une seule au maximum reste en place. Ce qui ne tient pas défile avec le reste. Votre choix reste enregistré et
+s’applique de nouveau entièrement dans une fenêtre plus large. Il est utile de placer des colonnes étroites au début dans
+le menu des colonnes. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
 
 ### Comment annuler une seule modification ?
 

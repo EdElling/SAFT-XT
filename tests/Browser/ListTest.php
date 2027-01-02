@@ -14,6 +14,7 @@ use App\Models\UserTableColumn;
 use App\Services\DynamicSchemaService;
 use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\WebDriverBy;
+use Facebook\WebDriver\WebDriverKeys;
 use Laravel\Dusk\Browser;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
@@ -677,5 +678,94 @@ class ListTest extends DuskTestCase
                 ->assertSee('A-1')
                 ->assertSee('A-2');
         });
+    }
+
+    /** LIS-28: Spalten fixieren – Scrollen, Neuladen, schmales Fenster, Tastaturfokus, Zurücksetzen (B-257). */
+    public function test_pinned_columns_stay_visible_while_scrolling(): void
+    {
+        $fields = [];
+
+        foreach (range(1, 12) as $number) {
+            $fields[] = ['name' => "spalte_{$number}", 'label' => "Angabe zum Vorhaben {$number}", 'type' => 'string'];
+        }
+
+        $table = app(DynamicSchemaService::class)->createTable(['name' => 'breit', 'label' => 'Breit'], $fields);
+        DynamicRecord::forTable($table)->create(['spalte_1' => 'Erste Spalte', 'spalte_2' => 'Zweite Spalte']);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/breit')->waitForText('Erste Spalte', 15)
+                ->assertDontSee('Ansicht zurücksetzen');
+
+            // Ohne Fixierung scrollt die erste Spalte mit weg.
+            $this->assertSame([300, 300, 300], $this->scrolledColumns($browser));
+
+            $browser->pause(500)->click('.fi-ta-col-manager-dropdown .fi-dropdown-trigger button')
+                ->waitFor('[data-saft-pin-select]', 10)
+                ->assertSeeIn('.saft-pin-choice', 'Fixieren bis Spalte')
+                ->select('[data-saft-pin-select]', '2');
+            $this->clickCentered($browser, "//div[contains(@class, 'saft-pin-choice')]//button[contains(normalize-space(.), 'Spalten anwenden')]")
+                ->waitFor('.fi-ta-content-ctn[data-saft-pins]', 15)
+                ->waitUntilMissing('[data-saft-pin-select]', 10)
+                ->waitForText('Ansicht zurücksetzen', 15);
+            $this->assertSame([0, 0, 300], $this->scrolledColumns($browser));
+
+            // Neu laden: gespeichert je Person.
+            $browser->visit('/admin/data/breit')->waitFor('.fi-ta-content-ctn[data-saft-pins]', 15);
+            $this->assertSame([0, 0, 300], $this->scrolledColumns($browser));
+
+            // Tastatur: Rückwärts durch die Kopfzeile liegt der Fokus nie hinter den fixierten Spalten.
+            $browser->script(<<<'JS'
+                const area = document.querySelector('.fi-ta-content-ctn');
+                area.scrollLeft = area.scrollWidth;
+                [...area.querySelectorAll('thead th button')].pop().focus();
+            JS);
+
+            foreach (range(1, 9) as $step) {
+                $browser->driver->action()->keyDown(null, WebDriverKeys::SHIFT)->sendKeys(null, WebDriverKeys::TAB)->keyUp(null, WebDriverKeys::SHIFT)->perform();
+                [$focus] = $browser->pause(80)->script(<<<'JS'
+                    const area = document.querySelector('.fi-ta-content-ctn');
+                    const cell = document.activeElement.closest('thead th');
+                    return cell && {
+                        pinned: cell.cellIndex < Number(area.dataset.saftPins),
+                        hidden: area.getBoundingClientRect().left + parseFloat(area.style.getPropertyValue('--saft-pin-width')) - cell.getBoundingClientRect().left,
+                    };
+                JS);
+                $this->assertNotNull($focus, "Schritt {$step}: Fokus nicht in der Kopfzeile");
+                $this->assertFalse($focus['pinned'], "Schritt {$step}");
+                $this->assertLessThan(1, $focus['hidden'], "Schritt {$step}: Zelle verdeckt");
+            }
+
+            // Schmales Fenster: nur die erste Spalte bleibt stehen, die Wahl bleibt gespeichert.
+            $browser->resize(600, 900)
+                ->waitUsing(10, 100, fn (): bool => $this->scrolledColumns($browser) === [0, 300, 300]);
+            $browser->resize(1400, 1000)
+                ->waitUsing(10, 100, fn (): bool => $this->scrolledColumns($browser) === [0, 0, 300]);
+
+            $browser->pause(500)->press('Ansicht zurücksetzen')
+                ->waitUntilMissing('.fi-ta-content-ctn[data-saft-pins]', 15)
+                ->waitUntilMissingText('Ansicht zurücksetzen', 15);
+            $this->assertSame([300, 300, 300], $this->scrolledColumns($browser));
+        });
+    }
+
+    /**
+     * Um wie viele Pixel die ersten drei Spalten wandern, wenn die Tabelle um 300 Pixel scrollt (0 = fixiert).
+     *
+     * @return list<int>
+     */
+    private function scrolledColumns(Browser $browser): array
+    {
+        [$moved] = $browser->script(<<<'JS'
+            const area = document.querySelector('.fi-ta-content-ctn');
+            const lefts = () => [1, 2, 3].map((number) => area.querySelector(`th.fi-ta-header-cell-spalte${number}`).getBoundingClientRect().left);
+            area.scrollLeft = 0;
+            const before = lefts();
+            area.scrollLeft = 300;
+            const moved = lefts().map((left, index) => Math.round(before[index] - left));
+            area.scrollLeft = 0;
+            return moved;
+        JS);
+
+        return $moved;
     }
 }

@@ -289,6 +289,13 @@ be scrolled horizontally. Summaries and detail tables in the master-detail view 
 > "Reset" restores the default. The columns icon and the order are also available in the detail tables of the
 > master-detail view, the columns icon also in the lists of the administration.
 >
+> **Freezing columns:** With **"Freeze up to column"** at the bottom of the column menu, the first one to three columns
+> stay in place when you scroll sideways, for example number and name. Choose the last column that should stay and
+> confirm with "Apply columns". Columns are counted from the left; if you change the order later, the new first columns
+> are frozen. This choice, too, applies only to you, per table and menu entry and per detail table. To leave enough room
+> for scrolling, frozen columns take up at most about 60% of the width, and on a smartphone at most one stays in
+> place. In a wider window your full choice applies again. The export does not change.
+>
 > **Created and changed:** At the end of the column menu every table offers the columns **Created at**, **Changed
 > at**, **Created by** and **Changed by** – hidden at first. You can sort by the two dates; the people appear with
 > their names (not sortable). In the filter you choose a period or a person for them. Connected tables do not have
@@ -301,7 +308,7 @@ be scrolled horizontally. Summaries and detail tables in the master-detail view 
 SAFT also remembers **filters, search, sorting and rows per page** in the data views **permanently for you
 personally** – per table and menu entry, even after signing out. When you open a table again, you see it as you
 left it. If the view differs from the default, the button **Reset view** appears above the table: it sets filters,
-search, sorting, rows per page and the column selection back to the default. In the administration lists, filters,
+search, sorting, rows per page, the column selection and frozen columns back to the default. In the administration lists, filters,
 search and sorting only last until you sign out. **Numbers** are right-aligned in all tables.
 
 **Link with a selection:** A link can open a table with a condition, e.g. from a message or later from the

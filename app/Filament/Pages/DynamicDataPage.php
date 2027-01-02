@@ -30,6 +30,7 @@ use App\DynamicData\Ui\RuleButtonActions;
 use App\ExternalData\ExternalTableUnavailable;
 use App\ExternalData\SchemaComparison;
 use App\Filament\Concerns\HandlesStaleRecords;
+use App\Filament\Concerns\PinsTableColumns;
 use App\Filament\Concerns\RemembersTableColumns;
 use App\Filament\Concerns\RemembersTableState;
 use App\Livewire\DynamicDetailTable;
@@ -81,7 +82,9 @@ use Throwable;
 class DynamicDataPage extends Page implements HasTable
 {
     use HandlesStaleRecords;
-    use InteractsWithTable, RemembersTableColumns {
+    use InteractsWithTable, PinsTableColumns, RemembersTableColumns {
+        InteractsWithTable::resetTableColumnManager as private filamentResetTableColumnManager;
+        PinsTableColumns::resetTableColumnManager insteadof InteractsWithTable;
         getTableRecordKey as private filamentTableRecordKey;
         resolveTableRecord as private filamentResolveTableRecord;
         removeTableFilters as private filamentRemoveTableFilters;
@@ -457,7 +460,7 @@ class DynamicDataPage extends Page implements HasTable
         $selectable = $customTable->hasSingleKey();
         $sort = $customTable->keyColumn() ?? $builder->tableFields($customTable, $columns)[0]->name ?? null;
 
-        return $table
+        return $this->withPinnedColumns($table
             ->identifier($this->rememberedTableIdentifier())
             ->query(fn () => $builder->query($customTable, $columns, toggleable: true))
             ->columns($builder->columns($customTable, $columns, toggleable: true))
@@ -520,7 +523,7 @@ class DynamicDataPage extends Page implements HasTable
                 // Workflow starten für die markierten Datensätze (B-272 W1).
                 ...ProcessStartActions::bulkActions($customTable),
             ])
-            ->emptyStateHeading(__('data.empty'));
+            ->emptyStateHeading(__('data.empty')));
     }
 
     /**

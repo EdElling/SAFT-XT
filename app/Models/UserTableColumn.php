@@ -28,8 +28,8 @@ class UserTableColumn extends BaseUserTableColumn
         }
 
         // Sortiert: MySQL speichert JSON-Objekte mit eigener Schlüsselreihenfolge. Die Reihenfolge der Spalten steht
-        // unter ORDER (orderFor).
-        unset($columns[self::ORDER]);
+        // unter ORDER (orderFor), die Anzahl fixierter Spalten unter PINNED (pinnedFor).
+        unset($columns[self::ORDER], $columns[self::PINNED]);
         $columns = array_map(static fn (mixed $v): bool => (bool) $v, $columns);
         ksort($columns);
 
@@ -38,6 +38,38 @@ class UserTableColumn extends BaseUserTableColumn
 
     /** Schlüssel der gespeicherten Spaltenreihenfolge im JSON. */
     public const string ORDER = '_order';
+
+    /** Schlüssel der Anzahl fixierter Spalten im JSON (B-257); fehlt er, ist nichts fixiert. */
+    public const string PINNED = '_pinned';
+
+    public const int MAX_PINNED = 3;
+
+    /** Anzahl der fixierten Spalten, von links gezählt; 0 = keine. */
+    public static function pinnedFor(int $userId, string $key): int
+    {
+        $columns = self::stored($userId, $key);
+
+        return self::clampPinned(is_array($columns) ? ($columns[self::PINNED] ?? 0) : 0);
+    }
+
+    /** Speichert die Anzahl fixierter Spalten; Spaltenauswahl und Reihenfolge bleiben. */
+    public static function rememberPinned(int $userId, string $key, int $count): void
+    {
+        $count = self::clampPinned($count);
+
+        if ($count === self::pinnedFor($userId, $key)) {
+            return;
+        }
+
+        $columns = (array) (self::stored($userId, $key) ?? []);
+        unset($columns[self::PINNED]);
+        self::store($userId, $key, $count === 0 ? $columns : [...$columns, self::PINNED => $count]);
+    }
+
+    private static function clampPinned(mixed $count): int
+    {
+        return is_numeric($count) ? max(0, min(self::MAX_PINNED, (int) $count)) : 0;
+    }
 
     /**
      * Gespeicherte Reihenfolge der Spalten (Namen); null = Vorgabe.
@@ -53,7 +85,8 @@ class UserTableColumn extends BaseUserTableColumn
     }
 
     /**
-     * Speichert die Abweichungen und eine abweichende Reihenfolge; keine Abweichung = Eintrag löschen (Vorgabe gilt).
+     * Speichert die Abweichungen und eine abweichende Reihenfolge; fixierte Spalten bleiben. Keine Abweichung = Eintrag
+     * löschen (Vorgabe gilt).
      *
      * @param  array<string, bool>  $columns
      * @param  list<string>|null  $order
@@ -64,6 +97,16 @@ class UserTableColumn extends BaseUserTableColumn
             $columns[self::ORDER] = $order;
         }
 
+        if (($pinned = self::pinnedFor($userId, $key)) > 0) {
+            $columns[self::PINNED] = $pinned;
+        }
+
+        self::store($userId, $key, $columns);
+    }
+
+    /** @param  array<string, mixed>  $columns */
+    private static function store(int $userId, string $key, array $columns): void
+    {
         app(CustomTableLookup::class)->forgetRemembered(self::rememberKey($userId));
 
         if ($columns === []) {

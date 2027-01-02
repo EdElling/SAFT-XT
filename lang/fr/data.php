@@ -184,7 +184,12 @@ return [
         'read_only_hint' => 'En lecture seule dans cette vue',
     ],
     'reset_view' => 'Réinitialiser la vue',
-    'reset_view_help' => 'Rétablir les filtres, la recherche, le tri, les lignes par page et le choix des colonnes par défaut. Sinon, ils restent enregistrés pour vous, même après la déconnexion.',
+    'reset_view_help' => 'Rétablir les filtres, la recherche, le tri, les lignes par page, le choix des colonnes et les colonnes figées par défaut. Sinon, ils restent enregistrés pour vous, même après la déconnexion.',
+    // Spaltenmenü: fixierte Spalten (B-257).
+    'pin_columns' => [
+        'label' => 'Figer jusqu’à la colonne',
+        'none' => 'aucune',
+    ],
     'bulk' => [
         'action' => 'Modifier …',
         'heading' => 'Modifier les enregistrements sélectionnés',
